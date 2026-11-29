@@ -5,7 +5,7 @@
  * verify-css-accent-contrast.cjs — Text-on-accent contrast gate, for every published stylesheet.
  *
  * Fails when a rule paints its background with the theme accent (`--gl-color-accent`,
- * `--gl-color-accent-hover`) and writes on it a text colour that does not reach 4.5:1 — in ANY
+ * `--gl-color-accent-hover`) or the danger, and writes on it a text colour that does not reach 4.5:1 — in ANY
  * theme (none, light, dark) under ANY palette the core declares.
  *
  * ── What it catches that nothing else does ────────────────────────────────────
@@ -40,6 +40,12 @@
  * context against the surface and the muted surface. The accent may stay as the FALLBACK of
  * that read, for a sheet loaded under an older core.
  *
+ * ── The status colours, danger and success ────────────────────────────────────
+ * Both are written as TEXT on a surface. Declared once on the root they read on the light
+ * surfaces only: 4.22:1 and 4.10:1 on the dark theme's black. Each is computed, in every
+ * context, against the surface, the muted surface and, for the danger, its own veil over the
+ * surface. A rule that FILLS with the danger is judged like one that fills with the accent.
+ *
  * ⚠️ BORDERS ARE NOT JUDGED. A border in the accent is a decoration as often as it is the only
  * sign of a state, and nothing in a stylesheet tells the two apart.
  *
@@ -62,9 +68,14 @@ const { all, ROOT } = require("./lib/packages.cjs");
 
 const MIN_RATIO = 4.5;
 const SKIP_DIR = new Set(["node_modules", "dist", "coverage", "docs", "__tests__", "__mocks__"]);
-const ACCENT_BG_RE = /^var\(\s*(--gl-color-accent(?:-hover)?)\s*[,)]/;
+const ACCENT_BG_RE = /^var\(\s*(--gl-color-(?:accent(?:-hover)?|danger))\s*[,)]/;
 const ACCENT_AS_TEXT_RE = /^var\(\s*--gl-color-accent\s*[,)]/;
 const ACCENT_TEXT = "--gl-color-accent-text";
+/** The status colours written as text, and the veil of their own each is written on, if any. */
+const STATUS_TEXT = [
+    { token: "--gl-color-danger", veil: "--gl-color-danger-alpha" },
+    { token: "--gl-color-success", veil: null },
+];
 /** WCAG 1.4.11 — a graphical object that conveys a state, against what it is drawn on. */
 const MIN_GRAPHIC_RATIO = 3;
 const FOCUS_RING = "--gl-color-focus-ring";
@@ -413,6 +424,43 @@ for (const ctx of contexts) {
     }
 }
 
+// ── The status colours as text ────────────────────────────────────────────────
+let statusPairs = 0;
+for (const ctx of contexts) {
+    const surface = resolveColor("var(--gl-color-bg-surface)", ctx.tokens);
+    const muted = resolveColor("var(--gl-color-bg-surface-muted)", ctx.tokens);
+    for (const { token, veil } of STATUS_TEXT) {
+        const fg = resolveColor(`var(${token})`, ctx.tokens);
+        const soft = veil ? resolveColor(`var(${veil})`, ctx.tokens) : null;
+        /** @type {Array<[string, Rgba | null]>} */
+        const grounds = [
+            ["--gl-color-bg-surface", surface],
+            ["--gl-color-bg-surface-muted", muted],
+        ];
+        if (veil) {
+            grounds.push([
+                `${veil} over the surface`,
+                soft && surface ? over(soft, surface) : null,
+            ]);
+        }
+        for (const [name, bg] of grounds) {
+            if (!fg || !bg) {
+                violations.push(
+                    `theme context ${ctx.label}\n      \`${token}\` on ${name} does not resolve`
+                );
+                continue;
+            }
+            statusPairs++;
+            const ratio = contrast(fg, bg);
+            if (ratio < MIN_RATIO) {
+                violations.push(
+                    `theme context ${ctx.label}\n      \`${token}\` on ${name} — ${ratio.toFixed(2)}:1`
+                );
+            }
+        }
+    }
+}
+
 // ── The accent as an outline ────────────────────────────────────────────────
 // An outline is the ring a focused or targeted control is drawn with: a graphical object that
 // IS the sign of a state, held to 3:1 against what it is drawn on. The accent, a fill, reaches
@@ -473,11 +521,11 @@ if (violations.length > 0) {
     );
     for (const v of violations) console.error(`  ❌ ${v}`);
     console.error(
-        "\n    Pair an accent background with `var(--gl-color-accent-contrast)`. If the pair fails in ONE\n    context only, the theme block of that context is missing the token."
+        "\n    Pair an accent background with `var(--gl-color-accent-contrast)`, a danger one with\n    `var(--gl-color-danger-contrast)`. If the pair fails in ONE\n    context only, the theme block of that context is missing the token."
     );
 } else {
     console.log(
-        `✅ [CSS-ACCENT-CONTRAST] every text on an accent background and the accent's text colour on every surface reach ${MIN_RATIO}:1, every focus ring ${MIN_GRAPHIC_RATIO}:1`
+        `✅ [CSS-ACCENT-CONTRAST] every text on an accent or danger background, the accent's text colour and the status colours on every surface reach ${MIN_RATIO}:1, every focus ring ${MIN_GRAPHIC_RATIO}:1`
     );
 }
 console.log(`    ${scope}`);
@@ -486,6 +534,9 @@ console.log(
 );
 console.log(
     `    \`${FOCUS_RING}\` : read by ${focusRingReads} outline(s), computed on ${focusRingPairs} ground(s) at ${MIN_GRAPHIC_RATIO}:1`
+);
+console.log(
+    `    status colours (${STATUS_TEXT.map((t) => t.token).join(", ")}) : computed on ${statusPairs} ground(s) as text`
 );
 if (unjudged.length > 0) {
     console.log(`    ↳ not judged (${unjudged.length}) — text carried elsewhere than the rule:`);

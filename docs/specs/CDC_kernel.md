@@ -3,8 +3,8 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e51f47484
-date: 27 novembre 2026
+verifie_contre: 03d89990d
+date: 29 novembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose

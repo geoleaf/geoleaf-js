@@ -4,8 +4,8 @@ title: editor — le plugin d'édition UNIQUE : géométries, capture de POI, pe
 plugin_id: editor
 package: "@geoleaf-plugins/editor"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3ebac4025
-date: 27 novembre 2026
+verifie_contre: 03d89990d
+date: 29 novembre 2026
 ---
 
 # editor — le plugin d'édition UNIQUE

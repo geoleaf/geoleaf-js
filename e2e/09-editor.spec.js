@@ -56,7 +56,7 @@ import { baseURL } from "./helpers/base-url.js";
 import { scanPage } from "./helpers/axe-config.js";
 import { GEOLEAF_DB, readStore } from "./helpers/idb.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
-import { acceptEveryGeometry } from "./helpers/editor.js";
+import { acceptEveryGeometry, waitEditorMap } from "./helpers/editor.js";
 
 const TERRA_DRAW_CHUNK = /geoleaf-editor\.terra-draw-[^/]+\.js$/;
 const POINT_BTN = 'button.gl-editor-tool-btn[data-tool="point"]';
@@ -71,8 +71,9 @@ test.beforeEach(async ({ context }) => {
     await acceptEveryGeometry(context);
 });
 
-/** Loads the lazy editor plugin (what the toolbar action does) and waits for its API. */
+/** Waits for the map, then loads the lazy editor plugin (what the toolbar action does). */
 async function armEditor(page) {
+    await waitEditorMap(page);
     await page.evaluate(() => /** @type {any} */ (window).GeoLeaf.plugins.load("editor"));
     await page.waitForFunction(
         () => typeof (/** @type {any} */ (window).GeoLeaf?.Editor) === "object",

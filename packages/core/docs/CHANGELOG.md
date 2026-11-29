@@ -11,6 +11,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **The danger and success colours read on every theme and palette.** `--gl-color-danger` and
+  `--gl-color-success` were declared once, for the light surfaces: on the dark theme's black
+  they left 4.22:1 and 4.10:1, down to 2.96:1 under a dark palette, and the danger failed on its
+  own veil in the light theme too. Each theme now sets its own values, at 4.5:1 or more. The
+  « not ready » verdict of the offline window, the quarantine, the sync strip, and the error
+  lines of `isochrone` and `print` take them without an update of their own.
+- **New token `--gl-color-danger-contrast`**, the text colour that reads on a danger background.
+  A host that fills a surface with `--gl-color-danger` and writes white on it should read it:
+  the danger is light in the dark theme.
+- **`@geoleaf-plugins/editor` 1.6.6** — the « discard » confirmation button reads that token.
+
+---
+
 ## [3.21.0] - 2026-11-27
 
 Published with `@geoleaf-plugins/offline-ui` 1.8.0, `@geoleaf-plugins/print` 1.4.0,

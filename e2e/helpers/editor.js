@@ -7,6 +7,24 @@
 // until a fix lands in one of them.
 
 /**
+ * Waits for the engine map. The editor wires itself on it: loaded earlier, its namespace is
+ * there but `toggleMenu()` has no map to open on and the sync handler is not registered yet.
+ *
+ * 🛑 `#geoleaf-map` VISIBLE IS NOT THIS: the container is in the page's markup, so it is
+ * visible while the profile bundle is still in flight. A spec that loaded the editor on that
+ * signal passed or failed with the machine's speed.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function waitEditorMap(page) {
+    await page.waitForFunction(
+        () => !!(/** @type {any} */ (window).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.()),
+        null,
+        { timeout: 25000 }
+    );
+}
+
+/**
  * Loads the lazy editor plugin and arms the select tool THROUGH THE MENU.
  *
  * 🛑 THROUGH THE MENU, not `Editor.setActiveTool`. That API sets the pill's active tool and
@@ -19,6 +37,7 @@
  * @param {import("@playwright/test").Page} page
  */
 async function armEditor(page) {
+    await waitEditorMap(page);
     await page.evaluate(() => /** @type {any} */ (window).GeoLeaf.plugins.load("editor"));
     await page.waitForFunction(
         () => typeof (/** @type {any} */ (window).GeoLeaf?.Editor) === "object",
@@ -81,4 +100,4 @@ async function acceptEveryGeometry(context) {
     return witness;
 }
 
-export { armEditor, acceptEveryGeometry };
+export { armEditor, acceptEveryGeometry, waitEditorMap };

@@ -363,7 +363,7 @@
 
 .gl-editor-queue-detail__discard-confirm {
     background: var(--gl-color-danger, #dc2626);
-    color: #ffffff;
+    color: var(--gl-color-danger-contrast, #ffffff);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

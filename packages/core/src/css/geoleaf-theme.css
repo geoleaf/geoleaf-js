@@ -171,8 +171,13 @@
     --gl-font-size-sm: 0.78rem;
     --gl-font-size-base: 0.875rem;
     --gl-border-radius: 6px;
-    --gl-color-danger: #d32f2f;
+    /* Danger and success are written as TEXT: each theme sets what reads on ITS surfaces, and
+       on the danger's own veil. Declared here alone they left 4.2:1 on the dark theme's black
+       and 2.96:1 on a dark palette. Judged in every context by verify-css-accent-contrast. */
+    --gl-color-danger: #b91c1c;
     --gl-color-danger-alpha: rgba(211, 47, 47, 0.1);
+    /* Text on a danger background. */
+    --gl-color-danger-contrast: #ffffff;
 
     /* 🛑 THE COUNTERPART OF `danger`, AND IT WAS MISSING WHILE BEING USED. The sync strip's
        connectivity dot has read `var(--gl-color-success, #16a34a)` since R7, and that token
@@ -181,7 +186,7 @@
        reach. It went unseen because `verify-css-tokens.cjs` walks plugins and libs, and the
        strip is in the core — the defect surfaced only when a plugin referenced the same
        token. Defined here, next to its opposite, both sites become theme-driven. */
-    --gl-color-success: #2e7d32;
+    --gl-color-success: #1b6b24;
 }
 
 /* PC 10″ (769–1024px) : side panel légèrement réduit pour laisser plus de carte visible */
@@ -209,6 +214,10 @@ body.gl-theme-light,
 
     --gl-color-border-soft: rgba(15, 23, 42, 0.08);
     --gl-color-border-strong: rgba(15, 23, 42, 0.22);
+
+    --gl-color-danger: #b91c1c;
+    --gl-color-danger-contrast: #ffffff;
+    --gl-color-success: #1b6b24;
 
     /* Accent chaud mais discret */
     --gl-color-accent: #f4cfb4;
@@ -286,6 +295,11 @@ body.gl-theme-dark,
     --gl-color-poi-fill-default: #4a90e5;
     --gl-color-poi-stroke-default: #ffffff;
     --gl-color-border-strong: rgba(148, 163, 184, 0.55);
+
+    /* Lighter than the light theme's: 7.6:1 and 12:1 on black. A danger FILL takes dark text. */
+    --gl-color-danger: #f87171;
+    --gl-color-danger-contrast: #020617;
+    --gl-color-success: #4ade80;
 
     /* Accent chaud mais légèrement adouci pour le dark */
     --gl-color-accent: #b75708;
