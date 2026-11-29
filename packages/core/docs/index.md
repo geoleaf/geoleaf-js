@@ -31,29 +31,33 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.20.6 <Badge type="tip" text="2026-11-25" />
+## Release v3.21.0 <Badge type="tip" text="2026-11-27" />
 
-A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/offline-ui` 1.7.4,
-`@geoleaf-plugins/editor` 1.6.4 and `@geoleaf/field-renderer` 1.4.5: the fixes of a full
-review of the in-core capabilities, each one alone, removed and switched off.
+A minor release of `@geoleaf/core`, published with seventeen corrected packages, among them
+`@geoleaf-plugins/offline-ui` 1.8.0, `@geoleaf-plugins/print` 1.4.0, `@geoleaf-plugins/geocoding`
+1.2.0 and `@geoleaf-plugins/file-import` 1.1.0: the fixes of a full review of the plugins, each
+one alone, with and without the capabilities it needs.
 
 **Highlights:**
 
-- **Changed** — the scale denominator is now the scale actually drawn. Layer scale bounds
-  (`minScale`, `maxScale`) switch one zoom level later: divide them by 2 to keep the zooms at
-  which your layers appear.
-- **Changed** — a profile's `modules.<id>` block completes the application's instead of
-  replacing it.
-- **Fixed** — the shell no longer shows a control that nothing can serve, and the absence of an
-  in-core capability becomes a fact (`GeoLeaf.Capabilities.onUnavailable`).
-- **Fixed** — a link opened without the `filter` capability keeps its filter parameters in the
-  address, from the first write.
-- **Fixed** — an offline preparation no longer requests a `mapping.json` the profile does not
-  have; Escape in a host dialog no longer closes the GeoLeaf window under it.
-- **Added** — `GeoLeaf.UI.CacheButton.openModal()` is a declared public member of
-  `@geoleaf-plugins/offline-ui`.
+- **Added** — `GeoLeaf.UI.setPaneSize("peek" | "full")`: the mobile sheet has a reduced,
+  non-modal height. A toolbar slot or a pane can declare `requiresCapability` and is withheld
+  when the bundle cannot serve it.
+- **Added** — `@geoleaf-plugins/offline-ui` 1.8.0: `openModal({ mode: "simple" })`, a field
+  window with only the zone, the download and the storage warning.
+- **Fixed** — a zone prepared for offline use now carries the plugins the application loads on
+  demand: the editor opens offline without a first online click.
+- **Fixed** — the deliverables' CSP admits `wss:`, and the `cog` raster shows under it.
+- **Fixed** — `enabled: false` does what each plugin's documentation says, and a plugin that
+  fails to load says so on screen.
+- **Changed** — `@geoleaf-plugins/offline-ui` 1.8.0: the storage contract declares only what the
+  core fills (`StorageContractCache` is `{ Storage }`).
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.20.6 (2026-11-25) — a patch release of `@geoleaf/core`, published with
+`@geoleaf-plugins/offline-ui` 1.7.4, `@geoleaf-plugins/editor` 1.6.4 and `@geoleaf/field-renderer`
+1.4.5: the fixes of a full review of the in-core capabilities.
 
 Release v3.20.5 (2026-11-19) — a patch release of `@geoleaf/core`, published with
 `@geoleaf-plugins/offline-ui` 1.7.3: an update applied while the page still boots no longer
