@@ -193,6 +193,9 @@ const langStorageIt: StorageLangDict = {
     "storage.preflight.persistence.bestEffort":
         "Archiviazione non garantita: il browser può cancellare i dati",
     "storage.preflight.persistence.unsupported": "Persistenza dell'archiviazione sconosciuta",
+    "storage.simple.selection": "Livelli da preparare: {0} su {1}",
+    "storage.simple.prepareAll": "Prepararli tutti",
+    "storage.download.loadingList": "Caricamento dell'elenco…",
     "storage.simple.ready": "Zona pronta offline, aggiornata: {0}",
     "storage.simple.readyNoTime": "Zona pronta offline",
     "storage.simple.none": "Nessuna zona preparata",

@@ -196,6 +196,9 @@ const langStorageDe: StorageLangDict = {
     "storage.preflight.persistence.bestEffort":
         "Speicher nicht garantiert: der Browser kann die Daten löschen",
     "storage.preflight.persistence.unsupported": "Speicherpersistenz unbekannt",
+    "storage.simple.selection": "Vorzubereitende Ebenen: {0} von {1}",
+    "storage.simple.prepareAll": "Alle vorbereiten",
+    "storage.download.loadingList": "Liste wird geladen…",
     "storage.simple.ready": "Bereich offline bereit, aktualisiert: {0}",
     "storage.simple.readyNoTime": "Bereich offline bereit",
     "storage.simple.none": "Kein Bereich vorbereitet",

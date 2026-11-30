@@ -124,9 +124,14 @@ const DownloadHandler = {
             // A choice made while the table was filling is saved once it is whole: the download
             // reads what that save writes, not the selection of before.
             if (LayerSelectorCore._deferredSave) {
+                // Said on the button: on a slow profile this wait lasts, and a greyed button
+                // alone does not say what it waits for.
+                const label = this._downloadBtn?.querySelector(".gl-btn__text");
                 if (this._downloadBtn) this._downloadBtn.disabled = true;
+                if (label) label.textContent = t("storage.download.loadingList");
                 await LayerSelectorCore._deferredSave;
                 if (this._downloadBtn) this._downloadBtn.disabled = false;
+                if (label) label.textContent = t("storage.download.btn");
             }
 
             // Load selection and total size

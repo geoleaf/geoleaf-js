@@ -190,6 +190,9 @@ const langStorageEn: StorageLangDict = {
     "storage.preflight.persistence.bestEffort":
         "Storage not guaranteed: the browser may erase the data",
     "storage.preflight.persistence.unsupported": "Storage persistence unknown",
+    "storage.simple.selection": "Layers to prepare: {0} of {1}",
+    "storage.simple.prepareAll": "Prepare them all",
+    "storage.download.loadingList": "Loading the list…",
     "storage.simple.ready": "Zone ready for offline use, updated: {0}",
     "storage.simple.readyNoTime": "Zone ready for offline use",
     "storage.simple.none": "No zone prepared",

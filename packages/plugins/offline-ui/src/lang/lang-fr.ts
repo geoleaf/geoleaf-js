@@ -194,6 +194,9 @@ const langStorageFr = {
     "storage.preflight.persistence.bestEffort":
         "Stockage non garanti : le navigateur peut effacer les données",
     "storage.preflight.persistence.unsupported": "Persistance du stockage inconnue",
+    "storage.simple.selection": "Couches à préparer : {0} sur {1}",
+    "storage.simple.prepareAll": "Toutes les préparer",
+    "storage.download.loadingList": "Chargement de la liste…",
     "storage.simple.ready": "Zone prête pour le hors-ligne, mise à jour : {0}",
     "storage.simple.readyNoTime": "Zone prête pour le hors-ligne",
     "storage.simple.none": "Aucune zone préparée",

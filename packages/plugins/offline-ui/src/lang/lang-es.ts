@@ -195,6 +195,9 @@ const langStorageEs: StorageLangDict = {
     "storage.preflight.persistence.bestEffort":
         "Almacenamiento no garantizado: el navegador puede borrar los datos",
     "storage.preflight.persistence.unsupported": "Persistencia del almacenamiento desconocida",
+    "storage.simple.selection": "Capas por preparar: {0} de {1}",
+    "storage.simple.prepareAll": "Prepararlas todas",
+    "storage.download.loadingList": "Cargando la lista…",
     "storage.simple.ready": "Zona lista sin conexión, actualizada: {0}",
     "storage.simple.readyNoTime": "Zona lista sin conexión",
     "storage.simple.none": "Ninguna zona preparada",

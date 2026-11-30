@@ -434,6 +434,8 @@ describe("handleDownload — la sélection qu'il lit", () => {
         const run = DownloadHandler.handleDownload();
         for (let i = 0; i < 8; i++) await Promise.resolve();
         expect(loadLayerSelection, "la sélection est lue trop tôt").not.toHaveBeenCalled();
+        const label = () => elements.downloadBtn.querySelector(".gl-btn__text").textContent;
+        expect(label(), "l'attente n'est pas dite").toBe("storage.download.loadingList");
 
         land();
         LayerSelectorCore._deferredSave = null;

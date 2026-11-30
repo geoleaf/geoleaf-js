@@ -4,7 +4,7 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 4e66f2f54
+verifie_contre: 509c6d8fb
 date: 30 novembre 2026
 ---
 
@@ -221,7 +221,11 @@ depuis son propre bouton. Depuis la 1.8.0 il prend `{ mode: "simple" | "full" }`
 `"full"`) : le mode simple est la fenêtre de terrain — choix de la zone, téléchargement avec sa
 progression et son arrêt, l'état en une phrase, l'avertissement de stockage non garanti — et rien
 de ce qui administre le cache. La section des couches y est construite mais masquée : c'est elle
-qui écrit la sélection par défaut que lisent le téléchargement et le contrôle de quota. Changer de
+qui écrit la sélection par défaut que lisent le téléchargement et le contrôle de quota. Depuis la
+1.8.2 (`cache/simple-selection-line.ts`), une liste courte s'y dit — « Couches à préparer : 12 sur
+43 » — et un geste la rend entière : il coche les couches, jamais les fonds, dont le poids serait un
+autre choix. La ligne ne compte ni un tableau qui se remplit, ni un tableau en échec. Une fenêtre
+ouverte avant `map:ready` lit la carte au moment où une zone est choisie (1.8.2). Changer de
 mode entre deux ouvertures rebâtit le corps et libère l'ancien contrôle (`releaseCacheContent`).
 Le mode simple, ouvert seul ou en premier, télécharge : le gestionnaire de téléchargement reçoit
 les éléments du corps construit, et `null` pour le bouton de purge que ce corps n'a pas.

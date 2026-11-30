@@ -24,7 +24,9 @@ offers its own button.
 download with its progress and its stop, the state in one line (« Zone ready for offline use,
 updated: 14:32 » / « No zone prepared ») and, when the browser may erase the data, the storage
 warning. Quota, layer configuration, zoom ceiling, Import / Export tabs and purge stay in the
-full window, which is the default (`"full"`) and is unchanged. An unknown mode is warned about
+full window, which is the default (`"full"`) and is unchanged. Since 1.8.2, when the saved layer
+list is short, a line says so (« Layers to prepare: 12 of 43 ») with a button that ticks every
+layer, and no basemap. An unknown mode is warned about
 and opens the full window. Switching mode between two openings rebuilds the window's body.
 
 ```js

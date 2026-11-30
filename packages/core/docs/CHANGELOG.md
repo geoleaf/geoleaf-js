@@ -11,6 +11,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **`@geoleaf-plugins/offline-ui` 1.8.2 — the field window says when its layer list is short.** It
+  has no table: a list left partial or empty applied there without a word and without a way back.
+  It now shows « Layers to prepare: 12 of 43 » with a « Prepare them all » button, only while the
+  list is short. The button ticks the layers and leaves the basemaps as they are.
+- **The download button says what it waits for.** While a choice waits for the table to be whole,
+  it reads « Loading the list… » instead of being greyed without a word.
+- **The zone buttons work in a window opened before the map was ready.** Such a window never
+  received the map: its buttons did nothing, without a word, until the page was reloaded.
+
+---
+
 ## `@geoleaf-plugins/offline-ui` 1.8.1 - 2026-11-30
 
 Published without a core release: `@geoleaf/core` stays at 3.21.1.

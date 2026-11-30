@@ -9,6 +9,7 @@ import { Log, coreConfigGet, tLabel as t } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
 import { StorageContract } from "../shared/storage-contract.js";
 
+import { buildSelectionLine } from "./simple-selection-line.js";
 import type { CacheControlState } from "./cache-control-types.js";
 
 /** What `getCacheStatus` answers, as far as this line reads it. */
@@ -80,6 +81,12 @@ export function buildSimpleModeBlock(self: CacheControlState, bodyEl: HTMLElemen
     const warningEl = createElement("div", "gl-cache-simple__warning", root);
     warningEl.hidden = true;
 
-    self._refreshPreflight = () => _refresh(stateEl, warningEl);
+    const refreshSelection = buildSelectionLine(self, root);
+
+    // Called after the table is filled too: that is when the selection can be counted.
+    self._refreshPreflight = () => {
+        refreshSelection();
+        return _refresh(stateEl, warningEl);
+    };
     void _refresh(stateEl, warningEl);
 }

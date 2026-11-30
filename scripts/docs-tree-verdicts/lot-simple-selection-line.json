@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "simple-selection-line",
+    "scope": ["packages/plugins/offline-ui/src/cache/simple-selection-line.ts"],
+    "verdicts": {
+        "packages/plugins/offline-ui/src/cache/simple-selection-line.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Ligne « couches à préparer » et bouton « toutes les préparer » de la fenêtre hors-ligne en mode simple",
+            "confidence": "haute",
+            "rationale": "Un appelant mesuré : `packages/plugins/offline-ui/src/cache/simple-mode-block.ts`, qui pose la ligne en fin de son bloc et la rafraîchit avec lui. La fenêtre de terrain n'a pas de tableau : la ligne dit qu'une liste enregistrée est courte, et le bouton coche les couches, jamais les fonds. Fichier à part de `download-handler.ts`, qui ne porte que le téléchargement. Suite `simple-selection-line.test.ts`. Place canonique : `cache/`, avec les autres blocs de la fenêtre."
+        }
+    }
+}

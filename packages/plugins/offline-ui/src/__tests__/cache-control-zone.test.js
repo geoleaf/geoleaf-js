@@ -12,6 +12,7 @@
 import { vi, describe, test, expect, beforeEach, afterEach } from "vitest";
 
 import { buildZoneSelectionSection } from "../cache/cache-control-zone.js";
+import { ButtonControl } from "../ui/cache-button/button-control.js";
 import { LS } from "../cache/layer-selector/core.js";
 // `saveSelection` is mixed into `LS` here, not in `core.js`.
 import "../cache/layer-selector/selection-cache.js";
@@ -288,6 +289,23 @@ describe("applyZone — capture bbox", () => {
 
         const saved = store.saveLayerSelection.mock.calls.at(-1)[1];
         expect(saved.vectorZone.bounds.north).toBe(5);
+    });
+
+    // The window opened before `map:ready` was built without the map, and kept for good: its
+    // zone buttons did nothing, without a word, until the page was reloaded.
+    test("fenêtre ouverte avant la carte : le geste lit celle que le greffon a reçue depuis", async () => {
+        const map = self._map;
+        self._map = null;
+        const store = installStorage();
+        buildZoneSelectionSection(self, parent);
+        await flush();
+        const captured = vi.spyOn(ButtonControl, "getMap").mockReturnValue(map);
+
+        zoneButtons()[0].click();
+        await flush();
+
+        captured.mockRestore();
+        expect(store.saveLayerSelection, "la zone n'est pas enregistrée").toHaveBeenCalled();
     });
 
     test("sans carte → avertit, ne persiste rien", async () => {

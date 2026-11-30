@@ -30,8 +30,31 @@ body.gl-theme-dark .gl-cache-simple {
     color: var(--gl-cache-simple-warning);
 }
 
-.gl-cache-simple__warning[hidden] {
+.gl-cache-simple__warning[hidden],
+.gl-cache-simple__selection[hidden],
+.gl-cache-simple__selection-all[hidden] {
     display: none;
+}
+
+.gl-cache-simple__selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 8px;
+    color: var(--gl-cache-simple-warning);
+}
+
+.gl-cache-simple__selection-all {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid currentcolor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 /* Built, so the default layer selection is still written, but not shown. Each rule names its

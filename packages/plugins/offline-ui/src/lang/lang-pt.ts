@@ -194,6 +194,9 @@ const langStoragePt: StorageLangDict = {
     "storage.preflight.persistence.bestEffort":
         "Armazenamento não garantido: o navegador pode apagar os dados",
     "storage.preflight.persistence.unsupported": "Persistência do armazenamento desconhecida",
+    "storage.simple.selection": "Camadas a preparar: {0} de {1}",
+    "storage.simple.prepareAll": "Preparar todas",
+    "storage.download.loadingList": "A carregar a lista…",
     "storage.simple.ready": "Zona pronta para uso offline, atualizada: {0}",
     "storage.simple.readyNoTime": "Zona pronta para uso offline",
     "storage.simple.none": "Nenhuma zona preparada",

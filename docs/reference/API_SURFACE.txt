@@ -822,6 +822,8 @@ CallSignature | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuaranti
 CallSignature | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection | doc:3ab83cc4b5a5
 CallSignature | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection.mutate.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/offline-ui.cache/simple-mode-block.buildSimpleModeBlock.buildSimpleModeBlock | doc:fb182f47a544
+CallSignature | @geoleaf-plugins/offline-ui.cache/simple-selection-line.buildSelectionLine.buildSelectionLine | doc:6523d704e14f
+CallSignature | @geoleaf-plugins/offline-ui.cache/simple-selection-line.buildSelectionLine.buildSelectionLine.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/offline-ui.cache/sync-status-block.buildSyncStatusBlock.buildSyncStatusBlock | doc:fc4c74dc0fd1
 CallSignature | @geoleaf-plugins/offline-ui.core/engine-ready.ensureEngineReady.ensureEngineReady | doc:a7a57531c7a3
 CallSignature | @geoleaf-plugins/offline-ui.core/engine-signals.unwireEngineSignals.unwireEngineSignals | doc:52d7cb8b453f
@@ -4606,6 +4608,7 @@ Function | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock
 Function | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuarantineBlock | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/simple-mode-block.buildSimpleModeBlock | doc:-
+Function | @geoleaf-plugins/offline-ui.cache/simple-selection-line.buildSelectionLine | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/sync-status-block.buildSyncStatusBlock | doc:-
 Function | @geoleaf-plugins/offline-ui.core/engine-ready.ensureEngineReady | doc:-
 Function | @geoleaf-plugins/offline-ui.core/engine-signals.unwireEngineSignals | doc:-
@@ -8426,6 +8429,7 @@ Module | @geoleaf-plugins/offline-ui.cache/preflight-block | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/quarantine-block | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/selection-writer | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/simple-mode-block | doc:-
+Module | @geoleaf-plugins/offline-ui.cache/simple-selection-line | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/sync-status-block | doc:-
 Module | @geoleaf-plugins/offline-ui.core/engine-ready | doc:-
 Module | @geoleaf-plugins/offline-ui.core/engine-signals | doc:-
@@ -10096,6 +10100,8 @@ Parameter | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.u
 Parameter | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection.profileId | doc:8494a4955c76
 Parameter | @geoleaf-plugins/offline-ui.cache/simple-mode-block.buildSimpleModeBlock.buildSimpleModeBlock.bodyEl | doc:0f97b3c47221
 Parameter | @geoleaf-plugins/offline-ui.cache/simple-mode-block.buildSimpleModeBlock.buildSimpleModeBlock.self | doc:3907102e9b08
+Parameter | @geoleaf-plugins/offline-ui.cache/simple-selection-line.buildSelectionLine.buildSelectionLine.parentEl | doc:6e2788929054
+Parameter | @geoleaf-plugins/offline-ui.cache/simple-selection-line.buildSelectionLine.buildSelectionLine.self | doc:3907102e9b08
 Parameter | @geoleaf-plugins/offline-ui.cache/sync-status-block.buildSyncStatusBlock.buildSyncStatusBlock.bodyEl | doc:9a79f5f68020
 Parameter | @geoleaf-plugins/offline-ui.cache/sync-status-block.buildSyncStatusBlock.buildSyncStatusBlock.self | doc:3907102e9b08
 Parameter | @geoleaf-plugins/offline-ui.shared/storage-contract.StorageContractCacheManager.cacheProfile.cacheProfile.opts | doc:-
@@ -15434,6 +15440,7 @@ Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.downl
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.err.tooLarge | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.error | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.inProgress | doc:-
+Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.loadingList | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.pullProgress | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.resources | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.stop | doc:-
@@ -15538,8 +15545,10 @@ Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.quara
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.quarantine.requeued | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.quarantine.title | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.simple.none | doc:-
+Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.simple.prepareAll | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.simple.ready | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.simple.readyNoTime | doc:-
+Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.simple.selection | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.status.profile | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.status.state | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.status.title | doc:-
@@ -20457,6 +20466,7 @@ TypeLiteral | @geoleaf-plugins/offline-ui.cache/layer-selector/cache-match.basem
 TypeLiteral | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.BasemapLike.offlineBounds.__type | doc:-
 TypeLiteral | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.latLngToTile.latLngToTile.__type | doc:-
 TypeLiteral | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection.mutate.__type | doc:-
+TypeLiteral | @geoleaf-plugins/offline-ui.cache/simple-selection-line.buildSelectionLine.buildSelectionLine.__type | doc:-
 TypeLiteral | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type | doc:-
 TypeLiteral | @geoleaf-plugins/offline-ui.shared/storage-contract.StorageContractDB.listPendingEdits.listPendingEdits.options.__type | doc:-
 TypeLiteral | @geoleaf-plugins/offline-ui.sync/sync-manager.SyncManager.__type | doc:-

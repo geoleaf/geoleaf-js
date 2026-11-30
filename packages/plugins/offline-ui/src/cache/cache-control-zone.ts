@@ -19,6 +19,7 @@ import { estimateVectorZone } from "../sync/vector-zone-estimate.js";
 import { proposeCorridor } from "./corridor-selection.js";
 import { formatFileSize } from "../utils/core-utils.js";
 import { createElement } from "../utils/dom-helpers.js";
+import { ButtonControl } from "../ui/cache-button/button-control.js";
 import { tLabel as t } from "@geoleaf/host-runtime";
 
 import type { CacheControlState } from "./cache-control-types.js";
@@ -209,7 +210,9 @@ async function hydrateZone(self: CacheControlState): Promise<void> {
 
 /** Captures a bbox from the map (view or profile) and persists it as the zone. */
 async function applyZone(self: CacheControlState, source: "view" | "profile"): Promise<void> {
-    const map = self._map as MlMap | null;
+    // A window opened before `map:ready` was built without the map and is kept: the one the plugin
+    // received since is read at the gesture.
+    const map = (self._map ?? ButtonControl.getMap()) as MlMap | null;
     if (!map || typeof map.getBounds !== "function") {
         Log?.warn("[CacheControl] No map available for zone selection");
         return;

@@ -562,3 +562,61 @@ test("[offline] une zone choisie avant que le tableau des couches soit rempli n'
     expect(rows, "le tableau est vide").toBeGreaterThan(1);
     expect(saved?.value?.layers, "la sélection enregistrée est partielle").toHaveLength(rows);
 });
+
+test("[offline] la fenêtre de terrain dit une liste courte, et un geste la rend entière", async ({
+    page,
+    context,
+}) => {
+    // 🛑 THE DEFECT: the field window has no table. A short list saved beforehand applied there
+    // without a word and without a way back — every preparation left the same layers out.
+    test.setTimeout(PULL_TEST_BUDGET_MS);
+    await armPullSource(page);
+    const source = await serveCollection(context, [row(1), row(2), row(3)]);
+    await page.goto("/");
+    await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
+    await page.waitForFunction(
+        () => {
+            const g = /** @type {any} */ (window).GeoLeaf;
+            return (
+                Array.isArray(g?.Config?.get?.("map.bounds")) &&
+                !!g?.Core?.getMap?.() &&
+                !!g?.UI?.CacheButton?.openModal &&
+                !!g?.Storage?.Cache?.Storage?.saveLayerSelection
+            );
+        },
+        null,
+        { timeout: 30000 }
+    );
+    await page.evaluate(() =>
+        /** @type {any} */ (window).GeoLeaf.Storage.Cache.Storage.saveLayerSelection("tourism", {
+            layers: ["villes_principales"],
+            basemaps: [],
+            styles: {},
+        })
+    );
+    await page.evaluate(() =>
+        /** @type {any} */ (window).GeoLeaf.UI.CacheButton.openModal({ mode: "simple" })
+    );
+
+    const line = page.locator(".gl-cache-simple__selection");
+    await expect(line, "la liste courte n'est pas dite").toBeVisible({ timeout: 30000 });
+    const rows = await page.locator("input[data-layer-id]").count();
+    await expect(line).toContainText(`1 sur ${rows}`);
+    await line.getByRole("button").click();
+    await expect(line).toContainText(`${rows} sur ${rows}`);
+    await expect
+        .poll(
+            async () =>
+                (
+                    await readRecord(page, {
+                        db: GEOLEAF_DB,
+                        store: "preferences",
+                        key: "cache_layer_selection_tourism",
+                    })
+                )?.value?.layers?.length,
+            { timeout: 30000, message: "la liste entière n'est pas enregistrée" }
+        )
+        .toBe(rows);
+    await download(page, () => source.asked.length);
+    await expect.poll(async () => (await stored(page)).size, { timeout: 30000 }).toBe(3);
+});
