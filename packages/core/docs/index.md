@@ -31,29 +31,25 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.21.0 <Badge type="tip" text="2026-11-27" />
+## Release v3.21.1 <Badge type="tip" text="2026-11-30" />
 
-A minor release of `@geoleaf/core`, published with seventeen corrected packages, among them
-`@geoleaf-plugins/offline-ui` 1.8.0, `@geoleaf-plugins/print` 1.4.0, `@geoleaf-plugins/geocoding`
-1.2.0 and `@geoleaf-plugins/file-import` 1.1.0: the fixes of a full review of the plugins, each
-one alone, with and without the capabilities it needs.
+A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/editor` 1.6.6: the danger and
+success colours read on every theme and palette.
 
 **Highlights:**
 
-- **Added** — `GeoLeaf.UI.setPaneSize("peek" | "full")`: the mobile sheet has a reduced,
-  non-modal height. A toolbar slot or a pane can declare `requiresCapability` and is withheld
-  when the bundle cannot serve it.
-- **Added** — `@geoleaf-plugins/offline-ui` 1.8.0: `openModal({ mode: "simple" })`, a field
-  window with only the zone, the download and the storage warning.
-- **Fixed** — a zone prepared for offline use now carries the plugins the application loads on
-  demand: the editor opens offline without a first online click.
-- **Fixed** — the deliverables' CSP admits `wss:`, and the `cog` raster shows under it.
-- **Fixed** — `enabled: false` does what each plugin's documentation says, and a plugin that
-  fails to load says so on screen.
-- **Changed** — `@geoleaf-plugins/offline-ui` 1.8.0: the storage contract declares only what the
-  core fills (`StorageContractCache` is `{ Storage }`).
+- **Fixed** — `--gl-color-danger` and `--gl-color-success` have their own values in the light and
+  the dark theme, at 4.5:1 or more on the surfaces and veils they are written on.
+- **Added** — `--gl-color-danger-contrast`, the text colour that reads on a danger background. A
+  host that writes white on `--gl-color-danger` should read it: the danger is light in the dark
+  theme.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.21.0 (2026-11-27) — a minor release of `@geoleaf/core`, published with seventeen
+corrected packages, among them `@geoleaf-plugins/offline-ui` 1.8.0, `@geoleaf-plugins/print` 1.4.0,
+`@geoleaf-plugins/geocoding` 1.2.0 and `@geoleaf-plugins/file-import` 1.1.0: the fixes of a full
+review of the plugins.
 
 Release v3.20.6 (2026-11-25) — a patch release of `@geoleaf/core`, published with
 `@geoleaf-plugins/offline-ui` 1.7.4, `@geoleaf-plugins/editor` 1.6.4 and `@geoleaf/field-renderer`
