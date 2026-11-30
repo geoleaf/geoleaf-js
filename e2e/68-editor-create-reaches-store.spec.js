@@ -133,6 +133,35 @@ async function fillAndSave(page, name) {
     await expect(page.locator(".gl-form-modal-panel")).toHaveCount(0, { timeout: 10_000 });
 }
 
+/**
+ * Waits until the sync banner has taken its place and the map has followed.
+ *
+ * 🛑 A POINT PROJECTED BEFORE THAT IS STALE. A capture owed to the server shows the banner, which
+ * shrinks the map (720 to 679 px) a moment after the capture is queued: the drawing slides by
+ * 20 px, and a click on the position read just before falls beside the feature. Measured on two
+ * cores: 3 failures out of 12 without this wait, 0 out of 30 with it; a click on the position the
+ * point held before the banner fails every time, 8 out of 8.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function awaitBannerSettled(page) {
+    await expect(page.locator(".gl-sync-banner")).toBeVisible({ timeout: WAIT_MS });
+    await page.waitForFunction(
+        () => {
+            const map = /** @type {any} */ (window).GeoLeaf.Core.getMap().getNativeMap();
+            const box = map.getContainer();
+            // The container shrinks first, the engine's canvas follows on a later frame.
+            return (
+                box.clientHeight < window.innerHeight &&
+                Math.abs(map.getCanvas().clientHeight - box.clientHeight) <= 1 &&
+                !map.isMoving()
+            );
+        },
+        null,
+        { timeout: WAIT_MS }
+    );
+}
+
 /** Places a point at the map's centre through "add a point", then fills its form. */
 async function placePoint(page, name) {
     await page.evaluate(() => {
@@ -263,6 +292,7 @@ test("[editor] une forme TRACÉE passe à sa couche, et la déplacer atteint sa 
 
     // Selected THROUGH ITS LAYER — where the layer draws it — then moved and committed: the
     // gestures of `44`, on the feature just created.
+    await awaitBannerSettled(page);
     const where = await page.evaluate(
         ({ id, n }) => {
             const G = /** @type {any} */ (window).GeoLeaf;
@@ -411,6 +441,7 @@ test("[editor] une entité CRÉÉE puis supprimée quitte la file : rien ne part
         null,
         { timeout: WAIT_MS }
     );
+    await awaitBannerSettled(page);
     const where = await page.evaluate(
         ({ id, n }) => {
             const G = /** @type {any} */ (window).GeoLeaf;
@@ -544,6 +575,7 @@ test("[editor] lue depuis l'appareil au rechargement, une création en attente s
         null,
         { timeout: WAIT_MS }
     );
+    await awaitBannerSettled(page);
     const where = await page.evaluate(
         ({ id, n }) => {
             const G = /** @type {any} */ (window).GeoLeaf;

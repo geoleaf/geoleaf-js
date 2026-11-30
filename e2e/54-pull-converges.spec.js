@@ -185,6 +185,103 @@ async function serveCollection(context, initial) {
     return { rows, asked };
 }
 
+/** What is in flight and what the page said, per context — read by {@link diagnose}. */
+const watched = new WeakMap();
+
+// Observes only: no route, no wait, nothing the subject could depend on.
+test.beforeEach(async ({ context }) => {
+    /** @type {{ pending: Map<any, number>, last: string[], logs: string[] }} */
+    const w = { pending: new Map(), last: [], logs: [] };
+    watched.set(context, w);
+    const ended = (/** @type {any} */ req) => {
+        w.pending.delete(req);
+        w.last.push(`${req.method()} ${new URL(req.url()).pathname} @${Date.now()}`);
+        if (w.last.length > 5) w.last.shift();
+    };
+    context.on("request", (req) => w.pending.set(req, Date.now()));
+    context.on("requestfinished", ended);
+    context.on("requestfailed", ended);
+    context.on("console", (msg) => {
+        if (msg.type() !== "warning" && msg.type() !== "error") return;
+        w.logs.push(`${msg.type()}: ${msg.text().slice(0, 160)}`);
+        if (w.logs.length > 15) w.logs.shift();
+    });
+});
+
+/**
+ * Says WHERE a download stopped, as one `diagnostic` annotation — kept in `timeline.json` even
+ * when the retry passes, where the trace and the video of the failed attempt are not.
+ *
+ * 🛑 WHY. On the CI runner a download has been seen to send its `HEAD` requests and then nothing
+ * for 60 s, never locally: « no request » does not say whether the page, the worker, the store or
+ * the network stopped. Each probe answers for ONE of them, under its own deadline — a probe that
+ * hangs is an answer, not a second hang.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function diagnose(page) {
+    const within = async (/** @type {Promise<any>} */ probe) => {
+        const from = Date.now();
+        const late = new Promise((done) => setTimeout(() => done("aucune réponse en 5 s"), 5000));
+        const value = await Promise.race([probe.catch((e) => `erreur : ${e.message}`), late]);
+        return { ms: Date.now() - from, value };
+    };
+    const w = watched.get(page.context());
+    const now = Date.now();
+    const report = {
+        at: now,
+        // A request the worker issues is listed beside the page's: `sw` tells them apart.
+        pending: [...(w?.pending ?? [])].slice(0, 20).map(([req, t]) => ({
+            r: `${req.method()} ${new URL(req.url()).pathname}`,
+            s: Math.round((now - t) / 1000),
+            sw: !!req.serviceWorker(),
+        })),
+        pendingCount: w?.pending.size,
+        last: w?.last,
+        logs: w?.logs,
+        page: await within(
+            page.evaluate(() => {
+                const sw = navigator.serviceWorker?.controller;
+                const text = (/** @type {string} */ q) =>
+                    document.querySelector(q)?.textContent?.trim().slice(0, 120) ?? null;
+                return {
+                    button: text("#gl-cache-download"),
+                    disabled: /** @type {any} */ (document.querySelector("#gl-cache-download"))
+                        ?.disabled,
+                    modal: text("#gl-cache-modal"),
+                    worker: sw ? sw.state : null,
+                };
+            })
+        ),
+        store: await within(
+            readStore(page, { db: GEOLEAF_DB, store: "outbox" }).then((r) => r.length)
+        ),
+        // Through the page, hence through the worker when there is one; then around both.
+        viaPage: await within(
+            page.evaluate(() =>
+                fetch("/manifest.json", { method: "HEAD", cache: "no-store" }).then((r) => r.status)
+            )
+        ),
+        viaNode: await within(page.request.head("/manifest.json").then((r) => r.status())),
+    };
+    test.info().annotations.push({ type: "diagnostic", description: JSON.stringify(report) });
+}
+
+/**
+ * {@link downloadWithProfileZone}, which on failure leaves a diagnosis before failing the same way.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {() => number} askedCount - How many requests the source has received so far.
+ */
+async function download(page, askedCount) {
+    try {
+        await downloadWithProfileZone(page, askedCount);
+    } catch (error) {
+        await diagnose(page);
+        throw error;
+    }
+}
+
 /**
  * Opens the download window, sets the zone with its "profile area" button, and downloads.
  *
@@ -286,7 +383,7 @@ test("[offline] le second téléchargement ne réécrit que la modifiée, et la 
 
     // --- first download: the reference state ------------------------------------------------
     stamp("premier téléchargement");
-    await downloadWithProfileZone(page, () => source.asked.length);
+    await download(page, () => source.asked.length);
     await expect.poll(async () => (await stored(page)).size, { timeout: 30000 }).toBe(3);
     const first = await stored(page);
 
@@ -296,7 +393,7 @@ test("[offline] le second téléchargement ne réécrit que la modifiée, et la 
     const askedBefore = source.asked.length;
 
     stamp("second téléchargement");
-    await downloadWithProfileZone(page, () => source.asked.length);
+    await download(page, () => source.asked.length);
     stamp("assertions");
 
     // --- the witness: the second download really reached the source, through the worker ------
@@ -353,7 +450,7 @@ test("[offline] la carte montre ce que le rapatriement vient d'écrire, sans rec
     );
 
     // --- first download: the store now holds the three served entities ------------------------
-    await downloadWithProfileZone(page, () => source.asked.length);
+    await download(page, () => source.asked.length);
     await expect.poll(async () => (await stored(page)).size, { timeout: 30000 }).toBe(3);
     const pulled = ["Site 54-1", "Site 54-2", "Site 54-3"];
     await expect
@@ -366,7 +463,7 @@ test("[offline] la carte montre ce que le rapatriement vient d'écrire, sans rec
     // --- the server moves on: one entity edited, one deleted ----------------------------------
     source.rows.set(2, row(2, T2, "Renommée côté serveur"));
     source.rows.delete(3);
-    await downloadWithProfileZone(page, () => source.asked.length);
+    await download(page, () => source.asked.length);
     await expect
         .poll(async () => [...(await stored(page)).keys()].sort(), { timeout: 30000 })
         .toEqual(["1", "2"]);
@@ -394,7 +491,7 @@ test("[offline] une couche qui DÉCLARE fraîcheur et suppressions ne demande qu
     await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
 
     // --- first download: complete, and it leaves the mark T1 --------------------------------
-    await downloadWithProfileZone(page, () => source.asked.length);
+    await download(page, () => source.asked.length);
     await expect.poll(async () => (await stored(page)).size, { timeout: 30000 }).toBe(3);
     const first = await stored(page);
 
@@ -404,7 +501,7 @@ test("[offline] une couche qui DÉCLARE fraîcheur et suppressions ne demande qu
     source.rows.set(3, { ...buried, properties: { ...buried.properties, deleted_at: T3 } });
     const askedBefore = source.asked.length;
 
-    await downloadWithProfileZone(page, () => source.asked.length);
+    await download(page, () => source.asked.length);
 
     // --- the witness: the second download reached the source ---------------------------------
     expect(source.asked.length).toBeGreaterThan(askedBefore);
