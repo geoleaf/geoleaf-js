@@ -11,6 +11,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **`@geoleaf-plugins/offline-ui` 1.8.1 — a zone chosen early no longer prepares an incomplete
+  zone.** Since 1.8.0, choosing a zone saved the layers the window's table showed at that moment.
+  On a slow profile that was some of them, or none: the preparation skipped the others, announced
+  a success, and the short list stayed saved. Ticking a box meanwhile did the same. The selection
+  is now saved once the table is whole, a table that could not be loaded writes nothing, and the
+  download waits for that save.
+- **A download with no layer selected asks first.** A list 1.8.0 left empty is not told apart from
+  a deliberate one, so it is not repaired: tick the layers in the window's « Config » section and
+  prepare the zone again. A list left partial shows there too.
+
+---
+
 ## [3.21.1] - 2026-11-30
 
 Published with `@geoleaf-plugins/editor` 1.6.6.

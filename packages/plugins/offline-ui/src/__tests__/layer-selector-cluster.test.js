@@ -247,6 +247,101 @@ describe("populate — nominal (1 couche + 1 fond)", () => {
     });
 });
 
+// A save reads the boxes the table shows. Played while the table fills, it kept a partial — or
+// empty — whitelist, and the preparation skipped every layer missing from it.
+describe("saveSelection pendant le remplissage du tableau", () => {
+    /** Two layers, whose second row waits for `release()`. */
+    function installSlowTable() {
+        let release;
+        const gate = new Promise((r) => (release = r));
+        installFetch({
+            profile: {
+                layers: [
+                    { id: "a", configFile: "layers/a/a_config.json" },
+                    { id: "b", configFile: "layers/b/b_config.json" },
+                ],
+            },
+            layerConfig: {},
+        });
+        const real = globalThis.fetch;
+        globalThis.fetch = vi.fn(async (url, opts) => {
+            if (String(url).includes("/b/")) await gate;
+            return real(url, opts);
+        });
+        return () => release();
+    }
+    const settle = async () => {
+        for (let i = 0; i < 8; i++) await flush();
+    };
+    const saved = (mock) => mock.mock.calls.map((c) => c[1].layers);
+
+    test("une sauvegarde demandée à mi-remplissage attend toutes les lignes", async () => {
+        const { saveLayerSelection } = installStorage();
+        const release = installSlowTable();
+        const filling = LS.populate();
+        await settle();
+
+        const save = LS.saveSelection();
+        await settle();
+        expect(saveLayerSelection, "une liste partielle est écrite").not.toHaveBeenCalled();
+
+        release();
+        await Promise.all([filling, save]);
+        for (const layers of saved(saveLayerSelection)) expect(layers).toEqual(["a", "b"]);
+        expect(saveLayerSelection).toHaveBeenCalled();
+    });
+
+    test("avant même la première ligne, entre l'ouverture et le remplissage", async () => {
+        const { saveLayerSelection } = installStorage();
+        const release = installSlowTable();
+        LS.beginFill();
+
+        const save = LS.saveSelection();
+        await settle();
+        expect(saveLayerSelection, "une liste vide est écrite").not.toHaveBeenCalled();
+
+        release();
+        await Promise.all([LS.populate(), save]);
+        for (const layers of saved(saveLayerSelection)) expect(layers).toEqual(["a", "b"]);
+    });
+
+    test("un tableau qui n'a pas pu charger n'écrit aucune liste", async () => {
+        const { saveLayerSelection } = installStorage();
+        installFetch({ profile: {}, layerConfig: {}, profileOk: false });
+        LS.beginFill();
+        const save = LS.saveSelection();
+        await LS.populate();
+        await save;
+        await LS.saveSelection();
+        expect(saveLayerSelection).not.toHaveBeenCalled();
+    });
+
+    test("une fenêtre rouverte pendant le remplissage attend SON tableau", async () => {
+        const { saveLayerSelection } = installStorage();
+        const release = installSlowTable();
+        const first = LS.populate();
+        await settle();
+        const save = LS.saveSelection();
+
+        LS.init({}, document.createElement("div"));
+        const second = LS.populate();
+        release();
+        await Promise.all([first, second, save]);
+        for (const layers of saved(saveLayerSelection)) expect(layers).toEqual(["a", "b"]);
+    });
+});
+
+test("le style d'une couche nommée « __proto__ » est enregistré, sans toucher au prototype", async () => {
+    const { saveLayerSelection } = installStorage();
+    container.innerHTML =
+        '<div class="gl-cache-layers__row"><input type="checkbox" data-layer-id="__proto__" checked>' +
+        '<select class="gl-cache-layers__style-select"><option value="defaut">d</option></select></div>';
+    await LS.saveSelection();
+    const { styles } = saveLayerSelection.mock.calls[0][1];
+    expect(Object.keys(styles)).toEqual(["__proto__"]);
+    expect(Object.getPrototypeOf(styles)).toBe(Object.prototype);
+});
+
 describe("populate — gardes et erreurs", () => {
     test("sans profil actif, ne fait rien", async () => {
         setConfig({ "data.activeProfile": "" });

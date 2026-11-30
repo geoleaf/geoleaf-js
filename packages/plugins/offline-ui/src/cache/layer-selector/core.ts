@@ -18,7 +18,12 @@ import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
 import { resolveProfileLayers } from "@geoleaf/core/kernel/config/profile-layers.js";
 import { DOMSecurity } from "../../utils/core-utils.js";
 import { beginCacheStatusPass, getLayerConfig } from "./config-cache.js";
-import type { LayerSelectorAPI, LayerLike, BasemapLike } from "./layer-selector-types.js";
+import type {
+    LayerSelectorAPI,
+    LayerLike,
+    BasemapLike,
+    TableFill,
+} from "./layer-selector-types.js";
 // Plugin helper — signature (tag, className, parent). The core helper's signature
 // is (tag, props, ...children): passing the parent as the 3rd arg there would
 // append it AS A CHILD of the new element, detaching the layers container.
@@ -34,6 +39,8 @@ LS._layersContent = null;
 LS._eventListeners = [];
 LS._layers = [];
 LS._basemaps = [];
+LS._fill = null;
+LS._deferredSave = null;
 
 // —— Methods ——
 
@@ -42,11 +49,33 @@ Object.assign(LS, {
         this._control = control;
         this._layersContent = layersContent;
         this._eventListeners = [];
+        this._fill = null;
+    },
+
+    /**
+     * Declares that the table is not whole yet — from the moment the window opens, and not only
+     * while {@link populate} runs: a zone can be chosen in between.
+     *
+     * @returns The filling, which {@link populate} ends.
+     */
+    beginFill(this: LayerSelectorAPI): TableFill {
+        let settle: (filled: boolean) => void = () => {};
+        const done = new Promise<boolean>((resolve) => (settle = resolve));
+        const fill: TableFill = {
+            done,
+            end: (filled) => {
+                if (filled && this._fill === fill) this._fill = null;
+                settle(filled);
+            },
+        };
+        this._fill = fill;
+        return fill;
     },
 
     async populate(this: LayerSelectorAPI) {
         if (!this._layersContent) return;
 
+        const fill = this._fill ?? this.beginFill();
         try {
             const profileId = configGet("data.activeProfile", "") as string;
             if (!profileId) return;
@@ -187,6 +216,9 @@ Object.assign(LS, {
                 }
             }
 
+            // The table is whole: what reads its boxes may read them — the save below first.
+            fill.end(true);
+
             if (!savedSelection || (!savedSelection.layers && !savedSelection.basemaps)) {
                 if (Log) Log.info("[LayerSelector] No saved selection, saving initial state");
                 await this.saveSelection();
@@ -198,6 +230,9 @@ Object.assign(LS, {
             errorDiv.className = "gl-cache-layers__error";
             errorDiv.textContent = t("storage.layers.loadError");
             this._layersContent.appendChild(errorDiv);
+        } finally {
+            // Every other way out left the table without its rows.
+            fill.end(false);
         }
     },
 

@@ -102,6 +102,14 @@ export interface BasemapSizeEstimate {
     estimatedSize: number;
 }
 
+/** One filling of the table: what a save waits for, and whether every row came. */
+export interface TableFill {
+    /** Settles when the filling ends: `true` when every row is in, `false` when it failed. */
+    done: Promise<boolean>;
+    /** Ends the filling; later calls change nothing. */
+    end(filled: boolean): void;
+}
+
 /**
  * Full Layer Selector API (LS namespace).
  * Used to type the object that is mutated by Object.assign across modules.
@@ -113,13 +121,20 @@ export interface LayerSelectorAPI {
     _eventListeners: EventListenerEntry[];
     _layers: LayerLike[];
     _basemaps: BasemapLike[];
+    /** The filling in progress, or the one that failed; `null` when the table is whole. */
+    _fill: TableFill | null;
+    /** The save a filling holds back, shared by every caller until it lands. */
+    _deferredSave: Promise<void> | null;
 
     init(control: unknown, layersContent: HTMLElement): void;
+    beginFill(): TableFill;
     populate(): Promise<void>;
     cleanup(): void;
 
     loadSelection(profileId: string): Promise<SavedSelection | null>;
     saveSelection(): Promise<void>;
+    _writeSelection(): Promise<void>;
+    _saveOnceFilled(): Promise<void>;
     handleSelectAllChange(): Promise<void>;
     updateSelectAllCheckbox(): void;
     updateWarning(): Promise<void>;

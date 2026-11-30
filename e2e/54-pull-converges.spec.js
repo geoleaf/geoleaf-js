@@ -521,3 +521,44 @@ test("[offline] une couche qui DÉCLARE fraîcheur et suppressions ne demande qu
         .toBe(first.get("1")?.updatedAt);
     expect.soft(after.get("2")?.feature?.properties?.title).toBe("Renommée côté serveur");
 });
+
+test("[offline] une zone choisie avant que le tableau des couches soit rempli n'en perd aucune", async ({
+    page,
+    context,
+}) => {
+    // 🛑 THE DEFECT: choosing a zone saved the layers the table SHOWED. Before its first row, that
+    // was none — the preparation skipped every layer, said it had succeeded, and the empty list
+    // stayed saved. A slow profile is all it takes: here, its files answer after three seconds.
+    test.setTimeout(PULL_TEST_BUDGET_MS);
+    await armPullSource(page);
+    const source = await serveCollection(context, [row(1), row(2), row(3)]);
+    let held = 0;
+    await context.route(
+        /profiles\/tourism\/(profile|config\/core\/layers)\.json$/,
+        async (route) => {
+            held += 1;
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+            await route.fallback();
+        }
+    );
+
+    await page.goto("/");
+    await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
+    await page.waitForFunction(
+        () => Array.isArray(/** @type {any} */ (window).GeoLeaf?.Config?.get?.("map.bounds")),
+        null,
+        { timeout: 20000 }
+    );
+    await download(page, () => source.asked.length);
+    await expect.poll(async () => (await stored(page)).size, { timeout: 30000 }).toBe(3);
+
+    expect(held, "rien n'a été retenu : le tableau n'était pas en retard").toBeGreaterThan(0);
+    const saved = await readRecord(page, {
+        db: GEOLEAF_DB,
+        store: "preferences",
+        key: "cache_layer_selection_tourism",
+    });
+    const rows = await page.locator("input[data-layer-id]").count();
+    expect(rows, "le tableau est vide").toBeGreaterThan(1);
+    expect(saved?.value?.layers, "la sélection enregistrée est partielle").toHaveLength(rows);
+});

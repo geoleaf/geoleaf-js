@@ -121,8 +121,17 @@ const DownloadHandler = {
         }
 
         try {
+            // A choice made while the table was filling is saved once it is whole: the download
+            // reads what that save writes, not the selection of before.
+            if (LayerSelectorCore._deferredSave) {
+                if (this._downloadBtn) this._downloadBtn.disabled = true;
+                await LayerSelectorCore._deferredSave;
+                if (this._downloadBtn) this._downloadBtn.disabled = false;
+            }
+
             // Load selection and total size
             const selection = await this._loadSelection(profileId);
+            if (!(await this._confirmNoLayer(selection))) return;
             const totalSize = Number(
                 (selection as { totalEstimatedSize?: number })?.totalEstimatedSize ?? 0
             );
@@ -326,6 +335,23 @@ const DownloadHandler = {
                 if (this._progressFill) this._progressFill.style.width = "0%";
             }, 2000);
         }
+    },
+
+    /**
+     * A selection with no layer prepares none: said before the download, never after.
+     *
+     * @returns `true` to proceed — the selection holds a layer, none was ever saved (every layer
+     *   is then prepared), or the user confirmed.
+     * @private
+     */
+    async _confirmNoLayer(selection: Record<string, unknown> | null): Promise<boolean> {
+        const layers = selection?.layers;
+        if (!Array.isArray(layers) || layers.length > 0) return true;
+        return confirmDialog({
+            message: t("storage.confirm.noLayer.message"),
+            confirmLabel: t("storage.btn.confirm"),
+            cancelLabel: t("storage.btn.cancel"),
+        });
     },
 
     /**

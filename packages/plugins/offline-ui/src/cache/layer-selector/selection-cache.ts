@@ -107,7 +107,37 @@ Object.assign(LS, {
         }
     },
 
-    async saveSelection(this: LayerSelectorAPI) {
+    /**
+     * Saves the ticked layers and basemaps, once the table shows all of them.
+     *
+     * 🛑 **A TABLE STILL FILLING IS NOT A SELECTION.** The boxes present are read, and what is
+     * written becomes the whitelist of the preparation. Choosing a zone, or ticking a box, while
+     * the rows were coming kept a partial list, or an empty one: the preparation skipped every
+     * other layer and announced a success. The save waits for the table; when the table could
+     * not be loaded, nothing is written and the selection already kept stands.
+     *
+     * @returns When the selection is written, or given up.
+     */
+    saveSelection(this: LayerSelectorAPI): Promise<void> {
+        if (!this._fill) return this._writeSelection();
+        // One write for all those asked meanwhile: it reads the boxes when the table is whole.
+        this._deferredSave ??= this._saveOnceFilled().finally(() => {
+            this._deferredSave = null;
+        });
+        return this._deferredSave;
+    },
+
+    async _saveOnceFilled(this: LayerSelectorAPI) {
+        // Re-read after each wait: a window reopened meanwhile fills another table.
+        while (this._fill) {
+            const fill = this._fill;
+            const filled = await fill.done;
+            if (!filled && this._fill === fill) return;
+        }
+        await this._writeSelection();
+    },
+
+    async _writeSelection(this: LayerSelectorAPI) {
         if (!this._layersContent) return;
 
         try {
@@ -155,17 +185,18 @@ Object.assign(LS, {
             const styleSelects = this._layersContent.querySelectorAll(
                 ".gl-cache-layers__style-select"
             );
+            const styles: [string, string][] = [];
             styleSelects.forEach((select: Element) => {
                 const row = (select as HTMLElement).closest(".gl-cache-layers__row");
                 const checkbox = row?.querySelector(
                     "input[data-layer-id]"
                 ) as HTMLInputElement | null;
                 if (checkbox?.checked && checkbox.dataset.layerId) {
-                    selection.styles[checkbox.dataset.layerId] = (
-                        select as HTMLSelectElement
-                    ).value;
+                    styles.push([checkbox.dataset.layerId, (select as HTMLSelectElement).value]);
                 }
             });
+            // Own properties, whatever the id: `styles[id] = …` would reach a setter on `__proto__`.
+            selection.styles = Object.fromEntries(styles);
 
             let totalBytes = 0;
 

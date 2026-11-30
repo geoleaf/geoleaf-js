@@ -427,10 +427,13 @@ async function persistZone(zone: VectorZone): Promise<void> {
  * alone, so a refresh routed through the cache namespace never ran.
  */
 function refreshSelectionTotals(): void {
-    LayerSelectorCore.saveSelection().catch(() => {
-        /* best-effort */
-    });
-    LayerSelectorCore.updateWarning().catch(() => {
-        /* best-effort */
-    });
+    LayerSelectorCore.saveSelection()
+        .catch(() => {
+            /* best-effort */
+        })
+        // After the save, which may wait for the table: the warning reads the same boxes.
+        .then(() => LayerSelectorCore.updateWarning())
+        .catch(() => {
+            /* best-effort */
+        });
 }

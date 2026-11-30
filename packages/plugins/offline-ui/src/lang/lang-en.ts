@@ -24,6 +24,8 @@ const langStorageEn: StorageLangDict = {
         "{cached} cached entity(ies) will be deleted; {pending} pending capture(s) will be KEPT. Deleted entities can be downloaded again.",
     "storage.confirm.deleteCache.message":
         "Delete the offline cache for this profile? The cached basemap tiles, shared by every profile, are deleted too.",
+    "storage.confirm.noLayer.message":
+        "No layer is selected: none will be available offline. Download anyway?",
     "storage.confirm.stopDownload.message": "Stop the ongoing download?",
     // Notifications
     "storage.notif.export.success": "JSON export successful",

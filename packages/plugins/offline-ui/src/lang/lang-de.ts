@@ -24,6 +24,8 @@ const langStorageDe: StorageLangDict = {
         "{cached} zwischengespeicherte Objekte werden gelöscht; {pending} ausstehende Erfassung(en) werden BEIBEHALTEN. Gelöschte Objekte können erneut geladen werden.",
     "storage.confirm.deleteCache.message":
         "Offline-Cache dieses Profils löschen? Die Kartenkacheln im Cache, die sich alle Profile teilen, werden ebenfalls gelöscht.",
+    "storage.confirm.noLayer.message":
+        "Keine Ebene ist ausgewählt: Offline wird keine verfügbar sein. Trotzdem herunterladen?",
     "storage.confirm.stopDownload.message": "Laufenden Download abbrechen?",
     // Notifications
     "storage.notif.export.success": "JSON-Export erfolgreich",

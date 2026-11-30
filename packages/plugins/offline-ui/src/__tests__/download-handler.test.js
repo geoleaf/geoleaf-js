@@ -418,6 +418,51 @@ describe("handleDownload", () => {
 // handleClear
 // ════════════════════════════════════════════════════════════════════════════════════
 
+describe("handleDownload — la sélection qu'il lit", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        LayerSelectorCore._deferredSave = null;
+    });
+
+    test("attend la sauvegarde que le remplissage du tableau retient", async () => {
+        const { cacheProfile, loadLayerSelection } = installStorage();
+        let land;
+        LayerSelectorCore._deferredSave = new Promise((r) => (land = r));
+        const run = DownloadHandler.handleDownload();
+        for (let i = 0; i < 8; i++) await Promise.resolve();
+        expect(loadLayerSelection, "la sélection est lue trop tôt").not.toHaveBeenCalled();
+
+        land();
+        LayerSelectorCore._deferredSave = null;
+        await vi.runAllTimersAsync();
+        await run;
+        expect(cacheProfile).toHaveBeenCalledTimes(1);
+    });
+
+    test("aucune couche sélectionnée : le dit, et un refus ne télécharge rien", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        vi.mocked(confirmDialog).mockResolvedValueOnce(false);
+        const run = DownloadHandler.handleDownload();
+        await vi.runAllTimersAsync();
+        await run;
+        expect(confirmDialog).toHaveBeenCalled();
+        expect(cacheProfile).not.toHaveBeenCalled();
+        expect(DownloadHandler._downloadBtn.disabled).toBe(false);
+    });
+
+    test("aucune couche sélectionnée, et c'est voulu : le téléchargement part", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        vi.mocked(confirmDialog).mockResolvedValueOnce(true);
+        const run = DownloadHandler.handleDownload();
+        await vi.runAllTimersAsync();
+        await run;
+        expect(cacheProfile).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("handleClear", () => {
     test("flux nominal : confirme, purge, notifie, rafraîchit", async () => {
         const store = installStorage();

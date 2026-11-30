@@ -97,6 +97,7 @@ function createCacheControl(options: CacheControlOptions = {}): IControl | null 
 
             if (LayerSelectorCore && self._layersContent) {
                 LayerSelectorCore.init(self, self._layersContent);
+                LayerSelectorCore.beginFill();
             }
 
             // 🛑 The purge button is NOT a condition: the simple body does not build one, and

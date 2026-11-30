@@ -25,6 +25,8 @@ const langStorageEs: StorageLangDict = {
         "Se eliminarán {cached} entidad(es) en caché; se CONSERVARÁN {pending} captura(s) pendiente(s). Las entidades eliminadas se pueden volver a descargar.",
     "storage.confirm.deleteCache.message":
         "¿Eliminar el caché sin conexión de este perfil? Las teselas del mapa base en caché, comunes a todos los perfiles, también se eliminan.",
+    "storage.confirm.noLayer.message":
+        "No hay ninguna capa seleccionada: ninguna estará disponible sin conexión. ¿Descargar de todos modos?",
     "storage.confirm.stopDownload.message": "¿Detener la descarga en curso?",
     // Notifications
     "storage.notif.export.success": "Exportación JSON correcta",

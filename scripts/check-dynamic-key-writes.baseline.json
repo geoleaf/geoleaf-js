@@ -1,7 +1,7 @@
 {
     "_comment": "Écritures à clé dynamique connues et NON gardées, figées pour que le gate ne bloque que sur une NOUVELLE. Ce n'est PAS une liste de vulnérabilités : la plupart de ces clés sont code-originées et ne viennent jamais d'un JSON externe. Ce qui est intentionnellement sûr (index numérique, liste de clés en dur, allowlist plus stricte) va dans ALLOWLIST, DANS le script, avec sa justification — pas ici. L'identité d'une entrée est fichier|fonction|expression-de-clé, PAS le numéro de ligne : une baseline indexée par ligne se périme au premier refactor. Corollaire assumé : deux écritures identiques dans la même fonction ne comptent que pour une.",
     "generated": "2026-07-18",
-    "count": 48,
+    "count": 47,
     "sinks": [
         "packages/core/src/adapters/maplibre/maplibre-style-transform.ts|buildGeoLeafStyleTransform|sourceId",
         "packages/core/src/adapters/maplibre/maplibre-taxonomy-paint.ts|applyTaxonomyMarkerPaint|key",
@@ -45,7 +45,6 @@
         "packages/plugins/file-import/src/converters/kml-converter.ts|_extractExtendedData|name",
         "packages/plugins/measure/src/geojson-export.ts|buildGeoJSONBlob|k",
         "packages/plugins/navigation/src/config.ts|getPluginConfig|key",
-        "packages/plugins/offline-ui/src/cache/layer-selector/selection-cache.ts|saveSelection|checkbox.dataset.layerId",
         "packages/plugins/print/src/layout-composer.ts|registerSlot|existing",
         "packages/plugins/table/src/lazy/export-excel.ts|buildExcelBuffer|k",
         "packages/plugins/table/src/lazy/xlsx-writer.ts|<top-level>|n",

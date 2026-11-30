@@ -793,6 +793,9 @@ CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/config-cache.be
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/config-cache.getCacheStatusOnce.getCacheStatusOnce | doc:b9486c73f507
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/config-cache.getLayerConfig.getLayerConfig | doc:197614b8ed15
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._createTableHeader._createTableHeader | doc:-
+CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._saveOnceFilled._saveOnceFilled | doc:-
+CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._writeSelection._writeSelection | doc:-
+CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.beginFill.beginFill | doc:-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.cleanup.cleanup | doc:-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.createBasemapRow.createBasemapRow | doc:-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.createLayerRow.createLayerRow | doc:-
@@ -812,6 +815,7 @@ CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.saveSelection.saveSelection | doc:-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.updateSelectAllCheckbox.updateSelectAllCheckbox | doc:-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.updateWarning.updateWarning | doc:-
+CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.TableFill.end.end | doc:3e0333082d82
 CallSignature | @geoleaf-plugins/offline-ui.cache/log-export-block.buildLogExportBlock.buildLogExportBlock | doc:751fdb12f9af
 CallSignature | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock.buildPreflightBlock | doc:f732394ec658
 CallSignature | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuarantineBlock.buildQuarantineBlock | doc:fec8368743c0
@@ -5996,6 +6000,7 @@ Interface | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-type
 Interface | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI | doc:51f5964f7daf
 Interface | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.SavedSelection | doc:04715712ae01
 Interface | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.SelectionBounds | doc:a91346752452
+Interface | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.TableFill | doc:0992ed8d1594
 Interface | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.VectorZone | doc:24433963af47
 Interface | @geoleaf-plugins/offline-ui.shared/storage-contract.PendingEdit | doc:c84bf5b529f1
 Interface | @geoleaf-plugins/offline-ui.shared/storage-contract.StorageContractCache | doc:36ac7e01d7a3
@@ -6792,6 +6797,9 @@ Method | @geoleaf-plugins/offline-ui.cache/download-handler.DownloadHandler.__ty
 Method | @geoleaf-plugins/offline-ui.cache/download-handler.DownloadHandler.__type._showDownloadSuccess | doc:-
 Method | @geoleaf-plugins/offline-ui.cache/download-handler.DownloadHandler.__type.init | doc:-
 Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._createTableHeader | doc:-
+Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._saveOnceFilled | doc:-
+Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._writeSelection | doc:-
+Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.beginFill | doc:-
 Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.cleanup | doc:-
 Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.createBasemapRow | doc:-
 Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.createLayerRow | doc:-
@@ -6811,6 +6819,7 @@ Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.L
 Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.saveSelection | doc:-
 Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.updateSelectAllCheckbox | doc:-
 Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.updateWarning | doc:-
+Method | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.TableFill.end | doc:-
 Method | @geoleaf-plugins/offline-ui.shared/storage-contract.StorageContractCacheManager.cacheProfile | doc:-
 Method | @geoleaf-plugins/offline-ui.shared/storage-contract.StorageContractCacheManager.cancelDownload | doc:-
 Method | @geoleaf-plugins/offline-ui.shared/storage-contract.StorageContractCacheManager.clearCache | doc:-
@@ -10076,6 +10085,7 @@ Parameter | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-type
 Parameter | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.latLngToTile.latLngToTile.lng | doc:-
 Parameter | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.latLngToTile.latLngToTile.zoom | doc:-
 Parameter | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI.loadSelection.loadSelection.profileId | doc:-
+Parameter | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.TableFill.end.end.filled | doc:-
 Parameter | @geoleaf-plugins/offline-ui.cache/log-export-block.buildLogExportBlock.buildLogExportBlock.bodyEl | doc:0f97b3c47221
 Parameter | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock.buildPreflightBlock.bodyEl | doc:0f97b3c47221
 Parameter | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock.buildPreflightBlock.self | doc:3907102e9b08
@@ -15381,7 +15391,9 @@ Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerLike.url | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._basemaps | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._control | doc:-
+Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._deferredSave | doc:8bae72ed624b
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._eventListeners | doc:-
+Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._fill | doc:fd66022071bd
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._layers | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._layersContent | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.LayerSelectorAPI._selectAllCheckbox | doc:-
@@ -15398,6 +15410,7 @@ Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.SelectionBounds.north | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.SelectionBounds.south | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.SelectionBounds.west | doc:-
+Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.TableFill.done | doc:7cd4ecdf3c24
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.VectorZone.bounds | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.VectorZone.cacheMaxZoom | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.VectorZone.cacheMinZoom | doc:-
@@ -15409,6 +15422,7 @@ Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.confi
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.confirm.clearPois.detail | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.confirm.clearPois.message | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.confirm.deleteCache.message | doc:-
+Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.confirm.noLayer.message | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.confirm.stopDownload.message | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.confirm.sync.message | doc:-
 Property | @geoleaf-plugins/offline-ui.lang/lang-fr.default.__type.storage.download.btn | doc:-
