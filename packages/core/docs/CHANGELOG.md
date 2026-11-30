@@ -11,7 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
-## [Unreleased]
+## `@geoleaf-plugins/offline-ui` 1.8.1 - 2026-11-30
+
+Published without a core release: `@geoleaf/core` stays at 3.21.1.
 
 ### Fixed
 
