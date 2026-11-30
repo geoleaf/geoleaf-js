@@ -11,7 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
-## [Unreleased]
+## [3.21.1] - 2026-11-30
+
+Published with `@geoleaf-plugins/editor` 1.6.6.
 
 ### Fixed
 
