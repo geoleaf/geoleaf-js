@@ -1,7 +1,7 @@
 {
     "_comment": "LI-01/02 — entrées de registre de package-lock.json SANS `integrity`, gelées à la pose. Liste DÉCROISSANTE : peupler l'intégrité (régénération délibérée du lock sous le packageManager déclaré) puis resserrer via --update-baseline. Clé = chemin du lock (stable au patch de version). Le gel ne prouve PAS que le reste est trivialement drainable — mesuré structurel (sous-arbre @algolia/*→docsearch→vitepress, DEV) le 31/08/2026 ; ce que la gate empêche, c'est la CROISSANCE de l'écart.",
     "_generated": "node scripts/check-lock-integrity.cjs --update-baseline",
-    "count": 695,
+    "count": 693,
     "entries": [
         "node_modules/@algolia/abtesting",
         "node_modules/@algolia/autocomplete-core",
@@ -45,7 +45,6 @@
         "node_modules/@docsearch/react",
         "node_modules/@eslint-community/eslint-utils",
         "node_modules/@eslint-community/regexpp",
-        "node_modules/@eslint/config-array",
         "node_modules/@eslint/core",
         "node_modules/@eslint/js",
         "node_modules/@eslint/object-schema",
@@ -186,7 +185,6 @@
         "node_modules/corser",
         "node_modules/cosmiconfig",
         "node_modules/cosmiconfig/node_modules/yaml",
-        "node_modules/cross-spawn",
         "node_modules/css-line-break",
         "node_modules/css-what",
         "node_modules/cssesc",
