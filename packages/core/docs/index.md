@@ -31,20 +31,33 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.21.1 <Badge type="tip" text="2026-11-30" />
+## Release v3.22.0 <Badge type="tip" text="2026-12-01" />
 
-A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/editor` 1.6.6: the danger and
-success colours read on every theme and palette.
+A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/connector` 1.6.0,
+`@geoleaf-plugins/offline-ui` 1.8.2, `@geoleaf-plugins/editor` 1.6.7, `@geoleaf-plugins/routing`
+1.1.2 and `@geoleaf-plugins/table` 1.2.4.
 
 **Highlights:**
 
-- **Fixed** — `--gl-color-danger` and `--gl-color-success` have their own values in the light and
-  the dark theme, at 4.5:1 or more on the surfaces and veils they are written on.
-- **Added** — `--gl-color-danger-contrast`, the text colour that reads on a danger background. A
-  host that writes white on `--gl-color-danger` should read it: the danger is light in the dark
-  theme.
+- **Added** — a refused configuration or profile says its HTTP status, on the error `mount().ready`
+  rejects with and on the boot events.
+- **Added** — `geoleaf-sw-precache` fills the service worker's pre-cache list for an application
+  built outside the repository. See [the PWA page](./pwa.md#an-application-built-outside-this-repository).
+- **Added** — `connector` 1.6.0: a public start without a session, the host's own refusals read,
+  why a session ended, and a signed-out tab that takes no session opened elsewhere.
+- **Fixed** — `connector` 1.6.0, `contract: "pair"`: a renewal no longer waits for itself, and a
+  refresh token is presented once. Read what it asks of your server in
+  [the server contract](./SERVER_CONTRACT.md).
+- **Fixed** — `offline-ui` 1.8.2: the field window says when its layer list is short and makes it
+  whole, and « Stop » stays for the whole of a download.
+- **Changed** — every error and log message is in English.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.21.1 (2026-11-30) — a patch release of `@geoleaf/core`, published with
+`@geoleaf-plugins/editor` 1.6.6: the danger and success colours read on every theme and palette.
+`@geoleaf-plugins/offline-ui` 1.8.1 followed the same day: a zone chosen before the layer table is
+whole no longer prepares an incomplete one.
 
 Release v3.21.0 (2026-11-27) — a minor release of `@geoleaf/core`, published with seventeen
 corrected packages, among them `@geoleaf-plugins/offline-ui` 1.8.0, `@geoleaf-plugins/print` 1.4.0,
