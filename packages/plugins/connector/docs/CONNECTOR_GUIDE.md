@@ -305,7 +305,10 @@ délégué de renouvellement, et n'ouvre jamais la fenêtre de connexion, `auth.
 `auth.endpoint`, elle renouvelle ses propres lectures auprès de **son** point de renouvellement, et
 `destroy()` ne neutralise que ses lectures de jeton : la session du singleton, son renouvellement
 compris, n'est jamais la sienne. ⚠️ Une session reste celle d'une `baseUrl` : une instance et
-`configure()` sur la même API partagent le jeton stocké.
+`configure()` sur la même API partagent le jeton stocké, et c'est la **page** qui le renouvelle
+(1.6.1). Les lectures de l'instance passent alors par les routes données à `configure()`, et un
+avertissement le dit une fois si les siennes diffèrent. Appelez `configure()` d'abord : une instance
+lue avant lui présente le jeton stocké à sa propre route.
 
 ### Le pré-vol hors ligne et la session d'écriture
 

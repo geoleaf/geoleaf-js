@@ -75,7 +75,7 @@ CallSignature | @geoleaf-plugins/connector.connector-api.ConnectorInstance.destr
 CallSignature | @geoleaf-plugins/connector.connector-api.ConnectorInstance.getTokenAsync.getTokenAsync | doc:c18e504f5d2c
 CallSignature | @geoleaf-plugins/connector.connector-api.ConnectorInstance.getTokenSync.getTokenSync | doc:974ec04fa9c3
 CallSignature | @geoleaf-plugins/connector.connector-api.configure.configure | doc:48d7e4558198
-CallSignature | @geoleaf-plugins/connector.connector-api.createConnector.createConnector | doc:45436161a130
+CallSignature | @geoleaf-plugins/connector.connector-api.createConnector.createConnector | doc:a0dab2d1b7f8
 CallSignature | @geoleaf-plugins/connector.connector-api.getSession.getSession | doc:885b115c7ce1
 CallSignature | @geoleaf-plugins/connector.connector-api.isConfigured.isConfigured | doc:12f3aa6e97f7
 CallSignature | @geoleaf-plugins/connector.connector-api.logout.logout | doc:dab800f9142a
@@ -134,11 +134,11 @@ CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.clear._
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type.__type | doc:9ed3e29af920
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.endPairRecord.__type.__type | doc:f7ca74f4b433
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh.__type.__type | doc:1ce20c2f5259
-CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.forgetMemory.__type.__type | doc:f2af9ebf02fb
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.forgetMemory.__type.__type | doc:7614632c53c7
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.getTokenAsync.__type.__type | doc:dd065708fc53
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.getTokenSync.__type.__type | doc:7d2ab3b0148f
-CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdInMemory.__type.__type | doc:7815e9c02b56
-CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdRenewals.__type.__type | doc:237d84644bf2
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdInMemory.__type.__type | doc:ba3e110d0229
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdRenewals.__type.__type | doc:1044f19d8c4b
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.inflightRefresh.__type.__type | doc:9ad63442feae
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.load.__type.__type | doc:f4d13ce2da04
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.markPresented.__type.__type | doc:ede9cd3ea902
@@ -5925,7 +5925,7 @@ Interface | @geoleaf-plugins/cog.types.MapLike | doc:43b90041d8e2
 Interface | @geoleaf-plugins/connector.auth-pair-client.PairSession | doc:dfb988fa08a5
 Interface | @geoleaf-plugins/connector.config.ConnectorConfig | doc:7a7c9b254817
 Interface | @geoleaf-plugins/connector.config.LoginUiOptions | doc:584366dfd7f4
-Interface | @geoleaf-plugins/connector.connector-api.ConnectorInstance | doc:0e7429bc8b30
+Interface | @geoleaf-plugins/connector.connector-api.ConnectorInstance | doc:07622a161703
 Interface | @geoleaf-plugins/connector.login-form.FormElements | doc:cfe3f463b89a
 Interface | @geoleaf-plugins/connector.pair-session.PairOptions | doc:50c5e1c6ca39
 Interface | @geoleaf-plugins/connector.session-end.SessionEnd | doc:fbf1fac9caeb
@@ -20240,7 +20240,7 @@ Reference | GeoLeaf Core API.utils/validators/style-validator.StyleValidationRes
 TypeAlias | @geoleaf-plugins/cog.entry.CogApi | doc:bf95bdb78520
 TypeAlias | @geoleaf-plugins/connector.config.ReadRefusal | doc:49d83d7c6da9
 TypeAlias | @geoleaf-plugins/connector.entry.ConnectorApi | doc:f171a4263892
-TypeAlias | @geoleaf-plugins/connector.token-store.RefreshFn | doc:e262e92d7e77
+TypeAlias | @geoleaf-plugins/connector.token-store.RefreshFn | doc:e2dcdbe3ad60
 TypeAlias | @geoleaf-plugins/connector.token-store.RefreshOutcome | doc:d705eda59668
 TypeAlias | @geoleaf-plugins/connector.token-store.SessionState | doc:05d5f5f0b8dc
 TypeAlias | @geoleaf-plugins/editor.editor-events.EditorEventName | doc:78c431ebdc0f

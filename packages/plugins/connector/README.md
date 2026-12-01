@@ -288,7 +288,10 @@ The instance installs no fetch interception, worker hook, tile bridge or renewal
 opens the login window, `auth.ui` included. With `auth.endpoint`, it renews its own reads against
 **its** endpoint, and `destroy()` only deactivates its token reads: the `configure()` singleton's
 session, renewal included, is never its business. ⚠️ A session is still a `baseUrl`'s: an instance
-and `configure()` on the same API share the stored token.
+and `configure()` on the same API share the stored token, and the **page** renews it (1.6.1). The
+instance's reads then go through the routes given to `configure()`, and one warning says so when its
+own differ. Call `configure()` first: an instance read before it presents the stored token to its
+own route.
 
 ---
 
@@ -352,7 +355,8 @@ A server that renews the session and then refuses the token it has just issued �
 of step between two nodes, a wrong audience — is treated the same way: the session is kept, the
 request gets its `401`, and no renewal is tried again for as long as one renewal exchange may take,
 except at the moments above. Without that pause, each refused request renewed again, and the
-offline queue's resume could loop on it.
+offline queue's resume could loop on it. Each tab waits on its own, and a pair renewed by another
+tab does not end that wait (1.6.1).
 
 ### What a returning session does to the offline queue
 

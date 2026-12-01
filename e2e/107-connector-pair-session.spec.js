@@ -19,6 +19,10 @@
  * 4. A signed-out tab took the token of the tab that signed in — from the channel, then from the
  *    database at its first request.
  *
+ * And one seen red on connector 1.6.0: facing a server that renews and refuses every token, two
+ * tabs lifted each other's hold. Each renewal was shared, taking it in lifted the hold, and the
+ * queue's resume asked for the next one: 47 renewals in three seconds, nobody touching either tab.
+ *
  * ⚠️ `context.route`, with the service worker blocked: two pages share the fake server.
  */
 
@@ -69,6 +73,8 @@ async function pairServer(context) {
         /** Authorization carried by the authentication routes — must stay empty. */
         authBearers: /** @type {string[]} */ ([]),
         accepts: "",
+        /** The data routes refuse every token, the one just issued included. */
+        refusesAll: false,
         /** Lifetime of the access tokens issued. Under 30 s, every read of the session renews. */
         expiresIn: 3600,
         revokeStatus: 200,
@@ -120,7 +126,7 @@ async function pairServer(context) {
     await context.route(`${HOST}/data/**`, async (route) => {
         const bearer = route.request().headers()["authorization"] ?? null;
         state.bearers.push(bearer);
-        const ok = bearer === `Bearer ${state.accepts}`;
+        const ok = !state.refusesAll && bearer === `Bearer ${state.accepts}`;
         await route.fulfill(json(ok ? 200 : 401, {}));
     });
     return { state, issue };
@@ -417,5 +423,48 @@ test.describe("107-connector-pair-session", () => {
         expect(await configure(page, config)).toBe("resolved");
         expect(await call(page, "joined")).toBe(200);
         expect(server.state.replays).toBe(0);
+    });
+
+    test("🛑 un serveur qui renouvelle et refuse : deux onglets n'entretiennent pas la boucle", async ({
+        page,
+        context,
+    }) => {
+        const server = await pairServer(context);
+        const other = await context.newPage();
+        await bootWithoutServiceWorker(page);
+        await seedConnectorToken(page, {
+            baseUrl: HOST,
+            refreshToken: server.issue().refresh_token,
+        });
+        await bootWithoutServiceWorker(other);
+        for (const tab of [page, other]) {
+            expect(await configure(tab, pairConfig())).toBe("resolved");
+            // The queue's resume, reduced to what closes the circuit: one protected request per
+            // session that comes back. It is the tabs' only traffic once the window opens.
+            await tab.evaluate((url) => {
+                const storage = /** @type {any} */ (window).GeoLeaf.Storage;
+                storage.requeueAll = () =>
+                    new Promise((resolve) => setTimeout(() => resolve({ requeued: 1 }), 50));
+                storage.pushOutbox = async () => {
+                    await fetch(url);
+                    return { pushed: 0 };
+                };
+            }, `${HOST}/data/outbox`);
+        }
+        await page.waitForTimeout(500);
+        // From here on the server renews, and refuses every token it issues.
+        server.state.refusesAll = true;
+        const before = server.state.renewals;
+
+        expect(await call(page, "kick")).toBe(401);
+        await page.waitForTimeout(3000);
+
+        // One per tab at most: each learns by itself that the server refuses what it issues.
+        expect(server.state.renewals - before).toBeLessThanOrEqual(2);
+        expect(server.state.replays).toBe(0);
+        // Kept, and said so: nothing refused the session itself.
+        expect(
+            await page.evaluate(() => /** @type {any} */ (window).GeoLeaf.Connector.getSession())
+        ).toMatchObject({ state: "valid" });
     });
 });

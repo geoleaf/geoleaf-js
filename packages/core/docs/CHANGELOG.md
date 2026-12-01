@@ -11,6 +11,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## `@geoleaf-plugins/connector` 1.6.1 - 2026-12-01
+
+### Fixed
+
+- **Two tabs no longer renew for ever in front of a server that renews and refuses**
+  (`@geoleaf-plugins/connector` 1.6.1, `contract: "pair"`). A token refused as soon as it is renewed
+  holds the renewals for 15 seconds, but the pair the other tab shared lifted that hold, and resumed
+  the offline queue, which renewed in turn. Two tabs nobody touched made 47 renewals in three
+  seconds. A pair renewed elsewhere still ends an outage's pause; a hold ends with its window, or
+  with a sign-in in any tab.
+- **An instance of `createConnector()` no longer takes the page's session to another server**
+  (`connector` 1.6.1, both contracts). Created on the `baseUrl` of `configure()` with other
+  authentication routes, it presented the page's token to them: a refusal ended the page's session,
+  an outage paused its renewals for 15 seconds, and under `"pair"` a lost answer ended it too. While
+  `configure()` holds the session of that API, the instance's reads now renew through the page's
+  routes, and one warning says so when its own differ. An instance on another API, or on a page
+  without `configure()`, renews through its own routes as before.
+
 ## [3.22.0] - 2026-12-01
 
 Published with `@geoleaf-plugins/connector` 1.6.0, `editor` 1.6.7, `offline-ui` 1.8.2, `routing` 1.1.2

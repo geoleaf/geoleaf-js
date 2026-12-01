@@ -19,14 +19,16 @@
  *
  * ## ⚠️ The state MUST live here, with its readers
  *
- * `_currentConfig` is read by four things at different moments:
+ * `_currentConfig` is read by five things at different moments:
  *
  *   1. `openLoginModal()`, at call time;
  *   2. the `__GEOLEAF_WORKER_HEADERS_HOOK__` hook set by `configure()` —
  *      which the CORE's worker-manager reads without ever importing this plugin;
  *   3. `isConfigured()`, invoked by the plugin registry's `healthCheck`;
  *   4. the session reader `configure()` registers for the core's pre-departure check
- *      (`session-reader.ts`), through the accessor it is handed — never a captured value.
+ *      (`session-reader.ts`), through the accessor it is handed — never a captured value;
+ *   5. the renewal of an instance, each time one starts: on the API the page serves, it is the
+ *      page's.
  *
  * Separating the writer from any of these readers produces a SILENT outage:
  * the hook would close over a `_currentConfig` nobody writes any more, and
@@ -69,7 +71,8 @@ import { refusalDetail } from "./session-end.js";
 /**
  * A configured connector — the object an integrator receives from {@link createConnector}.
  *
- * It reads the token of ITS `baseUrl` and, with `auth.endpoint`, renews it against ITS endpoint.
+ * It reads the token of ITS `baseUrl` and, with `auth.endpoint`, renews it against ITS endpoint —
+ * unless `configure()` holds the session of that `baseUrl`: the page's renewal then serves it.
  * It installs nothing the page shares — no fetch interception, no worker hook, no tile bridge, no renewal
  * delegate — so the `configure()` singleton's renewal is none of its business, and its
  * `destroy()` cannot end a session.
@@ -90,6 +93,9 @@ export interface ConnectorInstance {
 
 let _currentInstance: ConnectorInstance | null = null;
 let _currentConfig: ConnectorConfig | null = null;
+
+/** The page's renewal, as `configure()` installed it in the store — `null` without `auth.endpoint`. */
+let _pageRenewal: RefreshFn | null = null;
 
 /**
  * The call of `configure()` in force. A call waits — for a renewal, for a login window — and a
@@ -231,6 +237,52 @@ function _contractRenewal(config: ConnectorConfig): RefreshFn | null {
     };
 }
 
+/** The page's configuration when it holds the session of `baseUrl`, with its renewal. */
+function _pageSession(baseUrl: string): { config: ConnectorConfig; renew: RefreshFn } | null {
+    if (!_pageRenewal || _currentConfig?.baseUrl !== baseUrl) return null;
+    return { config: _currentConfig, renew: _pageRenewal };
+}
+
+/** Whether two configurations renew a session the same way: one contract, one renewal route. */
+function _renewsAlike(a: ConnectorConfig, b: ConnectorConfig): boolean {
+    if (isPairContract(a) !== isPairContract(b)) return false;
+    return isPairContract(a)
+        ? a.auth?.refreshEndpoint === b.auth?.refreshEndpoint
+        : a.auth?.endpoint === b.auth?.endpoint;
+}
+
+/**
+ * The renewal an instance reads with: the page's while the page holds the session, its own
+ * otherwise.
+ *
+ * 🛑 **A SESSION IS A `baseUrl`'S, AND AN INSTANCE BROUGHT ITS OWN SERVER TO THE PAGE'S.** Declared
+ * on the same API with other routes, it presented the page's token to them: a refusal ended a
+ * session the page's server was renewing, an outage paused the page's renewals, an answer lost
+ * ended a `"pair"` session — and the token had gone to a route the page never declared.
+ *
+ * ⚠️ DECIDED WHEN A RENEWAL STARTS, never when the instance is created: `configure()` may come
+ * after it, or move to another API. What it cannot undo is a renewal the instance made BEFORE the
+ * page was configured.
+ */
+function _instanceRenewal(config: ConnectorConfig): RefreshFn | null {
+    const own = _renewalFor(config);
+    if (!own) return null;
+    let told = false;
+    return (baseUrl) => {
+        const page = _pageSession(baseUrl);
+        if (!page) return own(baseUrl);
+        if (!told && !_renewsAlike(config, page.config)) {
+            told = true;
+            console.warn(
+                "[GeoLeaf Connector] createConnector() was given the API of configure() with " +
+                    "other authentication routes: the session is the page's, and is renewed " +
+                    "through the page's routes. Those of the instance are not used."
+            );
+        }
+        return page.renew(baseUrl);
+    };
+}
+
 // ─── createConnector — ESM named export ──────────────────────────────────────
 
 /**
@@ -239,6 +291,9 @@ function _contractRenewal(config: ConnectorConfig): RefreshFn | null {
  * delegate — its reads renew against its own `auth.endpoint` — and never opens the login
  * window, `auth.ui` included. Intended for advanced integrators.
  *
+ * While `configure()` holds the session of the same `baseUrl`, its reads renew as the page does,
+ * and a warning says so once when its own routes differ.
+ *
  * 🛑 An instance used to install its renewal in place of the PAGE's, and its `destroy()` to
  * remove the page's whoever had installed it: the singleton's next 401 found nothing to renew
  * with, and ended a session no server had refused. The page's renewal belongs to `configure()`.
@@ -246,8 +301,8 @@ function _contractRenewal(config: ConnectorConfig): RefreshFn | null {
 export function createConnector(config: ConnectorConfig): ConnectorInstance {
     validateConfig(config);
     let _active = true;
-    // Its own renewal, passed to its reads — `null` would mean none, never the page's.
-    const renew = _renewalFor(config);
+    // Passed to its reads — `null` would mean none, never the page's.
+    const renew = _instanceRenewal(config);
 
     return {
         getTokenSync(): string | null {
@@ -298,7 +353,8 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // wired, so an expired token could not be renewed by it; the session is now read ONCE,
     // with the renewal possible from that very read. ⚠️ SET ON EVERY CALL, `null` without
     // `auth.endpoint`: the page's renewal is this function's alone to install and to remove.
-    TokenStore._setRefreshFn(_renewalFor(config));
+    _pageRenewal = _renewalFor(config);
+    TokenStore._setRefreshFn(_pageRenewal);
     // Whether this tab takes the session another one opens — settled before the first message.
     startStanding(config.baseUrl, config.auth?.sharedSession === "notify");
     // The pairs other tabs renew reach this one — before the first read below, which may wait

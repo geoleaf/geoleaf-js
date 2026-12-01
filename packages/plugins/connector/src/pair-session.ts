@@ -264,6 +264,9 @@ function _adopt(
     // The session this tab is signing out of is not one opened elsewhere.
     const leaving = isAside(baseUrl) && sid !== undefined && _held.get(baseUrl) === sid;
     if (leaving || !admits(baseUrl)) return;
+    // The pair of ANOTHER session — a sign-in elsewhere: what this tab learned of the previous one,
+    // a server that refuses what it issues, is not about this one. A renewal says no such thing.
+    if (!_concernsHeld(baseUrl, sid)) TokenStore.forgetMemory(baseUrl);
     TokenStore.holdInMemory(baseUrl, { token, expiresAt, renewAt });
     if (sid !== undefined) _held.set(baseUrl, sid);
     _bump(baseUrl);

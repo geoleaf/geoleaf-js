@@ -449,4 +449,55 @@ describe("TokenStore", () => {
             expect(refreshFn).toHaveBeenCalledTimes(2);
         });
     });
+
+    // ─── The hold after a renewed token the server refused ───────────────────
+
+    describe("suspension après un jeton renouvelé que le serveur refuse", () => {
+        /** A renewal whose token the server refused at once: held from there. */
+        async function held() {
+            const refreshFn = vi.fn().mockResolvedValue({ verdict: "renewed", token: TOKEN });
+            TokenStore._setRefreshFn(refreshFn);
+            await TokenStore.save(BASE_URL, TOKEN, EXPIRES_FAR);
+            TokenStore.holdRenewals(BASE_URL);
+            expect(await TokenStore.forceRefresh(BASE_URL)).toEqual({ verdict: "unavailable" });
+            expect(refreshFn).not.toHaveBeenCalled();
+            return refreshFn;
+        }
+
+        beforeEach(() => {
+            vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it("🛑 une paire reçue d'un autre onglet ne la lève pas", async () => {
+            const refreshFn = await held();
+            TokenStore.holdInMemory(BASE_URL, {
+                token: TOKEN,
+                expiresAt: EXPIRES_FAR,
+                renewAt: EXPIRES_FAR,
+            });
+            expect(await TokenStore.forceRefresh(BASE_URL)).toEqual({ verdict: "unavailable" });
+            expect(refreshFn).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ["un enregistrement", () => TokenStore.save(BASE_URL, TOKEN, EXPIRES_FAR)],
+            ["un effacement", () => TokenStore.clear(BASE_URL)],
+            ["un oubli de la session", async () => TokenStore.forgetMemory(BASE_URL)],
+        ])("%s la lève", async (_label: string, lift: () => Promise<void>) => {
+            const refreshFn = await held();
+            await lift();
+            await TokenStore.forceRefresh(BASE_URL);
+            expect(refreshFn).toHaveBeenCalledTimes(1);
+        });
+
+        it("bypassPause passe outre, comme pour une panne", async () => {
+            const refreshFn = await held();
+            await TokenStore.forceRefresh(BASE_URL, { bypassPause: true });
+            expect(refreshFn).toHaveBeenCalledTimes(1);
+        });
+    });
 });

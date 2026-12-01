@@ -67,7 +67,8 @@ export type SessionState =
  *
  * The PAGE's renewal is installed by `configure()` alone (`_setRefreshFn`) — the singleton's 401
  * path and its relaunch use it. An instance of `createConnector()` passes its own to the reads
- * it makes (the `renew` option of `resolveSession`), and never touches the page's.
+ * it makes (the `renew` option of `resolveSession`), and never touches the page's. On the API the
+ * page serves, what it passes IS the page's: one session, one server to renew it.
  */
 export type RefreshFn = (baseUrl: string) => Promise<RefreshOutcome>;
 
@@ -99,8 +100,7 @@ let _refreshFn: RefreshFn | null = null;
 const _refreshPromise = new Map<string, Promise<RefreshOutcome>>();
 
 /**
- * Until when no new renewal is attempted, after one that did not conclude — or after one whose
- * token the server refused at once ({@link holdRenewals}).
+ * Until when no new renewal is attempted, after one that did not conclude.
  *
  * 🛑 **Deduplication only merges CONCURRENT attempts.** During an outage every request that met
  * a 401 started its own POST once the previous one had failed — a map pan meant dozens of them
@@ -109,6 +109,18 @@ const _refreshPromise = new Map<string, Promise<RefreshOutcome>>();
  * capture) pass it, since each is a change of state worth one more try.
  */
 const _pausedUntil = new Map<string, number>();
+
+/**
+ * Until when no new renewal is attempted, after one whose token the server refused at once
+ * ({@link holdRenewals}).
+ *
+ * 🛑 **Apart from the pause of an outage, because they do not end alike.** A pair another tab
+ * renewed and shared proves the server answers again: the outage is over. It proves nothing of a
+ * server that ISSUES tokens and refuses them — that pair is one more of them. Kept together, two
+ * tabs lifted each other's hold at every renewal, and each pair taken in resumed the queue, which
+ * asked for the next one.
+ */
+const _heldUntil = new Map<string, number>();
 
 /**
  * The token whose renewal the server refused — remembered for as long as it is the one stored.
@@ -125,20 +137,23 @@ const _outageReported = new Set<string>();
 
 // ─── Internal functions ───────────────────────────────────────────────────────
 
-/**
- * A stored or erased token ends any outage in progress, and any refusal remembered: the next
- * renewal may go at once.
- */
+/** A new token ends any outage in progress, and any refusal remembered. */
 function _endOutage(baseUrl: string): void {
     _pausedUntil.delete(baseUrl);
     _outageReported.delete(baseUrl);
     _refusedToken.delete(baseUrl);
 }
 
+/** A token THIS tab stored or erased ends a hold too: the next renewal may go at once. */
+function _startAfresh(baseUrl: string): void {
+    _endOutage(baseUrl);
+    _heldUntil.delete(baseUrl);
+}
+
 /** Persists a token to IDB and feeds the RAM cache. expiresAt = timestamp ms. */
 async function save(baseUrl: string, token: string, expiresAt: number): Promise<void> {
     _cache.set(baseUrl, { token, expiresAt });
-    _endOutage(baseUrl);
+    _startAfresh(baseUrl);
     await idbPut({ baseUrl, token, expiresAt });
 }
 
@@ -158,7 +173,7 @@ async function load(baseUrl: string): Promise<{ token: string; expiresAt: number
 async function clear(baseUrl: string): Promise<void> {
     _cache.delete(baseUrl);
     _pairRefresh.delete(baseUrl);
-    _endOutage(baseUrl);
+    _startAfresh(baseUrl);
     await idbDelete(baseUrl);
 }
 
@@ -240,7 +255,7 @@ async function savePair(
     // now expects — the sign-out waiting for the lock revokes THAT one — and this tab must not.
     if (presented !== undefined && isAside(baseUrl)) return false;
     _pairRefresh.set(baseUrl, pair.refreshToken);
-    _endOutage(baseUrl);
+    _startAfresh(baseUrl);
     _cache.set(baseUrl, { ...access });
     return true;
 }
@@ -249,6 +264,9 @@ async function savePair(
  * Holds an access token in memory only — what another tab's renewal shares. The database
  * already holds the refresh token that tab wrote, so the memory mirror of it is dropped and
  * the next comparison reads the database.
+ *
+ * ⚠️ It ends an outage, never a hold ({@link _heldUntil}): the caller forgets the session first
+ * when the pair is another one's.
  */
 function holdInMemory(
     baseUrl: string,
@@ -259,11 +277,11 @@ function holdInMemory(
     _cache.set(baseUrl, { ...access });
 }
 
-/** Forgets a session from memory only — another tab erased it from the database. */
+/** Forgets a session from memory only — another tab erased it from the database, or replaced it. */
 function forgetMemory(baseUrl: string): void {
     _cache.delete(baseUrl);
     _pairRefresh.delete(baseUrl);
-    _endOutage(baseUrl);
+    _startAfresh(baseUrl);
 }
 
 /**
@@ -366,13 +384,13 @@ function _asOutcome(value: unknown): RefreshOutcome {
  *
  * A renewal whose token is refused at once is therefore treated as one that could not conclude:
  * the session is kept, the queue waits, and the next renewal comes after the window — or at one
- * of the relaunch's triggers, each a change of state. Storing a token ends the hold, as it ends an
- * outage.
+ * of the relaunch's triggers, each a change of state. A token THIS tab stores ends the hold, as it
+ * ends an outage; a pair another tab shares ends the outage only ({@link _heldUntil}).
  *
  * @param baseUrl - The API whose server refused the token it had just renewed.
  */
 function holdRenewals(baseUrl: string): void {
-    _pausedUntil.set(baseUrl, Date.now() + EXCHANGE_TIMEOUT_MS);
+    _heldUntil.set(baseUrl, Date.now() + EXCHANGE_TIMEOUT_MS);
     if (_outageReported.has(baseUrl)) return;
     _outageReported.add(baseUrl);
     console.warn(
@@ -425,8 +443,9 @@ async function _doRefresh(baseUrl: string, renew: RefreshFn | null): Promise<Ref
 
 /**
  * Anti-concurrent refresh — callers join the in-flight promise; after an attempt that did not
- * conclude, no new one before the pause ends (see {@link _pausedUntil}); after a refusal, no new
- * one for that token at all (see {@link _refusedToken}).
+ * conclude, no new one before the pause ends (see {@link _pausedUntil}), nor before the hold does
+ * after a renewed token the server refused (see {@link _heldUntil}); after a refusal, no new one
+ * for that token at all (see {@link _refusedToken}).
  *
  * ⚠️ The in-flight promise is joined whoever started it: the session is the `baseUrl`'s, and a
  * renewal of it concerns every reader of that session.
@@ -438,9 +457,8 @@ function _refreshToken(
 ): Promise<RefreshOutcome> {
     const inflight = _refreshPromise.get(baseUrl);
     if (inflight !== undefined) return inflight;
-    if (!bypassPause && (_pausedUntil.get(baseUrl) ?? 0) > Date.now()) {
-        return Promise.resolve(UNAVAILABLE);
-    }
+    const until = Math.max(_pausedUntil.get(baseUrl) ?? 0, _heldUntil.get(baseUrl) ?? 0);
+    if (!bypassPause && until > Date.now()) return Promise.resolve(UNAVAILABLE);
     const p = _doRefresh(baseUrl, renew)
         .then((outcome) => {
             if (outcome.verdict === "unavailable") {

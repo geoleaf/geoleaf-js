@@ -12,6 +12,10 @@
  * renewing the session of another API resumed the singleton's queue, and disarmed its relaunch
  * while its own session was still waiting.
  *
+ * 🛑 AND AN INSTANCE ON THE SINGLETON'S OWN API BROUGHT ITS SERVER TO THE SINGLETON'S SESSION. It
+ * presented that session's token to the route IT declared, and the refusal ended a session the
+ * page's server was renewing. The page's renewal now serves every reader of its session.
+ *
  * ⚠️ THE INSTANCE COMES FROM THE MODULE THE REGISTRY LOADED. An integrator imports the package
  * the page already runs; here, the URL the plugin registry fetched is imported as is, so both
  * share one module — the witness counts the connector bundle's resources, before and after. A
@@ -37,6 +41,8 @@ test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
 const BASE = "https://api.geoleaf-e2e.test";
 const AUTH = `${BASE}/auth`;
+/** The route an instance of the singleton's own API declares — the singleton never did. */
+const ELSEWHERE = `${BASE}/elsewhere`;
 const OTHER = "https://other.geoleaf-e2e.test";
 const OTHER_AUTH = `${OTHER}/auth`;
 // Dotted values, so the connector's "static token" heuristic stays quiet.
@@ -49,7 +55,9 @@ const HOUR = 3600 * 1000;
 
 /**
  * What the fake servers answer, and what they received. `auth` is `"ok"` or `"unreachable"`.
- * @typedef {{ auth: string, renewals: number, otherRenewals: number }} ServerState
+ * `expiresIn` is the lifetime of the tokens issued, 3600 s by default: under 30 s, every read of
+ * the session renews it.
+ * @typedef {{ auth: string, renewals: number, otherRenewals: number, expiresIn?: number, elsewhere?: number }} ServerState
  */
 
 /**
@@ -62,7 +70,11 @@ async function routeServers(page, state) {
     await page.route(`${AUTH}/refresh*`, async (route) => {
         state.renewals += 1;
         if (state.auth === "unreachable") return route.abort("internetdisconnected");
-        await route.fulfill({ json: { token: RENEWED, expiresIn: 3600 } });
+        await route.fulfill({ json: { token: RENEWED, expiresIn: state.expiresIn ?? 3600 } });
+    });
+    await page.route(`${ELSEWHERE}/refresh*`, async (route) => {
+        state.elsewhere = (state.elsewhere ?? 0) + 1;
+        await route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
     });
     await page.route(`${OTHER_AUTH}/refresh*`, async (route) => {
         state.otherRenewals += 1;
@@ -262,5 +274,38 @@ test.describe("51-connector-instance-renewal", () => {
         await expect
             .poll(async () => (await readConnectorToken(page, BASE))?.token, { timeout: 15000 })
             .toBe(RENEWED);
+    });
+
+    test("🛑 une instance de la MÊME API renouvelle par la route de la page, et ne termine pas sa session", async ({
+        page,
+    }) => {
+        /** @type {ServerState} */
+        const state = { auth: "ok", renewals: 0, otherRenewals: 0, expiresIn: 20 };
+        await routeServers(page, state);
+        await bootWithoutServiceWorker(page);
+        await seedConnectorToken(page, {
+            baseUrl: BASE,
+            token: STORED,
+            expiresAt: Date.now() - 60000,
+        });
+        await recordConnectorEvents(page);
+        await configureAndImport(page);
+        // THE WITNESS: the page renewed at startup, and the token it holds is to renew again.
+        expect(state.renewals).toBe(1);
+
+        const token = await page.evaluate(
+            ({ baseUrl, endpoint }) =>
+                /** @type {any} */ (window).__connectorModule
+                    .createConnector({ baseUrl, auth: { endpoint } })
+                    .getTokenAsync(),
+            { baseUrl: BASE, endpoint: ELSEWHERE }
+        );
+
+        // THE SUBJECT: the page's token went to the page's route, and to no other.
+        expect.soft(state.elsewhere ?? 0, "le jeton de la page est parti ailleurs").toBe(0);
+        expect.soft(token).toBe(RENEWED);
+        expect.soft(await callApi(page)).toBe(200);
+        expect(await connectorEvents(page)).not.toContain("geoleaf:connector:auth-error");
+        expect((await readConnectorToken(page, BASE))?.token).toBe(RENEWED);
     });
 });
