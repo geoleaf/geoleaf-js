@@ -684,9 +684,9 @@ function warnUnknownWidget(widget: string, field: string, layerId?: string): voi
     if (warnedWidgets.has(key)) return;
     warnedWidgets.add(key);
     const message =
-        `[feature-info] widget inconnu "${widget}" sur le champ "${field}"` +
-        (layerId ? ` de la couche "${layerId}"` : "") +
-        " — le champ n'est pas rendu. Les widgets légaux sont validés par validate:profiles.";
+        `[feature-info] unknown widget "${widget}" on field "${field}"` +
+        (layerId ? ` of layer "${layerId}"` : "") +
+        " — the field is not rendered. The legal widgets are validated by validate:profiles.";
     const seam = (globalThis as { GeoLeaf?: { Log?: { warn?(m: string): void } } }).GeoLeaf?.Log;
     if (typeof seam?.warn === "function") seam.warn(message);
     else console.warn(message);

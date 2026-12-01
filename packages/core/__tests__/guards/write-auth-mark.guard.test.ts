@@ -18,11 +18,11 @@
  *
  * ## Proof by mutation — to replay before believing this guard
  *
- * Changing the literal of `WRITE_AUTH_MARK` in the connector's `fetch-interceptor.ts` must
+ * Changing the literal of `WRITE_AUTH_MARK` in the connector's `request-mark.ts` must
  * turn WAM-02 red; renaming the constant must turn WAM-01 red.
  *
  * @see packages/core/src/capabilities/offline/write/push-engine.ts — `WRITE_AUTH_MARK`
- * @see packages/plugins/connector/src/fetch-interceptor.ts — `WRITE_AUTH_MARK`
+ * @see packages/plugins/connector/src/request-mark.ts — `WRITE_AUTH_MARK`
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
@@ -41,10 +41,7 @@ const DRAIN = path.join(
     packages.requireByDirName("core").absDir,
     "src/capabilities/offline/write/push-engine.ts"
 );
-const INTERCEPTOR = path.join(
-    packages.requireByDirName("connector").absDir,
-    "src/fetch-interceptor.ts"
-);
+const INTERCEPTOR = path.join(packages.requireByDirName("connector").absDir, "src/request-mark.ts");
 
 /** The string literal of `const WRITE_AUTH_MARK = "…"` in a source file, or `null`. */
 function markOf(file: string): string | null {

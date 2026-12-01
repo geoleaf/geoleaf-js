@@ -4,14 +4,16 @@ title: editor — le plugin d'édition UNIQUE : géométries, capture de POI, pe
 plugin_id: editor
 package: "@geoleaf-plugins/editor"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 03d89990d
-date: 29 novembre 2026
+verifie_contre: 13bfe26b1
+date: 30 novembre 2026
 ---
 
 # editor — le plugin d'édition UNIQUE
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/editor` ·
 **Code :** `packages/plugins/editor/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **L'estampille du 30/11/2026 est collatérale, à un texte près.** `13bfe26b1` met en anglais les messages d'erreur et de journal de deux modules d'envoi (editor 1.6.7). Un seul se voit : la raison d'un envoi impossible, affichée telle quelle, passe par le libellé `editor.sync.unavailable` (six langues). Relu : le reste est inchangé.
 
 > ⚠️ **Ce que l'estampille du 04/10/2026 couvre** — editor 1.6.0, quatre commits. `2fc17ded7` :
 > `cancelDrawing()` (§API publique, §Ce qu'il ne fait pas). `8463130ae` : une photo que le magasin

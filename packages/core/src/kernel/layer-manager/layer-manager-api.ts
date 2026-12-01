@@ -269,7 +269,7 @@ const LayerManagerModule = {
             Log?.info("[GeoLeaf.LayerManager] auto-populated sections from Baselayers");
         } else {
             Log?.warn(
-                "[GeoLeaf.LayerManager] Aucune section fournie et autoremplissage impossible."
+                "[GeoLeaf.LayerManager] No section given, and they could not be filled in automatically."
             );
         }
     },

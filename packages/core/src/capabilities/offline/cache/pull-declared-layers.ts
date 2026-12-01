@@ -127,8 +127,8 @@ export async function pullDeclaredLayers(
     const active = coreConfigGet("data.activeProfile", "") as string;
     if (profileId !== active) {
         Log.info(
-            `[Offline.Pull] Profil "${profileId}" ≠ profil actif "${active}" — ` +
-                `rapatriement des entités non tenté : le pull résout ses couches sur le profil actif.`
+            `[Offline.Pull] Profile "${profileId}" ≠ active profile "${active}" — ` +
+                `entities not fetched: the pull resolves its layers on the active profile.`
         );
         return [];
     }
@@ -148,7 +148,7 @@ export async function pullDeclaredLayers(
     for (const layer of targets) {
         const layerId = String(layer.id);
         if (signal?.aborted) {
-            Log.info(`[Offline.Pull] Abandon demandé — "${layerId}" non tenté.`);
+            Log.info(`[Offline.Pull] Abort requested — "${layerId}" not attempted.`);
             break;
         }
         const report = await pullLayer(layerId, {
@@ -163,12 +163,12 @@ export async function pullDeclaredLayers(
             refused: report.refused,
         });
         if (report.refused) {
-            Log.warn(`[Offline.Pull] "${layerId}" — refusé : ${report.refused}`);
+            Log.warn(`[Offline.Pull] "${layerId}" — refused: ${report.refused}`);
         } else {
             Log.info(
-                `[Offline.Pull] "${layerId}" — ${report.written} entité(s) écrite(s)` +
-                    `${report.capped ? ", lot TRONQUÉ par le plafond" : ""}` +
-                    `${report.aborted ? ", lot PARTIEL (abandon)" : ""}`
+                `[Offline.Pull] "${layerId}" — ${report.written} entities written` +
+                    `${report.capped ? ", batch TRUNCATED by the cap" : ""}` +
+                    `${report.aborted ? ", PARTIAL batch (aborted)" : ""}`
             );
         }
     }

@@ -317,7 +317,7 @@ describe("Legend API (modules/legend/legend-api)", () => {
                 },
             });
             await new Promise((r) => setTimeout(r, 30));
-            expect(Log.error).toHaveBeenCalledWith("[Legend] LegendGenerator non disponible");
+            expect(Log.error).toHaveBeenCalledWith("[Legend] LegendGenerator unavailable");
             g.GeoLeaf._LegendGenerator = savedGen;
         });
 

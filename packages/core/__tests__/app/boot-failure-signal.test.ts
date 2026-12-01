@@ -18,6 +18,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 const { bootWithPreset } = await import("../../src/app/boot-core.ts");
 const { CapabilityRegistry } = await import("../../src/kernel/api/capability-registry.ts");
+const { NetworkError } = await import("../../src/utils/errors/errors.ts");
+const { markProfileLoadFatal, recordProfileFailure } =
+    await import("../../src/kernel/config/profile-load-report.ts");
 
 type Preset = Parameters<typeof bootWithPreset>[0];
 type Ctx = Parameters<typeof bootWithPreset>[1];
@@ -114,7 +117,7 @@ describe("a boot that cannot complete is signalled", () => {
     it("a rejected root configuration → geoleaf:boot:failed (config), and the registry never runs", async () => {
         const failed = listen("geoleaf:boot:failed");
         const { ctx, registry } = makeCtx({
-            loadConfig: failingConfig(new Error("HTTP 404 pour ./profiles/geoleaf.config.json")),
+            loadConfig: failingConfig(new Error("HTTP 404 for ./profiles/geoleaf.config.json")),
         });
 
         await bootWithPreset(PRESET, ctx);
@@ -122,6 +125,68 @@ describe("a boot that cannot complete is signalled", () => {
         expect(failed).toHaveLength(1);
         expect(failed[0]).toMatchObject({ reason: "config", phase: "config", provisional: false });
         expect(registry.init).not.toHaveBeenCalled();
+    });
+
+    it("🛑 a configuration answered 403 → the detail carries the status", async () => {
+        const failed = listen("geoleaf:boot:failed");
+        const { ctx } = makeCtx({
+            loadConfig: failingConfig(new NetworkError("HTTP 403 for /c.json", { status: 403 })),
+        });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(failed[0]).toMatchObject({ reason: "config", status: 403 });
+    });
+
+    it("an error without an HTTP answer → no `status` member at all, not `undefined`", async () => {
+        const failed = listen("geoleaf:boot:failed");
+        const { ctx } = makeCtx({ loadConfig: failingConfig(new TypeError("Failed to fetch")) });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(failed[0]).toMatchObject({ reason: "config" });
+        expect(Object.keys(failed[0] as object)).not.toContain("status");
+    });
+
+    it("🛑 a fatal profile names ITS cause, not the section that failed before it", async () => {
+        const failed = listen("geoleaf:boot:failed");
+        const { ctx } = makeCtx({
+            loadProfile: async () => {
+                recordProfileFailure({
+                    resource: "mapping.json",
+                    url: "profiles/demo/mapping.json",
+                    required: true,
+                    error: new NetworkError("HTTP 404 for mapping.json", { status: 404 }),
+                });
+                recordProfileFailure({
+                    resource: "profile.json",
+                    url: "profiles/demo/profile.json",
+                    required: true,
+                    error: new NetworkError("HTTP 403 for profile.json", { status: 403 }),
+                });
+                markProfileLoadFatal();
+                return null;
+            },
+        });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(failed[0]).toMatchObject({
+            reason: "profile",
+            message: "profile.json: HTTP 403 for profile.json",
+            status: 403,
+        });
+    });
+
+    it("a rejected profile load that carries a status hands it over", async () => {
+        const failed = listen("geoleaf:boot:failed");
+        const { ctx } = makeCtx({
+            loadProfile: () => Promise.reject(new NetworkError("HTTP 500 for p", { status: 500 })),
+        });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(failed[0]).toMatchObject({ reason: "profile", status: 500 });
     });
 
     it("a loadConfig that rejects without calling back no longer hangs the boot", async () => {

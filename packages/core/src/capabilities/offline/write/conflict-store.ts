@@ -141,14 +141,14 @@ export async function readServerVersion(
         response = await fetchBounded(url, { headers: { Accept: "application/json" } });
     } catch (error) {
         Log.warn(
-            `[Offline.Conflict] relecture muette pour ${record.layerId}/${record.localId} :`,
+            `[Offline.Conflict] no answer to the read-back for ${record.layerId}/${record.localId}:`,
             String(error)
         );
         return { outcome: "unreadable", row: null, version: null };
     }
     if (!response.ok) {
         Log.warn(
-            `[Offline.Conflict] relecture refusée (${response.status}) pour ${record.layerId}/${record.localId}.`
+            `[Offline.Conflict] read-back refused (${response.status}) for ${record.layerId}/${record.localId}.`
         );
         return { outcome: "unreadable", row: null, version: null };
     }
@@ -205,7 +205,7 @@ export async function listConflicts(
         const all = layerId === undefined ? await store.list() : await store.listByLayer(layerId);
         return scope.allProfiles === true ? all : all.filter(belongsToActiveProfile);
     } catch (error) {
-        Log.warn("[Offline.Conflict] lecture du magasin impossible :", String(error));
+        Log.warn("[Offline.Conflict] the store could not be read:", String(error));
         return [];
     }
 }
@@ -245,7 +245,7 @@ export async function clearConflicts(
         }
         return true;
     } catch (error) {
-        Log.warn("[Offline.Conflict] purge du magasin impossible :", String(error));
+        Log.warn("[Offline.Conflict] the store could not be cleared:", String(error));
         return false;
     }
 }
@@ -291,10 +291,10 @@ export async function recordConflict(
         try {
             await store.put(conflict);
         } catch (error) {
-            Log.warn(`[Offline.Conflict] conflit non archivé pour ${entry.id} :`, String(error));
+            Log.warn(`[Offline.Conflict] conflict not archived for ${entry.id}:`, String(error));
         }
     } else {
-        Log.warn(`[Offline.Conflict] magasin indisponible — conflit non archivé pour ${entry.id}.`);
+        Log.warn(`[Offline.Conflict] store unavailable — conflict not archived for ${entry.id}.`);
     }
 
     _announceConflict(conflict);

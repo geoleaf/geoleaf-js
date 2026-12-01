@@ -14,6 +14,7 @@ vi.mock("../../src/kernel/security/index.js", async (importActual) => ({
 }));
 
 import { ConfigLoader } from "../../src/kernel/config/loader.js";
+import { httpStatusOf } from "../../src/utils/errors/errors.js";
 
 describe("config/loader", () => {
     beforeEach(() => {
@@ -35,6 +36,33 @@ describe("config/loader", () => {
             await expect(ConfigLoader.loadUrl("https://example.com/config.json")).rejects.toThrow();
         });
 
+        it("🛑 a refused answer carries its status, and says it in English", async () => {
+            global.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 403 }));
+            const error = await ConfigLoader.loadUrl("https://example.com/config.json").catch(
+                (e) => e
+            );
+            expect(error.message).toBe("HTTP 403 for https://example.com/config.json");
+            expect(error.code).toBe("NETWORK_ERROR");
+            expect(error.context).toEqual({ status: 403 });
+            expect(httpStatusOf(error)).toBe(403);
+        });
+
+        it("an answer that is not JSON has no status — the server did answer 200", async () => {
+            global.fetch = vi.fn(() =>
+                Promise.resolve({
+                    ok: true,
+                    status: 200,
+                    headers: { get: () => "application/json" },
+                    json: () => Promise.reject(new SyntaxError("Unexpected token <")),
+                })
+            );
+            const error = await ConfigLoader.loadUrl("/config.json").catch((e) => e);
+            expect(error.message).toBe(
+                "[GeoLeaf.Config.Loader] JSON parsing error for /config.json: Unexpected token <"
+            );
+            expect(httpStatusOf(error)).toBeUndefined();
+        });
+
         it("rejects when response ok but content-type is not application/json (strictContentType)", async () => {
             global.fetch = vi.fn(() =>
                 Promise.resolve({
@@ -44,7 +72,7 @@ describe("config/loader", () => {
                 })
             );
             await expect(ConfigLoader.loadUrl("/config.json")).rejects.toThrow(
-                /Content-Type invalide/
+                /Invalid Content-Type: expected 'application\/json', received 'text\/html'/
             );
         });
 

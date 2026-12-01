@@ -186,4 +186,30 @@ describe("loadProfileConfig", () => {
         globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
         await expect(CacheStorage.loadProfileConfig("nope")).rejects.toThrow(/404/);
     });
+
+    // `offline-ui` shows this message as it is, under the window's own error line: hard-coded, it
+    // reached a reader of another language — in French whatever the page, then in English.
+    test.each([
+        ["fr", /Le serveur n'a pas répondu.*«\s+tourism\s+»/],
+        ["en", /The server did not answer.*“tourism”/],
+    ])(
+        "🛑 un profil qui ne répond pas se dit dans la langue de la page (%s)",
+        async (lang, said) => {
+            vi.useFakeTimers();
+            localStorage.setItem("gl-lang", lang);
+            globalThis.fetch = vi.fn(
+                (_url, init) =>
+                    new Promise((_resolve, reject) => {
+                        init.signal.addEventListener("abort", () =>
+                            reject(new DOMException("aborted", "AbortError"))
+                        );
+                    })
+            );
+            const loading = CacheStorage.loadProfileConfig("tourism").catch((e) => e);
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect((await loading).message).toMatch(said);
+            localStorage.removeItem("gl-lang");
+            vi.useRealTimers();
+        }
+    );
 });

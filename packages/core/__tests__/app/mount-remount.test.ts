@@ -48,7 +48,11 @@ import { ModuleRegistry } from "../../src/app/module-registry.js";
 import { UIModule } from "../../src/app/boot-modules/ui.module.js";
 import { ThemeEngineModule } from "../../src/app/boot-modules/theme-engine.module.js";
 import { bootWithPreset } from "../../src/app/boot-core.js";
-import { createMountController, type GeoLeafMount } from "../../src/app/mount.js";
+import {
+    createMountController,
+    type GeoLeafMount,
+    type GeoLeafMountError,
+} from "../../src/app/mount.js";
 import { Core } from "../../src/kernel/map/facade.js";
 import { MaplibreAdapter } from "../../src/adapters/maplibre/maplibre-adapter.js";
 import { ThemeLoader } from "../../src/kernel/themes/theme-loader.js";
@@ -375,6 +379,59 @@ describe("GeoLeaf.mount() — the application, mounted again and again", () => {
 
             await handle.unmount();
         }
+    });
+
+    /** `ready`'s rejection, with the members a host reads. */
+    async function rejection(handle: GeoLeafMount) {
+        const error = await handle.ready.then(
+            () => null,
+            (e: GeoLeafMountError) => e
+        );
+        return { name: error?.name, reason: error?.reason, status: error?.status };
+    }
+
+    it("🛑 a configuration answered 403, through the real loader: ready says config and 403", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(() => Promise.resolve(new Response("{}", { status: 403 })))
+        );
+        loadConfig.mockImplementation(
+            (opts: { onLoaded: (c: unknown) => void; onError: (e: unknown) => void }) => {
+                void Config.init({ url: "./profiles/geoleaf.config.json" }).then(
+                    opts.onLoaded,
+                    opts.onError
+                );
+            }
+        );
+        const handle = lifecycle.mount(MAP_ID, { watchdogMs: 0 });
+        expect(await rejection(handle)).toEqual({
+            name: "GeoLeafMountError",
+            reason: "config",
+            status: 403,
+        });
+        vi.unstubAllGlobals();
+    });
+
+    it("a network outage, an unmount and an abort have no status", async () => {
+        loadConfig.mockImplementationOnce((opts: { onError: (e: unknown) => void }) =>
+            opts.onError(new TypeError("Failed to fetch"))
+        );
+        const outage = lifecycle.mount(MAP_ID, { watchdogMs: 0 });
+        expect(await rejection(outage)).toMatchObject({ reason: "config", status: undefined });
+        await outage.unmount();
+
+        const unmounted = lifecycle.mount(MAP_ID, { watchdogMs: 0 });
+        void unmounted.unmount();
+        expect(await rejection(unmounted)).toMatchObject({
+            reason: "unmounted",
+            status: undefined,
+        });
+
+        const aborted = lifecycle.mount(MAP_ID, {
+            watchdogMs: 0,
+            beforeBoot: () => Promise.reject(new Error("refused by the host")),
+        });
+        expect(await rejection(aborted)).toMatchObject({ reason: "aborted", status: undefined });
     });
 
     it("a target that is neither an element nor an id is refused at once", () => {

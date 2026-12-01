@@ -255,8 +255,9 @@ dist/
  ├─ geoleaf.esm.js          ← Main ESM bundle (CDN, bundlers)
  ├─ geoleaf-main.min.css    ← Minified styles (kernel + all in-core capabilities)
  ├─ chunks/                 ← Code-splitting chunks — REQUIRED, see below
- ├─ sw-core.js              ← Service worker — copied AS IS, never bundled
+ ├─ sw-core.js              ← Service worker — never bundled; copied, then filled
  ├─ geojson-worker.js       ← GeoJSON web worker — copied as is too
+ ├─ tools/                  ← Node tools: `geoleaf-sw-precache` fills the worker above
  ├─ esm/                    ← Granular ESM, one module per source file
  │   └─ bundle-esm-entry.js ← named-export entry (resolved by exports["."])
  └─ types/                  ← TypeScript declarations
@@ -264,9 +265,11 @@ dist/
 
 ::: warning
 
-`sw-core.js` and `geojson-worker.js` are **workers**: they are not bundled but copied as is, and
+`sw-core.js` and `geojson-worker.js` are **workers**: they are not bundled but copied, and
 loaded through a URL at runtime, never through an `import`. Without `sw-core.js`, offline support
-stops working; without a reachable `geojson-worker.js`, GeoJSON is fetched and parsed on the main
+stops working; and copied without being filled, it keeps nothing at install: its pre-cache list is
+empty until [`geoleaf-sw-precache`](./pwa.md#an-application-built-outside-this-repository) has run.
+Without a reachable `geojson-worker.js`, GeoJSON is fetched and parsed on the main
 thread instead.
 
 :::

@@ -489,7 +489,7 @@ const ProfileModule = {
         const profileId = this._config!.data?.activeProfile as string;
         if (!ModularProfileLoader) {
             Log.error("[GeoLeaf.Config.Profile] ProfileLoader not available");
-            return Promise.reject(new Error("ProfileLoader non disponible"));
+            return Promise.reject(new Error("ProfileLoader unavailable"));
         }
         // Debug mode bypasses the pre-built bundle: section files edited in a
         // deployed profile are then picked up without regenerating the bundle.

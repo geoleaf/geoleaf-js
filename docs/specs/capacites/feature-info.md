@@ -4,8 +4,8 @@ title: feature-info — le rendu attributaire, et ses trois surfaces
 capability_id: feature-info
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: bf5fc38bb
-date: 24 novembre 2026
+verifie_contre: 13bfe26b1
+date: 30 novembre 2026
 ---
 
 # feature-info — le rendu attributaire, et ses trois surfaces
@@ -14,6 +14,8 @@ date: 24 novembre 2026
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`. — ⚠️ cette ligne portait `6238592c` (02/08/2026)
 alors que le frontmatter était passé à `817af7a0` : la re-vérification avait mis à jour l'en-tête
 YAML seul. Un lecteur y lisait la fiche pour **plus périmée qu'elle n'est**.
+
+> ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal de deux modules de rendu ; rien de ce que la fiche décrit n'en dépend. Relu : inchangé.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >

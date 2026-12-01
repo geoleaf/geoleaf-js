@@ -76,6 +76,7 @@ GeoLeaf-JS/                          ← monorepo racine
 │   │   │   └── geoleaf.*.ts         ← 27 façades publiques (namespace GeoLeaf.*)
 │   │   ├── examples/minimal/        ← entrée d'exemple (S4) : la recette, buildée depuis ../../src/ — prouve que le GRAPHE SOURCE tree-shake (npm run size:example)
 │   │   ├── examples/consumer/       ← ⭐ S6 : la MÊME recette, mais par les vrais sous-chemins npm (@geoleaf/core/*) — prouve que le PAQUET PUBLIÉ tient (npm run size:consumer). Sortie examples/dist/, jamais publiée. Trois fixtures, toutes compilées par `typecheck:consumer` à travers la carte `exports` SANS `paths` : `entry.ts` (bundlé, mesuré), `published-types.ts` (types des 14 autres paquets, type-only) et **`extension-contract.ts`** (API S3 — un module tiers implémente `ICoreModule` depuis `@geoleaf/core`, et l'union lifecycle/slot-UI est asservie ici : vu rouge en la réduisant)
+│   │   ├── tools/                   ← outils Node publiés, copiés tels quels dans `dist/tools/` — jamais dans un bundle : `sw-precache.mjs` (`@geoleaf/core/sw-precache`, commande `geoleaf-sw-precache`), que `build-deploy.cjs` appelle aussi
 │   │   ├── rollup.consumer.mjs      ← ⭐ S6 : config du témoin (SÉPARÉE : elle lit dist/esm/, que rollup.config.mjs écrit → `rollup -c -w` bouclerait)
 │   │   ├── dist/                    ← artefacts build (ne pas modifier)
 │   │   ├── docs/                    ← documentation publique (ex-docs/ racine, déplacé ici)

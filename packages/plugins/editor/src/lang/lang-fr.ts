@@ -79,6 +79,7 @@ const lang_fr: Record<string, string> = {
     // Sync / offline
     "editor.sync.queued": "Modification mise en file d'attente hors ligne.",
     "editor.sync.flushed": "Modifications synchronisées avec succès.",
+    "editor.sync.unavailable": "Synchronisation indisponible",
     "editor.sync.conflict.title": "Conflit de données",
     "editor.sync.conflict.body":
         "Cette entité a été modifiée ailleurs depuis votre dernière lecture. Que souhaitez-vous conserver ?",

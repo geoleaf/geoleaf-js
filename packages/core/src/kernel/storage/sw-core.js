@@ -471,7 +471,7 @@ self.addEventListener("message", (event) => {
     // foreign origin would make the guard block everywhere — a guard refusing
     // everything does not guard better, it breaks.
     if (event.origin && event.origin !== self.location.origin) {
-        console.warn("[SW] Message refusé — origine étrangère:", event.origin);
+        console.warn("[SW] Message refused — foreign origin:", event.origin);
         return;
     }
 
@@ -688,11 +688,11 @@ function _warnOpaqueOnce(url) {
     const declared = matchDeclaredOrigin(url, _dataOrigins || [], null);
     if (declared && declared.cacheable) {
         console.warn(
-            `[SW] ${origin} est déclarée \`cacheable: true\` mais répond en OPAQUE — rien ne ` +
-                `sera mis en cache pour elle. Une réponse opaque est invérifiable et coûte au ` +
-                `quota bien plus que sa taille. Pour un cache hors-ligne, l'origine doit servir ` +
-                `du CORS (\`Access-Control-Allow-Origin\`) ; sinon, déclarez-la ` +
-                `\`cacheable: false\` pour rendre l'intention explicite.`
+            `[SW] ${origin} is declared \`cacheable: true\` but answers OPAQUE — nothing ` +
+                `will be cached for it. An opaque response cannot be verified and costs the ` +
+                `quota far more than its size. For an offline cache, the origin must serve ` +
+                `CORS (\`Access-Control-Allow-Origin\`); otherwise, declare it ` +
+                `\`cacheable: false\` to make the intent explicit.`
         );
     } else if (_SW_DEBUG) {
         console.log(`[SW] Opaque response not cached (expected for a CORS-less origin): ${origin}`);
@@ -826,7 +826,7 @@ async function _trimTileCache(cache, trigger, target) {
  */
 function _notifyEvicted(result, reason) {
     const line =
-        `[SW] Cache de tuiles borné (${reason}) — ${result.evicted} entrée(s) retirée(s), ` +
+        `[SW] Tile cache bounded (${reason}) — ${result.evicted} entries removed, ` +
         `${result.totalBefore} → ${result.totalAfter}.`;
 
     if (reason === "fifo") {
@@ -897,7 +897,7 @@ async function _maybeTrimTiles(cache) {
     } catch (error) {
         // Logged, not swallowed: a bounding failing silently is indistinguishable
         // from one that does not exist, and that is the state this comes out of.
-        console.warn("[SW] Contrôle du cache de tuiles impossible:", error);
+        console.warn("[SW] The tile cache could not be checked:", error);
     }
 }
 
@@ -961,7 +961,7 @@ async function cachePut(cache, request, response) {
         return true;
     } catch (error) {
         if (!_isQuotaError(error)) {
-            if (_SW_DEBUG) console.log("[SW] cache.put refusé:", error);
+            if (_SW_DEBUG) console.log("[SW] cache.put refused:", error);
             return false;
         }
 
@@ -978,13 +978,13 @@ async function cachePut(cache, request, response) {
             const tiles = await caches.open(CACHE_TILES);
             result = await _trimTileCache(tiles, target, target);
         } catch (trimError) {
-            console.warn("[SW] Quota dépassé, et le trim a échoué:", trimError);
+            console.warn("[SW] Quota exceeded, and the trim failed:", trimError);
         }
 
         if (result.evicted === 0) {
             console.warn(
-                "[SW] Quota de stockage dépassé et rien à libérer dans le cache de tuiles — " +
-                    "la réponse n'est pas mise en cache."
+                "[SW] Storage quota exceeded and nothing to free in the tile cache — " +
+                    "the response is not cached."
             );
             return false;
         }
@@ -995,7 +995,7 @@ async function cachePut(cache, request, response) {
             await cache.put(request, spare);
             return true;
         } catch (retryError) {
-            console.warn("[SW] Quota dépassé — le retry après trim a échoué aussi:", retryError);
+            console.warn("[SW] Quota exceeded — the retry after the trim failed too:", retryError);
             return false;
         }
     }
@@ -1437,7 +1437,7 @@ async function precacheLazyPlugins() {
             cached++;
         } catch (err) {
             failed.push(url);
-            console.warn("[SW] Plugin non conservé pour le hors-ligne :", url, err);
+            console.warn("[SW] Plugin not kept for offline use:", url, err);
         }
     }
     return { cached, failed };

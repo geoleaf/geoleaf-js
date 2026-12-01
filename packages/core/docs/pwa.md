@@ -25,7 +25,63 @@ GeoLeaf supports installation as a **progressive web app (PWA)** on Android and 
 | **`<link rel="manifest">`** in the HTML         | Browser detection                                     |
 | **`theme-color` meta tag**                      | Browser chrome colour                                 |
 
-> The Service Worker (`sw-core.js`) and the manifest (`manifest.json`) are included automatically in the variants built by `build-deploy.cjs`.
+> The Service Worker (`sw-core.js`) and the manifest (`manifest.json`) are included automatically in the variants built by `build-deploy.cjs`. An application built elsewhere copies the worker from the package and fills its pre-cache list — [see below](#an-application-built-outside-this-repository).
+
+---
+
+## An application built outside this repository
+
+The worker the package ships, `dist/sw-core.js`, carries an **empty pre-cache list**: what an
+application loads is known by the one who builds it. Copied as is, it installs, controls the page,
+and keeps nothing — the application does not open offline. `@geoleaf/core` ships the tool that fills
+it (3.22.0, Node 22 or later), as a command and as a module.
+
+Once your build has written its directory:
+
+```bash
+cp node_modules/@geoleaf/core/dist/sw-core.js dist/
+npx geoleaf-sw-precache dist --exclude profiles --exclude big-archive.pmtiles
+```
+
+```js
+import { copyFileSync } from "node:fs";
+import { precache } from "@geoleaf/core/sw-precache";
+
+copyFileSync("node_modules/@geoleaf/core/dist/sw-core.js", "dist/sw-core.js");
+const { assets } = precache({ dir: "dist", exclude: ["profiles", /\.pmtiles$/] });
+console.log(`${assets.length} files kept at install`);
+```
+
+| Option       | Command            | Effect                                                                                                                |
+| ------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `dir`        | first argument     | The directory the application is served from                                                                          |
+| `worker`     | `--worker <name>`  | The worker's file name, at the root of `dir`. Default `sw-core.js`                                                    |
+| `assets`     | `--asset <url>`    | The files to keep at install, in place of the derived list: as the page requests them, query included (`app.js?v=12`) |
+| `exclude`    | `--exclude <path>` | Leaves a file, or a directory and all it holds, out of the derived list. The module also takes patterns               |
+| `lazyAssets` | `--lazy <url>`     | The files of what loads on demand, kept only when the user prepares a zone                                            |
+
+Without `assets`, the list is every file under `dir`, minus the worker, `lazyAssets`, `exclude`, the
+hidden files, `.map`, `.gz` and `.br`. The cache version is suffixed with a fingerprint of that list
+and of its content: a deployment that changes nothing purges nothing.
+
+::: warning
+
+Everything listed is downloaded at the **first visit**. Exclude what a user does not need to open the
+application: large archives, data of other profiles. What is excluded is served as any other request
+of the page, with the worker's usual strategies.
+
+:::
+
+It refuses rather than guess, and writes nothing then. `SwPrecacheError.code`, printed by the command
+with exit code 1, names why:
+
+| Code               | What to do                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `WORKER_MISSING`   | Copy `dist/sw-core.js` of the package to the root of the directory first                         |
+| `ALREADY_FILLED`   | Copy it again: the worker was filled by a previous run                                           |
+| `MARKER_MISSING`   | The file is not the `sw-core.js` of this version of the package                                  |
+| `SHELL_NOT_LISTED` | Add `index.html`: the worker answers every offline navigation with it                            |
+| `FILE_MISSING`     | List URLs relative to the directory. One file that does not exist makes the worker keep **none** |
 
 ---
 

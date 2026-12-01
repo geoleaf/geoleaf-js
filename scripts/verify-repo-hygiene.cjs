@@ -323,6 +323,9 @@ const SCRIPTS_ALLOWLIST = new Set([
     // gate and its generator each carrying their copy of the rule diverge,
     // and the disagreement reads as "the gate turns red on a bundle just bannered".
     "license-banner.cjs",
+    // lib/ — CLANG-04's reader: which literals reach a log or an error, and which are French.
+    // Apart from the gate because it walks the TypeScript AST, and the gate reads comments too.
+    "french-messages.cjs",
     // lib/ — the generated-artefact directory FORMS, plus the derivation
     // from the producers. Three readers (checks 4 and 5 here, check 2 of
     // check-package-files.cjs). Declared in the commit that creates it —
@@ -864,6 +867,11 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     // there. Listed by PATH rather than exempting the package directory wholesale —
     // same reasoning as `__mocks__/` above, a directory rule would be a hiding place.
     "packages/build-config/rollup.mjs",
+    // `@geoleaf/core/sw-precache` and its command: PUBLISHED code, copied to `dist/tools/` by the
+    // core's build, and called by `build-deploy.cjs`. Node modules of the package, not scripts that
+    // happen to live there.
+    "packages/core/tools/sw-precache.mjs",
+    "packages/core/tools/sw-precache-cli.mjs",
     "packages/build-config/csp-style-inject.mjs",
     "packages/build-config/vitest/base.mjs",
     "packages/build-config/vitest/ensure-tsx-node-options.mjs",

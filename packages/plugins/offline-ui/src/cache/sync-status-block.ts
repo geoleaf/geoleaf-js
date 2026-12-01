@@ -132,7 +132,7 @@ async function _refresh(root: HTMLElement): Promise<void> {
     try {
         _paint(root, await StorageContract.getSyncStatus());
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] statut de synchronisation illisible :", error);
+        if (Log) Log.warn("[CacheControl] the sync status could not be read:", error);
     }
 }
 

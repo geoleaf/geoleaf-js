@@ -329,6 +329,25 @@ Vérification de ce que la construction a réellement écrit :
 grep -o '"\(name\|short_name\|description\|theme_color\|background_color\)":[^,}]*' deploy/deploy-full/manifest.json
 ```
 
+### Le pré-cache d'une application construite AILLEURS — `@geoleaf/core/sw-precache`
+
+_Core 3.22.0._ Le worker que le paquet livre (`dist/sw-core.js`) porte deux listes vides et une version
+de cache sans empreinte : ce qu'une application charge, celui qui la construit est seul à le savoir.
+Copié tel quel, il s'installe, contrôle la page et ne garde RIEN — l'application ne s'ouvre pas hors
+réseau, sans un mot. Le remplissage vivait dans `scripts/build-deploy.cjs`, donc dans ce dépôt
+seulement ; il vit maintenant dans `packages/core/tools/sw-precache.mjs`, publié sous
+`@geoleaf/core/sw-precache` et en commande (`geoleaf-sw-precache`), et `build-deploy.cjs` l'appelle :
+**une seule écriture du worker, pour nous comme pour un hôte**.
+
+Il REFUSE plutôt que de deviner, avec un code nommé et sans rien écrire : marqueur absent, worker déjà
+rempli, `index.html` hors de la liste, fichier listé absent, worker absent. Chacun de ces cas
+s'installe sans un mot et n'échoue que plus tard, sur un appareil sans réseau.
+
+⚠️ **Il tourne sous Node, jamais dans une page** : il n'entre dans aucun bundle, et sa place est hors
+de `src/`. Ses codes et ses options sont documentés à la page `pwa.md` du paquet ; sa suite
+(`packages/core/__tests__/storage/sw-precache.test.ts`) le joue sur le VRAI worker, lu dans les
+sources — un outil éprouvé sur une fixture continuerait de passer après le déplacement d'un marqueur.
+
 ### Frontière côté CSS
 
 `install.ts` n'importe aucune feuille : les deux bannières écrivent leur mise en forme

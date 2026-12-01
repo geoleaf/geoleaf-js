@@ -94,7 +94,7 @@ describe("ui/ui-api", () => {
         // `DOMContentLoaded` listener, on `.gl-filter-panel` elements no
         // code sets (`ui-api.ts`) — the assertion would be vacuous a
         // second time, through another mechanism.
-        const DELEGATION_LOG = "[UI.Orchestrator] Event delegation initialisée";
+        const DELEGATION_LOG = "[UI.Orchestrator] Event delegation initialised";
 
         it("init with enableEventDelegation false does not init delegation", () => {
             _g.GeoLeaf.UI.cleanup(); // resets `_delegationInitialized` to false (ui-api.ts)

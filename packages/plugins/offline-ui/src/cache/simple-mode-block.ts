@@ -57,7 +57,7 @@ async function _refresh(stateEl: HTMLElement, warningEl: HTMLElement): Promise<v
         if (!warningEl.hidden)
             warningEl.textContent = t("storage.preflight.persistence.bestEffort");
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] état du mode simple illisible :", error);
+        if (Log) Log.warn("[CacheControl] the simple mode state could not be read:", error);
     }
 }
 

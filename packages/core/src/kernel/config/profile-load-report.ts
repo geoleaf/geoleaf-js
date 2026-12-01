@@ -32,6 +32,7 @@
  */
 
 import { dispatchCancelableGeoLeafEvent } from "../events/event-bus.js";
+import { httpStatusOf } from "../../utils/errors/errors.js";
 
 /** One declared resource that could not be obtained. */
 export interface ProfileResourceFailure {
@@ -42,6 +43,8 @@ export interface ProfileResourceFailure {
     /** Whether the profile contract marks the resource as required. */
     readonly required: boolean;
     readonly message: string;
+    /** The HTTP status the server answered with — absent when it never answered. */
+    readonly status?: number;
 }
 
 /** Snapshot of the current profile load. */
@@ -112,11 +115,13 @@ export function recordProfileFailure(entry: {
     required: boolean;
     error: unknown;
 }): void {
+    const status = httpStatusOf(entry.error);
     _failures.push({
         resource: entry.resource,
         url: stripQueryExceptToken(entry.url),
         required: entry.required,
         message: _describe(entry.error),
+        ...(status !== undefined && { status }),
     });
 }
 

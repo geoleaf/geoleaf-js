@@ -243,7 +243,7 @@ async function _loadLayersInBatches(
             ? true
             : false;
     if (_perf) {
-        getLog().info(`[Perf][batch] batchSize=${batchSize} couches=${visibleLayers.length}`);
+        getLog().info(`[Perf][batch] batchSize=${batchSize} layers=${visibleLayers.length}`);
     }
     for (let i = 0; i < visibleLayers.length; i += batchSize) {
         const batch = visibleLayers.slice(i, i + batchSize);

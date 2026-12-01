@@ -143,6 +143,7 @@ await GeoLeaf.Connector.configure({
         endpoint: "https://api.example.com/oauth/token",
         refreshEndpoint: "https://api.example.com/oauth/refresh",
         revokeEndpoint: "https://api.example.com/oauth/revoke", // facultatif
+        probeEndpoint: "https://api.example.com/sante", // facultatif — à déclarer sur le terrain
         ui: { mount: () => document.querySelector("#panneau"), onDismiss: () => fermerPanneau() },
     },
 });
@@ -153,8 +154,38 @@ forme de RFC 6749 §5.1) et fait tourner le jeton de renouvellement à chaque ap
 d'accès reste en mémoire seulement, le jeton de renouvellement est stocké en IDB. Un seul
 renouvellement à la fois par appareil (`navigator.locks`), le jeton relu sous le verrou, la paire
 neuve diffusée aux autres onglets (`BroadcastChannel`). La déconnexion efface d'abord, dans tous
-les onglets, puis révoque. Le détail est au README du paquet et au §3.3 du
-[contrat serveur](https://github.com/geoleaf/geoleaf-js/blob/main/packages/core/docs/SERVER_CONTRACT.md).
+les onglets, puis révoque.
+
+**Un jeton de renouvellement est présenté une fois** (1.6.0) : il est marqué en base avant de partir.
+Si la réponse ne revient pas, il a peut-être servi ; il n'est pas représenté, la session finit dans
+tous les onglets et `auth-error` porte `cause: "responseLost"`. Ce qui n'est **pas** parti ne laisse
+pas de trace, et la session est gardée.
+
+⚠️ **Déclarer `probeEndpoint` dès que l'application sert sur le terrain.** Le navigateur ne dit pas
+si une requête en échec était partie. Sans sonde, seul `navigator.onLine` à `false` compte comme
+« non envoyé » : sur un réseau présent qui ne porte rien, un renouvellement en échec met fin à la
+session. La sonde est une route quelconque qui répond (santé, document public), appelée en `GET` sans
+jeton ; depuis une autre origine, elle doit autoriser la vôtre (CORS).
+
+Les autres réglages de ce contrat : `reuseInterval` (secondes pendant lesquelles **votre serveur**
+tolère un jeton représenté ; 0 par défaut, jamais au-dessus du sien), `refreshLifetime` (durée du
+jeton de renouvellement si le serveur n'envoie pas `refresh_expires_in`), `sharedSession`
+(ci-dessous). Le détail est au README du paquet et au §3.3 du
+[contrat serveur](https://github.com/geoleaf/geoleaf-js/blob/main/packages/core/docs/SERVER_CONTRACT.md),
+qui dit aussi ce que votre serveur doit répondre : un `408`, `429`, `500` ou `503` au renouvellement
+garantit que le jeton n'a **pas** été consommé.
+
+### Un onglet déconnecté, et la session qu'un autre ouvre
+
+Par défaut, se connecter dans un onglet connecte les autres. `auth.sharedSession: "notify"` met à
+l'écart un onglet déconnecté : il ne prend ni le jeton diffusé ni celui de la base, ne renouvelle
+rien, et `getSession()` répond `absent`. `geoleaf:connector:session-available` prévient l'hôte une
+fois par session ; l'onglet rejoint en **rechargeant**, ou en se connectant lui-même. Un second
+`configure()` dans la même page ne le fait pas rejoindre.
+
+C'est pour un hôte qui exécute un script tiers tant que personne n'est connecté (un défi
+anti-robot), et qui veut que ce script ne partage jamais une page avec un jeton. ⚠️ C'est une
+hygiène, pas une frontière : un script hostile de la même origine lit la base lui-même.
 
 ### S4 — Provider async (SDK d'identité tiers)
 
@@ -186,9 +217,23 @@ await GeoLeaf.Connector.configure({
         endpoint: "https://api.example.com/auth/login", // Endpoint login (POST)
         contract: "token", // défaut — ou "pair" (S7)
         ui: true, // true → modal si absent | false → silencieux | objet → voir ci-dessous
+        requireSession: true, // défaut — false : démarrer déconnecté
+        readRefusal: ({ status, contentType, body }) => ({ code, message }), // facultatif
     },
 });
 ```
+
+**Démarrer sans session.** Par défaut, `configure()` exige une session : sans elle il ouvre la fenêtre
+(`ui`), ou rejette par un `ConfigError`. `requireSession: false` démarre déconnecté : il se résout,
+n'ouvre rien et ne rejette rien. Tout le reste est en place, bouton d'identification compris ;
+`openLoginModal()` ouvre le formulaire quand l'hôte le demande, avec `mount`, `notice` et
+`reloadOnSuccess`. Une session qui finit **plus tard** ouvre la fenêtre comme d'habitude.
+
+**Lire le refus de votre serveur.** Un refus `application/problem+json` est lu par le plugin. Pour
+une autre forme, `readRefusal` reçoit `{ status, contentType, body }` et rend `{ code?, message? }` :
+le code atteint l'hôte (`login-failed`, `auth-error`, `AuthError.code`), le message s'affiche sous
+celui de la fenêtre, **en texte** et coupé à 300 caractères. Une fonction qui jette, ou qui rend
+autre chose que des chaînes non vides, ne change rien.
 
 ### La fenêtre de connexion : une modale, ou un formulaire chez l'hôte
 
@@ -208,6 +253,17 @@ la rejoint, et sa promesse se règle avec elle.
 
 ```js
 GeoLeaf.Connector.openLoginModal();
+```
+
+### `GeoLeaf.Connector.getSession()`
+
+La session que le plugin tient, lue telle qu'elle est stockée : `{ state, expiresAt }`, où `state`
+vaut `valid`, `expired` ou `absent`. Rien n'est renouvelé, rien n'est envoyé, et le jeton n'est jamais
+rendu. `null` avant `configure()` et en mode `getToken`, où seul l'hôte sait.
+
+```js
+const session = await GeoLeaf.Connector.getSession();
+if (session?.state === "absent") chargerLeDefiAntiRobot();
 ```
 
 ### `GeoLeaf.Connector.logout()`
@@ -286,16 +342,17 @@ et le jeton est attaché comme avant.
 
 ## Événements DOM
 
-| Événement                                     | Détail                                  | Déclenché quand                                                      |
-| --------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
-| `geoleaf:connector:authenticated`             | `{ baseUrl }`                           | Login modal réussi                                                   |
-| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                           | Renouvellement réussi                                                |
-| `geoleaf:connector:auth-error`                | `{ baseUrl, error }`                    | Session terminée : refus                                             |
-| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem? }` | Une connexion depuis la fenêtre a été refusée, ou n'a pas pu aboutir |
-| `geoleaf:connector:signed-out`                | `{ baseUrl }`                           | `logout()` a terminé la session                                      |
-| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`            | Clic sur le bouton d'identification                                  |
-| `geoleaf:connector:signup-requested`          | `{ url }`                               | Clic sur « Créer un compte » — annulable                             |
-| `geoleaf:connector:forgot-password-requested` | `{ url }`                               | Clic sur « Mot de passe oublié » — annulable                         |
+| Événement                                     | Détail                                                         | Déclenché quand                                                                            |
+| --------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                  | Login modal réussi                                                                         |
+| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                  | Renouvellement réussi, dans un autre onglet aussi sous `"pair"`                            |
+| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                    | Session terminée (voir « Pourquoi une session finit »)                                     |
+| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage? }` | Une connexion depuis la fenêtre a été refusée, ou n'a pas pu aboutir                       |
+| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                  | `logout()` a terminé la session                                                            |
+| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                  | Un autre onglet a ouvert une session que celui-ci ne prend pas (`sharedSession: "notify"`) |
+| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                   | Clic sur le bouton d'identification                                                        |
+| `geoleaf:connector:signup-requested`          | `{ url }`                                                      | Clic sur « Créer un compte » — annulable                                                   |
+| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                      | Clic sur « Mot de passe oublié » — annulable                                               |
 
 ```js
 document.addEventListener("geoleaf:connector:authenticated", (e) => {
@@ -307,6 +364,19 @@ document.addEventListener("geoleaf:connector:auth-error", (e) => {
     // Rediriger vers la page de connexion
 });
 ```
+
+### Pourquoi une session finit
+
+`auth-error` porte une `cause`, pour un hôte qui écrit son propre texte (`error` est en anglais, pour
+les journaux) :
+
+| `cause`        | Ce qui s'est passé                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `refused`      | Le serveur a refusé le renouvellement, ou y a répondu sans pouvoir renouveler. `status` et `code` s'il les a donnés |
+| `responseLost` | Contrat `"pair"` : le jeton de renouvellement est parti et la réponse n'est jamais venue                            |
+| `hostToken`    | Mode `getToken` : l'hôte n'avait pas de jeton à donner après un `401`                                               |
+
+Une session refusée **au démarrage** est effacée et annoncée de la même façon.
 
 ---
 

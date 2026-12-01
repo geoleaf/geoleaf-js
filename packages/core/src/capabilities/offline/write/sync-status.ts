@@ -85,7 +85,7 @@ export async function readSyncStatus(): Promise<SyncStatus> {
     } catch (e) {
         // A status read that throws takes its caller with it; one that answers "nothing
         // known" is merely uninformative. Neither is good — only one of them loses the page.
-        Log.warn("[Offline.SyncStatus] lecture en échec :", e);
+        Log.warn("[Offline.SyncStatus] read failed:", e);
         return { online, owed: 0, quarantined: 0, lastSyncAt: null };
     }
 }

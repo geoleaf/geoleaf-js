@@ -76,11 +76,11 @@ const ModalManager = {
      *   one. An unknown mode is warned about and opens the full window.
      */
     openModal(options?: OpenModalOptions) {
-        if (Log) Log.info("[CacheButton.ModalManager] Ouverture du modal de cache");
+        if (Log) Log.info("[CacheButton.ModalManager] Opening the cache modal");
         const requested = options?.mode;
         if (requested !== undefined && requested !== "simple" && requested !== "full") {
             Log?.warn(
-                `[CacheButton] openModal : mode « ${String(requested)} » inconnu — fenêtre complète.`
+                `[CacheButton] openModal: unknown mode "${String(requested)}" — full window.`
             );
         }
         const mode = requested === "simple" ? "simple" : "full";
@@ -282,13 +282,13 @@ const ModalManager = {
      * @param tabName - Tab name ('import' or 'export')
      */
     switchTab(tabName: string) {
-        if (Log) Log.info("[CacheButton.ModalManager] Changement d'onglet:", tabName);
+        if (Log) Log.info("[CacheButton.ModalManager] Tab change:", tabName);
 
         this._markActiveTab(tabName);
 
         // Update content (delegate to ExportLogic)
         if (!_ExportLogic) {
-            if (Log) Log.error("[CacheButton.ModalManager] ExportLogic non disponible");
+            if (Log) Log.error("[CacheButton.ModalManager] ExportLogic unavailable");
             return;
         }
 

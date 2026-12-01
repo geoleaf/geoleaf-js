@@ -79,6 +79,7 @@ await GeoLeaf.Connector.configure({
         endpoint: "https://api.example.com/oauth/token", // POST { login, password }
         refreshEndpoint: "https://api.example.com/oauth/refresh", // POST { refresh_token }
         revokeEndpoint: "https://api.example.com/oauth/revoke", // POST { token } — optional
+        probeEndpoint: "https://api.example.com/health", // GET, no token — optional, see below
         ui: true,
     },
 });
@@ -99,16 +100,59 @@ revoke the whole family of one presented twice):
   re-read from the database under it, the new one written before anything else, then the pair
   shared with the other tabs (`BroadcastChannel`), which renew nothing of their own. ⚠️ A browser
   without `navigator.locks` serialises the renewals of one tab only, and says so once in the
-  console;
+  console: two tabs still never present the same token, but one may wait for the other's next
+  renewal;
+- **a refresh token is presented once** (1.6.0). It is marked in the database, in one committed
+  transaction, before it leaves. If the answer never comes — the connection dropped, the page was
+  reloaded meanwhile — the token may have been used: it is not presented again, the session ends
+  in every tab, and `auth-error` says why (`cause: "responseLost"`). What was **not** sent leaves
+  no mark, and the session is kept;
 - the access token is renewed in the background past 80 % of `expires_in`, on a read — no timer;
   and once on a `401`, then the request is replayed;
 - `expires_in` and `refresh_expires_in` are the server's: no lifetime is written in the plugin.
-  `refresh_expires_in` bounds the session the pre-departure check is told of;
+  `refresh_expires_in` bounds the session the pre-departure check and `getSession()` are told of;
+  `auth.refreshLifetime` stands in for a server that does not send it;
 - a sign-in, a renewal or a sign-out in one tab reaches the others: `token-refreshed` and
   `signed-out` are fired there too.
 
 `refreshEndpoint` and `revokeEndpoint` carry a secret: they follow the HTTPS rule of `endpoint`.
-They are refused under the default contract, where they would be silently ignored.
+All the members below are refused under the default contract, where they would be silently ignored.
+
+| Member            | Default   | Effect                                                                                                                                                                          |
+| ----------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `probeEndpoint`   | —         | A harmless route of the authentication server, asked with a `GET` and no token before each renewal. No answer, or a `502`, `503`, `504`: nothing was sent, the session is kept. |
+| `reuseInterval`   | `0`       | How long, in seconds, the **server** tolerates a refresh token presented again. Within it, an answer lost or a reload during a renewal does not end the session.                |
+| `refreshLifetime` | —         | The refresh token's lifetime, in seconds, when the server does not send `refresh_expires_in`.                                                                                   |
+| `sharedSession`   | `"adopt"` | `"notify"`: a signed-out tab takes no session another one opens. See below.                                                                                                     |
+
+> ⚠️ **Declare `probeEndpoint` when the application is used in the field.** A browser does not say
+> whether a request that failed had left. Without a probe, only `navigator.onLine` being `false`
+> counts as « not sent »: on a network that is there and carries nothing, a renewal that fails ends
+> the session. The route is any one that answers (a health check, a public document); from another
+> origin, it must allow yours (CORS).
+
+> ⚠️ **Set `reuseInterval` from the server's own setting** — what identity providers call a reuse
+> interval, a grace period or a rotation overlap. A value above it makes the plugin present a token
+> the server takes for stolen.
+
+### A signed-out tab, and the session another one opens
+
+By default the tabs of one origin share everything: signing in in one signs the others in.
+`auth.sharedSession: "notify"` keeps a signed-out tab aside instead. It takes no token from the
+other tabs, reads none from the database, renews nothing, and `getSession()` answers `absent`.
+`geoleaf:connector:session-available` tells the host, once per session; the tab joins by
+**reloading**, or by signing in itself — a second `configure()` in the same page does not.
+
+```javascript
+document.addEventListener("geoleaf:connector:session-available", () => {
+    showBanner("You are signed in in another tab.", { action: () => location.reload() });
+});
+```
+
+It is for a host that runs a third-party script while signed out (an anti-robot challenge) and wants
+that script never to share a page with a token. ⚠️ It is hygiene, not a security boundary: a hostile
+script of the same origin reads the database by itself. Without `BroadcastChannel`, the tab stays
+aside and is told nothing. `logout()` ends the device's session from any tab, this one included.
 
 ---
 
@@ -125,6 +169,8 @@ await GeoLeaf.Connector.configure({
         endpoint: "https://api.example.com/auth/login",
         contract: "token", // the default — or "pair", see above
         ui: true, // Show login modal if no valid token found — or an object, see below
+        requireSession: true, // the default — false: start signed out, see below
+        readRefusal: ({ status, contentType, body }) => ({ code, message }), // optional, see below
         signupUrl: "https://app.example.com/signup", // "Create an account" link (optional)
         forgotPasswordUrl: "https://app.example.com/forgot", // "Forgot password" link (optional)
         credentialButton: {
@@ -143,6 +189,17 @@ A provider that answers with a promise reaches the tiles on MapLibre 5.21 or lat
 GeoJSON worker on `@geoleaf/core` 3.4.0 or later; older versions send those requests without a
 token. A provider that throws or rejects fails the page's request with its error, while tiles
 and worker loads go without a token until it answers again.
+
+### Starting without a session
+
+`configure()` needs a session by default: without one it opens the login window (`auth.ui`), or
+rejects with a `ConfigError`. An application whose public part works signed out sets
+`auth.requireSession: false`: `configure()` resolves, opens nothing and rejects nothing. Everything
+else is in place, the credential button included; `openLoginModal()` opens the form when the host
+asks, with `mount`, `notice` and `reloadOnSuccess`. A session that ends **later** opens it as usual.
+
+A session found at startup and refused by the server is erased, and `auth-error` says it, in both
+cases. A stored session whose renewal cannot be reached is not an absence: it is kept.
 
 ### The login window — a modal, or a form in an element of the host
 
@@ -184,6 +241,20 @@ promise settles with it.
 GeoLeaf.Connector.openLoginModal();
 ```
 
+### `GeoLeaf.Connector.getSession()`
+
+The session this plugin holds, read as stored: nothing is renewed, nothing is sent, and the token
+is never given.
+
+```javascript
+const session = await GeoLeaf.Connector.getSession();
+// { state: "valid" | "expired" | "absent", expiresAt: number | null } — null before configure()
+// and in getToken mode, where the host alone knows
+```
+
+`absent` is the one state in which no token can reach this page without a sign-in — here, or in
+another tab unless `sharedSession` is `"notify"`. `expired` may still renew: the server decides.
+
 ### `GeoLeaf.Connector.logout()`
 
 Ends the session: the stored token is erased, from memory and from the browser's database, and
@@ -223,16 +294,17 @@ and `configure()` on the same API share the stored token.
 
 ## DOM events
 
-| Event                                         | Detail                                  | Fired when                                                         | Cancelable |
-| --------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ | ---------- |
-| `geoleaf:connector:authenticated`             | `{ baseUrl }`                           | Login modal succeeded                                              | No         |
-| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                           | Automatic renewal succeeded — under `"pair"`, in another tab too   | No         |
-| `geoleaf:connector:auth-error`                | `{ baseUrl, error }`                    | The session ended: refused                                         | No         |
-| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem? }` | A sign-in from the login window was refused, or could not conclude | No         |
-| `geoleaf:connector:signed-out`                | `{ baseUrl }`                           | `logout()` ended the session — under `"pair"`, in another tab too  | No         |
-| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`            | Credential button clicked                                          | No         |
-| `geoleaf:connector:signup-requested`          | `{ url }`                               | "Create an account" clicked                                        | **Yes**    |
-| `geoleaf:connector:forgot-password-requested` | `{ url }`                               | "Forgot password" clicked                                          | **Yes**    |
+| Event                                         | Detail                                                         | Fired when                                                                      | Cancelable |
+| --------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- |
+| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                  | Login modal succeeded                                                           | No         |
+| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                  | Automatic renewal succeeded — under `"pair"`, in another tab too                | No         |
+| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                    | The session ended — under `"pair"`, in another tab too                          | No         |
+| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage? }` | A sign-in from the login window was refused, or could not conclude              | No         |
+| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                  | `logout()` ended the session — under `"pair"`, in another tab too               | No         |
+| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                  | Another tab opened a session this one does not take (`sharedSession: "notify"`) | No         |
+| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                   | Credential button clicked                                                       | No         |
+| `geoleaf:connector:signup-requested`          | `{ url }`                                                      | "Create an account" clicked                                                     | **Yes**    |
+| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                      | "Forgot password" clicked                                                       | **Yes**    |
 
 The `cancelable` events let the host application intercept the default behaviour through
 `preventDefault()`:
@@ -250,11 +322,24 @@ document.addEventListener("geoleaf:connector:authenticated", (e) => {
 });
 ```
 
+### Why a session ended
+
+`auth-error` carries a `cause`, for a host that words it itself — `error` is English, for logs:
+
+| `cause`        | What happened                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `refused`      | The server refused the renewal, or answered one that cannot renew. `status` and `code` when it gave them.         |
+| `responseLost` | `contract: "pair"`: the refresh token was sent and the answer never came. It may be spent, and is not sent again. |
+| `hostToken`    | `getToken` mode: the host had no token to give after a `401`.                                                     |
+
 ### When the authentication server cannot be reached
 
 `auth-error` means the session **ended**: the renewal was refused (a `401`, a `403`, no renewal
-offered, an answer that cannot be used). A renewal that could not **conclude** — no network, a
-time-out, a `503`, a body cut in transit — keeps the session and fires nothing:
+offered, an answer that cannot be used). A renewal that could not **conclude** keeps the session and
+fires nothing — no network, a time-out, a `503`, a body cut in transit. Under `contract: "pair"` the
+line is drawn at what was **sent**: no network, a probe without an answer, or a `408`, `429`, `500`,
+`503` to the renewal keep it; an answer lost after the refresh token left ends it (`responseLost`).
+When a session is kept:
 
 - a request that met a `401` gets it back, and the core's drain waits for the session;
 - `configure()` resolves when a stored session cannot be renewed right now — with or without
@@ -341,9 +426,22 @@ document.addEventListener("geoleaf:connector:login-failed", (e) => {
 ```
 
 The application's code for the refusal — a `code` member of the problem, or an `error` member
-(the shape of RFC 6749 §5.2) — is in `problem.body`, and on the `AuthError` the sign-in rejects
-with, as `code`. A `429` is worded "Too many attempts"; its `Retry-After`, in seconds or as an HTTP
+(the shape of RFC 6749 §5.2) — is in `problem.body`, on the `AuthError` the sign-in rejects with and
+on the event, as `code`. A `429` is worded "Too many attempts"; its `Retry-After`, in seconds or as an HTTP
 date, is on `AuthError.retryAfter`.
+
+A server that writes its refusals in a shape of its own is read by `auth.readRefusal`, called for a
+refused sign-in and a refused renewal whose answer is **not** `application/problem+json`:
+
+```js
+readRefusal: ({ status, contentType, body }) => ({
+    code: body?.error?.code, // reaches the host: login-failed, auth-error, AuthError.code
+    message: body?.error?.message, // shown under the window's own, as text, cut at 300 characters
+}),
+```
+
+`body` is the parsed value when the answer is JSON, its text otherwise, for a body of at most 16,384
+characters. A callback that throws, or gives anything but non-empty strings, changes nothing.
 
 It is not `geoleaf:connector:auth-error`, which says an established session ended.
 
@@ -353,7 +451,7 @@ It is not `geoleaf:connector:auth-error`, which says an established session ende
 - Passwords are wiped from memory after use (`OWASP A02`).
 - `baseUrl` and `auth.endpoint` must use HTTPS (an error is raised otherwise): the first
   receives the token, the second the password — and so must `auth.refreshEndpoint` and
-  `auth.revokeEndpoint`, which receive the refresh token. `http://` is tolerated, with a console warning,
+  `auth.revokeEndpoint`, which receive the refresh token, and `auth.probeEndpoint`. `http://` is tolerated, with a console warning,
   only when the URL itself targets a development host — `localhost`, `*.localhost`, the
   loopback addresses, or a name under `.test`, reserved for testing (RFC 6761). A relative URL
   targets the page's own host. Otherwise the page does not matter: a page served on `localhost` may not send a credential over `http://` to a

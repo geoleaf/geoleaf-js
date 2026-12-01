@@ -246,7 +246,7 @@ function populateLayerSelector(select: HTMLSelectElement) {
     const geojson = _g.GeoLeaf.GeoJSON;
     const allLayers = geojson?.getAllLayers?.() ?? [];
     if (allLayers.length === 0) {
-        Log.warn("[TablePanel] Module GeoJSON non disponible ou aucune layer");
+        Log.warn("[TablePanel] GeoJSON module unavailable, or no layer");
         return;
     }
 
@@ -582,7 +582,7 @@ _TablePanel.refreshLayerSelector = function () {
     Log.info(
         "[TablePanel] Layer selector refreshed,",
         select.options.length - 1,
-        "layers disponibles"
+        "layers available"
     );
 };
 

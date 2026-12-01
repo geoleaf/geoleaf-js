@@ -56,31 +56,36 @@ CallSignature | @geoleaf-plugins/cog.types.MapLike.removeLayer.removeLayer | doc
 CallSignature | @geoleaf-plugins/cog.types.MapLike.removeSource.removeSource | doc:-
 CallSignature | @geoleaf-plugins/connector.auth-client.AuthClient.__type.login.login | doc:c030f28cbe1b
 CallSignature | @geoleaf-plugins/connector.auth-client.AuthClient.__type.refresh.refresh | doc:a332acb5c907
+CallSignature | @geoleaf-plugins/connector.auth-client.codeOf.codeOf | doc:9659cc8635cc
 CallSignature | @geoleaf-plugins/connector.auth-client.readWithin.readWithin | doc:67e705536d9b
-CallSignature | @geoleaf-plugins/connector.auth-client.refusalOf.refusalOf | doc:47b277c94659
+CallSignature | @geoleaf-plugins/connector.auth-client.refusalOf.refusalOf | doc:e33483422aaf
 CallSignature | @geoleaf-plugins/connector.auth-client.signInRefusal.signInRefusal | doc:527a6db54c96
 CallSignature | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.login.__type.__type | doc:b744f3e34ae8
-CallSignature | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.refresh.__type.__type | doc:9efa3ec67f8b
+CallSignature | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.probe.__type.__type | doc:eb39b4b05bdf
+CallSignature | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.refresh.__type.__type | doc:3d74bacf52ec
 CallSignature | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.revoke.__type.__type | doc:d6a7985a8a50
 CallSignature | @geoleaf-plugins/connector.config.ConnectorConfig.getToken.__type.__type | doc:9742b2d89e05
 CallSignature | @geoleaf-plugins/connector.config.LoginUiOptions.onDismiss.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/connector.config.ReadRefusal.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/connector.config.isPairContract.isPairContract | doc:246b441dc35a
 CallSignature | @geoleaf-plugins/connector.config.loginUiOf.loginUiOf | doc:c9b09aec0d39
+CallSignature | @geoleaf-plugins/connector.config.pairOptionsOf.pairOptionsOf | doc:ea33537944d8
 CallSignature | @geoleaf-plugins/connector.config.validateConfig.validateConfig | doc:4cc5f2b000e3
 CallSignature | @geoleaf-plugins/connector.connector-api.ConnectorInstance.destroy.destroy | doc:34bf1b8b3212
 CallSignature | @geoleaf-plugins/connector.connector-api.ConnectorInstance.getTokenAsync.getTokenAsync | doc:c18e504f5d2c
 CallSignature | @geoleaf-plugins/connector.connector-api.ConnectorInstance.getTokenSync.getTokenSync | doc:974ec04fa9c3
-CallSignature | @geoleaf-plugins/connector.connector-api.configure.configure | doc:87afac25d4af
+CallSignature | @geoleaf-plugins/connector.connector-api.configure.configure | doc:48d7e4558198
 CallSignature | @geoleaf-plugins/connector.connector-api.createConnector.createConnector | doc:45436161a130
+CallSignature | @geoleaf-plugins/connector.connector-api.getSession.getSession | doc:885b115c7ce1
 CallSignature | @geoleaf-plugins/connector.connector-api.isConfigured.isConfigured | doc:12f3aa6e97f7
 CallSignature | @geoleaf-plugins/connector.connector-api.logout.logout | doc:dab800f9142a
 CallSignature | @geoleaf-plugins/connector.connector-api.openLoginModal.openLoginModal | doc:ec5d1295cd78
-CallSignature | @geoleaf-plugins/connector.connector-api.reinstallCredentialButton.reinstallCredentialButton | doc:187dc28e53ad
+CallSignature | @geoleaf-plugins/connector.connector-api.reinstallCredentialButton.reinstallCredentialButton | doc:2daf8dcf221f
 CallSignature | @geoleaf-plugins/connector.credential-button.installCredentialButton.installCredentialButton | doc:ac5902270d6d
 CallSignature | @geoleaf-plugins/connector.credential-button.uninstallCredentialButton.uninstallCredentialButton | doc:ef136d7e6aa5
 CallSignature | @geoleaf-plugins/connector.fetch-interceptor.getWorkerHeaders.getWorkerHeaders | doc:a9d178d807bf
-CallSignature | @geoleaf-plugins/connector.fetch-interceptor.install.install | doc:ff0aa784a8ee
-CallSignature | @geoleaf-plugins/connector.fetch-interceptor.uninstall.uninstall | doc:528538274932
+CallSignature | @geoleaf-plugins/connector.fetch-interceptor.install.install | doc:cc9c3267b754
+CallSignature | @geoleaf-plugins/connector.fetch-interceptor.uninstall.uninstall | doc:13f9482b0609
 CallSignature | @geoleaf-plugins/connector.host-token.isThenable.isThenable | doc:1fe844d73331
 CallSignature | @geoleaf-plugins/connector.host-token.pullHostToken.pullHostToken | doc:4dbd56ca5d4f
 CallSignature | @geoleaf-plugins/connector.host-token.pullHostToken.pullHostToken.getToken.__type.__type | doc:-
@@ -89,25 +94,45 @@ CallSignature | @geoleaf-plugins/connector.login-form.configureLinks.configureLi
 CallSignature | @geoleaf-plugins/connector.login-form.wireSubmit.wireSubmit | doc:90278e11a4c2
 CallSignature | @geoleaf-plugins/connector.login-form.wireSubmit.wireSubmit.done.__type.cleanup.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/connector.login-form.wireSubmit.wireSubmit.done.__type.resolve.__type.__type | doc:-
-CallSignature | @geoleaf-plugins/connector.login-ui.showLoginModal.showLoginModal | doc:e26228ad7ab7
+CallSignature | @geoleaf-plugins/connector.login-ui.showLoginModal.showLoginModal | doc:b4dfbf600f07
 CallSignature | @geoleaf-plugins/connector.maplibre-bridge.installMapLibreBridge.installMapLibreBridge | doc:6e1e73d82184
 CallSignature | @geoleaf-plugins/connector.pair-session.PairSessions.__type.armChannel.__type.__type | doc:15e74185e2c9
 CallSignature | @geoleaf-plugins/connector.pair-session.PairSessions.__type.disarmChannel.__type.__type | doc:38acaf4d9780
 CallSignature | @geoleaf-plugins/connector.pair-session.PairSessions.__type.end.__type.__type | doc:ce202b527634
 CallSignature | @geoleaf-plugins/connector.pair-session.PairSessions.__type.end.__type.__type.onErased.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/connector.pair-session.PairSessions.__type.establish.__type.__type | doc:2e5c69fa6c1a
-CallSignature | @geoleaf-plugins/connector.pair-session.PairSessions.__type.renewal.__type.__type | doc:dd3e5eb1d6a0
+CallSignature | @geoleaf-plugins/connector.pair-session.PairSessions.__type.renewal.__type.__type | doc:fa3e9f15105e
 CallSignature | @geoleaf-plugins/connector.renewal-retry.armRenewalRetry.armRenewalRetry | doc:0e7cadf9664a
 CallSignature | @geoleaf-plugins/connector.renewal-retry.disarmRenewalRetry.disarmRenewalRetry | doc:658beb719d5e
+CallSignature | @geoleaf-plugins/connector.request-mark.anonymousInit.anonymousInit | doc:01882188acf4
+CallSignature | @geoleaf-plugins/connector.request-mark.declaredAnonymous.declaredAnonymous | doc:8a00fe896f28
+CallSignature | @geoleaf-plugins/connector.session-aside.admits.admits | doc:ba6ea7ad5b36
+CallSignature | @geoleaf-plugins/connector.session-aside.concludeStanding.concludeStanding | doc:2e397a0f3c01
+CallSignature | @geoleaf-plugins/connector.session-aside.isAside.isAside | doc:005ef8b62e82
+CallSignature | @geoleaf-plugins/connector.session-aside.joinSession.joinSession | doc:defa2848303d
+CallSignature | @geoleaf-plugins/connector.session-aside.leaveSession.leaveSession | doc:74df42b0770f
+CallSignature | @geoleaf-plugins/connector.session-aside.startStanding.startStanding | doc:0ae2464a889a
+CallSignature | @geoleaf-plugins/connector.session-end.announceSessionEnd.announceSessionEnd | doc:657ad8d90061
+CallSignature | @geoleaf-plugins/connector.session-end.refusalDetail.refusalDetail | doc:a834afd08555
+CallSignature | @geoleaf-plugins/connector.session-reader.readSession.readSession | doc:71f588c4db10
 CallSignature | @geoleaf-plugins/connector.session-reader.registerSessionReader.registerSessionReader | doc:d657b94bb9ac
 CallSignature | @geoleaf-plugins/connector.session-reader.registerSessionReader.registerSessionReader.currentConfig.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/connector.session-resume.armSessionResume.armSessionResume | doc:99931db0a53d
 CallSignature | @geoleaf-plugins/connector.session-resume.concernsSession.concernsSession | doc:8073042c56fe
 CallSignature | @geoleaf-plugins/connector.session-resume.disarmSessionResume.disarmSessionResume | doc:45f6dea94776
+CallSignature | @geoleaf-plugins/connector.token-db.idbDelete.idbDelete | doc:3f47a9a5ed53
+CallSignature | @geoleaf-plugins/connector.token-db.idbGet.idbGet | doc:7458427bc6f6
+CallSignature | @geoleaf-plugins/connector.token-db.idbPut.idbPut | doc:c66a142bd289
+CallSignature | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact | doc:76592bb827a1
+CallSignature | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact.decide.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/connector.token-db.markPresented.markPresented | doc:ede9cd3ea902
+CallSignature | @geoleaf-plugins/connector.token-db.readPairRecord.readPairRecord | doc:bfc94d2fb25a
+CallSignature | @geoleaf-plugins/connector.token-db.unmarkPresented.unmarkPresented | doc:b8c8eeba507e
 CallSignature | @geoleaf-plugins/connector.token-store.RefreshFn.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type._setRefreshFn._setRefreshFn | doc:3d58e7654f8d
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.clear.__type.__type | doc:778f8a39a011
-CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type.__type | doc:0a4170b239a7
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type.__type | doc:9ed3e29af920
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.endPairRecord.__type.__type | doc:f7ca74f4b433
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh.__type.__type | doc:1ce20c2f5259
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.forgetMemory.__type.__type | doc:f2af9ebf02fb
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.getTokenAsync.__type.__type | doc:dd065708fc53
@@ -116,11 +141,13 @@ CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdInM
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdRenewals.__type.__type | doc:237d84644bf2
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.inflightRefresh.__type.__type | doc:9ad63442feae
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.load.__type.__type | doc:f4d13ce2da04
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.markPresented.__type.__type | doc:ede9cd3ea902
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.readPairRecord.__type.__type | doc:bfc94d2fb25a
-CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.resolveSession.__type.__type | doc:27e2d3973385
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.resolveSession.__type.__type | doc:e2dda8ef311f
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.save.__type.__type | doc:4368c30862f4
 CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.saveIfCurrent.__type.__type | doc:549121479ad9
-CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type | doc:051a2282f77f
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type | doc:ef54ab236e3d
+CallSignature | @geoleaf-plugins/connector.token-store.TokenStore.__type.unmarkPresented.__type.__type | doc:b8c8eeba507e
 CallSignature | @geoleaf-plugins/editor.add-form/placement-form.AddFormApi.openAddForm.openAddForm | doc:-
 CallSignature | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.editExisting.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.getWiring.__type.__type | doc:-
@@ -3692,6 +3719,7 @@ CallSignature | GeoLeaf Core API.utils/errors/errors.ValidationError.toString.to
 CallSignature | GeoLeaf Core API.utils/errors/errors.createError.createError | doc:eaa6df2b8c28
 CallSignature | GeoLeaf Core API.utils/errors/errors.createErrorByType.createErrorByType | doc:9b57b4a3e2db
 CallSignature | GeoLeaf Core API.utils/errors/errors.getErrorCode.getErrorCode | doc:1bc4376127e9
+CallSignature | GeoLeaf Core API.utils/errors/errors.httpStatusOf.httpStatusOf | doc:c4bb3e646289
 CallSignature | GeoLeaf Core API.utils/errors/errors.isErrorType.isErrorType | doc:1746819c61c6
 CallSignature | GeoLeaf Core API.utils/errors/errors.normalizeError.normalizeError | doc:26a6292acd99
 CallSignature | GeoLeaf Core API.utils/errors/errors.safeErrorHandler.safeErrorHandler | doc:116b914717d9
@@ -4204,14 +4232,17 @@ Function | @geoleaf-plugins/cog.cog-renderer.canvasToImageUrl | doc:-
 Function | @geoleaf-plugins/cog.cog-renderer.injectImageSource | doc:-
 Function | @geoleaf-plugins/cog.cog-renderer.rastersToCanvas | doc:-
 Function | @geoleaf-plugins/cog.cog-renderer.removeImageSource | doc:-
+Function | @geoleaf-plugins/connector.auth-client.codeOf | doc:-
 Function | @geoleaf-plugins/connector.auth-client.readWithin | doc:-
 Function | @geoleaf-plugins/connector.auth-client.refusalOf | doc:-
 Function | @geoleaf-plugins/connector.auth-client.signInRefusal | doc:-
 Function | @geoleaf-plugins/connector.config.isPairContract | doc:-
 Function | @geoleaf-plugins/connector.config.loginUiOf | doc:-
+Function | @geoleaf-plugins/connector.config.pairOptionsOf | doc:-
 Function | @geoleaf-plugins/connector.config.validateConfig | doc:-
 Function | @geoleaf-plugins/connector.connector-api.configure | doc:-
 Function | @geoleaf-plugins/connector.connector-api.createConnector | doc:-
+Function | @geoleaf-plugins/connector.connector-api.getSession | doc:-
 Function | @geoleaf-plugins/connector.connector-api.isConfigured | doc:-
 Function | @geoleaf-plugins/connector.connector-api.logout | doc:-
 Function | @geoleaf-plugins/connector.connector-api.openLoginModal | doc:-
@@ -4230,10 +4261,28 @@ Function | @geoleaf-plugins/connector.login-ui.showLoginModal | doc:-
 Function | @geoleaf-plugins/connector.maplibre-bridge.installMapLibreBridge | doc:-
 Function | @geoleaf-plugins/connector.renewal-retry.armRenewalRetry | doc:-
 Function | @geoleaf-plugins/connector.renewal-retry.disarmRenewalRetry | doc:-
+Function | @geoleaf-plugins/connector.request-mark.anonymousInit | doc:-
+Function | @geoleaf-plugins/connector.request-mark.declaredAnonymous | doc:-
+Function | @geoleaf-plugins/connector.session-aside.admits | doc:-
+Function | @geoleaf-plugins/connector.session-aside.concludeStanding | doc:-
+Function | @geoleaf-plugins/connector.session-aside.isAside | doc:-
+Function | @geoleaf-plugins/connector.session-aside.joinSession | doc:-
+Function | @geoleaf-plugins/connector.session-aside.leaveSession | doc:-
+Function | @geoleaf-plugins/connector.session-aside.startStanding | doc:-
+Function | @geoleaf-plugins/connector.session-end.announceSessionEnd | doc:-
+Function | @geoleaf-plugins/connector.session-end.refusalDetail | doc:-
+Function | @geoleaf-plugins/connector.session-reader.readSession | doc:-
 Function | @geoleaf-plugins/connector.session-reader.registerSessionReader | doc:-
 Function | @geoleaf-plugins/connector.session-resume.armSessionResume | doc:-
 Function | @geoleaf-plugins/connector.session-resume.concernsSession | doc:-
 Function | @geoleaf-plugins/connector.session-resume.disarmSessionResume | doc:-
+Function | @geoleaf-plugins/connector.token-db.idbDelete | doc:-
+Function | @geoleaf-plugins/connector.token-db.idbGet | doc:-
+Function | @geoleaf-plugins/connector.token-db.idbPut | doc:-
+Function | @geoleaf-plugins/connector.token-db.idbTransact | doc:-
+Function | @geoleaf-plugins/connector.token-db.markPresented | doc:-
+Function | @geoleaf-plugins/connector.token-db.readPairRecord | doc:-
+Function | @geoleaf-plugins/connector.token-db.unmarkPresented | doc:-
 Function | @geoleaf-plugins/editor.add-form/placement-form.buildAddFormApi | doc:-
 Function | @geoleaf-plugins/editor.add-form/placement-form.destroyAddForm | doc:-
 Function | @geoleaf-plugins/editor.add-form/placement-form.initAddForm | doc:-
@@ -5586,6 +5635,7 @@ Function | GeoLeaf Core API.utils/controls/propagation-blocker.blockMapPropagati
 Function | GeoLeaf Core API.utils/errors/errors.createError | doc:-
 Function | GeoLeaf Core API.utils/errors/errors.createErrorByType | doc:-
 Function | GeoLeaf Core API.utils/errors/errors.getErrorCode | doc:-
+Function | GeoLeaf Core API.utils/errors/errors.httpStatusOf | doc:-
 Function | GeoLeaf Core API.utils/errors/errors.isErrorType | doc:-
 Function | GeoLeaf Core API.utils/errors/errors.normalizeError | doc:-
 Function | GeoLeaf Core API.utils/errors/errors.safeErrorHandler | doc:-
@@ -5877,6 +5927,10 @@ Interface | @geoleaf-plugins/connector.config.ConnectorConfig | doc:7a7c9b254817
 Interface | @geoleaf-plugins/connector.config.LoginUiOptions | doc:584366dfd7f4
 Interface | @geoleaf-plugins/connector.connector-api.ConnectorInstance | doc:0e7429bc8b30
 Interface | @geoleaf-plugins/connector.login-form.FormElements | doc:cfe3f463b89a
+Interface | @geoleaf-plugins/connector.pair-session.PairOptions | doc:50c5e1c6ca39
+Interface | @geoleaf-plugins/connector.session-end.SessionEnd | doc:fbf1fac9caeb
+Interface | @geoleaf-plugins/connector.session-reader.ConnectorSession | doc:e035e6bd7f11
+Interface | @geoleaf-plugins/connector.token-db.PairRecord | doc:22f6a642fef6
 Interface | @geoleaf-plugins/editor.add-form/placement-form.AddFormApi | doc:3071a633ec2a
 Interface | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps | doc:1ab700011a7d
 Interface | @geoleaf-plugins/editor.add-form/placement-form.LatLng | doc:8dbdbdfb724a
@@ -8220,8 +8274,12 @@ Module | @geoleaf-plugins/connector.maplibre-bridge | doc:-
 Module | @geoleaf-plugins/connector.pair-session | doc:-
 Module | @geoleaf-plugins/connector.public-api | doc:-
 Module | @geoleaf-plugins/connector.renewal-retry | doc:-
+Module | @geoleaf-plugins/connector.request-mark | doc:-
+Module | @geoleaf-plugins/connector.session-aside | doc:-
+Module | @geoleaf-plugins/connector.session-end | doc:-
 Module | @geoleaf-plugins/connector.session-reader | doc:-
 Module | @geoleaf-plugins/connector.session-resume | doc:-
+Module | @geoleaf-plugins/connector.token-db | doc:-
 Module | @geoleaf-plugins/connector.token-store | doc:-
 Module | @geoleaf-plugins/editor | doc:-
 Module | @geoleaf-plugins/editor.add-form/placement-form | doc:-
@@ -9299,25 +9357,34 @@ Parameter | @geoleaf-plugins/cog.types.MapLike.removeSource.removeSource.id | do
 Parameter | @geoleaf-plugins/connector.auth-client.AuthClient.__type.login.login.endpoint | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.AuthClient.__type.login.login.login | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.AuthClient.__type.login.login.password | doc:-
+Parameter | @geoleaf-plugins/connector.auth-client.AuthClient.__type.login.login.readRefusal | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.AuthClient.__type.refresh.refresh.currentToken | doc:5fc856d79e11
 Parameter | @geoleaf-plugins/connector.auth-client.AuthClient.__type.refresh.refresh.endpoint | doc:87e9df5967d8
+Parameter | @geoleaf-plugins/connector.auth-client.AuthClient.__type.refresh.refresh.readRefusal | doc:3795d3d8cd51
 Parameter | @geoleaf-plugins/connector.auth-client.AuthError.constructor.AuthError.answer | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.AuthError.constructor.AuthError.message | doc:-
+Parameter | @geoleaf-plugins/connector.auth-client.codeOf.codeOf.answer | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.readWithin.readWithin.deadline | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.readWithin.readWithin.response | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.refusalOf.refusalOf.deadline | doc:-
+Parameter | @geoleaf-plugins/connector.auth-client.refusalOf.refusalOf.readRefusal | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.refusalOf.refusalOf.response | doc:-
 Parameter | @geoleaf-plugins/connector.auth-client.signInRefusal.signInRefusal.answer | doc:-
 Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.login.__type.__type.login | doc:6e2cbe938798
 Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.login.__type.__type.password | doc:684060cc0022
+Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.login.__type.__type.readRefusal | doc:3795d3d8cd51
 Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.login.__type.__type.url | doc:8164a2c988cc
+Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.probe.__type.__type.url | doc:979a5babbc20
+Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.refresh.__type.__type.readRefusal | doc:3795d3d8cd51
 Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.refresh.__type.__type.refreshToken | doc:76e932dc2ce7
 Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.refresh.__type.__type.url | doc:45979f245030
 Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.revoke.__type.__type.refreshToken | doc:38efecfce992
 Parameter | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.revoke.__type.__type.url | doc:333cc4c56ee2
 Parameter | @geoleaf-plugins/connector.config.ConfigError.constructor.ConfigError.message | doc:-
+Parameter | @geoleaf-plugins/connector.config.ReadRefusal.__type.__type.answer | doc:-
 Parameter | @geoleaf-plugins/connector.config.isPairContract.isPairContract.config | doc:-
 Parameter | @geoleaf-plugins/connector.config.loginUiOf.loginUiOf.config | doc:-
+Parameter | @geoleaf-plugins/connector.config.pairOptionsOf.pairOptionsOf.config | doc:-
 Parameter | @geoleaf-plugins/connector.config.validateConfig.validateConfig.config | doc:-
 Parameter | @geoleaf-plugins/connector.connector-api.configure.configure.config | doc:-
 Parameter | @geoleaf-plugins/connector.connector-api.createConnector.createConnector.config | doc:-
@@ -9342,19 +9409,50 @@ Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.end.__ty
 Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.end.__type.__type.onErased | doc:7ab30189c18d
 Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.end.__type.__type.revokeUrl | doc:af784b83c6a1
 Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.establish.__type.__type.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.establish.__type.__type.options | doc:b1eadfad1f74
 Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.establish.__type.__type.session | doc:8256835677cc
-Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.renewal.__type.__type.refreshUrl | doc:45979f245030
+Parameter | @geoleaf-plugins/connector.pair-session.PairSessions.__type.renewal.__type.__type.options | doc:9c50273a6123
 Parameter | @geoleaf-plugins/connector.renewal-retry.armRenewalRetry.armRenewalRetry.baseUrl | doc:9d92c5ed97d2
+Parameter | @geoleaf-plugins/connector.request-mark.anonymousInit.anonymousInit.init | doc:cd6c574f4650
+Parameter | @geoleaf-plugins/connector.request-mark.declaredAnonymous.declaredAnonymous.init | doc:38acb06a766b
+Parameter | @geoleaf-plugins/connector.session-aside.admits.admits.baseUrl | doc:-
+Parameter | @geoleaf-plugins/connector.session-aside.concludeStanding.concludeStanding.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.session-aside.concludeStanding.concludeStanding.holds | doc:8da70b8c4c00
+Parameter | @geoleaf-plugins/connector.session-aside.isAside.isAside.baseUrl | doc:-
+Parameter | @geoleaf-plugins/connector.session-aside.joinSession.joinSession.baseUrl | doc:-
+Parameter | @geoleaf-plugins/connector.session-aside.leaveSession.leaveSession.baseUrl | doc:-
+Parameter | @geoleaf-plugins/connector.session-aside.startStanding.startStanding.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.session-aside.startStanding.startStanding.notify | doc:8726dcb991db
+Parameter | @geoleaf-plugins/connector.session-end.announceSessionEnd.announceSessionEnd.baseUrl | doc:c9faabf2d251
+Parameter | @geoleaf-plugins/connector.session-end.announceSessionEnd.announceSessionEnd.end | doc:1edce90e8f5f
+Parameter | @geoleaf-plugins/connector.session-end.refusalDetail.refusalDetail.code | doc:-
+Parameter | @geoleaf-plugins/connector.session-end.refusalDetail.refusalDetail.status | doc:-
+Parameter | @geoleaf-plugins/connector.session-reader.readSession.readSession.config | doc:6c9ef31617e6
 Parameter | @geoleaf-plugins/connector.session-reader.registerSessionReader.registerSessionReader.currentConfig | doc:ceb72e9748bf
 Parameter | @geoleaf-plugins/connector.session-resume.armSessionResume.armSessionResume.baseUrl | doc:d3228e2b1df7
 Parameter | @geoleaf-plugins/connector.session-resume.concernsSession.concernsSession.baseUrl | doc:7fc1684d7f0d
 Parameter | @geoleaf-plugins/connector.session-resume.concernsSession.concernsSession.event | doc:04b5946e3997
+Parameter | @geoleaf-plugins/connector.token-db.idbDelete.idbDelete.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.token-db.idbGet.idbGet.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.token-db.idbPut.idbPut.record | doc:1bfd786c9869
+Parameter | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact.baseUrl | doc:-
+Parameter | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact.decide | doc:-
+Parameter | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact.decide.__type.__type.record | doc:-
+Parameter | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact.decide.__type.__type.store | doc:-
+Parameter | @geoleaf-plugins/connector.token-db.markPresented.markPresented.at | doc:ba51b233be7f
+Parameter | @geoleaf-plugins/connector.token-db.markPresented.markPresented.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.token-db.markPresented.markPresented.refreshToken | doc:e033eb0013a3
+Parameter | @geoleaf-plugins/connector.token-db.readPairRecord.readPairRecord.baseUrl | doc:-
+Parameter | @geoleaf-plugins/connector.token-db.unmarkPresented.unmarkPresented.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.token-db.unmarkPresented.unmarkPresented.refreshToken | doc:4a9e4bf31cc6
 Parameter | @geoleaf-plugins/connector.token-store.RefreshFn.__type.__type.baseUrl | doc:-
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type._setRefreshFn._setRefreshFn.fn | doc:-
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.clear.__type.__type.baseUrl | doc:-
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type.__type.baseUrl | doc:f22ece98bcb8
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type.__type.message | doc:207a0c396fb9
-Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type.__type.presented | doc:aa4f71fd5d88
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type.__type.refusal | doc:1a5fc7023fdc
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.endPairRecord.__type.__type.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.endPairRecord.__type.__type.refreshToken | doc:dd13ae159f5c
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh.__type.__type.baseUrl | doc:3229a09a73a6
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh.__type.__type.options | doc:94a1aa60234a
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.forgetMemory.__type.__type.baseUrl | doc:-
@@ -9366,6 +9464,9 @@ Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdInMemor
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdRenewals.__type.__type.baseUrl | doc:d98da35ee0dd
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.inflightRefresh.__type.__type.baseUrl | doc:-
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.load.__type.__type.baseUrl | doc:-
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.markPresented.__type.__type.at | doc:ba51b233be7f
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.markPresented.__type.__type.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.markPresented.__type.__type.refreshToken | doc:e033eb0013a3
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.readPairRecord.__type.__type.baseUrl | doc:-
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.resolveSession.__type.__type.baseUrl | doc:f22ece98bcb8
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.resolveSession.__type.__type.options | doc:6f79b8b3acc0
@@ -9378,7 +9479,10 @@ Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.saveIfCurre
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.saveIfCurrent.__type.__type.token | doc:e10bbc609047
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.access | doc:9633846d7f9d
 Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.baseUrl | doc:066937f920b4
-Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.pair | doc:db87049eab04
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.pair | doc:13c809edca5b
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.presented | doc:8347c93a64b2
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.unmarkPresented.__type.__type.baseUrl | doc:066937f920b4
+Parameter | @geoleaf-plugins/connector.token-store.TokenStore.__type.unmarkPresented.__type.__type.refreshToken | doc:4a9e4bf31cc6
 Parameter | @geoleaf-plugins/editor.add-form/placement-form.AddFormApi.openAddForm.openAddForm.latlng | doc:-
 Parameter | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.editExisting.__type.__type.featureId | doc:-
 Parameter | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.editExisting.__type.__type.layerId | doc:-
@@ -11111,7 +11215,7 @@ Parameter | GeoLeaf Core API.app/boot-failure-screen.renderBootFailureScreen.ren
 Parameter | GeoLeaf Core API.app/boot-failure-screen.renderBootFailureScreen.renderBootFailureScreen.model | doc:09aa66e928fc
 Parameter | GeoLeaf Core API.app/boot-failure.beginBoot.beginBoot.options | doc:83cb75375a88
 Parameter | GeoLeaf Core API.app/boot-failure.beginBoot.beginBoot.version | doc:4b2a0dbddf39
-Parameter | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input | doc:f6c2c573f207
+Parameter | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input | doc:d1536e68dcb7
 Parameter | GeoLeaf Core API.app/boot-failure.holdReveal.holdReveal.reveal | doc:293e30081dcf
 Parameter | GeoLeaf Core API.app/boot-failure.noteModuleFailure.noteModuleFailure.input | doc:3c0829fa3664
 Parameter | GeoLeaf Core API.app/boot-failure.noteProfileFailures.noteProfileFailures.failures | doc:abcd9eb3ccc6
@@ -11151,6 +11255,7 @@ Parameter | GeoLeaf Core API.app/mount.GeoLeafMountError.constructor.GeoLeafMoun
 Parameter | GeoLeaf Core API.app/mount.GeoLeafMountError.constructor.GeoLeafMountError.message | doc:f9cdbfe63898
 Parameter | GeoLeaf Core API.app/mount.GeoLeafMountError.constructor.GeoLeafMountError.phase | doc:1c1ec9e6d8b3
 Parameter | GeoLeaf Core API.app/mount.GeoLeafMountError.constructor.GeoLeafMountError.reason | doc:597ea677f7b5
+Parameter | GeoLeaf Core API.app/mount.GeoLeafMountError.constructor.GeoLeafMountError.status | doc:97cee74b38fc
 Parameter | GeoLeaf Core API.app/mount.MountContext.onBootError.__type.__type.error | doc:-
 Parameter | GeoLeaf Core API.app/mount.MountController.boot.boot.options | doc:-
 Parameter | GeoLeaf Core API.app/mount.MountController.mount.mount.options | doc:-
@@ -13610,6 +13715,7 @@ Parameter | GeoLeaf Core API.utils/errors/errors.createErrorByType.createErrorBy
 Parameter | GeoLeaf Core API.utils/errors/errors.createErrorByType.createErrorByType.message | doc:d0e4554d4349
 Parameter | GeoLeaf Core API.utils/errors/errors.createErrorByType.createErrorByType.type | doc:394701334ba9
 Parameter | GeoLeaf Core API.utils/errors/errors.getErrorCode.getErrorCode.error | doc:34927953de2d
+Parameter | GeoLeaf Core API.utils/errors/errors.httpStatusOf.httpStatusOf.error | doc:7defe22370fa
 Parameter | GeoLeaf Core API.utils/errors/errors.isErrorType.isErrorType.ErrorClass | doc:511f1f926e2d
 Parameter | GeoLeaf Core API.utils/errors/errors.isErrorType.isErrorType.error | doc:43168b7dbdce
 Parameter | GeoLeaf Core API.utils/errors/errors.normalizeError.normalizeError.defaultMessage | doc:41662669e8b2
@@ -14140,11 +14246,13 @@ Property | @geoleaf-plugins/cog.types.CogRasterData.bounds | doc:fc4cdb85efe9
 Property | @geoleaf-plugins/cog.types.CogRasterData.height | doc:982bb3bee693
 Property | @geoleaf-plugins/cog.types.CogRasterData.rasters | doc:bface0da7cef
 Property | @geoleaf-plugins/cog.types.CogRasterData.width | doc:3dc69cd7e6d4
-Property | @geoleaf-plugins/connector.auth-client.AuthError.code | doc:886bde63c779
+Property | @geoleaf-plugins/connector.auth-client.AuthError.code | doc:91ff2a60a2b4
 Property | @geoleaf-plugins/connector.auth-client.AuthError.problem | doc:2121721095b3
 Property | @geoleaf-plugins/connector.auth-client.AuthError.retryAfter | doc:5badc9bc2312
+Property | @geoleaf-plugins/connector.auth-client.AuthError.serverMessage | doc:aaca01e07207
 Property | @geoleaf-plugins/connector.auth-client.AuthError.status | doc:27184754ff19
 Property | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.login | doc:-
+Property | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.probe | doc:-
 Property | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.refresh | doc:-
 Property | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.revoke | doc:-
 Property | @geoleaf-plugins/connector.auth-pair-client.PairSession.accessToken | doc:-
@@ -14158,8 +14266,14 @@ Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.credent
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.credentialButton.__type.iconVariant | doc:4bdb5bf78ef4
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.endpoint | doc:0668aeab2991
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.forgotPasswordUrl | doc:3fef799a9a4b
+Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.probeEndpoint | doc:9d15657dbbf7
+Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.readRefusal | doc:daa21129638c
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.refreshEndpoint | doc:4b9e0d378b4e
+Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.refreshLifetime | doc:1013284864f3
+Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.requireSession | doc:1e3c4b15b54f
+Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.reuseInterval | doc:c15f3c9af424
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.revokeEndpoint | doc:ac125de2e6a7
+Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.sharedSession | doc:3ab3787b276f
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.signupUrl | doc:64fce709e1e1
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.ui | doc:85c71719ac5e
 Property | @geoleaf-plugins/connector.config.ConnectorConfig.baseUrl | doc:fe44f2a63891
@@ -14288,13 +14402,29 @@ Property | @geoleaf-plugins/connector.login-form.FormElements.signupLink | doc:-
 Property | @geoleaf-plugins/connector.login-form.FormElements.submitBtn | doc:-
 Property | @geoleaf-plugins/connector.login-form.wireSubmit.wireSubmit.done.__type.cleanup | doc:-
 Property | @geoleaf-plugins/connector.login-form.wireSubmit.wireSubmit.done.__type.resolve | doc:-
+Property | @geoleaf-plugins/connector.pair-session.PairOptions.lifetimeMs | doc:aafa41199997
+Property | @geoleaf-plugins/connector.pair-session.PairOptions.probeUrl | doc:dbf76ff976e0
+Property | @geoleaf-plugins/connector.pair-session.PairOptions.readRefusal | doc:a3a3006c2102
+Property | @geoleaf-plugins/connector.pair-session.PairOptions.refreshUrl | doc:45979f245030
+Property | @geoleaf-plugins/connector.pair-session.PairOptions.reuseMs | doc:cb160d4f6237
 Property | @geoleaf-plugins/connector.pair-session.PairSessions.__type.armChannel | doc:-
 Property | @geoleaf-plugins/connector.pair-session.PairSessions.__type.disarmChannel | doc:-
 Property | @geoleaf-plugins/connector.pair-session.PairSessions.__type.end | doc:-
 Property | @geoleaf-plugins/connector.pair-session.PairSessions.__type.establish | doc:-
 Property | @geoleaf-plugins/connector.pair-session.PairSessions.__type.renewal | doc:-
+Property | @geoleaf-plugins/connector.session-end.SessionEnd.cause | doc:-
+Property | @geoleaf-plugins/connector.session-end.SessionEnd.code | doc:584bee85d331
+Property | @geoleaf-plugins/connector.session-end.SessionEnd.error | doc:11968501242c
+Property | @geoleaf-plugins/connector.session-end.SessionEnd.status | doc:70a2fb9aee56
+Property | @geoleaf-plugins/connector.session-reader.ConnectorSession.expiresAt | doc:1e1762c3f08f
+Property | @geoleaf-plugins/connector.session-reader.ConnectorSession.state | doc:b97a5a57cc0e
+Property | @geoleaf-plugins/connector.token-db.PairRecord.presentedAt | doc:19d4b6b5e94d
+Property | @geoleaf-plugins/connector.token-db.PairRecord.refreshExpiresAt | doc:5000df068b85
+Property | @geoleaf-plugins/connector.token-db.PairRecord.refreshToken | doc:-
+Property | @geoleaf-plugins/connector.token-db.PairRecord.sessionId | doc:9a0a85a368f2
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.clear | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead | doc:-
+Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.endPairRecord | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh.__type.__type.options.__type.bypassPause | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.forgetMemory | doc:-
@@ -14307,6 +14437,7 @@ Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdInMemory
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdRenewals | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.inflightRefresh | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.load | doc:-
+Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.markPresented | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.readPairRecord | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.resolveSession | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.save | doc:-
@@ -14315,6 +14446,7 @@ Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair | d
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.access.__type.expiresAt | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.access.__type.renewAt | doc:-
 Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.access.__type.token | doc:-
+Property | @geoleaf-plugins/connector.token-store.TokenStore.__type.unmarkPresented | doc:-
 Property | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.editExisting | doc:d686a2f45cfc
 Property | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.getWiring | doc:8cfdce2a509f
 Property | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.openForm | doc:e4b58883c6ae
@@ -16566,6 +16698,7 @@ Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.mess
 Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.module | doc:-
 Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.phase | doc:-
 Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.reason | doc:-
+Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.status | doc:-
 Property | GeoLeaf Core API.app/boot-failure.noteModuleFailure.noteModuleFailure.input.__type.message | doc:-
 Property | GeoLeaf Core API.app/boot-failure.noteModuleFailure.noteModuleFailure.input.__type.module | doc:-
 Property | GeoLeaf Core API.app/boot-failure.noteModuleFailure.noteModuleFailure.input.__type.skipped | doc:-
@@ -16593,6 +16726,7 @@ Property | GeoLeaf Core API.app/mount.GeoLeafMountError.context | doc:-
 Property | GeoLeaf Core API.app/mount.GeoLeafMountError.name | doc:dba251ad0796
 Property | GeoLeaf Core API.app/mount.GeoLeafMountError.phase | doc:ad3571cc52b3
 Property | GeoLeaf Core API.app/mount.GeoLeafMountError.reason | doc:98572249dc79
+Property | GeoLeaf Core API.app/mount.GeoLeafMountError.status | doc:81af0858b89e
 Property | GeoLeaf Core API.app/mount.GeoLeafMountError.timestamp | doc:-
 Property | GeoLeaf Core API.app/mount.MountContext.GeoLeaf | doc:88b893e9713f
 Property | GeoLeaf Core API.app/mount.MountContext.app | doc:bad49a086f4d
@@ -17564,6 +17698,7 @@ Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:boot:failed.__type.phase | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:boot:failed.__type.provisional | doc:b28b1760e16e
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:boot:failed.__type.reason | doc:-
+Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:boot:failed.__type.status | doc:4645e8f9424a
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:boot:failed.__type.timestamp | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:cache:evicted | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:auth-error | doc:-
@@ -17571,6 +17706,7 @@ Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:credential-button-clicked | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:forgot-password-requested | doc:9375f9a1b1a3
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:login-failed | doc:0fb4cf689b39
+Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:session-available | doc:db4f71732856
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:signed-out | doc:236d0f2c7160
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:signup-requested | doc:9375f9a1b1a3
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:connector:token-refreshed | doc:-
@@ -18682,6 +18818,7 @@ Property | GeoLeaf Core API.kernel/config/profile-load-report.ProfileLoadReport.
 Property | GeoLeaf Core API.kernel/config/profile-load-report.ProfileResourceFailure.message | doc:-
 Property | GeoLeaf Core API.kernel/config/profile-load-report.ProfileResourceFailure.required | doc:a0e936a5aa5a
 Property | GeoLeaf Core API.kernel/config/profile-load-report.ProfileResourceFailure.resource | doc:8ce248ffcdb0
+Property | GeoLeaf Core API.kernel/config/profile-load-report.ProfileResourceFailure.status | doc:3c8c84d263b5
 Property | GeoLeaf Core API.kernel/config/profile-load-report.ProfileResourceFailure.url | doc:4a2d851334e1
 Property | GeoLeaf Core API.kernel/config/profile-load-report.recordProfileFailure.recordProfileFailure.entry.__type.error | doc:-
 Property | GeoLeaf Core API.kernel/config/profile-load-report.recordProfileFailure.recordProfileFailure.entry.__type.required | doc:-
@@ -20101,10 +20238,11 @@ Reference | GeoLeaf Core API.utils/validators.Validators | doc:-
 Reference | GeoLeaf Core API.utils/validators/style-validator.StyleValidationError | doc:-
 Reference | GeoLeaf Core API.utils/validators/style-validator.StyleValidationResult | doc:-
 TypeAlias | @geoleaf-plugins/cog.entry.CogApi | doc:bf95bdb78520
+TypeAlias | @geoleaf-plugins/connector.config.ReadRefusal | doc:49d83d7c6da9
 TypeAlias | @geoleaf-plugins/connector.entry.ConnectorApi | doc:f171a4263892
 TypeAlias | @geoleaf-plugins/connector.token-store.RefreshFn | doc:e262e92d7e77
-TypeAlias | @geoleaf-plugins/connector.token-store.RefreshOutcome | doc:a401865f7151
-TypeAlias | @geoleaf-plugins/connector.token-store.SessionState | doc:fc501cf29592
+TypeAlias | @geoleaf-plugins/connector.token-store.RefreshOutcome | doc:d705eda59668
+TypeAlias | @geoleaf-plugins/connector.token-store.SessionState | doc:05d5f5f0b8dc
 TypeAlias | @geoleaf-plugins/editor.editor-events.EditorEventName | doc:78c431ebdc0f
 TypeAlias | @geoleaf-plugins/editor.history/undo-stack.OperationType | doc:a11d76fa8fd7
 TypeAlias | @geoleaf-plugins/editor.persistence/conflict-strategies.ConflictStrategy | doc:6b7ce6c2271e
@@ -20275,12 +20413,14 @@ TypeAlias | GeoLeaf Core API.utils/log/logger.LogLevelName | doc:b5c142ae763f
 TypeLiteral | @geoleaf-plugins/connector.auth-client.AuthClient.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.login.__type | doc:-
+TypeLiteral | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.probe.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.refresh.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.auth-pair-client.PairAuthClient.__type.revoke.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.config.ConnectorConfig.auth.__type.credentialButton.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.config.ConnectorConfig.getToken.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.config.LoginUiOptions.onDismiss.__type | doc:-
+TypeLiteral | @geoleaf-plugins/connector.config.ReadRefusal.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.host-token.pullHostToken.pullHostToken.getToken.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.lang/lang-de.default.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.lang/lang-en.default.__type | doc:-
@@ -20299,10 +20439,12 @@ TypeLiteral | @geoleaf-plugins/connector.pair-session.PairSessions.__type.end.__
 TypeLiteral | @geoleaf-plugins/connector.pair-session.PairSessions.__type.establish.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.pair-session.PairSessions.__type.renewal.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.session-reader.registerSessionReader.registerSessionReader.currentConfig.__type | doc:-
+TypeLiteral | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact.decide.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.RefreshFn.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.clear.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.declareSessionDead.__type | doc:-
+TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.endPairRecord.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.forceRefresh.__type.__type.options.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.forgetMemory.__type | doc:-
@@ -20313,12 +20455,14 @@ TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdInMem
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.holdRenewals.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.inflightRefresh.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.load.__type | doc:-
+TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.markPresented.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.readPairRecord.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.resolveSession.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.save.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.saveIfCurrent.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type | doc:-
 TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.savePair.__type.__type.access.__type | doc:-
+TypeLiteral | @geoleaf-plugins/connector.token-store.TokenStore.__type.unmarkPresented.__type | doc:-
 TypeLiteral | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.editExisting.__type | doc:-
 TypeLiteral | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.getWiring.__type | doc:-
 TypeLiteral | @geoleaf-plugins/editor.add-form/placement-form.AddFormDeps.openForm.__type | doc:-
@@ -21627,6 +21771,7 @@ TypeLiteral | GeoLeaf Core API.utils/validators/style-validator-rules.StyleValid
 TypeLiteral | GeoLeaf Core API.utils/validators/style-validator.StyleValidator.__type | doc:-
 TypeLiteral | GeoLeaf Core API.utils/validators/style-validator.StyleValidator.__type.formatValidationErrors.__type | doc:-
 TypeLiteral | GeoLeaf Core API.utils/validators/style-validator.StyleValidator.__type.validateStyle.__type | doc:-
+TypeParameter | @geoleaf-plugins/connector.token-db.idbTransact.idbTransact.T | doc:-
 TypeParameter | @geoleaf-plugins/editor.drawing/load-once.loadOnce.loadOnce.T | doc:-
 TypeParameter | @geoleaf-plugins/editor.editor-events.dispatchEditorEvent.dispatchEditorEvent.K | doc:-
 TypeParameter | @geoleaf-plugins/editor.internal._el._el.K | doc:-
@@ -21695,6 +21840,7 @@ Variable | @geoleaf-plugins/connector.lang/lang-fr.default | doc:-
 Variable | @geoleaf-plugins/connector.lang/lang-it.default | doc:-
 Variable | @geoleaf-plugins/connector.lang/lang-pt.default | doc:-
 Variable | @geoleaf-plugins/connector.login-styles.LOGIN_CSS | doc:263e773e1102
+Variable | @geoleaf-plugins/connector.login-ui.MODAL_CLOSED | doc:5e421b3a9cb6
 Variable | @geoleaf-plugins/connector.pair-session.PairSessions | doc:d9759ebb5c30
 Variable | @geoleaf-plugins/connector.token-store.TokenStore | doc:055ada0eeeea
 Variable | @geoleaf-plugins/editor.config.EDITOR_CONFIG_DEFAULTS | doc:7ba58b1acc7c

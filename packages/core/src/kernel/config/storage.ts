@@ -95,11 +95,11 @@ const StorageModule: {
      */
     merge(config: Record<string, unknown> | null): void {
         if (!this._config) {
-            Log.warn("[GeoLeaf.Config.Storage] Configuration non initialisée.");
+            Log.warn("[GeoLeaf.Config.Storage] Configuration not initialised.");
             return;
         }
         if (!config || typeof config !== "object" || Array.isArray(config)) {
-            Log.warn("[GeoLeaf.Config.Storage] merge() requiert un objet valide.");
+            Log.warn("[GeoLeaf.Config.Storage] merge() requires a valid object.");
             return;
         }
         this._config = this.deepMerge(
@@ -116,11 +116,11 @@ const StorageModule: {
      */
     set(path: string, value: unknown): void {
         if (!this._config) {
-            Log.warn("[GeoLeaf.Config.Storage] Configuration non initialisée.");
+            Log.warn("[GeoLeaf.Config.Storage] Configuration not initialised.");
             return;
         }
         if (!path || typeof path !== "string") {
-            Log.warn("[GeoLeaf.Config.Storage] set() requiert un chemin string non vide.");
+            Log.warn("[GeoLeaf.Config.Storage] set() requires a non-empty string path.");
             return;
         }
         const segments = path.split(".");

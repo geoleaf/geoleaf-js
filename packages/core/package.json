@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf/core",
-    "version": "3.21.1",
+    "version": "3.22.0",
     "description": "GeoLeaf — field mapping client built on MapLibre GL JS: an application defined by JSON profiles, edits recorded offline and replayed to any server that honours its contracts, a measured weight budget. Agnostic of any backend and of any business domain. TypeScript, MIT.",
     "homepage": "https://geoleaf.dev",
     "repository": {
@@ -16,6 +16,9 @@
         "node": ">=22"
     },
     "type": "module",
+    "bin": {
+        "geoleaf-sw-precache": "dist/tools/sw-precache-cli.mjs"
+    },
     "main": "dist/geoleaf.esm.js",
     "module": "dist/geoleaf.esm.js",
     "unpkg": "dist/geoleaf.esm.js",
@@ -181,6 +184,11 @@
             "types": "./dist/schemas/index.d.ts"
         },
         "./schemas/*.schema.json": "./dist/schemas/*.schema.json",
+        "./sw-precache": {
+            "types": "./dist/tools/sw-precache.d.mts",
+            "import": "./dist/tools/sw-precache.mjs",
+            "default": "./dist/tools/sw-precache.mjs"
+        },
         "./style.css": "./dist/geoleaf-main.min.css",
         "./package.json": "./package.json"
     },

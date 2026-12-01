@@ -6,6 +6,8 @@
  * https://geoleaf.dev
  */
 
+import type { PairOptions } from "./pair-session.js";
+
 /**
  * Configuration for @geoleaf-plugins/connector.
  * Either `getToken` or `auth` must be provided — they are mutually exclusive.
@@ -122,6 +124,82 @@ export interface ConnectorConfig {
          */
         revokeEndpoint?: string;
         /**
+         * Full URL of a harmless route of the authentication server — a health check, a public
+         * document —, under `contract: "pair"`; refused otherwise. It is asked with a `GET`,
+         * WITHOUT a token, before each renewal: no answer (or a `502`, `503`, `504`) means nothing
+         * was sent, and the session is kept.
+         *
+         * ⚠️ **Declare it when the application is used in the field.** A browser does not say
+         * whether a request that failed had left. Without a probe, only `navigator.onLine` being
+         * `false` counts as « not sent »: on a network that is there and carries nothing, a
+         * renewal that fails ENDS the session, since its refresh token may have been used.
+         *
+         * From another origin, the route must allow this one (CORS). Any status is an answer.
+         */
+        probeEndpoint?: string;
+        /**
+         * How long, in SECONDS, the server tolerates a refresh token presented again after its
+         * first use, under `contract: "pair"` — what identity providers call a reuse interval, a
+         * grace period or a rotation overlap. Default `0`: never presented again.
+         *
+         * It is the SERVER's setting, declared here: a value above it makes the connector present
+         * a token the server takes for stolen. Within it, an answer lost on the way — and a page
+         * reloaded while a renewal flies — does not end the session.
+         */
+        reuseInterval?: number;
+        /**
+         * The refresh token's lifetime, in SECONDS, under `contract: "pair"` — used when the server
+         * does not send `refresh_expires_in`, which wins when it does. It bounds the session the
+         * pre-departure check and `getSession()` are told of. Without either, the session is
+         * reported valid with an unknown expiry: no lifetime is written in the plugin.
+         */
+        refreshLifetime?: number;
+        /**
+         * What a signed-out tab does of the session another tab opens, under `contract: "pair"`.
+         * Default: `"adopt"` — it takes it, and the user is signed in everywhere.
+         *
+         * `"notify"` keeps it aside: it takes no token from the other tabs, reads none from the
+         * database and renews nothing. `geoleaf:connector:session-available` tells the host, once
+         * per session. The tab joins it by RELOADING, or by signing in itself; a second
+         * `configure()` in the same page does not. `getSession()` answers `absent` meanwhile.
+         *
+         * For a host that runs a third-party script while signed out: that script never shares a
+         * page with a token. ⚠️ It is hygiene, not a security boundary — a hostile script of the
+         * same origin reads the database by itself.
+         */
+        sharedSession?: "adopt" | "notify";
+        /**
+         * Whether `configure()` needs a session to resolve. Default: `true` — without one it opens
+         * the login window (`ui`), or rejects with a `ConfigError`.
+         *
+         * `false` starts signed out: `configure()` resolves, opens nothing and rejects nothing, for
+         * an application whose public part works without a session. Everything else is in place,
+         * the credential button included; `openLoginModal()` opens the window when the host asks,
+         * with everything `ui` configures. A session that ends LATER opens it as usual.
+         */
+        requireSession?: boolean;
+        /**
+         * Reads a refusal the server does not write as RFC 9457 problem details — its application
+         * code, and a message to show. Called for a refused sign-in and a refused renewal whose
+         * answer is NOT `application/problem+json` (that one is read by the plugin), within the
+         * exchange's time budget and for a body of at most 16,384 characters.
+         *
+         * The code reaches the host on `geoleaf:connector:login-failed`, `:auth-error` and
+         * `AuthError.code`; the message is shown under the window's own, AS TEXT and cut at 300
+         * characters. A callback that throws, or gives anything but non-empty strings, changes
+         * nothing: the refusal fails as it would without it.
+         *
+         * @example
+         * ```ts
+         * // Passé tel quel dans `auth` à `GeoLeaf.Connector.configure(...)`.
+         * const readRefusal = ({ body }: { body: unknown }) => {
+         *     const answer = body as { error?: { code?: string; message?: string } };
+         *     return { code: answer.error?.code, message: answer.error?.message };
+         * };
+         * ```
+         */
+        readRefusal?: ReadRefusal;
+        /**
          * The login window. `true` (or an object) renders it when no valid session is found at
          * startup, and again when a session ends; `false` or absent leaves it to the host.
          *
@@ -144,6 +222,23 @@ export interface ConnectorConfig {
         };
     };
 }
+
+/** A refusal as the server answered it — what `auth.readRefusal` is given. */
+interface RefusalAnswer {
+    readonly status: number;
+    /** The `Content-Type` header, or an empty string. */
+    readonly contentType: string;
+    /** The body: the parsed value when it is JSON, the text otherwise. */
+    readonly body: unknown;
+}
+
+/**
+ * What a host reads in a refusal — see `auth.readRefusal`. Its members are untyped as the body they
+ * come from is: each is checked, and anything but a non-empty string is ignored.
+ */
+export type ReadRefusal = (
+    answer: RefusalAnswer
+) => { readonly code?: unknown; readonly message?: unknown } | null | undefined;
 
 /**
  * How the login window is presented — the object form of `auth.ui`.
@@ -187,6 +282,19 @@ export function loginUiOf(config: ConnectorConfig): LoginUiOptions | null {
     return ui === true ? {} : ui;
 }
 
+/** How the `"pair"` session of `config` renews — `null` under the other contract. */
+export function pairOptionsOf(config: ConnectorConfig): PairOptions | null {
+    const auth = config.auth;
+    if (auth?.contract !== "pair" || !auth.refreshEndpoint) return null;
+    return {
+        refreshUrl: auth.refreshEndpoint,
+        reuseMs: (auth.reuseInterval ?? 0) * 1000,
+        ...(auth.probeEndpoint !== undefined && { probeUrl: auth.probeEndpoint }),
+        ...(auth.refreshLifetime !== undefined && { lifetimeMs: auth.refreshLifetime * 1000 }),
+        ...(auth.readRefusal !== undefined && { readRefusal: auth.readRefusal }),
+    };
+}
+
 /** Whether `config` speaks the `"pair"` token contract. */
 export function isPairContract(config: ConnectorConfig | null): boolean {
     return config?.auth?.contract === "pair";
@@ -213,6 +321,14 @@ export function validateConfig(config: ConnectorConfig): void {
     if (config.auth) _requireSecureUrl(config.auth.endpoint, "auth.endpoint");
     _validateContract(config);
     _validateUi(config);
+    const readRefusal = config.auth?.readRefusal;
+    if (readRefusal !== undefined && typeof readRefusal !== "function") {
+        throw new ConfigError("[GeoLeaf Connector] auth.readRefusal must be a function.");
+    }
+    const requireSession = config.auth?.requireSession;
+    if (requireSession !== undefined && typeof requireSession !== "boolean") {
+        throw new ConfigError("[GeoLeaf Connector] auth.requireSession must be a boolean.");
+    }
 
     // Validate external URLs (HTTPS, http tolerated toward a development host)
     _validateExternalUrl(config.auth?.signupUrl, "auth.signupUrl");
@@ -322,10 +438,20 @@ function _validateAuthMode(config: ConnectorConfig): void {
     }
 }
 
+/** The members of `auth` that only the `"pair"` contract reads. */
+const PAIR_ONLY = [
+    "refreshEndpoint",
+    "revokeEndpoint",
+    "probeEndpoint",
+    "reuseInterval",
+    "refreshLifetime",
+    "sharedSession",
+] as const;
+
 /**
- * Validates `auth.contract` and the endpoints that belong to it: `refreshEndpoint` required
- * under `"pair"`, and neither it nor `revokeEndpoint` accepted under `"token"` — where they would
- * be silently ignored, and a renewal the integrator believes configured would go elsewhere.
+ * Validates `auth.contract` and the members that belong to it: `refreshEndpoint` required under
+ * `"pair"`, and none of {@link PAIR_ONLY} accepted under `"token"` — where they would be silently
+ * ignored, and a renewal the integrator believes configured would go elsewhere.
  */
 function _validateContract(config: ConnectorConfig): void {
     const auth = config.auth;
@@ -337,7 +463,7 @@ function _validateContract(config: ConnectorConfig): void {
         );
     }
     if (contract === "token") {
-        for (const field of ["refreshEndpoint", "revokeEndpoint"] as const) {
+        for (const field of PAIR_ONLY) {
             if (auth[field] !== undefined) {
                 throw new ConfigError(
                     `[GeoLeaf Connector] auth.${field} belongs to contract "pair"; ` +
@@ -354,6 +480,30 @@ function _validateContract(config: ConnectorConfig): void {
     }
     _requireSecureUrl(auth.refreshEndpoint, "auth.refreshEndpoint");
     _validateExternalUrl(auth.revokeEndpoint, "auth.revokeEndpoint");
+    _validateExternalUrl(auth.probeEndpoint, "auth.probeEndpoint");
+    _validateSeconds(auth.reuseInterval, "auth.reuseInterval", true);
+    _validateSeconds(auth.refreshLifetime, "auth.refreshLifetime", false);
+    if (!["adopt", "notify", undefined].includes(auth.sharedSession)) {
+        throw new ConfigError(
+            '[GeoLeaf Connector] auth.sharedSession must be "adopt" or "notify". ' +
+                `Received: ${String(auth.sharedSession)}`
+        );
+    }
+}
+
+/** Validates an optional duration: a finite number of seconds, above 0 — or 0 when it means none. */
+function _validateSeconds(
+    value: number | undefined,
+    fieldName: string,
+    zeroAllowed: boolean
+): void {
+    if (value === undefined) return;
+    const finite = typeof value === "number" && Number.isFinite(value);
+    if (finite && (value > 0 || (zeroAllowed && value === 0))) return;
+    throw new ConfigError(
+        `[GeoLeaf Connector] ${fieldName} must be a number of seconds, ` +
+            `${zeroAllowed ? "0 or more" : "above 0"}.`
+    );
 }
 
 /** Validates the object form of `auth.ui`: its members are what they say. */

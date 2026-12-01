@@ -20,7 +20,7 @@ describe("validators/style-validator-rules", () => {
             const warnings = [];
             validateStyleRules({}, errors, warnings, ctx);
             expect(errors).toHaveLength(1);
-            expect(errors[0].message).toContain("table");
+            expect(errors[0].message).toContain("array");
         });
         it("validates each rule has when and style", () => {
             const errors = [];

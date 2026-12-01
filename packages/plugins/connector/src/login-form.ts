@@ -15,7 +15,7 @@
  */
 
 import type { ConnectorConfig, LoginUiOptions } from "./config.js";
-import { isPairContract } from "./config.js";
+import { isPairContract, pairOptionsOf } from "./config.js";
 import { TokenStore } from "./token-store.js";
 import { AuthClient, AuthError } from "./auth-client.js";
 import { PairAuthClient } from "./auth-pair-client.js";
@@ -205,8 +205,8 @@ const REASON_MAX_CHARS = 300;
  * `geoleaf:connector:login-failed`.
  *
  * The window shows the server's motive as the server wrote it; a host that wants its own
- * wording, or its own next step (asking for a second factor), reads `status` and `problem`
- * here — the application code the problem declared is in `problem.body`. Distinct from
+ * wording, or its own next step (asking for a second factor), reads `status`, `code` and
+ * `problem` here — or `serverMessage`, what its `auth.readRefusal` read. Distinct from
  * `:auth-error`, which says an established session died.
  */
 function _announceFailure(baseUrl: string, err: AuthError): void {
@@ -217,6 +217,8 @@ function _announceFailure(baseUrl: string, err: AuthError): void {
                 error: err.message,
                 ...(err.status !== undefined && { status: err.status }),
                 ...(err.problem && { problem: err.problem }),
+                ...(err.code !== undefined && { code: err.code }),
+                ...(err.serverMessage !== undefined && { serverMessage: err.serverMessage }),
             },
         })
     );
@@ -225,12 +227,13 @@ function _announceFailure(baseUrl: string, err: AuthError): void {
 /** Signs in under the configured contract and stores what the server issued. */
 async function _signIn(config: ConnectorConfig, login: string, password: string): Promise<void> {
     const endpoint = config.auth?.endpoint ?? "";
+    const readRefusal = config.auth?.readRefusal;
     if (isPairContract(config)) {
-        const pair = await PairAuthClient.login(endpoint, login, password);
-        await PairSessions.establish(config.baseUrl, pair);
+        const pair = await PairAuthClient.login(endpoint, login, password, readRefusal);
+        await PairSessions.establish(config.baseUrl, pair, pairOptionsOf(config) ?? {});
         return;
     }
-    const result = await AuthClient.login(endpoint, login, password);
+    const result = await AuthClient.login(endpoint, login, password, readRefusal);
     await TokenStore.save(config.baseUrl, result.token, Date.now() + result.expiresIn * 1000);
 }
 
@@ -305,7 +308,7 @@ function _onFailure(
         state.showError(t("connector.error.unexpected", "Une erreur inattendue est survenue."));
         return;
     }
-    const reason = err.problem?.detail ?? err.problem?.title;
+    const reason = err.problem?.detail ?? err.problem?.title ?? err.serverMessage;
     if (err.message === "Invalid credentials") {
         state.showError(
             t("connector.error.invalidCredentials", "Identifiant ou mot de passe incorrect."),

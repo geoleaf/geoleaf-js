@@ -21,11 +21,11 @@ function _formatErrorItems(
     lines.push(`${icon}  ${items.length} ${label}:`);
     lines.push("");
     items.forEach((item, index) => {
-        lines.push(`  ${index + 1}. Champ: ${item.field}`);
+        lines.push(`  ${index + 1}. Field: ${item.field}`);
         lines.push(`     Message: ${item.message}`);
         if (item.context)
             lines.push(
-                `     Contexte: ${JSON.stringify(item.context, null, 2).split("\n").join("\n     ")}`
+                `     Context: ${JSON.stringify(item.context, null, 2).split("\n").join("\n     ")}`
             );
         const withStack = item as ValidationErrorItem & { stack?: string };
         if (withStack.stack)
@@ -47,29 +47,22 @@ export function formatValidationErrors(
     lines.push(
         "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
     );
-    lines.push("\u274c ERREUR DE VALIDATION DE STYLE GEOLEAF");
+    lines.push("\u274c GEOLEAF STYLE VALIDATION ERROR");
     lines.push(
         "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
     );
     if (styleFilePath) {
-        lines.push(`Fichier: ${styleFilePath}`);
+        lines.push(`File: ${styleFilePath}`);
         lines.push("");
     }
     if (validationResult.errors.length > 0)
-        _formatErrorItems(
-            validationResult.errors,
-            "error(s) d\u00e9tect\u00e9e(s):",
-            "\u274c",
-            lines
-        );
+        _formatErrorItems(validationResult.errors, "error(s) detected:", "\u274c", lines);
     if (validationResult.warnings.length > 0)
         _formatErrorItems(validationResult.warnings, "warning(s):", "\u26a0\ufe0f", lines);
     lines.push(
         "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
     );
-    lines.push(
-        "\ud83d\udca1 Conseil: V\u00e9rifiez la documentation dans docs/STYLE_FORMAT_SPEC.md"
-    );
+    lines.push("\ud83d\udca1 Hint: check the documentation in docs/STYLE_FORMAT_SPEC.md");
     lines.push(
         "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
     );

@@ -415,6 +415,12 @@ indéfiniment.
 L'événement est **annulable** : un hôte qui appelle `preventDefault()` dessine sa propre
 interface, et une page sans voile ne reçoit aucun DOM. S'abonner **avant** `GeoLeaf.boot()`.
 
+Quand l'échec est une requête **refusée par le serveur** — la configuration ou `profile.json` —, la
+charge porte `status`, le statut HTTP (core 3.22.0) : c'est ce qui distingue « accès refusé » de
+« serveur en panne ». La clé est **absente**, jamais `undefined`, sans réponse HTTP. `mount()` le rend
+sur `GeoLeafMountError.status`, et chaque entrée de `failures[]` de `geoleaf:profile:failed` le porte
+aussi. Le message, lui, est en anglais et destiné au journal.
+
 | Échec                                                                              | `reason`                        | Écran                | Ensuite                                                               |
 | ---------------------------------------------------------------------------------- | ------------------------------- | -------------------- | --------------------------------------------------------------------- |
 | `geoleaf.config.json` introuvable ou invalide, ou promesse de `loadConfig` rejetée | `config`                        | Recharger            | le boot s'arrête                                                      |

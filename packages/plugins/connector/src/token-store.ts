@@ -1,39 +1,28 @@
 /*!
  * GeoLeaf Connector — Token Store
- * IndexedDB persistence + RAM cache + silent refresh for JWT tokens.
- * Standalone IDB wrapper — no external dependencies, no @core imports.
+ * RAM cache + silent refresh for the session tokens, over the database of `token-db.ts`.
+ * No external dependencies, no @core imports.
  * © 2026 Mattieu Pottier
  * Released under the MIT License
  * https://geoleaf.dev
  */
 
 import { EXCHANGE_TIMEOUT_MS } from "./auth-client.js";
+import { isAside } from "./session-aside.js";
+import { announceSessionEnd, refusalDetail } from "./session-end.js";
+import {
+    idbDelete,
+    idbGet,
+    idbPut,
+    idbTransact,
+    markPresented,
+    readPairRecord,
+    unmarkPresented,
+} from "./token-db.js";
+import type { PairRecord } from "./token-db.js";
+import type { SessionEnd } from "./session-end.js";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-
-/**
- * A session as IndexedDB holds it — one shape per token contract.
- *
- * - `"token"`: `token` + `expiresAt`.
- * - `"pair"`: `refreshToken` (+ `refreshExpiresAt` when the server said). 🛑 **Never the access
- *   token**: it lives in the RAM cache only, and a reload renews before anything is sent.
- *
- * Same store, same key (`baseUrl`), same database version: a record of the other shape is read
- * as no session of this one.
- */
-interface TokenRecord {
-    baseUrl: string;
-    token?: string;
-    expiresAt?: number; // timestamp ms
-    refreshToken?: string;
-    refreshExpiresAt?: number; // timestamp ms
-}
-
-/** A `"pair"` session as stored: the refresh token and, when known, its expiry (ms). */
-interface PairRecord {
-    readonly refreshToken: string;
-    readonly refreshExpiresAt?: number;
-}
 
 /** A token held in memory: `renewAt` is when a read renews it in the background. */
 interface MemoryEntry {
@@ -47,7 +36,8 @@ interface MemoryEntry {
  *
  * - `renewed` — the new token, already stored.
  * - `refused` — the renewal cannot succeed. `presented` is the token the server refused, so that
- *   ending the session never erases a DIFFERENT token stored meanwhile.
+ *   ending the session never erases a DIFFERENT token stored meanwhile. `cause`, `status` and
+ *   `code` say why, when it is known.
  * - `unavailable` — the attempt did not conclude; the session is kept.
  * - `absent` — nothing is stored: there is no session to renew, nor to end.
  * - `superseded` — the store changed while the attempt was in flight (a sign-in, a sign-out):
@@ -55,18 +45,22 @@ interface MemoryEntry {
  */
 export type RefreshOutcome =
     | { readonly verdict: "renewed"; readonly token: string }
-    | { readonly verdict: "refused"; readonly presented: string }
+    | ({ readonly verdict: "refused"; readonly presented: string } & Partial<
+          Pick<SessionEnd, "cause" | "status" | "code">
+      >)
     | { readonly verdict: "unavailable" | "absent" | "superseded" };
 
 /**
  * The session as a caller about to present it sees it: a token, or why there is none.
  *
  * `unavailable` is the case that must not be read as an absence — a stored session whose
- * renewal could not be reached right now.
+ * renewal could not be reached right now. `refused` carries the refusal itself: ending the session
+ * takes the token it concerns, and reading the store again could end a sign-in made meanwhile.
  */
 export type SessionState =
     | { readonly token: string }
-    | { readonly token: null; readonly verdict: "absent" | "refused" | "unavailable" };
+    | ({ readonly token: null } & Extract<RefreshOutcome, { verdict: "refused" }>)
+    | { readonly token: null; readonly verdict: "absent" | "unavailable" };
 
 /**
  * A renewal: trades the session stored for `baseUrl` for a new one, and says what came of it.
@@ -87,12 +81,6 @@ interface SessionOptions {
 }
 
 const UNAVAILABLE: RefreshOutcome = { verdict: "unavailable" };
-
-// ─── IDB constants ────────────────────────────────────────────────────────────
-
-const DB_NAME = "geoleaf-connector";
-const DB_VERSION = 1;
-const STORE_NAME = "auth-tokens";
 
 // ─── RAM cache ────────────────────────────────────────────────────────────────
 
@@ -135,75 +123,6 @@ const _refusedToken = new Map<string, string>();
 /** Whether the current outage was reported — once per episode, not once per request. */
 const _outageReported = new Set<string>();
 
-// ─── IDB helpers (promise-based, no lib) ─────────────────────────────────────
-
-function _openDB(): Promise<IDBDatabase> {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-            const db = (e.target as IDBOpenDBRequest).result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-                db.createObjectStore(STORE_NAME, { keyPath: "baseUrl" });
-            }
-        };
-        req.onsuccess = (e) => resolve((e.target as IDBOpenDBRequest).result);
-        req.onerror = (e) =>
-            reject((e.target as IDBOpenDBRequest).error ?? new Error("IDB open failed"));
-    });
-}
-
-/**
- * Runs one request against the store and settles with its result.
- *
- * The promise is AWAITED here, so a caller's `catch` sees a failed request and a
- * `db.transaction()` that throws — a store missing from a database of the same version. The
- * database is closed whatever happens: `close()` waits for the running transaction, so a write
- * still commits, and a failure no longer leaves the connection open.
- */
-async function _idbRequest<T>(
-    mode: IDBTransactionMode,
-    run: (store: IDBObjectStore) => IDBRequest<T>
-): Promise<T> {
-    const db = await _openDB();
-    try {
-        return await new Promise<T>((resolve, reject) => {
-            const req = run(db.transaction(STORE_NAME, mode).objectStore(STORE_NAME));
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error ?? new Error("IDB request failed"));
-        });
-    } finally {
-        db.close();
-    }
-}
-
-async function _idbGet(baseUrl: string): Promise<TokenRecord | null> {
-    try {
-        const record = await _idbRequest(
-            "readonly",
-            (store) => store.get(baseUrl) as IDBRequest<TokenRecord | undefined>
-        );
-        return record ?? null;
-    } catch {
-        return null; // IDB unavailable or unreadable — graceful degradation
-    }
-}
-
-async function _idbPut(record: TokenRecord): Promise<void> {
-    try {
-        await _idbRequest("readwrite", (store) => store.put(record));
-    } catch {
-        // IDB unavailable — only RAM cache will be used
-    }
-}
-
-async function _idbDelete(baseUrl: string): Promise<void> {
-    try {
-        await _idbRequest("readwrite", (store) => store.delete(baseUrl));
-    } catch {
-        // ignore
-    }
-}
-
 // ─── Internal functions ───────────────────────────────────────────────────────
 
 /**
@@ -220,14 +139,14 @@ function _endOutage(baseUrl: string): void {
 async function save(baseUrl: string, token: string, expiresAt: number): Promise<void> {
     _cache.set(baseUrl, { token, expiresAt });
     _endOutage(baseUrl);
-    await _idbPut({ baseUrl, token, expiresAt });
+    await idbPut({ baseUrl, token, expiresAt });
 }
 
 /** Reads from RAM cache first, then IDB. Feeds RAM cache on IDB hit. */
 async function load(baseUrl: string): Promise<{ token: string; expiresAt: number } | null> {
     const cached = _cache.get(baseUrl);
     if (cached) return cached;
-    const record = await _idbGet(baseUrl);
+    const record = await idbGet(baseUrl);
     if (record?.token !== undefined && record.expiresAt !== undefined) {
         _cache.set(baseUrl, { token: record.token, expiresAt: record.expiresAt });
         return { token: record.token, expiresAt: record.expiresAt };
@@ -240,7 +159,7 @@ async function clear(baseUrl: string): Promise<void> {
     _cache.delete(baseUrl);
     _pairRefresh.delete(baseUrl);
     _endOutage(baseUrl);
-    await _idbDelete(baseUrl);
+    await idbDelete(baseUrl);
 }
 
 /**
@@ -256,25 +175,35 @@ async function _storedToken(baseUrl: string): Promise<string | null> {
     if (pair !== undefined) return pair;
     const cached = _cache.get(baseUrl);
     if (cached) return cached.token;
-    const record = await _idbGet(baseUrl);
+    const record = await idbGet(baseUrl);
     return record?.refreshToken ?? record?.token ?? null;
 }
 
 // ─── "pair" contract ──────────────────────────────────────────────────────────
 
 /**
- * Reads the `"pair"` session from the DATABASE, bypassing memory — the read `pair-session.ts`
- * makes under its device-wide lock, where another tab may have rotated the pair meanwhile.
+ * Erases a `"pair"` session, only if `refreshToken` is still the one the DATABASE holds.
  *
- * @returns The record, or `null` when no `"pair"` session is stored.
+ * ⚠️ Never against memory: its mirror may be ahead of the database — a pair the database refused
+ * to store — and the session would then never be erased, nor its end announced.
+ *
+ * @param baseUrl - The API the session authenticates against.
+ * @param refreshToken - The token whose session ends.
+ * @returns `true` when the session was erased.
  */
-async function readPairRecord(baseUrl: string): Promise<PairRecord | null> {
-    const record = await _idbGet(baseUrl);
-    if (!record?.refreshToken) return null;
-    return {
-        refreshToken: record.refreshToken,
-        ...(record.refreshExpiresAt !== undefined && { refreshExpiresAt: record.refreshExpiresAt }),
-    };
+async function endPairRecord(baseUrl: string, refreshToken: string): Promise<boolean> {
+    let ended = false;
+    try {
+        ended = await idbTransact(baseUrl, (record, store) => {
+            if (record?.refreshToken !== refreshToken) return false;
+            store.delete(baseUrl);
+            return true;
+        });
+    } catch {
+        // Not known to be erased: the next attempt finds the record, and ends it then.
+    }
+    if (ended) forgetMemory(baseUrl);
+    return ended;
 }
 
 /**
@@ -283,18 +212,37 @@ async function readPairRecord(baseUrl: string): Promise<PairRecord | null> {
  * renewal can still use, while the reverse would leave a spent refresh token stored.
  *
  * @param baseUrl - The API the session authenticates against.
- * @param pair - The refresh token and its expiry.
+ * @param pair - The refresh token, its expiry, its session.
  * @param access - The access token, its expiry and its renewal point (ms).
+ * @param presented - The token this pair renews: stored only if it is still the one in the
+ *   database. Left out by a sign-in, which replaces whatever is there.
+ * @returns `false` when another session took the place of the one `presented` renewed — or when
+ *   this tab signed out meanwhile and is kept aside: the pair is stored, and held by nobody here.
  */
 async function savePair(
     baseUrl: string,
     pair: PairRecord,
-    access: { token: string; expiresAt: number; renewAt: number }
-): Promise<void> {
+    access: { token: string; expiresAt: number; renewAt: number },
+    presented?: string
+): Promise<boolean> {
+    let stored = true;
+    try {
+        stored = await idbTransact(baseUrl, (record, store) => {
+            if (presented !== undefined && record?.refreshToken !== presented) return false;
+            store.put({ baseUrl, ...pair });
+            return true;
+        });
+    } catch {
+        // IDB unavailable — the session lives in memory, for as long as its access token.
+    }
+    if (!stored) return false;
+    // A renewal that concludes after this tab left: the database must know the token the server
+    // now expects — the sign-out waiting for the lock revokes THAT one — and this tab must not.
+    if (presented !== undefined && isAside(baseUrl)) return false;
     _pairRefresh.set(baseUrl, pair.refreshToken);
     _endOutage(baseUrl);
-    await _idbPut({ baseUrl, ...pair });
     _cache.set(baseUrl, { ...access });
+    return true;
 }
 
 /**
@@ -350,23 +298,28 @@ async function saveIfCurrent(
  * erasing it, and reopening the login window through `auth-error`, would undo what the user
  * just did. The same compare-and-set as {@link saveIfCurrent}, for the same reason.
  *
+ * ⚠️ Under `"pair"`, `pair-session.ts` has already ended it, under its lock: nothing is stored any
+ * more, and this answers `false` without a second announcement.
+ *
  * @param baseUrl - The API the token authenticates against.
- * @param presented - The token the server refused.
+ * @param refusal - The refusal: the token it concerns, and why when it is known.
  * @param message - The `error` carried by `geoleaf:connector:auth-error`.
  * @returns `true` when the session was ended.
  */
 async function declareSessionDead(
     baseUrl: string,
-    presented: string,
+    refusal: { readonly presented: string } & Partial<
+        Pick<SessionEnd, "cause" | "status" | "code">
+    >,
     message: string
 ): Promise<boolean> {
-    if ((await _storedToken(baseUrl)) !== presented) return false;
+    if ((await _storedToken(baseUrl)) !== refusal.presented) return false;
     await clear(baseUrl);
-    if (typeof document !== "undefined") {
-        document.dispatchEvent(
-            new CustomEvent("geoleaf:connector:auth-error", { detail: { baseUrl, error: message } })
-        );
-    }
+    announceSessionEnd(baseUrl, {
+        cause: refusal.cause ?? "refused",
+        error: message,
+        ...refusalDetail(refusal.status, refusal.code),
+    });
     return true;
 }
 
@@ -524,7 +477,7 @@ function inflightRefresh(baseUrl: string): Promise<RefreshOutcome> | null {
  *     80 % of its lifetime under the "pair" contract — the entry's `renewAt`)
  *  2. IDB hit with >30s margin → populate RAM, the token (same proactive renewal)
  *  3. A token stored, expired or close to it → renewal; its verdict when it does not renew
- *  4. Nothing stored → `absent`
+ *  4. Nothing stored → `absent`, as for a tab kept aside of it (`session-aside.ts`)
  *
  * @param baseUrl - The API the token authenticates against.
  * @param options - `renew`: the renewal to use instead of the page's.
@@ -534,6 +487,8 @@ async function resolveSession(
     baseUrl: string,
     options: SessionOptions = {}
 ): Promise<SessionState> {
+    // A tab kept aside of the session the others opened has none, whatever is stored.
+    if (isAside(baseUrl)) return { token: null, verdict: "absent" };
     const now = Date.now();
     const renew = options.renew === undefined ? _refreshFn : options.renew;
 
@@ -548,7 +503,7 @@ async function resolveSession(
 
     // 2. IDB fallback — a "token" record only: a "pair" record holds no access token, and
     // falls to the renewal (3), which is how a reload resumes a "pair" session.
-    const record = await _idbGet(baseUrl);
+    const record = await idbGet(baseUrl);
     if (
         record?.token !== undefined &&
         record.expiresAt !== undefined &&
@@ -560,25 +515,28 @@ async function resolveSession(
     }
 
     // 3. Token expired or close to expiry — renew
-    if (record || cached) {
-        const outcome = await _refreshToken(baseUrl, false, renew);
-        switch (outcome.verdict) {
-            case "renewed":
-                return { token: outcome.token };
-            case "refused":
-            case "unavailable":
-            case "absent":
-                return { token: null, verdict: outcome.verdict };
-            case "superseded": {
-                // The store changed while the renewal flew: what it holds NOW decides.
-                const current = getTokenSync(baseUrl);
-                return current ? { token: current } : { token: null, verdict: "absent" };
-            }
-        }
-    }
+    if (record || cached) return _stateOf(baseUrl, await _refreshToken(baseUrl, false, renew));
 
     // 4. No token at all
     return { token: null, verdict: "absent" };
+}
+
+/** The session a renewal leaves behind it. */
+function _stateOf(baseUrl: string, outcome: RefreshOutcome): SessionState {
+    switch (outcome.verdict) {
+        case "renewed":
+            return { token: outcome.token };
+        case "refused":
+            return { token: null, ...outcome };
+        case "unavailable":
+        case "absent":
+            return { token: null, verdict: outcome.verdict };
+        case "superseded": {
+            // The store changed while the renewal flew: what it holds NOW decides.
+            const current = getTokenSync(baseUrl);
+            return current ? { token: current } : { token: null, verdict: "absent" };
+        }
+    }
 }
 
 /**
@@ -624,6 +582,7 @@ async function forceRefresh(
     baseUrl: string,
     options: { readonly bypassPause?: boolean } = {}
 ): Promise<RefreshOutcome> {
+    if (isAside(baseUrl)) return { verdict: "absent" };
     return _refreshToken(baseUrl, options.bypassPause === true);
 }
 
@@ -648,6 +607,9 @@ export const TokenStore = {
     inflightRefresh,
     holdRenewals,
     readPairRecord,
+    markPresented,
+    unmarkPresented,
+    endPairRecord,
     savePair,
     holdInMemory,
     forgetMemory,

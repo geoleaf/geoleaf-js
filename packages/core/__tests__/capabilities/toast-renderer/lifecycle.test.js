@@ -10,9 +10,9 @@
  * ToastRendererModule via the registry).
  */
 
-const gate = vi.hoisted(() => ({ enabled: true }));
+const gate = vi.hoisted(() => ({ enabled: true, showThemeApplied: true }));
 vi.mock("../../../src/capabilities/toast-renderer/config.js", () => ({
-    getToastRendererConfig: () => ({ enabled: gate.enabled }),
+    getToastRendererConfig: () => ({ ...gate }),
 }));
 
 import { ToastRendererLifecycle } from "../../../src/capabilities/toast-renderer/lifecycle.js";
@@ -22,6 +22,7 @@ import { notifyPrimitive } from "../../../src/utils/notify/notify.primitive.js";
 describe("toast-renderer capability — lifecycle", () => {
     beforeEach(() => {
         gate.enabled = true;
+        gate.showThemeApplied = true;
         document.body.innerHTML = "";
         ToastRendererLifecycle._reset();
     });
@@ -59,6 +60,48 @@ describe("toast-renderer capability — lifecycle", () => {
             new CustomEvent("geoleaf:theme:applied", { detail: { themeName: "t", layerCount: 1 } })
         );
         expect(dismissSpy).toHaveBeenCalled();
+    });
+
+    const applyTheme = () =>
+        document.dispatchEvent(
+            new CustomEvent("geoleaf:theme:applied", { detail: { themeName: "t", layerCount: 1 } })
+        );
+
+    it("announces an applied theme by default", () => {
+        ToastRendererLifecycle.init();
+        const notifySpy = vi.spyOn(notifyPrimitive, "notify");
+        applyTheme();
+        expect(notifySpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("🛑 showThemeApplied: false — no notice, the loading toast closed, an error still shown", () => {
+        const loading = document.createElement("div");
+        vi.spyOn(_UINotifications, "info").mockReturnValue(loading);
+        const dismissSpy = vi.spyOn(_UINotifications, "dismiss");
+        ToastRendererLifecycle.init();
+        gate.showThemeApplied = false;
+        const notifySpy = vi.spyOn(notifyPrimitive, "notify");
+
+        document.dispatchEvent(new CustomEvent("geoleaf:theme:applying"));
+        applyTheme();
+
+        expect(notifySpy).not.toHaveBeenCalled();
+        expect(dismissSpy).toHaveBeenCalledWith(loading);
+
+        const errorSpy = vi.spyOn(_UINotifications, "error");
+        notifyPrimitive.notify("still here", "error");
+        expect(errorSpy).toHaveBeenCalledWith("still here");
+    });
+
+    it("the setting is read at the event: a profile changed since init() is followed", () => {
+        ToastRendererLifecycle.init();
+        gate.showThemeApplied = false;
+        const notifySpy = vi.spyOn(notifyPrimitive, "notify");
+        applyTheme();
+        expect(notifySpy).not.toHaveBeenCalled();
+        gate.showThemeApplied = true;
+        applyTheme();
+        expect(notifySpy).toHaveBeenCalledTimes(1);
     });
 
     // `geoleaf:profile:loaded` fires BEFORE this lifecycle starts, once per page: a listener

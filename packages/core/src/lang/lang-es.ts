@@ -178,6 +178,8 @@ const lang_es: LangDict = {
     // See the note in `lang-fr.ts`: `{0}` is positional (`getLabel`), not `{count}`.
     "storage.notif.cacheEvicted":
         "{0} elemento(s) sin conexi\u00f3n eliminados para liberar espacio",
+    "storage.error.profileTimeout":
+        "El servidor no respondió a tiempo para el perfil «{0}». Inténtelo de nuevo.",
     // \u2500\u2500 UI texts / Offline \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     "ui.offline.badge": "\u26a0\ufe0f Sin conexi\u00f3n",
     "aria.offline.badge_title": "Modo sin conexi\u00f3n activo",

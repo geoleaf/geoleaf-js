@@ -547,7 +547,7 @@ GeoLeaf.boot({
                     // A plugin the profile requires but cannot be found is a deployment error,
                     // not a reason to abandon the boot: the map must still render. But it is
                     // SAID — a silent catch here would recreate what this whole block fights.
-                    console.error(`[GeoLeaf] plugin requis par le profil non chargé : ${id}`, e);
+                    console.error(`[GeoLeaf] plugin required by the profile not loaded: ${id}`, e);
                 })
             )
         );

@@ -45,7 +45,7 @@ export function validateStyle(
         if (!styleData || typeof styleData !== "object") {
             errors.push({
                 field: "root",
-                message: "Le style must be un object JSON valide",
+                message: "The style must be a valid JSON object",
                 context: { received: typeof styleData, ...context },
             });
             return { valid: false, errors, warnings };
@@ -68,7 +68,7 @@ export function validateStyle(
     } catch (error) {
         errors.push({
             field: "validation",
-            message: `Erreur inexpectede lors de la validation: ${(error as Error).message}`,
+            message: `Unexpected error during validation: ${(error as Error).message}`,
             ...((error as Error).stack !== undefined && { stack: (error as Error).stack }),
             context,
         });

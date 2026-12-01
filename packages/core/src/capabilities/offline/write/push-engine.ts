@@ -414,8 +414,8 @@ async function markFailure(
     const quarantine = reason ?? (attempts >= MAX_REPLAY_ATTEMPTS ? exhausted : null);
     if (quarantine) {
         Log.warn(
-            `[Offline.Push] ${entry.id} — QUARANTAINE (${quarantine}) après ${attempts} essai(s). ` +
-                "L'entrée reste en base : le contrat interdit de la détruire."
+            `[Offline.Push] ${entry.id} — QUARANTINE (${quarantine}) after ${attempts} attempt(s). ` +
+                "The entry stays in the database: the contract forbids destroying it."
         );
         // `quarantineStatus` is written ONLY when it exists: a quarantine that does
         // not come from a server response (`layerNoLongerWritable`, mute network at
@@ -481,14 +481,14 @@ async function reconcileByClientId(
         response = await fetchBounded(url, init);
     } catch (error) {
         Log.warn(
-            `[Offline.Push] relecture d'identité muette pour ${record.localId} :`,
+            `[Offline.Push] no answer to the identity read-back for ${record.localId}:`,
             String(error)
         );
         return { unavailable: true };
     }
     if (!response.ok) {
         Log.warn(
-            `[Offline.Push] relecture d'identité refusée (${response.status}) pour ${record.localId}.`
+            `[Offline.Push] identity read-back refused (${response.status}) for ${record.localId}.`
         );
         return { unavailable: true };
     }
@@ -683,7 +683,7 @@ async function settleAlreadyPresent(
         // constraint, so it accepted NOTHING. Declaring a success here would empty the
         // queue on a write that never happened.
         Log.warn(
-            `[Offline.Push] ${entry.id} — 409 sans ligne correspondante : une AUTRE contrainte a refusé.`
+            `[Offline.Push] ${entry.id} — 409 without a matching row: ANOTHER constraint refused.`
         );
         return { ok: false, failure: "rejectedByServer", httpStatus: 409 };
     }
@@ -721,7 +721,7 @@ async function settleCreatedWithoutRow(
     if (found.serverId) return { ok: true, serverId: found.serverId };
     if (found.missing) {
         Log.warn(
-            `[Offline.Push] ${entry.id} — création acquittée (${httpStatus}) sans sa ligne, et le serveur n'en tient aucune : rien n'a été écrit.`
+            `[Offline.Push] ${entry.id} — creation acknowledged (${httpStatus}) without its row, and the server holds none: nothing was written.`
         );
         return { ok: false, failure: "rejectedByServer", httpStatus };
     }
@@ -786,9 +786,9 @@ async function settleByLastWrite(
     target: WriteTarget
 ): Promise<PushOutcome> {
     const settles =
-        entry.kind === "delete" ? "la suppression l'emporte." : "la version locale écrase.";
+        entry.kind === "delete" ? "the deletion wins." : "the local version overwrites.";
     Log.warn(
-        `[Offline.Push] ${entry.id} — CONFLIT : "${entry.layerId}"/${entry.localId} a changé côté serveur depuis la saisie. Politique lastWriteWins : ${settles}`
+        `[Offline.Push] ${entry.id} — CONFLICT: "${entry.layerId}"/${entry.localId} changed on the server since the capture. Policy lastWriteWins: ${settles}`
     );
     // 🛑 READ BEFORE CRUSHING, and the read NEVER decides whether the write happens. A server
     // granting `UPDATE` without `SELECT` is an ordinary permission split: making the overwrite
@@ -827,7 +827,7 @@ async function pushOne(
     try {
         response = await fetchBounded(url, init);
     } catch (error) {
-        Log.warn(`[Offline.Push] ${entry.id} — réseau muet :`, String(error));
+        Log.warn(`[Offline.Push] ${entry.id} — no answer from the network:`, String(error));
         return { ok: false, failure: "networkError" };
     }
 
@@ -840,7 +840,9 @@ async function pushOne(
         // 404 on an entity the server should know: it was deleted over there while it
         // was being edited here. Replay will not resurrect it.
         if (response.status === 404 && entry.kind !== "create") {
-            Log.warn(`[Offline.Push] ${entry.id} — l'entité n'existe plus côté serveur (404).`);
+            Log.warn(
+                `[Offline.Push] ${entry.id} — the entity no longer exists on the server (404).`
+            );
             return { ok: false, failure: "deletedOnServer", httpStatus: response.status };
         }
         // 🛑 THE STATUS CLASS DECIDES THE CAPTURE'S FATE. These three branches used
@@ -849,7 +851,7 @@ async function pushOne(
         // `TRANSIENT_SERVER_STATUSES` and on the members of {@link PushFailure}.
         if (response.status === NOT_IMPLEMENTED_STATUS) {
             Log.warn(
-                `[Offline.Push] ${entry.id} — le serveur ne connaît pas ce verbe (501) ; quarantaine immédiate.`
+                `[Offline.Push] ${entry.id} — the server does not know this verb (501); quarantined at once.`
             );
             return { ok: false, failure: "notImplementedByServer", httpStatus: response.status };
         }
@@ -858,17 +860,17 @@ async function pushOne(
         // this status is SYNTHETIC, produced by the interceptor once renewal failed.
         if (response.status === UNAUTHORIZED_STATUS) {
             Log.warn(
-                `[Offline.Push] ${entry.id} — session expirée ou refusée (${response.status}) ; le drain s'arrête ici.`
+                `[Offline.Push] ${entry.id} — session expired or refused (${response.status}); the drain stops here.`
             );
             return { ok: false, failure: "authRequired", httpStatus: response.status };
         }
         if (TRANSIENT_SERVER_STATUSES.has(response.status)) {
             Log.warn(
-                `[Offline.Push] ${entry.id} — serveur indisponible (${response.status}) ; l'entrée reste rejouable.`
+                `[Offline.Push] ${entry.id} — server unavailable (${response.status}); the entry can still be replayed.`
             );
             return { ok: false, failure: "serverUnavailable", httpStatus: response.status };
         }
-        Log.warn(`[Offline.Push] ${entry.id} — refusé (${response.status}).`);
+        Log.warn(`[Offline.Push] ${entry.id} — refused (${response.status}).`);
         return { ok: false, failure: "rejectedByServer", httpStatus: response.status };
     }
 
@@ -899,13 +901,13 @@ async function pushOne(
         if (conditional && entry.baseVersion) return { ok: false, conflicted: true };
         if (entry.kind === "update") {
             Log.warn(
-                `[Offline.Push] ${entry.id} — zéro ligne touchée SANS filtre : l'entité n'existe plus côté serveur.`
+                `[Offline.Push] ${entry.id} — no row touched WITHOUT a filter: the entity no longer exists on the server.`
             );
             return { ok: false, failure: "deletedOnServer", httpStatus: response.status };
         }
         // An unfiltered DELETE that matched nothing has nothing left to delete: the row is
         // already gone, which is exactly what the entry asked for.
-        Log.debug(`[Offline.Push] ${entry.id} — la ligne à supprimer n'existe déjà plus.`);
+        Log.debug(`[Offline.Push] ${entry.id} — the row to delete is already gone.`);
         return { ok: true, version: null };
     }
 
@@ -1000,7 +1002,7 @@ async function prepareSend(
 > {
     const target = resolveWriteTarget(entry.layerId);
     if (!target) {
-        Log.warn(`[Offline.Push] ${entry.id} — aucune cible d'écriture pour "${entry.layerId}".`);
+        Log.warn(`[Offline.Push] ${entry.id} — no write target for "${entry.layerId}".`);
         // IMMEDIATE quarantine: a layer that lost its write target will not find it back
         // by replaying. That is exactly what `layerNoLongerWritable` names, and this is
         // its FIRST producer.
@@ -1015,13 +1017,13 @@ async function prepareSend(
     // the layer declares another dialect, which `quarantine-api.ts` verifies.
     if (target.dialect === "rest") {
         Log.warn(
-            `[Offline.Push] ${entry.id} — la couche "${entry.layerId}" déclare le dialecte "rest", que le core n'écrit pas ; l'entrée est mise à l'écart.`
+            `[Offline.Push] ${entry.id} — layer "${entry.layerId}" declares the "rest" dialect, which the core does not write; the entry is set aside.`
         );
         return { ok: false, immediate: "dialectNotSupported" };
     }
     const record = await features.get(entry.layerId, entry.localId);
     if (!record) {
-        Log.warn(`[Offline.Push] ${entry.id} — l'entité nommée a disparu du magasin.`);
+        Log.warn(`[Offline.Push] ${entry.id} — the entity it names is gone from the store.`);
         return { ok: false };
     }
     // 🛑 NO ROW, NO REQUEST. A modification or a deletion addresses a row by its server
@@ -1031,7 +1033,7 @@ async function prepareSend(
     // budget like any failure the next pass may lift.
     if (entry.kind !== "create" && record.serverId == null) {
         Log.warn(
-            `[Offline.Push] ${entry.id} — l'entité ne connaît encore aucune ligne serveur ; rien n'est envoyé.`
+            `[Offline.Push] ${entry.id} — the entity knows no server row yet; nothing is sent.`
         );
         return { ok: false };
     }
@@ -1098,7 +1100,7 @@ async function reclaimStaleInFlight(
         const startedAt = entry.inFlightAt ?? 0;
         if (startedAt && now - startedAt < IN_FLIGHT_GRACE_MS) continue;
         Log.warn(
-            `[Offline.Push] ${entry.id} — restée « en vol » d'une session interrompue ; remise au rejeu.`
+            `[Offline.Push] ${entry.id} — left "in flight" by an interrupted session; put back for replay.`
         );
         // `failed` and not `pending`: the send did not conclude, and saying "never
         // attempted" would be false. Both are replayable — the difference is what the
@@ -1132,7 +1134,7 @@ async function _runBeforeDrainSteps(): Promise<void> {
         try {
             await step();
         } catch (e) {
-            Log.warn("[Offline.Push] étape pré-drain en échec ; on draine quand même :", e);
+            Log.warn("[Offline.Push] pre-drain step failed; draining anyway:", e);
         }
     }
 }
@@ -1155,7 +1157,7 @@ async function _stampLastSync(db: typeof StorageContract.DB): Promise<void> {
     try {
         await prefs?.setPreference?.(LAST_SYNC_PREFERENCE, Date.now());
     } catch (e) {
-        Log.warn("[Offline.Push] horodatage de dernière synchro non écrit :", e);
+        Log.warn("[Offline.Push] last synchronisation time not written:", e);
     }
 }
 
@@ -1263,9 +1265,9 @@ function _reportOtherProfiles(count: number): void {
     if (count === 0 || _otherProfilesReported) return;
     _otherProfilesReported = true;
     Log.warn(
-        `[Offline.Push] ${count} écriture(s) en file appartiennent à un autre profil que ` +
-            `« ${coreActiveProfileId() ?? "aucun"} » : elles attendent, et partiront ` +
-            `quand leur profil sera de nouveau actif.`
+        `[Offline.Push] ${count} queued write(s) belong to another profile than ` +
+            `"${coreActiveProfileId() ?? "none"}": they wait, and will leave ` +
+            `when their profile is active again.`
     );
 }
 
@@ -1323,7 +1325,7 @@ async function heldForSession(
     if (!(await sessionAbsent())) return false;
     pass.absent = true;
     Log.info(
-        `[Offline.Push] ${entry.id} — la couche "${entry.layerId}" exige une session (write.auth: "bearer") et aucune n'est ouverte ; ses saisies restent en file, la passe continue sans elles.`
+        `[Offline.Push] ${entry.id} — layer "${entry.layerId}" requires a session (write.auth: "bearer") and none is open; its captures stay queued, the pass goes on without them.`
     );
     return true;
 }
@@ -1532,11 +1534,11 @@ async function _drainOnce(): Promise<PushReport> {
     }
 
     Log.info(
-        `[Offline.Push] ${pushed} poussée(s), ${failed} à retenter, ${conflicts} conflit(s) tranché(s)` +
-            (deferred > 0 ? `, ${deferred} différée(s)` : "") +
-            (held > 0 ? `, ${held} retenue(s) faute de session` : "") +
+        `[Offline.Push] ${pushed} pushed, ${failed} to retry, ${conflicts} conflict(s) settled` +
+            (deferred > 0 ? `, ${deferred} deferred` : "") +
+            (held > 0 ? `, ${held} held for want of a session` : "") +
             (haltedBy
-                ? `, ARRÊTÉ (${haltedBy}) — ${pending.length - attempted - held} non tentée(s).`
+                ? `, HALTED (${haltedBy}) — ${pending.length - attempted - held} not attempted.`
                 : ".")
     );
     if (pushed > 0) await _stampLastSync(db);

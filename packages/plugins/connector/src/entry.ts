@@ -98,12 +98,9 @@ function _readUiShowCredentialButtonFlag(): boolean {
 }
 
 function _autoBootstrapUiOnly(): void {
-    // Read through the accessor, not the variable: the state lives in connector-api.ts.
-    // An explicit configure() ran: its button is the one to put back, with real auth.
-    if (isConfigured()) {
-        reinstallCredentialButton();
-        return;
-    }
+    // Through the accessor, not a variable: the state lives in connector-api.ts. An explicit
+    // configure() ran — finished or not: its button is the one to show, with real auth.
+    if (reinstallCredentialButton()) return;
     if (_uiOnlyBooted) return;
     if (_readUiShowCredentialButtonFlag()) {
         _uiOnlyBooted = true;

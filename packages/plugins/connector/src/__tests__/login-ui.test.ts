@@ -14,13 +14,8 @@ vi.mock("../token-store.js", () => ({
     },
 }));
 
-vi.mock("../auth-client.js", () => ({
-    AuthError: class AuthError extends Error {
-        constructor(message: string) {
-            super(message);
-            this.name = "AuthError";
-        }
-    },
+vi.mock("../auth-client.js", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../auth-client.js")>()),
     AuthClient: {
         login: vi.fn().mockResolvedValue({ token: "tok.en.jwt", expiresIn: 3600 }),
         refresh: vi.fn().mockResolvedValue(null),

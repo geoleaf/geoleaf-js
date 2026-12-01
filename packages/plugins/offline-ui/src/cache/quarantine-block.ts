@@ -169,7 +169,7 @@ function _paintGroup(
             button.disabled = true;
             gesture()
                 .catch((error: unknown) => {
-                    if (Log) Log.warn("[CacheControl] sortie de quarantaine en échec :", error);
+                    if (Log) Log.warn("[CacheControl] leaving quarantine failed:", error);
                 })
                 // Repainted from the queue, whatever the gesture believes it did.
                 .finally(() => void refresh());
@@ -200,7 +200,7 @@ async function _refresh(root: HTMLElement): Promise<void> {
             _paintGroup(list, reason, entries, requeueable, () => _refresh(root));
         }
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] quarantaine illisible :", error);
+        if (Log) Log.warn("[CacheControl] the quarantine could not be read:", error);
     }
 }
 

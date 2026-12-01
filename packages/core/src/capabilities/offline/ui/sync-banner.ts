@@ -178,7 +178,7 @@ function refreshSyncBanner(): Promise<void> {
         } catch (e) {
             // An indicator that throws takes the page with it; one that stops updating is
             // merely stale. Neither is good — only one of them loses the map.
-            Log.warn("[Offline.Banner] rafraîchissement en échec :", e);
+            Log.warn("[Offline.Banner] refresh failed:", e);
         } finally {
             _inFlight = null;
         }
@@ -371,7 +371,7 @@ export function mountSyncBanner(options: { enabled?: boolean } = {}): void {
     if (_root) return;
     const host = _host();
     if (!host) {
-        Log.debug("[Offline.Banner] aucun hôte (.gl-main ni conteneur de carte) — non monté.");
+        Log.debug("[Offline.Banner] no host (neither .gl-main nor a map container) — not mounted.");
         return;
     }
     _root = _build();

@@ -261,7 +261,7 @@ export const PluginRegistry = {
         const resolver = _lazyResolvers.get(name);
         if (!resolver)
             throw new Error(
-                `[GeoLeaf.plugins] Module inconnu : "${name}". Modules disponibles : ${[..._lazyResolvers.keys()].join(", ")}`
+                `[GeoLeaf.plugins] Unknown module: "${name}". Available modules: ${[..._lazyResolvers.keys()].join(", ")}`
             );
         try {
             await resolver();
@@ -317,14 +317,14 @@ export const PluginRegistry = {
         // legitimately "not
         // connected" at boot, so warning on it would be a false alarm at every load.
         _reportPlugins(loaded, {
-            header: `%c[PLUGINS] ${loaded.length} plugin(s) chargé(s)`,
+            header: `%c[PLUGINS] ${loaded.length} plugin(s) loaded`,
             headerStyle: "color:#0369a1;font-weight:bold",
             healthyIcon: "✅",
             unhealthyIcon: "⚠️",
             healthyColor: "color:#0284c7",
             unhealthyColor: "color:#d97706",
             healthyStatus: "OK",
-            unhealthyStatus: "non connecté",
+            unhealthyStatus: "not connected",
             warnUnhealthy: false,
         });
     },

@@ -90,8 +90,8 @@ function _wireEvictionBridge(): void {
         if (!detail || typeof detail.evicted !== "number" || detail.evicted <= 0) return;
 
         Log.info(
-            `[SWRegister] Cache de tuiles évincé par le worker (${detail.reason}) : ` +
-                `${detail.evicted} entrée(s).`
+            `[SWRegister] Tile cache evicted by the worker (${detail.reason}): ` +
+                `${detail.evicted} entries.`
         );
         dispatchGeoLeafEvent("geoleaf:cache:evicted", detail);
     });

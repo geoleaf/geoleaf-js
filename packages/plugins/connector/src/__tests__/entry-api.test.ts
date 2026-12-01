@@ -12,11 +12,13 @@ vi.mock("../token-store.js", () => ({
         getTokenSync: vi.fn().mockReturnValue(null),
         getTokenAsync: vi.fn().mockResolvedValue(null),
         resolveSession: vi.fn().mockResolvedValue({ token: null, verdict: "absent" }),
+        declareSessionDead: vi.fn().mockResolvedValue(true),
         _setRefreshFn: vi.fn(),
     },
 }));
 
 vi.mock("../auth-client.js", () => ({
+    EXCHANGE_TIMEOUT_MS: 15_000,
     AuthClient: {
         login: vi.fn(),
         // A renewal that did not conclude — the verdict shape `refresh()` returns.
@@ -191,7 +193,8 @@ describe("createConnector()", () => {
 
         expect(AuthClient["refresh"]).toHaveBeenCalledWith(
             AUTH_CONFIG.auth!.endpoint,
-            "expired.token.sig"
+            "expired.token.sig",
+            undefined
         );
     });
 
@@ -298,9 +301,19 @@ describe("GeoLeaf.Connector.configure()", () => {
     );
 
     it("un renouvellement refusé au démarrage ouvre la fenêtre", async () => {
-        TokenStore["resolveSession"].mockResolvedValue({ token: null, verdict: "refused" });
+        TokenStore["resolveSession"].mockResolvedValue({
+            token: null,
+            verdict: "refused",
+            presented: "old.x.y",
+        });
         await Connector.configure(AUTH_UI_CONFIG);
         expect(showLoginModal).toHaveBeenCalledWith(AUTH_UI_CONFIG);
+        // Declared for the token it concerns, and before the window: the host hears why first.
+        expect(TokenStore["declareSessionDead"]).toHaveBeenCalledWith(
+            AUTH_UI_CONFIG.baseUrl,
+            expect.objectContaining({ verdict: "refused", presented: "old.x.y" }),
+            expect.any(String)
+        );
     });
 
     it("🛑 installe les trois chemins AVANT de décider de la session", async () => {

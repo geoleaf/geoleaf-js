@@ -11,18 +11,30 @@
  *
  * 🛑 **A REFRESH TOKEN PRESENTED TWICE MAY SIGN THE USER OUT EVERYWHERE.** A server that rotates
  * refresh tokens commonly treats the replay of a spent one as a theft, and revokes the whole
- * family. Two tabs that renew at the same moment, each with the token it read at boot, do
- * exactly that. Hence three rules, all here:
+ * family. Two tabs that renew at the same moment do it; so does a page reloaded while a renewal
+ * flies, and one that tries again after an answer lost on the way. Hence five rules, all here:
  *
  * 1. **One renewal at a time per device** — a `navigator.locks` lock named after the session.
  *    The store's own deduplication (`token-store.ts`) only merges the calls of ONE tab.
  * 2. **The refresh token is read from the database UNDER the lock**, just before the call: the
  *    tab that held the lock before may have rotated it. Memory is never trusted for it there.
- * 3. **The new refresh token is written before anything else happens**, then the pair is shared
+ * 3. **It is MARKED before it is sent**, in one committed transaction that also checks it is still
+ *    the one stored and nobody marked it. A token found marked may be spent: it is not presented
+ *    again — unless the server declares how long it tolerates it (`auth.reuseInterval`). Without
+ *    `navigator.locks` (an old browser, an insecure page), this rule alone keeps two tabs apart.
+ * 4. **What was not sent leaves no mark.** The network is asked first: `navigator.onLine`, then
+ *    the host's probe (`auth.probeEndpoint`), which carries no token. A browser does not say
+ *    whether a failed request left; a request that was never made did not.
+ * 5. **The new refresh token is written before anything else happens**, then the pair is shared
  *    with the other tabs (`BroadcastChannel`), which then need no renewal of their own.
  *
- * ⚠️ Without `navigator.locks` (an old browser), rule 1 shrinks to the tab: two tabs may then
- * collide. It is said once in the console, and written in the README.
+ * A session therefore ENDS when its token was presented and the answer never came: erased, and the
+ * host told why (`responseLost`). It is the price of rule 3, and it is paid on the device — the
+ * alternative is paid by every device of the user.
+ *
+ * Every session carries an id, drawn at sign-in and kept across rotations; every message names it.
+ * The channel and the lock are not ordered with one another: a `renewed` may arrive after the
+ * sign-out that followed it, and an `ended` after the sign-in that replaced the session.
  *
  * The lifetimes are the server's: `expires_in` and `refresh_expires_in`, nothing hard-coded. The
  * access token is renewed in the background past 80 % of its lifetime, on a read — no timer.
@@ -30,8 +42,28 @@
 
 import { TokenStore } from "./token-store.js";
 import type { RefreshFn, RefreshOutcome } from "./token-store.js";
+import type { PairRecord } from "./token-db.js";
 import { PairAuthClient } from "./auth-pair-client.js";
 import type { PairSession } from "./auth-pair-client.js";
+import type { ReadRefusal } from "./config.js";
+import { EXCHANGE_TIMEOUT_MS } from "./auth-client.js";
+import { admits, isAside, joinSession, leaveSession } from "./session-aside.js";
+import { announceSessionEnd, refusalDetail } from "./session-end.js";
+import type { SessionEnd } from "./session-end.js";
+
+/** How a `"pair"` session renews — read from the configuration by `pairOptionsOf` (`config.ts`). */
+export interface PairOptions {
+    /** `auth.refreshEndpoint`. */
+    readonly refreshUrl: string;
+    /** `auth.probeEndpoint`: asked, without a token, before the refresh token leaves. */
+    readonly probeUrl?: string;
+    /** `auth.reuseInterval`, ms: how long a presented token may be presented again. Default 0. */
+    readonly reuseMs?: number;
+    /** `auth.refreshLifetime`, ms: the refresh token's lifetime when the server does not say. */
+    readonly lifetimeMs?: number;
+    /** `auth.readRefusal`. */
+    readonly readRefusal?: ReadRefusal;
+}
 
 /** Past this share of its lifetime, a read renews the access token in the background. */
 const RENEW_AT_SHARE = 0.8;
@@ -40,15 +72,53 @@ const RENEW_AT_SHARE = 0.8;
 const CHANNEL_NAME = "geoleaf-connector";
 
 /** What the channel carries. Same origin only; never persisted. */
-type PairMessage =
+type PairMessage = {
+    readonly baseUrl: string;
+    /** The session it concerns; absent from a tab running a connector before 1.6.0. */
+    readonly sid?: string;
+} & (
     | {
           readonly type: "renewed";
-          readonly baseUrl: string;
           readonly token: string;
           readonly expiresAt: number;
           readonly renewAt: number;
       }
-    | { readonly type: "signed-out"; readonly baseUrl: string };
+    | { readonly type: "signed-out" }
+    | ({ readonly type: "ended" } & SessionEnd)
+);
+
+// ─── Which session this tab holds ─────────────────────────────────────────────
+
+/** The session this tab holds, per API — what a message is compared against. */
+const _held = new Map<string, string>();
+
+/** The sessions this tab saw end: a message that still speaks of one is late. */
+const _ended = new Set<string>();
+
+function _newSessionId(): string {
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** This tab no longer holds the session of `baseUrl`; messages that name it are late from now on. */
+function _drop(baseUrl: string): void {
+    const sid = _held.get(baseUrl);
+    if (sid !== undefined) _ended.add(sid);
+    _held.delete(baseUrl);
+    _bump(baseUrl);
+}
+
+/** The session of `baseUrl` is over: dropped, and this tab takes no other unasked (`"notify"`). */
+function _close(baseUrl: string): void {
+    _drop(baseUrl);
+    leaveSession(baseUrl);
+}
+
+/** Whether a message about session `sid` concerns the one this tab holds. */
+function _concernsHeld(baseUrl: string, sid: string | undefined): boolean {
+    const held = _held.get(baseUrl);
+    return sid === undefined || held === undefined || held === sid;
+}
 
 /**
  * Whether memory received a NEW access token, per session — bumped by this tab's own
@@ -96,20 +166,25 @@ interface LockManagerLike {
 
 let _lockWarned = false;
 
+/** The browser's lock manager, or `undefined`. */
+function _lockManager(): LockManagerLike | undefined {
+    const locks = (globalThis.navigator as { locks?: LockManagerLike } | undefined)?.locks;
+    return locks && typeof locks.request === "function" ? locks : undefined;
+}
+
 /**
  * Runs `run` under the session's device-wide lock — or as is, with one warning, where the
  * browser has no `navigator.locks`.
  */
 function _withDeviceLock<T>(baseUrl: string, run: () => Promise<T>): Promise<T> {
-    const locks = (globalThis.navigator as { locks?: LockManagerLike } | undefined)?.locks;
-    if (locks && typeof locks.request === "function") {
-        return locks.request(`geoleaf-connector:${baseUrl}`, run);
-    }
+    const locks = _lockManager();
+    if (locks) return locks.request(`geoleaf-connector:${baseUrl}`, run);
     if (!_lockWarned) {
         _lockWarned = true;
         console.warn(
             "[GeoLeaf Connector] navigator.locks is unavailable: renewals are serialised in this " +
-                "tab only, and two tabs renewing at once may present the same refresh token."
+                "tab only. Two tabs never present the same refresh token, but one of them may have " +
+                "to wait for the other's next renewal."
         );
     }
     return run();
@@ -141,6 +216,11 @@ function _post(message: PairMessage): void {
     }
 }
 
+/** The session a message concerns — unnamed when it was stored before connector 1.6.0. */
+function _named(sid: string | undefined): { sid?: string } {
+    return sid === undefined ? {} : { sid };
+}
+
 function _emit(name: string, baseUrl: string): void {
     if (typeof document === "undefined") return;
     document.dispatchEvent(new CustomEvent(name, { detail: { baseUrl } }));
@@ -150,18 +230,45 @@ function _emit(name: string, baseUrl: string): void {
 function _receive(baseUrl: string, data: unknown): void {
     const message = data as Partial<PairMessage> | null;
     if (!message || message.baseUrl !== baseUrl) return;
+    const sid = typeof message.sid === "string" ? message.sid : undefined;
     if (message.type === "renewed") {
-        const { token, expiresAt, renewAt } = message as Extract<PairMessage, { type: "renewed" }>;
-        if (typeof token !== "string" || typeof expiresAt !== "number") return;
-        TokenStore.holdInMemory(baseUrl, { token, expiresAt, renewAt });
-        _bump(baseUrl);
-        for (const wake of [...(_waiters.get(baseUrl) ?? [])]) wake();
-        _emit("geoleaf:connector:token-refreshed", baseUrl);
-    } else if (message.type === "signed-out") {
-        TokenStore.forgetMemory(baseUrl);
-        _bump(baseUrl);
-        _emit("geoleaf:connector:signed-out", baseUrl);
+        // Posted before the end of the session, delivered after it.
+        if (sid !== undefined && _ended.has(sid)) return;
+        _adopt(baseUrl, sid, message as Extract<PairMessage, { type: "renewed" }>);
+        return;
     }
+    if (message.type !== "signed-out" && message.type !== "ended") return;
+    if (sid !== undefined) _ended.add(sid);
+    // Posted about a session this tab has replaced since.
+    if (!_concernsHeld(baseUrl, sid)) return;
+    const held = _held.has(baseUrl) || TokenStore.getTokenSync(baseUrl) !== null;
+    TokenStore.forgetMemory(baseUrl);
+    _close(baseUrl);
+    if (message.type === "signed-out") {
+        _emit("geoleaf:connector:signed-out", baseUrl);
+    } else if (held) {
+        // A tab that held nothing has no session to lose — and no window to open for it.
+        const end = message as Extract<PairMessage, { type: "ended" }>;
+        announceSessionEnd(baseUrl, end);
+    }
+}
+
+/** Takes the pair another tab renewed. */
+function _adopt(
+    baseUrl: string,
+    sid: string | undefined,
+    message: Extract<PairMessage, { type: "renewed" }>
+): void {
+    const { token, expiresAt, renewAt } = message;
+    if (typeof token !== "string" || typeof expiresAt !== "number") return;
+    // The session this tab is signing out of is not one opened elsewhere.
+    const leaving = isAside(baseUrl) && sid !== undefined && _held.get(baseUrl) === sid;
+    if (leaving || !admits(baseUrl)) return;
+    TokenStore.holdInMemory(baseUrl, { token, expiresAt, renewAt });
+    if (sid !== undefined) _held.set(baseUrl, sid);
+    _bump(baseUrl);
+    for (const wake of [...(_waiters.get(baseUrl) ?? [])]) wake();
+    _emit("geoleaf:connector:token-refreshed", baseUrl);
 }
 
 /**
@@ -198,22 +305,45 @@ function _accessOf(session: PairSession, now: number) {
     };
 }
 
-/** Writes the pair (refresh token first), then shares it. Runs under the lock. */
-async function _store(baseUrl: string, session: PairSession): Promise<string> {
+/**
+ * Writes the pair (refresh token first), then shares it. Runs under the lock.
+ *
+ * @param baseUrl - The API the session authenticates against.
+ * @param session - The pair the server issued.
+ * @param options - How the session renews — its declared lifetime is read here.
+ * @param renews - The record it renews; left out by a sign-in, which starts a session of its own.
+ * @returns The access token, or `null` when another session took the place of the one renewed.
+ */
+async function _store(
+    baseUrl: string,
+    session: PairSession,
+    options: Pick<PairOptions, "lifetimeMs">,
+    renews?: PairRecord
+): Promise<string | null> {
     const now = Date.now();
+    // The server's lifetime first; the host's declaration only when it says nothing.
+    const lifetimeMs =
+        session.refreshExpiresIn === undefined
+            ? options.lifetimeMs
+            : session.refreshExpiresIn * 1000;
     const access = _accessOf(session, now);
-    await TokenStore.savePair(
+    const sid = renews?.sessionId ?? _newSessionId();
+    const stored = await TokenStore.savePair(
         baseUrl,
         {
             refreshToken: session.refreshToken,
-            ...(session.refreshExpiresIn !== undefined && {
-                refreshExpiresAt: now + session.refreshExpiresIn * 1000,
-            }),
+            sessionId: sid,
+            ...(lifetimeMs !== undefined && { refreshExpiresAt: now + lifetimeMs }),
         },
-        access
+        access,
+        renews?.refreshToken
     );
+    if (!stored) return null;
+    joinSession(baseUrl);
+    if (_held.get(baseUrl) !== sid) _drop(baseUrl);
+    _held.set(baseUrl, sid);
     _bump(baseUrl);
-    _post({ type: "renewed", baseUrl, ...access });
+    _post({ type: "renewed", baseUrl, sid, ...access });
     return access.token;
 }
 
@@ -223,10 +353,15 @@ async function _store(baseUrl: string, session: PairSession): Promise<string> {
  *
  * @param baseUrl - The API the session authenticates against.
  * @param session - The pair the server issued.
+ * @param options - How the session renews — its declared lifetime is read here.
  */
-function establishPair(baseUrl: string, session: PairSession): Promise<void> {
+function establishPair(
+    baseUrl: string,
+    session: PairSession,
+    options: Pick<PairOptions, "lifetimeMs"> = {}
+): Promise<void> {
     return _withDeviceLock(baseUrl, async () => {
-        await _store(baseUrl, session);
+        await _store(baseUrl, session, options);
     });
 }
 
@@ -238,59 +373,180 @@ function _sharedSince(baseUrl: string, generation: number): string | null {
     return TokenStore.getTokenSync(baseUrl);
 }
 
+const UNAVAILABLE: RefreshOutcome = { verdict: "unavailable" };
+const SUPERSEDED: RefreshOutcome = { verdict: "superseded" };
+
+/** Longer than any exchange: a mark older than this belongs to nobody still waiting. */
+const IN_FLIGHT_MS = EXCHANGE_TIMEOUT_MS + 2000;
+
+const RESPONSE_LOST: SessionEnd = {
+    cause: "responseLost",
+    error:
+        "The session ended: its refresh token was sent and the answer never came. It may have " +
+        "been used, and is not presented again.",
+};
+
 /**
- * One renewal, under the lock: the database's refresh token, the call, the new pair.
+ * Whether a token first presented at `at` may be presented again: within what the server declares
+ * it tolerates (`auth.reuseInterval`). A negative age — the clock went back — proves nothing, and
+ * counts as too old.
+ */
+function _replayable(at: number, options: PairOptions): boolean {
+    const age = Date.now() - at;
+    return age >= 0 && age < (options.reuseMs ?? 0);
+}
+
+/**
+ * Whether a mark may be another tab's renewal still in flight. Only without a lock: under it,
+ * nobody else is renewing, and a mark found there is a page that died.
+ */
+function _maybeInFlight(at: number): boolean {
+    const age = Date.now() - at;
+    return !_lockManager() && age >= 0 && age < IN_FLIGHT_MS;
+}
+
+/** Ends the session of `record` — in the database, in this tab, in the others — and says why. */
+async function _end(baseUrl: string, record: PairRecord, end: SessionEnd): Promise<RefreshOutcome> {
+    // Signed out, or signed in again, meanwhile: what was learned is about a session gone.
+    if (!(await TokenStore.endPairRecord(baseUrl, record.refreshToken))) return SUPERSEDED;
+    _close(baseUrl);
+    _post({ type: "ended", baseUrl, ..._named(record.sessionId), ...end });
+    announceSessionEnd(baseUrl, end);
+    return {
+        verdict: "refused",
+        presented: record.refreshToken,
+        cause: end.cause,
+        ...refusalDetail(end.status, end.code),
+    };
+}
+
+/**
+ * Marks the stored token and presents it, and says what came of the session. Runs under the lock.
  *
  * @param baseUrl - The API the session authenticates against.
- * @param refreshUrl - `auth.refreshEndpoint`.
+ * @param record - The session as the database holds it.
+ * @param options - How it renews.
+ * @returns What the renewal concluded.
+ */
+async function _present(
+    baseUrl: string,
+    record: PairRecord,
+    options: PairOptions
+): Promise<RefreshOutcome> {
+    const presented = record.refreshToken;
+    const marked = record.presentedAt;
+    const at = marked ?? Date.now();
+    if (marked === undefined) {
+        // Rule 3 — the trace first, and nothing is sent without it.
+        const mark = await TokenStore.markPresented(baseUrl, presented, at);
+        if (mark === "gone") return SUPERSEDED;
+        if (mark !== "marked") return UNAVAILABLE;
+    } else if (!_replayable(at, options)) {
+        return _maybeInFlight(at) ? UNAVAILABLE : _end(baseUrl, record, RESPONSE_LOST);
+    }
+
+    const send = () => PairAuthClient.refresh(options.refreshUrl, presented, options.readRefusal);
+    let result = await send();
+    let first = marked === undefined;
+    if (result.verdict === "lost" && _replayable(at, options)) {
+        // Within the declared tolerance, once and at once: the store's pause after an outage
+        // would outlast it.
+        result = await send();
+        first = false;
+    }
+
+    switch (result.verdict) {
+        case "renewed": {
+            const stored = await _store(baseUrl, result.session, options, record);
+            if (stored === null) return SUPERSEDED;
+            _emit("geoleaf:connector:token-refreshed", baseUrl);
+            return { verdict: "renewed", token: stored };
+        }
+        case "notProcessed":
+            // Only the mark of THIS presentation is taken back: an earlier one may have been
+            // received, and a « not now » to the second says nothing of the first.
+            if (first) await TokenStore.unmarkPresented(baseUrl, presented);
+            return UNAVAILABLE;
+        case "lost":
+            return _replayable(at, options) ? UNAVAILABLE : _end(baseUrl, record, RESPONSE_LOST);
+        case "refused":
+            return _end(baseUrl, record, {
+                cause: "refused",
+                error: "The session ended: the server refused to renew it.",
+                ...refusalDetail(result.status, result.code),
+            });
+    }
+}
+
+/**
+ * One renewal, under the lock: the pair another tab just renewed, or the database's refresh token
+ * presented once.
+ *
+ * @param baseUrl - The API the session authenticates against.
+ * @param options - How it renews.
  * @param generation - This tab's memory generation when the renewal was asked for.
  * @param seen - The refresh token stored when the renewal was asked for, before the lock.
  * @returns What the renewal concluded.
  */
 async function _renewUnderLock(
     baseUrl: string,
-    refreshUrl: string,
+    options: PairOptions,
     generation: number,
     seen: string | undefined
 ): Promise<RefreshOutcome> {
+    // Signed out while it waited for the lock, under `"notify"`.
+    if (isAside(baseUrl)) return { verdict: "absent" };
     // Rule 2 — the tab that held the lock before may have renewed: its pair is in memory now.
     const shared = _sharedSince(baseUrl, generation);
     if (shared) return { verdict: "renewed", token: shared };
     const record = await TokenStore.readPairRecord(baseUrl);
-    if (!record) return { verdict: "absent" };
+    if (!record) {
+        // Ended by another tab while this one could not hear it — frozen, or without a channel.
+        if (_held.has(baseUrl)) {
+            TokenStore.forgetMemory(baseUrl);
+            _close(baseUrl);
+            _emit("geoleaf:connector:signed-out", baseUrl);
+        }
+        return { verdict: "absent" };
+    }
     if (seen !== undefined && record.refreshToken !== seen && _channel()) {
         // Rotated by another tab while this one waited: its pair is on the channel.
         await _awaitShared(baseUrl, SHARE_WAIT_MS);
         const late = _sharedSince(baseUrl, generation);
         if (late) return { verdict: "renewed", token: late };
     }
-    const presented = record.refreshToken;
-    const result = await PairAuthClient.refresh(refreshUrl, presented);
-    if (result.verdict === "refused") return { verdict: "refused", presented };
-    if (result.verdict === "unavailable") return { verdict: "unavailable" };
-    // Rule 3 — the new refresh token is written before anything else.
-    if ((await TokenStore.readPairRecord(baseUrl))?.refreshToken !== presented) {
-        // Signed out, or signed in again, while the call flew.
-        return { verdict: "superseded" };
-    }
-    const token = await _store(baseUrl, result.session);
-    _emit("geoleaf:connector:token-refreshed", baseUrl);
-    return { verdict: "renewed", token };
+    return _present(baseUrl, record, options);
+}
+
+/**
+ * Whether the authentication server can be reached — asked before anything leaves (rule 4).
+ * Without a probe, only what the browser is sure of: that it is offline.
+ */
+function _reachable(options: PairOptions): Promise<boolean> {
+    if (globalThis.navigator?.onLine === false) return Promise.resolve(false);
+    return options.probeUrl ? PairAuthClient.probe(options.probeUrl) : Promise.resolve(true);
 }
 
 /**
  * The `"pair"` contract's renewal, as the store calls it (`RefreshFn`): it goes through the
  * store's deduplication, outage pause and remembered refusal like the `"token"` one.
  *
- * @param refreshUrl - `auth.refreshEndpoint`.
+ * ⚠️ The network is asked BEFORE the lock: a probe that hangs must not hold the other tabs, nor a
+ * sign-out.
+ *
+ * @param options - How the session renews.
  * @returns The renewal of a session.
  */
-function pairRenewal(refreshUrl: string): RefreshFn {
+function pairRenewal(options: PairOptions): RefreshFn {
     return async (baseUrl: string) => {
         const generation = _generation.get(baseUrl) ?? 0;
-        const seen = (await TokenStore.readPairRecord(baseUrl))?.refreshToken;
+        const before = await TokenStore.readPairRecord(baseUrl);
+        if (before) {
+            if (before.sessionId !== undefined) _held.set(baseUrl, before.sessionId);
+            if (!(await _reachable(options))) return UNAVAILABLE;
+        }
         return _withDeviceLock(baseUrl, () =>
-            _renewUnderLock(baseUrl, refreshUrl, generation, seen)
+            _renewUnderLock(baseUrl, options, generation, before?.refreshToken)
         );
     };
 }
@@ -312,11 +568,14 @@ function endPair(
     revokeUrl: string | undefined,
     onErased: () => void
 ): Promise<boolean> {
+    // Before the lock: what another tab shares while this one waits for it is not taken.
+    leaveSession(baseUrl);
     return _withDeviceLock(baseUrl, async () => {
         const record = await TokenStore.readPairRecord(baseUrl);
         await TokenStore.clear(baseUrl);
-        _bump(baseUrl);
-        _post({ type: "signed-out", baseUrl });
+        if (record?.sessionId !== undefined) _held.set(baseUrl, record.sessionId);
+        _close(baseUrl);
+        _post({ type: "signed-out", baseUrl, ..._named(record?.sessionId) });
         onErased();
         if (!revokeUrl || !record) return false;
         return PairAuthClient.revoke(revokeUrl, record.refreshToken);

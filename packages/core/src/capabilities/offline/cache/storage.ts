@@ -12,6 +12,7 @@
 import type { TilePreparationTrace } from "../../../contracts/sync.contract.js";
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded, BoundedFetchError } from "../../../utils/general/fetch-bounded.js";
+import { getLabel } from "../../../utils/i18n/i18n.js";
 import { coreConfigGet } from "../config-seam.js";
 import { resolveProfileLayers, type ProfileWithLayers } from "../../../kernel/config/index.js";
 import { resolveProfileIcons, type ProfileWithIcons } from "./profile-icons.js";
@@ -63,10 +64,11 @@ const CacheStorage = {
         } catch (err) {
             if (err instanceof BoundedFetchError && err.kind === "timeout") {
                 Log.warn(`[CacheStorage] Profile config timed out: ${profileUrl}`);
-                throw new Error(
-                    `Le serveur n'a pas répondu dans le délai imparti pour le profil "${profileId}". Réessayez.`,
-                    { cause: err }
-                );
+                // A LABEL, unlike every other error here: `offline-ui` shows this one as it is,
+                // under its window's own error line, to whoever prepares the zone.
+                throw new Error(getLabel("storage.error.profileTimeout", profileId), {
+                    cause: err,
+                });
             }
             throw err;
         }

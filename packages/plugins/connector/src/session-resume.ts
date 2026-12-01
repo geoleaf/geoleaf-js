@@ -151,7 +151,7 @@ async function _resume(cause: string): Promise<void> {
         }
         await outbox.pushOutbox?.();
     } catch (error) {
-        console.warn(`[GeoLeaf.Connector] reprise de la file après « ${cause} » en échec :`, error);
+        console.warn(`[GeoLeaf.Connector] the queue could not be resumed after "${cause}":`, error);
     }
 }
 

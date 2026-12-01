@@ -79,6 +79,7 @@ import type { ModuleRegistry } from "./module-registry.js";
 import type { AppNamespace, BootOptions, BootRun } from "./app-types.js";
 import { asFn, member, perfWindow } from "./app-types.js";
 import { asObject } from "../utils/general/type-guards.js";
+import { httpStatusOf } from "../utils/errors/errors.js";
 import type { IGeoLeafConfig } from "../contracts/config.contract.js";
 
 /**
@@ -262,6 +263,21 @@ function _installEngine(engine: BootOptions["maplibregl"], AppLog: AppNamespace[
     host.maplibregl = engine;
 }
 
+/**
+ * The resources whose failure makes a profile load FATAL (`markProfileLoadFatal`, `profile.ts`) —
+ * what names the cause among every failure the load recorded.
+ */
+const FATAL_PROFILE_RESOURCES: ReadonlySet<string> = new Set([
+    "profile.json",
+    "profile",
+    "data.profileBundle",
+]);
+
+/** The status when it is known — absent otherwise: a host reads « no answer » in the absence. */
+function _knownStatus(status: number | undefined): { status?: number } {
+    return status === undefined ? {} : { status };
+}
+
 /** The message of whatever was thrown: a failure detail carries text, never the object. */
 function _errorMessage(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
@@ -379,19 +395,30 @@ async function _loadProfileStep(
         // It used to continue on the base configuration: a map without its profile, and
         // not a word about it.
         AppLog.warn("Error loading profile resources:", err);
-        failBoot({ reason: "profile", phase: "profile", message: _errorMessage(err) });
+        failBoot({
+            reason: "profile",
+            phase: "profile",
+            message: _errorMessage(err),
+            ..._knownStatus(httpStatusOf(err)),
+        });
         return null;
     }
     if (cancelled()) return null;
     const report: ProfileLoadReport = getProfileLoadReport();
     if (report.fatal) {
-        const cause = report.failures[0];
+        // 🛑 THE CAUSE IS THE ENTRY THAT MADE THE LOAD FATAL, not the first one recorded: a
+        // resource that failed earlier and was survivable would otherwise lend the failure its
+        // message — and its status, which a host branches on.
+        const cause =
+            report.failures.find((f) => FATAL_PROFILE_RESOURCES.has(f.resource)) ??
+            report.failures[0];
         failBoot({
             reason: "profile",
             phase: "profile",
             message: cause
                 ? `${cause.resource}: ${cause.message}`
                 : "The active profile could not be loaded.",
+            ..._knownStatus(cause?.status),
         });
         return null;
     }
@@ -603,7 +630,12 @@ export async function bootWithPreset(
     } catch (err) {
         if (_cancelled()) return;
         AppLog.error("Error loading config via GeoLeaf.loadConfig:", err);
-        failBoot({ reason: "config", phase: "config", message: _errorMessage(err) });
+        failBoot({
+            reason: "config",
+            phase: "config",
+            message: _errorMessage(err),
+            ..._knownStatus(httpStatusOf(err)),
+        });
         return;
     }
     _pm("geoleaf:boot:loadConfig:end");

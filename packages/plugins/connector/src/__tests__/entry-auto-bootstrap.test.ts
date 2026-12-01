@@ -262,6 +262,8 @@ describe("entry.ts — the credential button, application after application", ()
         });
         expect(document.querySelectorAll(".gc-credential-btn").length).toBe(1);
         expect(install).toHaveBeenCalledTimes(1);
+        // `configure()` itself takes down whatever a previous call left: not the subject here.
+        vi.mocked(uninstall).mockClear();
 
         document.body.innerHTML = "";
         teardown();

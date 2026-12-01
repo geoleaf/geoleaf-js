@@ -13,7 +13,7 @@
  * ⚠️ TWO LOADS. The first seeds what a previous session left: the capture set aside, and an
  * expired token. The second is the next morning, configured before boot.
  *
- * ⚠️ THE WITNESS OF THE ORDER is the core's own warning, « moteur hors-ligne non câblé », which
+ * ⚠️ THE WITNESS OF THE ORDER is the core's own warning, « offline engine not wired », which
  * `Storage.requeueAll` prints while the engine is not wired. Without it, a green would say
  * nothing about this case: a renewal after boot resumes the queue anyway.
  *
@@ -160,7 +160,7 @@ test("[connector] une session renouvelée avant le câblage du moteur remet quan
     // the subject below would pass or fail on a case this spec does not claim to test.
     expect(seen.renewals).toBe(1);
     expect(
-        warnings.some((w) => w.includes("moteur hors-ligne non câblé")),
+        warnings.some((w) => w.includes("offline engine not wired")),
         "la session a été renouvelée après le câblage du moteur : ce n'est pas le cas éprouvé"
     ).toBe(true);
 

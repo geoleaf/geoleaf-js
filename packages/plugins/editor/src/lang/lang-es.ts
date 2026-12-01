@@ -73,6 +73,7 @@ const lang_es: Record<string, string> = {
     // Sync / offline
     "editor.sync.queued": "Cambio puesto en cola sin conexión.",
     "editor.sync.flushed": "Cambios sincronizados correctamente.",
+    "editor.sync.unavailable": "Sincronización no disponible",
     "editor.sync.conflict.title": "Conflicto de datos",
     "editor.sync.conflict.body":
         "Esta entidad se ha modificado en otro lugar desde tu última lectura. ¿Qué deseas conservar?",

@@ -28,7 +28,7 @@ export function validateFont(
     if (typeof font !== "object" || font === null) {
         errors.push({
             field: "label.font",
-            message: `La configuration font must be un object`,
+            message: `The font configuration must be an object`,
             context: { received: typeof font, ...context },
         });
         return;
@@ -38,7 +38,7 @@ export function validateFont(
         if (typeof f.sizePt !== "number" || f.sizePt < 1) {
             errors.push({
                 field: "label.font.sizePt",
-                message: `sizePt must be un nombre >= 1`,
+                message: `sizePt must be a number >= 1`,
                 context: { received: f.sizePt, ...context },
             });
         }
@@ -60,7 +60,7 @@ export function validateLabelComponent(
     if (typeof component !== "object" || component === null) {
         errors.push({
             field: fieldPath,
-            message: `${fieldPath} must be un object`,
+            message: `${fieldPath} must be an object`,
             context: { received: typeof component, ...context },
         });
         return;
@@ -115,7 +115,7 @@ function _validateLabelOffset(
     if (typeof offset.distancePx !== "number") {
         errors.push({
             field: "label.offset.distancePx",
-            message: `distancePx must be un nombre`,
+            message: `distancePx must be a number`,
             context: { received: typeof offset.distancePx, ...context },
         });
     }
@@ -131,13 +131,13 @@ function _validateLabelObject(
     if (!("enabled" in labelObj)) {
         errors.push({
             field: "label.enabled",
-            message: `Le field 'enabled' est required dans la configuration de labels`,
+            message: `The field 'enabled' is required in the label configuration`,
             context: { labelConfig: label, ...context },
         });
     } else if (typeof labelObj.enabled !== "boolean") {
         errors.push({
             field: "label.enabled",
-            message: `Le field 'enabled' must be un boolean`,
+            message: `The field 'enabled' must be a boolean`,
             context: { received: typeof labelObj.enabled, value: labelObj.enabled, ...context },
         });
     }
@@ -187,7 +187,7 @@ export function validateLabel(
     }
     errors.push({
         field: "label",
-        message: `Le field 'label' must be une string de characters ou un object de configuration`,
+        message: `The field 'label' must be a string or a configuration object`,
         context: { received: typeof label, value: label, ...context },
     });
 }
@@ -205,7 +205,7 @@ export function validateStroke(
     if (typeof stroke !== "object" || stroke === null) {
         errors.push({
             field: "style.stroke",
-            message: `stroke must be un object`,
+            message: `stroke must be an object`,
             context: { received: typeof stroke, ...context },
         });
         return;
@@ -217,7 +217,7 @@ export function validateStroke(
     if (s.dashArray !== null && s.dashArray !== undefined && typeof s.dashArray !== "string") {
         errors.push({
             field: "style.stroke.dashArray",
-            message: `dashArray must be une string de characters ou null`,
+            message: `dashArray must be a string or null`,
             context: { received: typeof s.dashArray, value: s.dashArray, ...context },
         });
     }
@@ -236,7 +236,7 @@ export function validateCasing(
     if (typeof casing !== "object" || casing === null) {
         errors.push({
             field: "style.casing",
-            message: `casing must be un object`,
+            message: `casing must be an object`,
             context: { received: typeof casing, ...context },
         });
         return;
@@ -245,7 +245,7 @@ export function validateCasing(
     if ("enabled" in c && typeof c.enabled !== "boolean") {
         errors.push({
             field: "style.casing.enabled",
-            message: `enabled must be un boolean`,
+            message: `enabled must be a boolean`,
             context: { received: typeof c.enabled, ...context },
         });
     }
@@ -265,7 +265,7 @@ export function validateFillPattern(
     if (typeof pattern !== "object" || pattern === null) {
         errors.push({
             field: "style.fillPattern",
-            message: `fillPattern must be un object`,
+            message: `fillPattern must be an object`,
             context: { received: typeof pattern, ...context },
         });
         return;
@@ -274,7 +274,7 @@ export function validateFillPattern(
     if ("enabled" in p && typeof p.enabled !== "boolean") {
         errors.push({
             field: "style.fillPattern.enabled",
-            message: `enabled must be un boolean`,
+            message: `enabled must be a boolean`,
             context: { received: typeof p.enabled, ...context },
         });
     }
@@ -284,7 +284,7 @@ export function validateFillPattern(
     ) {
         errors.push({
             field: "style.fillPattern.type",
-            message: `type must be parmi: diagonal, horizontal, vertical, cross, x`,
+            message: `type must be one of: diagonal, horizontal, vertical, cross, x`,
             context: {
                 received: p.type,
                 allowed: ["diagonal", "horizontal", "vertical", "cross", "x"],
@@ -313,7 +313,7 @@ export function validateBaseStyle(
     if (typeof styleObj !== "object" || styleObj === null) {
         errors.push({
             field: "style",
-            message: `Le style must be un object`,
+            message: `The style must be an object`,
             context: { received: typeof styleObj, ...context },
         });
         return;

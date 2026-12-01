@@ -81,7 +81,7 @@ async function _retry(baseUrl: string): Promise<void> {
             disarmRenewalRetry();
             await TokenStore.declareSessionDead(
                 baseUrl,
-                outcome.presented,
+                outcome,
                 "Authentication failed — the renewal was refused."
             );
             return;

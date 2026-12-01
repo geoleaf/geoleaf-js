@@ -203,7 +203,7 @@ self.onmessage = function (event: MessageEvent) {
             self.postMessage({
                 type: "error",
                 layerId: msg.layerId || null,
-                message: "Type de message inconnu : " + msg.type,
+                message: "Unknown message type: " + msg.type,
             });
     }
 };

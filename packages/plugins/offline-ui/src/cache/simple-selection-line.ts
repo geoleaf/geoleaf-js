@@ -68,7 +68,7 @@ export function buildSelectionLine(self: CacheControlState, parentEl: HTMLElemen
                 return LayerSelectorCore.updateWarning();
             })
             .catch((error: unknown) => {
-                if (Log) Log.warn("[CacheControl] sélection entière non enregistrée :", error);
+                if (Log) Log.warn("[CacheControl] the whole selection was not saved:", error);
             });
     });
 

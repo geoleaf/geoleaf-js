@@ -69,7 +69,7 @@ export function validateRequiredFields(
     if (!hasStyle && !hasDefaultStyle) {
         errors.push({
             field: "style",
-            message: `Le field required 'style' ou 'defaultStyle' est manquant`,
+            message: `The required field 'style' or 'defaultStyle' is missing`,
             context: { availableFields: Object.keys(styleData), ...context },
         });
     }
@@ -90,13 +90,13 @@ export function validateId(
     if (typeof styleData.id !== "string") {
         errors.push({
             field: "id",
-            message: `L'ID must be une string de characters`,
+            message: `The id must be a string`,
             context: { received: typeof styleData.id, value: styleData.id, ...context },
         });
     } else if (!idPattern.test(styleData.id)) {
         errors.push({
             field: "id",
-            message: `L'ID doit contenir only des lettres, chiffres, tirets et underscores`,
+            message: `The id must contain only letters, digits, hyphens and underscores`,
             context: { received: styleData.id, pattern: idPattern.toString(), ...context },
         });
     }

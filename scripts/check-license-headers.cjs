@@ -314,7 +314,11 @@ for (const f of shipped) {
         continue;
     }
     const raw = fs.readFileSync(f.abs);
-    const head = raw.subarray(0, NOTICE_BLOCK_MAX_BYTES).toString("utf8");
+    // A command's first line is the system's (`#!`): the notice opens the file right after it.
+    const head = raw
+        .subarray(0, NOTICE_BLOCK_MAX_BYTES)
+        .toString("utf8")
+        .replace(/^#!.*\n/, "");
     const block = head.match(canon.BANNER_RE);
     const body = block ? block[1] : "";
     const ok =

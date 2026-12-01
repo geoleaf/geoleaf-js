@@ -58,9 +58,9 @@ function warnUnknownVariant(variant: string, actionId: string, layerId?: string)
     if (warnedVariants.has(key)) return;
     warnedVariants.add(key);
     const message =
-        `[feature-info] variante d'action inconnue "${variant}" sur l'action "${actionId}"` +
-        (layerId ? ` de la couche "${layerId}"` : "") +
-        ` — le bouton garde son style par défaut. Valeurs reconnues : ${Object.keys(ACTION_VARIANTS).join(", ")}.`;
+        `[feature-info] unknown action variant "${variant}" on action "${actionId}"` +
+        (layerId ? ` of layer "${layerId}"` : "") +
+        ` — the button keeps its default style. Known values: ${Object.keys(ACTION_VARIANTS).join(", ")}.`;
     const seam = (globalThis as { GeoLeaf?: { Log?: { warn?(m: string): void } } }).GeoLeaf?.Log;
     if (typeof seam?.warn === "function") seam.warn(message);
     else console.warn(message);

@@ -43,7 +43,7 @@ const ButtonControl = {
         _cfg?: { ui?: { showCacheButton?: boolean }; [key: string]: unknown }
     ): unknown {
         if (!map) {
-            if (Log) Log.error("[CacheButton.ButtonControl] Map non disponible");
+            if (Log) Log.error("[CacheButton.ButtonControl] Map unavailable");
             return null;
         }
 

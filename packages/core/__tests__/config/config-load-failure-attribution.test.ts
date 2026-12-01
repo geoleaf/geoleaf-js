@@ -66,9 +66,9 @@ describe("config load failure — attribution", () => {
         // know the boot went no further, or they will hunt for a map that was never built.
         expect(
             said,
-            "l'échec ne dit pas que le boot S'ARRÊTE : « pas appliquée » se lit comme une " +
+            "l'échec ne dit pas que le boot s'arrête (STOPS) : « pas appliquée » se lit comme une " +
                 "dégradation, et le lecteur ira chercher une carte qui n'a jamais été construite."
-        ).toMatch(/S'ARRÊTE|s'arrête/);
+        ).toMatch(/STOPS here/);
         // The probable cause — the one an integrator cannot guess from a 200 response.
         expect(said).toMatch(/HTTP 200/);
     });

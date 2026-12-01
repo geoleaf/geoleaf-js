@@ -4,14 +4,16 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 7bcec7cbf
-date: 27 novembre 2026
+verifie_contre: 13bfe26b1
+date: 30 novembre 2026
 ---
 
 # table — la vue tabulaire des couches, et son pont vers la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/table` ·
 **Code :** `packages/plugins/table/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal de quatre modules (table 1.2.4). Relu : inchangé.
 
 > ⚠️ **Ce que l'estampille du 23/10/2026 couvre** — table 1.2.2. `44f8574bb` : les deux libellés
 > de tête du sélecteur passent par le dictionnaire (TB-02), et le panneau se range sous les modales

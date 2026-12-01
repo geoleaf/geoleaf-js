@@ -4,14 +4,16 @@ title: offline — le moteur hors ligne, et la façade que pilote son interface
 capability_id: offline
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e51f47484
-date: 27 novembre 2026
+verifie_contre: 13bfe26b1
+date: 30 novembre 2026
 ---
 
 # offline — le moteur hors ligne, et la façade que pilote son interface
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/offline/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **L'estampille du 30/11/2026 est collatérale, à un texte près.** `13bfe26b1` met en anglais les messages d'erreur et de journal de la capacité. Un seul se voit : l'échec de délai d'un profil, affiché tel quel par `offline-ui`, passe par le libellé `storage.error.profileTimeout` (six langues) au lieu d'un texte français en dur. Relu : le reste est inchangé.
 
 > ⚠️ **Ce que la dernière estampille du 20/10/2026 couvre — trois commits du core 3.18.0.** `2295b12c2`
 > resserre le type d'un paramètre de `pull/source-key.ts`, sans effet ; `6e2357b23` :

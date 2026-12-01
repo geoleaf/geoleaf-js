@@ -46,7 +46,7 @@ function _releaseCacheControl(body: HTMLElement): void {
     } catch (e) {
         // A teardown that throws must not stop the rebuild: the panel would stay blank, and
         // the leak this function prevents is cheaper than a modal that will not open.
-        if (Log) Log.warn("[CacheButton.ExportLogic] libération du contrôle de cache :", e);
+        if (Log) Log.warn("[CacheButton.ExportLogic] releasing the cache control:", e);
     }
     delete holder._cacheControl;
 }

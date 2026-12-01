@@ -74,7 +74,7 @@ export function buildLogExportBlock(bodyEl: HTMLElement): void {
             _download(exportDiagnostic());
             getUINotifications()?.success(t("storage.log.exported"), 3000);
         } catch (error: unknown) {
-            if (Log) Log.warn("[CacheControl] export du journal en échec :", error);
+            if (Log) Log.warn("[CacheControl] log export failed:", error);
             getUINotifications()?.error(t("storage.log.exportFailed"), 5000);
         }
     });

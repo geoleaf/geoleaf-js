@@ -3,9 +3,13 @@
     "lot": "connector-pair",
     "scope": [
         "packages/plugins/connector/src/auth-pair-client.ts",
-        "packages/plugins/connector/src/pair-session.ts",
         "packages/plugins/connector/src/login-form.ts",
-        "packages/plugins/connector/src/login-styles.ts"
+        "packages/plugins/connector/src/login-styles.ts",
+        "packages/plugins/connector/src/pair-session.ts",
+        "packages/plugins/connector/src/request-mark.ts",
+        "packages/plugins/connector/src/session-end.ts",
+        "packages/plugins/connector/src/token-db.ts",
+        "packages/plugins/connector/src/session-aside.ts"
     ],
     "verdicts": {
         "packages/plugins/connector/src/auth-pair-client.ts": {
@@ -63,6 +67,62 @@
             "description": "La feuille de la fenêtre de connexion, une constante adoptée une fois par adoptStylesheet, couleurs par jetons --gl-color-* ; sert la modale et le formulaire monté",
             "confidence": "haute",
             "rationale": "Extraite de login-ui.ts avec le découpage du formulaire : ~150 L de CSS que les deux modules partagent. Une constante plutôt qu'un fichier .css : la règle de l'en-tête d'origine (feuille inline, aucune feuille externe requise) tient"
+        },
+        "packages/plugins/connector/src/request-mark.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Marque d'une requête sans jeton : écriture déclarée anonyme, échange avec le serveur d'authentification",
+            "confidence": "haute",
+            "rationale": "Trois appelants mesurés : `fetch-interceptor.ts` la lit, `auth-client.ts` et `auth-pair-client.ts` la posent. Module feuille, et il le faut : l'intercepteur importe le magasin, qui importe `auth-client.ts` — la constante tenue par l'un des trois fermerait un cycle. Garde `write-auth-mark.guard.test.ts` du core. Place canonique : `src/`, avec les autres modules du greffon."
+        },
+        "packages/plugins/connector/src/session-end.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Fin d'une session et son motif : l'unique émission de `geoleaf:connector:auth-error`",
+            "confidence": "haute",
+            "rationale": "Trois appelants mesurés : `token-store.ts` (refus), `pair-session.ts` (refus et réponse perdue), `fetch-interceptor.ts` (jeton d'hôte épuisé). Module feuille : l'événement était émis à deux endroits avec deux charges différentes, et le motif doit être le même partout. Place canonique : `src/`, avec les autres modules du greffon."
+        },
+        "packages/plugins/connector/src/token-db.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Accès IndexedDB du magasin de jetons : forme des sessions stockées, lectures et transactions",
+            "confidence": "haute",
+            "rationale": "Un appelant mesuré : `token-store.ts`, qui tient la mémoire et cette base en accord ; `pair-session.ts` en lit le type. Sorti de `token-store.ts`, que la trace de présentation portait au-delà des 700 lignes de PC-08 : la coupe suit la frontière base / mémoire, la seule qui ne sépare pas deux moitiés d'une même décision. Place canonique : `src/`, avec les autres modules du greffon."
+        },
+        "packages/plugins/connector/src/session-aside.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Mise à l'écart d'un onglet (`auth.sharedSession: \"notify\"`) : un onglet déconnecté ne prend pas la session ouverte ailleurs, et l'hôte en est prévenu.",
+            "confidence": "haute",
+            "rationale": "Quatre lecteurs mesurés : `token-store.ts` (lectures), `pair-session.ts` (canal, verrou, fin), `session-reader.ts` (pré-vol) et `connector-api.ts` (démarrage). Module feuille, sans import : l'état placé chez l'un des lecteurs créerait un cycle. Place canonique : `src/`, avec les autres modules du greffon."
         }
     }
 }

@@ -287,14 +287,18 @@ describe("TokenStore", () => {
                     token: TOKEN,
                     expiresAt: EXPIRES_PAST,
                 });
-                expect(await TokenStore.resolveSession(BASE_URL)).toEqual({ token: null, verdict });
+                expect(await TokenStore.resolveSession(BASE_URL)).toEqual(
+                    verdict === "refused"
+                        ? { token: null, verdict, presented: TOKEN }
+                        : { token: null, verdict }
+                );
             }
         );
 
         it("sans délégué, un jeton expiré est « refusé » : rien ne pourra le renouveler", async () => {
             TokenStore._setRefreshFn(null);
             idbMock._db.set(BASE_URL, { baseUrl: BASE_URL, token: TOKEN, expiresAt: EXPIRES_PAST });
-            expect(await TokenStore.resolveSession(BASE_URL)).toEqual({
+            expect(await TokenStore.resolveSession(BASE_URL)).toMatchObject({
                 token: null,
                 verdict: "refused",
             });
@@ -323,7 +327,7 @@ describe("TokenStore", () => {
             TokenStore._setRefreshFn(page);
             idbMock._db.set(BASE_URL, { baseUrl: BASE_URL, token: TOKEN, expiresAt: EXPIRES_PAST });
 
-            expect(await TokenStore.resolveSession(BASE_URL, { renew: null })).toEqual({
+            expect(await TokenStore.resolveSession(BASE_URL, { renew: null })).toMatchObject({
                 token: null,
                 verdict: "refused",
             });
@@ -368,11 +372,20 @@ describe("TokenStore", () => {
             };
             document.addEventListener("geoleaf:connector:auth-error", listener);
 
-            expect(await TokenStore.declareSessionDead(BASE_URL, TOKEN, "refused")).toBe(true);
+            expect(
+                await TokenStore.declareSessionDead(BASE_URL, { presented: TOKEN }, "refused")
+            ).toBe(true);
 
             document.removeEventListener("geoleaf:connector:auth-error", listener);
             expect(await TokenStore.load(BASE_URL)).toBeNull();
             expect(events).toHaveLength(1);
+            // What is not known is absent, never `undefined`: the detail is JSON-safe.
+            expect((events[0] as CustomEvent).detail).toEqual({
+                baseUrl: BASE_URL,
+                error: "refused",
+                cause: "refused",
+            });
+            expect(Object.keys((events[0] as CustomEvent).detail)).not.toContain("status");
         });
 
         it("🛑 declareSessionDead n'efface pas un jeton neuf stocké entre-temps, et se tait", async () => {
@@ -383,7 +396,9 @@ describe("TokenStore", () => {
             };
             document.addEventListener("geoleaf:connector:auth-error", listener);
 
-            expect(await TokenStore.declareSessionDead(BASE_URL, TOKEN, "refused")).toBe(false);
+            expect(
+                await TokenStore.declareSessionDead(BASE_URL, { presented: TOKEN }, "refused")
+            ).toBe(false);
 
             document.removeEventListener("geoleaf:connector:auth-error", listener);
             expect((await TokenStore.load(BASE_URL))?.token).toBe("fresh.token.sig");

@@ -131,7 +131,7 @@ export const MODULE_CATALOG: readonly string[] = [...PUBLIC_MODULES, ...INTERNAL
  * the `Map`.
  */
 export const CATALOG_EXPECTED_ABSENT: ReadonlyMap<string, string> = new Map([
-    ["POI", "Sous-système POI dissous au S9 — aucun installeur ne monte cette clé."],
-    ["Route", "Façade de namespace dissoute au S11 ; la capacité `route` n'a pas de layer B."],
-    ["Constants", "Le namespace porte `CONSTANTS`, en capitales. Ce nom-ci n'a jamais existé."],
+    ["POI", "POI subsystem dissolved at S9 — no installer mounts this key."],
+    ["Route", "Namespace façade dissolved at S11; the `route` capability has no layer B."],
+    ["Constants", "The namespace carries `CONSTANTS`, in capitals. This name never existed."],
 ]);

@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "french-messages",
+    "scope": ["scripts/lib/french-messages.cjs"],
+    "verdicts": {
+        "scripts/lib/french-messages.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Détecteur des messages français du code livré : erreurs, journaux, propriétés `message:`",
+            "confidence": "haute",
+            "rationale": "Un appelant mesuré : `scripts/check-comment-lang.cjs` (règle CLANG-04). Module à part parce que la règle lit un AST TypeScript et un lexique propre, là où le script hôte lit des commentaires par un lexeur et des mots-outils : un message est court, un mot français y suffit. Place canonique : `scripts/lib/`, avec les autres modules de gates."
+        }
+    }
+}

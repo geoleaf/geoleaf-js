@@ -121,7 +121,7 @@ describe("api/plugin-registry", () => {
         });
 
         it("load throws when module unknown", async () => {
-            await expect(PluginRegistry.load("unknown-module")).rejects.toThrow(/Module inconnu/);
+            await expect(PluginRegistry.load("unknown-module")).rejects.toThrow(/Unknown module/);
         });
     });
 });

@@ -373,7 +373,7 @@ LayerManager.populateLayerManagerWithAllConfigs = function (activeThemeConfig) {
     const allLayerConfigs = getAllLayerConfigs();
     if (!GeoLeaf || !allLayerConfigs || !Array.isArray(allLayerConfigs)) {
         Log.warn(
-            "[GeoLeaf.GeoJSON] populateLayerManagerWithAllConfigs: configs de couches indisponibles"
+            "[GeoLeaf.GeoJSON] populateLayerManagerWithAllConfigs: layer configurations unavailable"
         );
         return;
     }

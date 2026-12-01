@@ -37,6 +37,7 @@
 import { Log } from "@geoleaf/host-runtime";
 import { storageDb } from "./storage-seam.js";
 import { drainOutbox } from "./editor-sync-replay.js";
+import { _getLabel } from "../internal.js";
 
 /** The identifier under which `offline-ui` reads the handler (`sync-seam.ts`). */
 export const SYNC_HANDLER_ID = "poi";
@@ -132,7 +133,8 @@ export const EditorSyncHandler = {
             // Returning them as a zero success would make the UI say "up to
             // date" while nothing was attempted.
             Log?.warn?.("[editor/sync-handler] Drain not run (offline, busy, or no storage)");
-            throw new Error("Synchronisation indisponible");
+            // A label: `offline-ui` appends this message to the toast of the button it drives.
+            throw new Error(_getLabel("editor.sync.unavailable"));
         }
         return {
             success: report.failed === 0,

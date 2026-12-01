@@ -255,6 +255,8 @@ const lang_fr: LangDict = {
     // `.replace()`, which is not the engine's convention — copying its spelling would
     // display "{count}".
     "storage.notif.cacheEvicted": "{0} élément(s) hors ligne supprimé(s) pour libérer de la place",
+    "storage.error.profileTimeout":
+        "Le serveur n'a pas répondu à temps pour le profil «\u00a0{0}\u00a0». Réessayez.",
     // ── UI texts / Offline ───────────────────────────────────────────────────
     "ui.offline.badge": "\u26a0\ufe0f Hors ligne",
     "aria.offline.badge_title": "Mode hors ligne actif",

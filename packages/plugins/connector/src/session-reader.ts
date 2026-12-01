@@ -19,6 +19,10 @@
  * nothing — `load` returns the record as stored, expiry included, and only warms the memory
  * cache.
  *
+ * 🛑 **Under `"pair"` the session is the REFRESH token's, read from the database.** The access token
+ * lives in memory, for minutes: its expiry told a technician that a session good for a month ended
+ * before lunch, and a page reloaded off-network — nothing in memory yet — said there was none.
+ *
  * ⚠️ **In `getToken` mode it says nothing, and registers nothing.** The host holds the token
  * and alone knows its expiry; it registers its own reader to say it, and a `getToken`
  * configuration never replaces it with one that knows less.
@@ -30,11 +34,18 @@
  */
 
 import { TokenStore } from "./token-store.js";
+import { isPairContract } from "./config.js";
+import { isAside } from "./session-aside.js";
 import type { ConnectorConfig } from "./config.js";
 
-/** The write session as the core's contract names it (`WriteSession`) — redeclared, not imported. */
-interface WriteSessionView {
+/**
+ * The session as it is told — to the core's pre-departure check, whose contract (`WriteSession`)
+ * this redeclares rather than imports, and to the host, by `GeoLeaf.Connector.getSession()`.
+ */
+export interface ConnectorSession {
+    /** `expired`: one is held and its expiry has passed; whether it renews is the server's call. */
     readonly state: "valid" | "expired" | "absent";
+    /** When it ends, epoch ms — `null` when neither the server nor the host said. */
     readonly expiresAt: number | null;
 }
 
@@ -42,7 +53,7 @@ interface WriteSessionView {
 interface SessionSeamHost {
     GeoLeaf?: {
         Sync?: {
-            registerSessionReader?: (reader: () => Promise<WriteSessionView | null>) => void;
+            registerSessionReader?: (reader: () => Promise<ConnectorSession | null>) => void;
         };
     };
 }
@@ -52,15 +63,38 @@ function _holdsSession(config: ConnectorConfig | null): config is ConnectorConfi
     return Boolean(config?.auth?.endpoint) && !config?.getToken;
 }
 
-/** The session of the configuration in force, read as stored — `null` when it is not ours. */
-async function _read(config: ConnectorConfig | null): Promise<WriteSessionView | null> {
+/**
+ * The session of a configuration, read as stored: nothing is renewed, nothing is sent.
+ *
+ * @param config - The configuration in force, or `null`.
+ * @returns The session, or `null` when this plugin does not hold it.
+ */
+export async function readSession(
+    config: ConnectorConfig | null
+): Promise<ConnectorSession | null> {
     if (!_holdsSession(config)) return null;
+    if (isPairContract(config)) return _readPair(config.baseUrl);
     const stored = await TokenStore.load(config.baseUrl);
     if (!stored) return { state: "absent", expiresAt: null };
     return {
         state: stored.expiresAt > Date.now() ? "valid" : "expired",
         expiresAt: stored.expiresAt,
     };
+}
+
+/** A `"pair"` session: the refresh token's expiry — `null` when neither server nor host said. */
+async function _readPair(baseUrl: string): Promise<ConnectorSession> {
+    // Stored by another tab, and not this one's to use: nothing can send a capture from here.
+    if (isAside(baseUrl)) return { state: "absent", expiresAt: null };
+    const record = await TokenStore.readPairRecord(baseUrl);
+    if (!record) {
+        // No record — or a database that cannot be read, and then memory is all there is.
+        const held = TokenStore.getTokenSync(baseUrl) !== null;
+        return { state: held ? "valid" : "absent", expiresAt: null };
+    }
+    const expiresAt = record.refreshExpiresAt ?? null;
+    const valid = expiresAt === null || expiresAt > Date.now();
+    return { state: valid ? "valid" : "expired", expiresAt };
 }
 
 /**
@@ -71,5 +105,5 @@ async function _read(config: ConnectorConfig | null): Promise<WriteSessionView |
 export function registerSessionReader(currentConfig: () => ConnectorConfig | null): void {
     if (!_holdsSession(currentConfig())) return;
     const sync = (globalThis as SessionSeamHost).GeoLeaf?.Sync;
-    sync?.registerSessionReader?.(() => _read(currentConfig()));
+    sync?.registerSessionReader?.(() => readSession(currentConfig()));
 }

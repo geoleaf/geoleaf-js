@@ -110,7 +110,7 @@ function _validateSingleRule(
     if (typeof rule !== "object" || rule === null) {
         errors.push({
             field: `styleRules[${index}]`,
-            message: `La r\u00e8gle doit \u00eatre un object`,
+            message: `The rule must be an object`,
             context: ruleContext,
         });
         return;
@@ -119,26 +119,26 @@ function _validateSingleRule(
     if (!r.when)
         errors.push({
             field: `styleRules[${index}].when`,
-            message: `Le field 'when' est required`,
+            message: `The field 'when' is required`,
             context: ruleContext,
         });
     else validateWhenCondition(r.when, index, errors, warnings, ruleContext);
     if (!r.style)
         errors.push({
             field: `styleRules[${index}].style`,
-            message: `Le field 'style' est required`,
+            message: `The field 'style' is required`,
             context: ruleContext,
         });
     else if (typeof r.style !== "object" || r.style === null)
         errors.push({
             field: `styleRules[${index}].style`,
-            message: `Le style doit \u00eatre un object`,
+            message: `The style must be an object`,
             context: { received: typeof r.style, ...ruleContext },
         });
     if (r.legend && typeof r.legend !== "object")
         errors.push({
             field: `styleRules[${index}].legend`,
-            message: `legend doit \u00eatre un object`,
+            message: `legend must be an object`,
             context: { received: typeof r.legend, ...ruleContext },
         });
 }
@@ -168,7 +168,7 @@ export function validateStyleRules(
     if (!Array.isArray(rules)) {
         errors.push({
             field: "styleRules",
-            message: `styleRules doit \u00eatre un table`,
+            message: `styleRules must be an array`,
             context: { received: typeof rules, ...context },
         });
         return;
@@ -201,7 +201,7 @@ export function validateWhenCondition(
     if (typeof when !== "object" || when === null) {
         errors.push({
             field: `styleRules[${ruleIndex}].when`,
-            message: `when must be un object`,
+            message: `when must be an object`,
             context: { received: typeof when, ...context },
         });
         return;
@@ -248,7 +248,7 @@ export function validateSimpleCondition(
                     : `styleRules[${ruleIndex}].when`;
             errors.push({
                 field: `${prefix}.${field}`,
-                message: `Le field '${field}' est required dans la condition`,
+                message: `The field '${field}' is required in the condition`,
                 context,
             });
         }
@@ -274,7 +274,7 @@ export function validateSimpleCondition(
                 : `styleRules[${ruleIndex}].when`;
         errors.push({
             field: `${prefix}.field`,
-            message: `field must be une string de characters`,
+            message: `field must be a string`,
             context: { received: typeof c.field, ...context },
         });
     }
@@ -313,9 +313,9 @@ export function validateScales(
         errors.push({
             field: "zoomConfig",
             message:
-                `'zoomConfig' a été retiré — utiliser 'scaleConfig' avec 'minScale'/'maxScale', ` +
-                `exprimés en DÉNOMINATEURS D'ÉCHELLE (1:X), pas en niveaux de zoom MapLibre ` +
-                `(ex. { "minScale": 4611074, "maxScale": 1126 })`,
+                `'zoomConfig' was removed — use 'scaleConfig' with 'minScale'/'maxScale', ` +
+                `expressed as SCALE DENOMINATORS (1:X), not as MapLibre zoom levels ` +
+                `(e.g. { "minScale": 4611074, "maxScale": 1126 })`,
             context: { availableFields: Object.keys(styleData), ...context },
         });
     }
@@ -332,7 +332,7 @@ export function validateScales(
         if (typeof scale !== "object" || scale === null) {
             errors.push({
                 field: scaleField,
-                message: `${scaleField} must be un object`,
+                message: `${scaleField} must be an object`,
                 context: { received: typeof scale, ...context },
             });
             return;
@@ -346,8 +346,8 @@ export function validateScales(
             errors.push({
                 field: `${scaleField}.${key}`,
                 message:
-                    `clé inconnue '${key}' dans ${scaleField} — attendu 'minScale'/'maxScale', ` +
-                    `en dénominateurs d'échelle (1:X)`,
+                    `unknown key '${key}' in ${scaleField} — expected 'minScale'/'maxScale', ` +
+                    `as scale denominators (1:X)`,
                 context: { received: scale[key], ...context },
             });
         });
@@ -361,7 +361,7 @@ export function validateScales(
             if (typeof value !== "number" || value < 0) {
                 errors.push({
                     field: `${scaleField}.${prop}`,
-                    message: `${prop} must be un nombre >= 0 ou null`,
+                    message: `${prop} must be a number >= 0 or null`,
                     context: { received: value, ...context },
                 });
                 return;
@@ -375,9 +375,9 @@ export function validateScales(
                 errors.push({
                     field: `${scaleField}.${prop}`,
                     message:
-                        `${prop} = ${value} ressemble à un niveau de zoom MapLibre, or ce champ ` +
-                        `attend un DÉNOMINATEUR D'ÉCHELLE (1:X). Un dénominateur <= ${MAX_ZOOM_LIKE} ` +
-                        `est inatteignable et masquerait la couche à tous les zooms`,
+                        `${prop} = ${value} looks like a MapLibre zoom level, while this field ` +
+                        `expects a SCALE DENOMINATOR (1:X). A denominator <= ${MAX_ZOOM_LIKE} ` +
+                        `cannot be reached and would hide the layer at every zoom`,
                     context: { received: value, ...context },
                 });
             }
@@ -406,7 +406,7 @@ export function validateLegend(
     if (typeof legend !== "object" || legend === null) {
         errors.push({
             field: "legend",
-            message: `legend must be un object`,
+            message: `legend must be an object`,
             context: { received: typeof legend, ...context },
         });
         return;
@@ -416,7 +416,7 @@ export function validateLegend(
     if ("order" in leg && !Number.isInteger(leg.order)) {
         errors.push({
             field: "legend.order",
-            message: `order must be un entier`,
+            message: `order must be an integer`,
             context: { received: leg.order, type: typeof leg.order, ...context },
         });
     }

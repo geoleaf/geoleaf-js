@@ -179,6 +179,8 @@ const lang_de: LangDict = {
     // \u2500\u2500 UI texts / Cache \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     // See the note in `lang-fr.ts`: `{0}` is positional (`getLabel`), not `{count}`.
     "storage.notif.cacheEvicted": "{0} Offline-Element(e) entfernt, um Platz zu schaffen",
+    "storage.error.profileTimeout":
+        "Der Server hat für das Profil „{0}“ nicht rechtzeitig geantwortet. Versuchen Sie es erneut.",
     // \u2500\u2500 UI texts / Offline \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     "ui.offline.badge": "\u26a0\ufe0f Offline",
     "aria.offline.badge_title": "Offline-Modus aktiv",

@@ -186,7 +186,7 @@ describe("PluginRegistry", () => {
         });
 
         test("load() should throw for unknown module", async () => {
-            await expect(PluginRegistry.load("unknown-xyz")).rejects.toThrow("Module inconnu");
+            await expect(PluginRegistry.load("unknown-xyz")).rejects.toThrow("Unknown module");
         });
 
         test("load() error message should list available modules", async () => {
@@ -324,7 +324,7 @@ describe("PluginRegistry", () => {
             expect(warnSpy).not.toHaveBeenCalled();
             const call = logSpy.mock.calls.find((c) => String(c[0]).includes("Storage"));
             expect(call).toBeDefined();
-            expect(call[0]).toContain("non connecté");
+            expect(call[0]).toContain("not connected");
             groupSpy.mockRestore();
             logSpy.mockRestore();
             warnSpy.mockRestore();

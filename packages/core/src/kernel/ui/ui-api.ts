@@ -87,7 +87,7 @@ function checkModuleAvailability(): ModuleAvailabilityStatus {
         .map(([name]) => name);
 
     if (missing.length > 0 && Log) {
-        Log.warn("[UI.Orchestrator] Modules manquants:", missing.join(", "));
+        Log.warn("[UI.Orchestrator] Missing modules:", missing.join(", "));
     }
 
     return { modules, missing, allAvailable: missing.length === 0 };
@@ -146,7 +146,7 @@ function initializeEventDelegation(): void {
     });
 
     _delegationInitialized = true;
-    if (Log) Log.info("[UI.Orchestrator] Event delegation initialisée");
+    if (Log) Log.info("[UI.Orchestrator] Event delegation initialised");
 }
 
 // ========================================
@@ -169,7 +169,7 @@ function _initThemeControl(config: Record<string, unknown>): void {
         try {
             autoFn(themeConfig);
         } catch (error) {
-            if (Log) Log.error("[UI.Orchestrator] Erreur initAutoTheme:", error);
+            if (Log) Log.error("[UI.Orchestrator] initAutoTheme error:", error);
         }
     }
     const fn = _g.GeoLeaf.UI.initThemeToggle as
@@ -178,7 +178,7 @@ function _initThemeControl(config: Record<string, unknown>): void {
     try {
         fn(config);
     } catch (error) {
-        if (Log) Log.error("[UI.Orchestrator] Erreur init th\u00e8me:", error);
+        if (Log) Log.error("[UI.Orchestrator] Theme init error:", error);
     }
 }
 
@@ -212,7 +212,7 @@ _g.GeoLeaf.UI.init = function (options: UIInitOptions = {}) {
 
     if (Log) {
         Log.info(
-            `[UI.Orchestrator] Initialisation termin\u00e9e (modules: ${Object.keys(checkModuleAvailability().modules).length})`
+            `[UI.Orchestrator] Initialisation complete (modules: ${Object.keys(checkModuleAvailability().modules).length})`
         );
     }
 };
@@ -237,14 +237,14 @@ _g.GeoLeaf.UI.cleanup = function () {
     if (_g.GeoLeaf._UIEventDelegation && _g.GeoLeaf._UIEventDelegation.cleanupAllListeners) {
         const cleaned = _g.GeoLeaf._UIEventDelegation.cleanupAllListeners();
         if (Log && cleaned > 0) {
-            Log.info(`[UI.Orchestrator] ${cleaned} event listeners nettoyés`);
+            Log.info(`[UI.Orchestrator] ${cleaned} event listeners cleaned up`);
         }
     }
 
     // Reset delegation flag
     _delegationInitialized = false;
 
-    if (Log) Log.info("[UI.Orchestrator] Nettoyage terminé");
+    if (Log) Log.info("[UI.Orchestrator] Cleanup complete");
 };
 
 // Version info

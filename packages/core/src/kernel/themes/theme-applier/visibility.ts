@@ -281,7 +281,7 @@ function _applyLayerVisible(
     const layerDirectory = layerData._layerDirectory || layerId;
     const localStyleLoader = StyleLoader;
     if (!localStyleLoader) {
-        Log?.error(`[ThemeApplier] StyleLoader non disponible`);
+        Log?.error(`[ThemeApplier] StyleLoader unavailable`);
         return Promise.resolve();
     }
     return localStyleLoader

@@ -43,7 +43,7 @@
  * `console.groupCollapsed`, with no test covering it.
  */
 
-import { validateConfig, ConfigError, isPairContract } from "./config.js";
+import { validateConfig, ConfigError, isPairContract, pairOptionsOf } from "./config.js";
 import type { ConnectorConfig } from "./config.js";
 import { TokenStore } from "./token-store.js";
 import type { RefreshFn, RefreshOutcome, SessionState } from "./token-store.js";
@@ -54,12 +54,15 @@ import {
 } from "./fetch-interceptor.js";
 import { installMapLibreBridge } from "./maplibre-bridge.js";
 import { AuthClient } from "./auth-client.js";
-import { showLoginModal } from "./login-ui.js";
-import { armSessionResume, disarmSessionResume } from "./session-resume.js";
-import { registerSessionReader } from "./session-reader.js";
+import { MODAL_CLOSED, showLoginModal } from "./login-ui.js";
+import { armSessionResume, concernsSession, disarmSessionResume } from "./session-resume.js";
+import { readSession, registerSessionReader } from "./session-reader.js";
+import type { ConnectorSession } from "./session-reader.js";
 import { armRenewalRetry, disarmRenewalRetry } from "./renewal-retry.js";
 import { installCredentialButton, uninstallCredentialButton } from "./credential-button.js";
 import { PairSessions } from "./pair-session.js";
+import { concludeStanding, startStanding } from "./session-aside.js";
+import { refusalDetail } from "./session-end.js";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -87,6 +90,12 @@ export interface ConnectorInstance {
 
 let _currentInstance: ConnectorInstance | null = null;
 let _currentConfig: ConnectorConfig | null = null;
+
+/**
+ * The call of `configure()` in force. A call waits — for a renewal, for a login window — and a
+ * later one may start meanwhile: the earlier one checks, after each wait, that it still is.
+ */
+let _turn = 0;
 
 /**
  * Where the guided-reconnection listener is remembered — on `globalThis`, deliberately.
@@ -124,22 +133,42 @@ let _reconnecting = false;
  * tour would open one window per capture.
  */
 function _wireGuidedReconnect(config: ConnectorConfig): void {
+    _unwireGuidedReconnect();
+    if (typeof document === "undefined" || !config.auth?.ui) return;
+
+    const listener: EventListener = (event) => {
+        // The end of ANOTHER API's session — an instance, another copy — is not this window's.
+        if (_reconnecting || !concernsSession(event, config.baseUrl)) return;
+        _reconnecting = true;
+        void _reconnect(config).finally(() => {
+            _reconnecting = false;
+        });
+    };
+    (globalThis as AuthListenerHost).__GEOLEAF_CONNECTOR_AUTH_LISTENER__ = listener;
+    document.addEventListener("geoleaf:connector:auth-error", listener);
+}
+
+/** Removes the guided-reconnection listener, whichever copy of this module attached it. */
+function _unwireGuidedReconnect(): void {
     if (typeof document === "undefined") return;
     const host = globalThis as AuthListenerHost;
     const previous = host.__GEOLEAF_CONNECTOR_AUTH_LISTENER__;
     if (previous) document.removeEventListener("geoleaf:connector:auth-error", previous);
     delete host.__GEOLEAF_CONNECTOR_AUTH_LISTENER__;
-    if (!config.auth?.ui) return;
+}
 
-    const listener: EventListener = () => {
-        if (_reconnecting || !_currentConfig?.auth) return;
-        _reconnecting = true;
-        void Promise.resolve(showLoginModal(_currentConfig)).finally(() => {
-            _reconnecting = false;
-        });
-    };
-    host.__GEOLEAF_CONNECTOR_AUTH_LISTENER__ = listener;
-    document.addEventListener("geoleaf:connector:auth-error", listener);
+/**
+ * Shows the login window, and never throws: it runs from an event listener. A window the user
+ * closes is an answer, not a fault; one that cannot open — the host's `mount()` threw — is said,
+ * and the next `auth-error` tries again.
+ */
+async function _reconnect(config: ConnectorConfig): Promise<void> {
+    try {
+        await showLoginModal(config);
+    } catch (error) {
+        if ((error as Error | undefined)?.message === MODAL_CLOSED) return;
+        console.warn("[GeoLeaf Connector] The login window could not be opened:", error);
+    }
 }
 
 // ─── The renewal of a configuration ──────────────────────────────────────────
@@ -154,10 +183,21 @@ function _wireGuidedReconnect(config: ConnectorConfig): void {
  * read under the lock and rotated at each call.
  */
 function _renewalFor(config: ConnectorConfig): RefreshFn | null {
+    const renew = _contractRenewal(config);
+    if (!renew) return null;
+    // 🛑 A RENEWAL SERVES ITS OWN SESSION. The page's is installed for every read the store makes,
+    // and a request of the previous configuration — a tile hook, a relaunch — may ask for ITS
+    // session after a new `configure()`: that session's token would then be presented to the
+    // server of this one.
+    return (baseUrl) =>
+        baseUrl === config.baseUrl ? renew(baseUrl) : Promise.resolve({ verdict: "unavailable" });
+}
+
+/** The renewal of `config`'s token contract, or `null` without `auth.endpoint`. */
+function _contractRenewal(config: ConnectorConfig): RefreshFn | null {
     if (!config.auth?.endpoint) return null;
-    if (isPairContract(config) && config.auth.refreshEndpoint) {
-        return PairSessions.renewal(config.auth.refreshEndpoint);
-    }
+    const pair = pairOptionsOf(config);
+    if (pair) return PairSessions.renewal(pair);
     return async (baseUrl: string): Promise<RefreshOutcome> => {
         // 🛑 THE RAW RECORD, NOT `getTokenSync`. The whole point of a refresh is to
         // trade an EXPIRED token for a fresh one — and `getTokenSync` evicts an expired
@@ -168,8 +208,12 @@ function _renewalFor(config: ConnectorConfig): RefreshFn | null {
         const stored = await TokenStore.load(baseUrl);
         const presented = stored?.token;
         if (!presented || !config.auth?.endpoint) return { verdict: "absent" };
-        const result = await AuthClient.refresh(config.auth.endpoint, presented);
-        if (result.verdict === "refused") return { verdict: "refused", presented };
+        const { endpoint, readRefusal } = config.auth;
+        const result = await AuthClient.refresh(endpoint, presented, readRefusal);
+        if (result.verdict === "refused") {
+            const detail = refusalDetail(result.status, result.code);
+            return { verdict: "refused", presented, cause: "refused", ...detail };
+        }
         if (result.verdict === "unavailable") return { verdict: "unavailable" };
 
         // ⚠️ Stored only if the session is still the one this renewal presented: a sign-out
@@ -239,23 +283,15 @@ export function createConnector(config: ConnectorConfig): ConnectorInstance {
  * `auth.endpoint`; it alone installs and removes that one.
  * With `auth.endpoint`, tells the core's pre-departure check the session it holds
  * (`GeoLeaf.Sync.registerSessionReader`, core ≥ 3.11.0).
- * If auth.ui is true and no session is stored (or it was refused), shows the login modal.
+ * Under `"pair"` with auth.sharedSession "notify", a tab that holds no session takes none from
+ * the others (`session-aside.ts`).
+ * If no session is stored (or it was refused): shows the login modal when auth.ui asks for it,
+ * rejects with a ConfigError otherwise — or resolves signed out with auth.requireSession: false.
  */
 export async function configure(config: ConnectorConfig): Promise<void> {
     validateConfig(config);
-    // A relaunch armed for the previous session must not renew this one.
-    disarmRenewalRetry();
-
-    // Destroy the existing instance if any
-    if (_currentInstance) {
-        uninstallCredentialButton();
-        disarmSessionResume();
-        _currentInstance.destroy();
-        uninstallFetchInterceptor();
-        _currentInstance = null;
-        _currentConfig = null;
-    }
-
+    const turn = ++_turn;
+    _teardown();
     _currentConfig = config;
 
     // ⚠️ THE DELEGATE COMES FIRST. The warm-up that read the store used to run before it was
@@ -263,12 +299,13 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // with the renewal possible from that very read. ⚠️ SET ON EVERY CALL, `null` without
     // `auth.endpoint`: the page's renewal is this function's alone to install and to remove.
     TokenStore._setRefreshFn(_renewalFor(config));
+    // Whether this tab takes the session another one opens — settled before the first message.
+    startStanding(config.baseUrl, config.auth?.sharedSession === "notify");
     // The pairs other tabs renew reach this one — before the first read below, which may wait
     // for another tab's renewal under the lock.
     if (isPairContract(config)) PairSessions.armChannel(config.baseUrl);
     else PairSessions.disarmChannel();
 
-    _wireGuidedReconnect(config);
     // The captures a dead session set aside come back when the operator does — the core
     // cannot see that moment, this plugin can (`session-resume.ts`). ⚠️ ARMED BEFORE THE
     // SESSION IS READ: a renewal at boot emits `token-refreshed`, and the queue the previous
@@ -280,6 +317,12 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // Warm up RAM cache from IDB (required before the MapLibre bridge and the worker hook,
     // which read it synchronously) — and learn what the session is.
     const session = config.auth?.endpoint ? await TokenStore.resolveSession(config.baseUrl) : null;
+    // A later `configure()` is in force: what this one would install is no longer asked for.
+    if (turn !== _turn) return;
+    concludeStanding(
+        config.baseUrl,
+        session !== null && (session.token !== null || session.verdict === "unavailable")
+    );
 
     // Install fetch monkey-patch
     installFetchInterceptor(config);
@@ -300,14 +343,50 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     installMapLibreBridge(config);
 
     // ⚠️ DECIDED AFTER INSTALLING. A login window the user closes rejects `configure()`;
-    // installed after it, nothing would inject a token obtained later by `openLoginModal()`.
-    if (config.getToken) await config.getToken();
-    else if (session) await _settleSession(config, session);
-
-    // Install credential button (idempotent, no-op if not enabled)
+    // installed after it, nothing would inject a token obtained later by `openLoginModal()`. The
+    // credential button is part of it: it is what reopens the window the user closed.
+    // Idempotent, no-op if not enabled.
     installCredentialButton(config);
 
+    // 🛑 A SESSION REFUSED AT STARTUP IS OVER, AND IT IS SAID. It used to stay stored — presented
+    // again at every load, which under `"pair"` is the replay a server takes for a theft — and no
+    // event told the host. (`"pair"` ended it during the read: nothing is left to declare.)
+    if (session?.token === null && session.verdict === "refused") {
+        await TokenStore.declareSessionDead(
+            config.baseUrl,
+            session,
+            "Authentication failed — the stored session was refused at startup."
+        );
+    }
+    // ⚠️ AFTER that declaration: what opens a window at startup is `_settleSession` below, which
+    // knows whether the host asked for none.
+    _wireGuidedReconnect(config);
+
+    if (config.getToken) await config.getToken();
+    else if (session) await _settleSession(config, session);
+    if (turn !== _turn) return;
+
     _currentInstance = createConnector(config);
+}
+
+/**
+ * Takes down what the previous call installed — whatever became of it.
+ *
+ * 🛑 It used to run only when that call had FINISHED. One that threw (no session, no window), or
+ * whose window was dismissed, had installed everything and finished nothing: the next call made
+ * its first renewal with the previous interceptor in place, and the « UI only » credential button
+ * of the boot was never replaced by a first `configure()`.
+ */
+function _teardown(): void {
+    // A relaunch armed for the previous session must not renew this one.
+    disarmRenewalRetry();
+    _unwireGuidedReconnect();
+    disarmSessionResume();
+    uninstallCredentialButton();
+    uninstallFetchInterceptor();
+    _currentInstance?.destroy();
+    _currentInstance = null;
+    _currentConfig = null;
 }
 
 /**
@@ -320,8 +399,9 @@ export async function configure(config: ConnectorConfig): Promise<void> {
  * never signed in. The session is kept instead, and the next request — or the network's return
  * — renews it.
  *
- * No session at all, or one the server refused: the login window when `auth.ui` asks for it,
- * else the `ConfigError` that names the problem where it is (CN-16).
+ * No session at all, or one the server refused: nothing when the host starts without one
+ * (`auth.requireSession: false`), the login window when `auth.ui` asks for it, else the
+ * `ConfigError` that names the problem where it is (CN-16).
  */
 async function _settleSession(config: ConnectorConfig, session: SessionState): Promise<void> {
     if (session.token !== null) return;
@@ -329,13 +409,15 @@ async function _settleSession(config: ConnectorConfig, session: SessionState): P
         armRenewalRetry(config.baseUrl);
         return;
     }
+    if (config.auth?.requireSession === false) return;
     if (config.auth?.ui) {
         await showLoginModal(config);
         return;
     }
     throw new ConfigError(
         "[GeoLeaf Connector] No valid token found and auth.ui is not enabled. " +
-            "Configure auth.ui: true to show the login modal, or provide a valid token."
+            "Configure auth.ui: true to show the login modal, auth.requireSession: false to start " +
+            "signed out, or provide a valid token."
     );
 }
 
@@ -357,6 +439,23 @@ export async function openLoginModal(): Promise<void> {
         );
     }
     return showLoginModal(_currentConfig);
+}
+
+/**
+ * The session this plugin holds, as it is stored — nothing is renewed and nothing is sent.
+ *
+ * `absent` is the one state in which no token can reach this page without a sign-in — here, or
+ * in another tab unless `auth.sharedSession` is `"notify"`. A stored session whose renewal cannot
+ * be reached right now is NOT absent, and the next request may renew it. A host that must not run
+ * a third-party script beside a token decides on that state, under `"notify"`.
+ *
+ * Never the token itself: a host that needs one to call its API goes through `fetch`.
+ *
+ * @returns The state and, when it is known, the expiry; `null` before `configure()` and in
+ *   `getToken` mode, where the host alone knows.
+ */
+export async function getSession(): Promise<ConnectorSession | null> {
+    return readSession(_currentConfig);
 }
 
 /**
@@ -431,11 +530,16 @@ async function _erased(revocation: Promise<boolean>): Promise<void> {
  * Puts the credential button of a configured connector back in the bars of the application
  * now starting — the one `configure()` installed left with the bars of the previous one.
  *
- * Reads `_currentConfig` here, with its writer (see the header): a no-op while no
- * `configure()` succeeded, and when the configuration asks for no button. Idempotent.
+ * Reads `_currentConfig` here, with its writer (see the header). Idempotent.
+ *
+ * @returns `true` when a configuration is in force — its button is then the one to show, if it
+ *   asks for one. That includes a `configure()` that threw or whose window was dismissed: it
+ *   installed everything, and the button is what reopens the window.
  */
-export function reinstallCredentialButton(): void {
-    if (_currentInstance && _currentConfig) installCredentialButton(_currentConfig);
+export function reinstallCredentialButton(): boolean {
+    if (!_currentConfig) return false;
+    installCredentialButton(_currentConfig);
+    return true;
 }
 
 /**

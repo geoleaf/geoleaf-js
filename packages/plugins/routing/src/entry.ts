@@ -206,8 +206,8 @@ if (typeof document !== "undefined" && !declarePane()) {
     // so the panel becomes unreachable — and every other part of the plugin still works, which
     // is exactly the shape of failure that gets misread as a styling problem.
     Log.warn(
-        "[routing] GeoLeaf.UI.registerPanelPane absent — le panneau n'aura ni onglet ni entrée " +
-            "de sheet. Charger ce bundle APRÈS @geoleaf/core, comme le prescrit le README."
+        "[routing] GeoLeaf.UI.registerPanelPane is missing — the panel will have neither a tab nor a " +
+            "sheet entry. Load this bundle AFTER @geoleaf/core, as the README prescribes."
     );
 }
 

@@ -7,6 +7,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { Security } from "../security/index.js";
+import { NetworkError } from "../../utils/errors/errors.js";
 import type { LoadUrlOptions } from "./geoleaf-config/config-types.js";
 
 let _cachedSecurity: typeof Security | null = null;
@@ -31,7 +32,7 @@ function _validateUrl(url: string): string | Error {
     }
     if (!/^https?:\/\//i.test(url))
         return new Error(
-            "[GeoLeaf.Config.Loader] URL doit \u00eatre relative ou commencer par http:// ou https://"
+            "[GeoLeaf.Config.Loader] The URL must be relative, or start with http:// or https://"
         );
     return url;
 }
@@ -43,9 +44,9 @@ function _checkContentType(
 ): Error | null {
     if (strictContentType && (!contentType || !contentType.includes("application/json"))) {
         return new Error(
-            "[GeoLeaf.Config.Loader] Content-Type invalide" +
+            "[GeoLeaf.Config.Loader] Invalid Content-Type" +
                 ctx +
-                ": expected 'application/json', re\u00e7u '" +
+                ": expected 'application/json', received '" +
                 (contentType || "null") +
                 "'."
         );
@@ -63,7 +64,13 @@ function _doFetch(
 ): Promise<Record<string, unknown>> {
     return fetch(url, { method: "GET", headers: { Accept: "application/json", ...hdrs } })
         .then((response) => {
-            if (!response.ok) throw new Error("HTTP " + response.status + " pour " + url);
+            if (!response.ok) {
+                // The status is the one thing a host can branch on — « access denied » and
+                // « server down » read the same in a message. `httpStatusOf` reads it back.
+                throw new NetworkError("HTTP " + response.status + " for " + url, {
+                    status: response.status,
+                });
+            }
             const ctErr = _checkContentType(
                 response.headers.get("content-type"),
                 strictContentType,
@@ -72,7 +79,7 @@ function _doFetch(
             if (ctErr) throw ctErr;
             return response.json().catch((parseErr: Error) => {
                 throw new Error(
-                    "[GeoLeaf.Config.Loader] Erreur de parsing JSON pour " +
+                    "[GeoLeaf.Config.Loader] JSON parsing error for " +
                         url +
                         ": " +
                         parseErr.message
@@ -81,7 +88,7 @@ function _doFetch(
         })
         .then((json: unknown) => {
             if (typeof json !== "object" || json === null)
-                throw new Error("Le JSON de configuration n'est pas un object valide.");
+                throw new Error("The configuration JSON is not a valid object.");
             return json as Record<string, unknown>;
         });
 }
@@ -136,7 +143,7 @@ const LoaderModule = {
             Log.error(validUrl.message);
             return Promise.reject(validUrl);
         }
-        return _doFetch(validUrl, headers, strictContentType, " dans fetchJson")
+        return _doFetch(validUrl, headers, strictContentType, " in fetchJson")
             .then((json) => json as Record<string, unknown> | null)
             .catch((err: Error) => {
                 Log.error("[GeoLeaf.Config.Loader] Error in fetchJson() for " + url + ":", err);

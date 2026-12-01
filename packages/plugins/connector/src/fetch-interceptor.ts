@@ -12,6 +12,8 @@ import { TokenStore } from "./token-store.js";
 import type { RefreshOutcome } from "./token-store.js";
 import { armRenewalRetry } from "./renewal-retry.js";
 import { isThenable, pullHostToken } from "./host-token.js";
+import { declaredAnonymous } from "./request-mark.js";
+import { announceSessionEnd } from "./session-end.js";
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -63,31 +65,39 @@ function _shouldIntercept(url: string): boolean {
     //     expired token it exists to present. The renewal would go out bearing the
     //     header of a token it is trying to replace.
     // Excluding it here rather than reaching for the pre-patch `fetch` keeps the rule
-    // where the perimeter is decided, in one readable predicate.
-    return !(_config.auth?.endpoint && isSameOrigin(url, _config.auth.endpoint));
+    // where the perimeter is decided, in one readable predicate. The exchanges also mark
+    // themselves (`request-mark.ts`): the mark covers the routes this configuration does not
+    // know, the URL covers a host that calls one of these routes itself.
+    return !_isAuthRoute(url, _config.auth);
 }
 
 /**
- * Member of a request's `init` under which the core's write drain relays what the layer
- * declared as `write.auth`.
+ * Whether `url` is a route of the authentication server.
  *
- * ⚠️ **Written twice, and held equal by a guard.** The core sets it
- * (`capabilities/offline/write/push-engine.ts`) and this plugin never imports the core: the
- * core guard `write-auth-mark.guard.test.ts` fails the day the two names differ.
+ * Under `"token"`, `endpoint` and everything below it — the renewal is derived from it. Under
+ * `"pair"` nothing is derived: each route is a full URL, and is matched WHOLE, query included.
+ *
+ * 🛑 Not by path: an API served by one script tells its routes apart by the query
+ * (`/index.php?r=refresh`), and excluding the path would strip every data route of its token.
  */
-const WRITE_AUTH_MARK = "geoleafWriteAuth";
+function _isAuthRoute(url: string, auth: ConnectorConfig["auth"]): boolean {
+    if (!auth) return false;
+    if (auth.contract !== "pair") return !!auth.endpoint && isSameOrigin(url, auth.endpoint);
+    return [auth.endpoint, auth.refreshEndpoint, auth.revokeEndpoint].some((route) =>
+        _isSameUrl(url, route)
+    );
+}
 
-/**
- * Whether the request says of itself that it takes no credential — a write to a layer
- * declared `write.auth: "none"`.
- *
- * Such a request is not this plugin's to touch: no token is attached, none is even resolved,
- * and a 401 on it is the server's answer to an anonymous write — not a session to renew.
- * Only `"none"` opts out; any other value, the declared `"bearer"` included, leaves the
- * request to the ordinary rule of `baseUrl`.
- */
-function _declaredAnonymous(init: RequestInit): boolean {
-    return (init as Record<string, unknown>)[WRITE_AUTH_MARK] === "none";
+/** Whether `url` and `route` name the same resource — origin, path and query, hash aside. */
+function _isSameUrl(url: string, route: string | undefined): boolean {
+    if (!route) return false;
+    try {
+        const a = new URL(url, globalThis.location?.href);
+        const b = new URL(route, globalThis.location?.href);
+        return a.origin === b.origin && a.pathname === b.pathname && a.search === b.search;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -119,22 +129,27 @@ async function _handleUnauthorized(
     init: RequestInit,
     response: Response
 ): Promise<Response> {
-    if (!_config) return response;
+    // Read ONCE: a `configure()` may replace it while a renewal is awaited, and what follows
+    // would then replay this request — sent to the previous API — with the new one's token.
+    const config = _config;
+    if (!config) return response;
 
-    if (_config.getToken) {
+    if (config.getToken) {
         // App-managed token — simply re-call; it is the app's responsibility to rotate it
         let newToken: string | null = null;
         try {
-            newToken = await Promise.resolve(_config.getToken());
+            newToken = await Promise.resolve(config.getToken());
         } catch {
             // ignore — fall through to error dispatch
         }
+        if (_config !== config) return response;
         if (newToken) return _retryWith(input, init, newToken);
         // The host has no token to give after a 401: its session is gone.
-        _dispatchAuthError(
-            _config.baseUrl,
-            "Authentication failed — 401 after token refresh attempt."
-        );
+        announceSessionEnd(config.baseUrl, {
+            cause: "hostToken",
+            error: "Authentication failed — 401 after token refresh attempt.",
+            status: 401,
+        });
         return response;
     }
 
@@ -150,24 +165,26 @@ async function _handleUnauthorized(
     // reads it as `authRequired` and waits for the session to come back).
     let outcome: RefreshOutcome;
     try {
-        outcome = await TokenStore.forceRefresh(_config.baseUrl);
+        outcome = await TokenStore.forceRefresh(config.baseUrl);
     } catch {
         // An exception proves nothing about the session — it is not a refusal.
         outcome = { verdict: "unavailable" };
     }
+
+    if (_config !== config) return response;
 
     switch (outcome.verdict) {
         case "renewed": {
             const replayed = await _retryWith(input, init, outcome.token);
             // The server refused the token it had just issued: no new renewal before the window
             // ends — else every 401 renewed, and every renewal resumed the queue.
-            if (replayed.status === 401) TokenStore.holdRenewals(_config.baseUrl);
+            if (replayed.status === 401) TokenStore.holdRenewals(config.baseUrl);
             return replayed;
         }
         case "refused":
             await TokenStore.declareSessionDead(
-                _config.baseUrl,
-                outcome.presented,
+                config.baseUrl,
+                outcome,
                 "Authentication failed — 401, and the renewal was refused."
             );
             return response;
@@ -177,7 +194,7 @@ async function _handleUnauthorized(
             return response;
         case "unavailable":
             // Kept — and retried at the moments the halted drain no longer listens to.
-            armRenewalRetry(_config.baseUrl);
+            armRenewalRetry(config.baseUrl);
             return response;
         case "superseded":
             return response;
@@ -216,21 +233,13 @@ function _retryWith(input: RequestInfo | URL, init: RequestInit, token: string):
     return _originalFetch(input, _withAuthorization(input, init, token));
 }
 
-/** Tells the host its session ended — `geoleaf:connector:auth-error`. */
-function _dispatchAuthError(baseUrl: string, error: string): void {
-    if (typeof document === "undefined") return;
-    document.dispatchEvent(
-        new CustomEvent("geoleaf:connector:auth-error", { detail: { baseUrl, error } })
-    );
-}
-
 // ─── Install / Uninstall ──────────────────────────────────────────────────────
 
 /**
  * Installs the window.fetch monkey-patch.
- * All requests starting with config.baseUrl (except MVT/PMTiles) will have
- * an Authorization: Bearer <token> header injected — except a write the core marks as
- * declared `write.auth: "none"`, which goes out as it came.
+ * All requests under config.baseUrl will have an Authorization: Bearer <token> header injected —
+ * except the routes of the authentication server, and a request that says it takes no credential
+ * (`request-mark.ts`): those go out as they came.
  */
 export function install(config: ConnectorConfig): void {
     _config = config;
@@ -241,7 +250,7 @@ export function install(config: ConnectorConfig): void {
     ): Promise<Response> {
         const url = _extractUrl(input);
 
-        if (_shouldIntercept(url) && !_declaredAnonymous(init)) {
+        if (_shouldIntercept(url) && !declaredAnonymous(init)) {
             const token = await _resolveToken();
             // A `Request` carrying a body is spent by its first send: the 401 replay needs a
             // fresh one, taken BEFORE that send.
@@ -281,9 +290,11 @@ export function install(config: ConnectorConfig): void {
 
 /**
  * Restores window.fetch to its original implementation and removes the Worker hook.
- * Called by `configure()` when it replaces the connector already installed.
+ * Called by `configure()` before it installs anything — whatever became of the previous call. A
+ * no-op when nothing is installed: giving `fetch` back then would undo a patch that is not ours.
  */
 export function uninstall(): void {
+    if (_config === null) return;
     globalThis.fetch = _originalFetch;
     // Remove the Worker headers hook `configure()` installed
     delete (globalThis as Record<string, unknown>)["__GEOLEAF_WORKER_HEADERS_HOOK__"];

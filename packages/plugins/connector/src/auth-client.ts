@@ -8,6 +8,8 @@
  */
 
 import { jsonHeaders, bearer, fetchWithTimeout, HttpFetchError } from "@geoleaf/host-runtime";
+import { anonymousInit } from "./request-mark.js";
+import type { ReadRefusal } from "./config.js";
 
 /**
  * What a server said of a refusal, when it said it as RFC 9457 problem details
@@ -34,6 +36,9 @@ interface AuthRefusal {
     readonly problem?: AuthProblem;
     /** Seconds to wait, from the `Retry-After` of a `429`. */
     readonly retryAfter?: number;
+    /** The code and the message the host read in an answer that declared no problem. */
+    readonly code?: string;
+    readonly serverMessage?: string;
 }
 
 /**
@@ -49,10 +54,16 @@ export class AuthError extends Error {
     readonly problem?: AuthProblem;
     /**
      * The application's code for the refusal — the problem's `code` member, or its `error`
-     * member (the shape of RFC 6749 §5.2) — when it is a non-empty string. What a host
-     * branches on: credentials refused, a second factor required, an account locked.
+     * member (the shape of RFC 6749 §5.2), or what `auth.readRefusal` read — when it is a
+     * non-empty string. What a host branches on: credentials refused, a second factor required,
+     * an account locked.
      */
     readonly code?: string;
+    /**
+     * The server's message, as `auth.readRefusal` read it: the window shows it as text under its
+     * own. Absent when the answer declared a problem, whose `detail` plays that part.
+     */
+    readonly serverMessage?: string;
     /**
      * Seconds before trying again, read from the `Retry-After` of a `429` (seconds or an HTTP
      * date); absent otherwise. The login window keeps its button disabled for that long.
@@ -64,20 +75,23 @@ export class AuthError extends Error {
         this.name = "AuthError";
         if (answer) {
             this.status = answer.status;
-            if (answer.problem) {
-                this.problem = answer.problem;
-                const code = _codeOf(answer.problem.body);
-                if (code !== undefined) this.code = code;
-            }
+            if (answer.problem) this.problem = answer.problem;
+            const code = codeOf(answer);
+            if (code !== undefined) this.code = code;
+            if (answer.serverMessage !== undefined) this.serverMessage = answer.serverMessage;
             if (answer.retryAfter !== undefined) this.retryAfter = answer.retryAfter;
         }
     }
 }
 
-/** The problem body's `code`, or its `error` — `undefined` unless a non-empty string. */
-function _codeOf(body: Record<string, unknown>): string | undefined {
+/**
+ * The application's code for a refusal: its problem's `code`, or its `error`, or what the host
+ * read — `undefined` unless a non-empty string.
+ */
+export function codeOf(answer: AuthRefusal): string | undefined {
+    if (answer.code !== undefined) return answer.code;
     for (const key of ["code", "error"]) {
-        const value = body[key];
+        const value = answer.problem?.body[key];
         if (typeof value === "string" && value !== "") return value;
     }
     return undefined;
@@ -106,17 +120,66 @@ function retryAfterOf(response: Response, now: number = Date.now()): number | un
 }
 
 /**
- * The refusal a non-2xx answer carries: its status, the problem it declared, and the wait a
- * `429` asked for.
+ * The refusal a non-2xx answer carries: its status, the problem it declared — or, when it declared
+ * none, what the host reads in it — and the wait a `429` asked for.
  */
-export async function refusalOf(response: Response, deadline: number): Promise<AuthRefusal> {
+export async function refusalOf(
+    response: Response,
+    deadline: number,
+    readRefusal?: ReadRefusal
+): Promise<AuthRefusal> {
     const problem = await problemOf(response, deadline);
+    const read = !problem && readRefusal ? await _hostReads(response, deadline, readRefusal) : {};
     const retryAfter = response.status === 429 ? retryAfterOf(response) : undefined;
     return {
         status: response.status,
         ...(problem && { problem }),
+        ...read,
         ...(retryAfter !== undefined && { retryAfter }),
     };
+}
+
+/**
+ * What `auth.readRefusal` reads in an answer, checked: only non-empty strings are kept. The host's
+ * code runs on the server's text — its failure, or its absence of an answer, costs nothing.
+ */
+async function _hostReads(
+    response: Response,
+    deadline: number,
+    readRefusal: ReadRefusal
+): Promise<{ code?: string; serverMessage?: string }> {
+    try {
+        const text = await readWithin(response, deadline);
+        if (text.length > PROBLEM_MAX_CHARS) return {};
+        const read = readRefusal({
+            status: response.status,
+            contentType: response.headers?.get("content-type") ?? "",
+            body: _jsonOrText(text),
+        });
+        const code = _nonEmpty(read?.code);
+        const serverMessage = _nonEmpty(read?.message);
+        return {
+            ...(code !== undefined && { code }),
+            ...(serverMessage !== undefined && { serverMessage }),
+        };
+    } catch (error) {
+        console.warn("[GeoLeaf Connector] auth.readRefusal could not read the refusal:", error);
+        return {};
+    }
+}
+
+/** The parsed value of a JSON text, or the text. */
+function _jsonOrText(text: string): unknown {
+    try {
+        const parsed: unknown = JSON.parse(text);
+        return parsed;
+    } catch {
+        return text;
+    }
+}
+
+function _nonEmpty(value: unknown): string | undefined {
+    return typeof value === "string" && value !== "" ? value : undefined;
 }
 
 /** The plugin's wording for a refused sign-in — shared by the two contracts. */
@@ -177,7 +240,13 @@ export const TRANSIENT_RENEWAL_STATUSES: ReadonlySet<number> = new Set([
  */
 type RefreshResult =
     | { readonly verdict: "renewed"; readonly token: string; readonly expiresIn: number }
-    | { readonly verdict: "refused"; readonly status: number; readonly reason: string }
+    | {
+          readonly verdict: "refused";
+          readonly status: number;
+          readonly reason: string;
+          /** The application's code, when the refusal declared one. */
+          readonly code?: string;
+      }
     | { readonly verdict: "unavailable"; readonly reason: string };
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
@@ -188,8 +257,12 @@ type RefreshResult =
  * The body is held to the rules of a renewal ({@link _sessionFrom}): a token that is not a
  * string, or a lifetime that is not a positive number, would be stored already expired.
  */
-async function _parseAuthResponse(response: Response, deadline: number): Promise<AuthResponse> {
-    if (!response.ok) throw signInRefusal(await refusalOf(response, deadline));
+async function _parseAuthResponse(
+    response: Response,
+    deadline: number,
+    readRefusal: ReadRefusal | undefined
+): Promise<AuthResponse> {
+    if (!response.ok) throw signInRefusal(await refusalOf(response, deadline, readRefusal));
     let text: string;
     try {
         text = await readWithin(response, deadline);
@@ -229,11 +302,9 @@ async function problemOf(response: Response, deadline: number): Promise<AuthProb
     }
     if (typeof data !== "object" || data === null || Array.isArray(data)) return undefined;
     const body = data as Record<string, unknown>;
-    const text = (value: unknown): string | undefined =>
-        typeof value === "string" && value !== "" ? value : undefined;
-    const type = text(body["type"]);
-    const title = text(body["title"]);
-    const detail = text(body["detail"]);
+    const type = _nonEmpty(body["type"]);
+    const title = _nonEmpty(body["title"]);
+    const detail = _nonEmpty(body["detail"]);
     return {
         ...(type !== undefined && { type }),
         ...(title !== undefined && { title }),
@@ -308,7 +379,12 @@ export const AuthClient = {
      *
      * Security: password string is overwritten before the function returns.
      */
-    async login(endpoint: string, login: string, password: string): Promise<AuthResponse> {
+    async login(
+        endpoint: string,
+        login: string,
+        password: string,
+        readRefusal?: ReadRefusal
+    ): Promise<AuthResponse> {
         const deadline = Date.now() + EXCHANGE_TIMEOUT_MS;
         let pwd = password;
         try {
@@ -317,17 +393,17 @@ export const AuthClient = {
                 response = await fetchWithTimeout(
                     fetch,
                     endpoint,
-                    {
+                    anonymousInit({
                         method: "POST",
                         headers: jsonHeaders(),
                         body: JSON.stringify({ login, password: pwd }),
-                    },
+                    }),
                     EXCHANGE_TIMEOUT_MS
                 );
             } catch {
                 throw new AuthError("Network unavailable");
             }
-            return await _parseAuthResponse(response, deadline);
+            return await _parseAuthResponse(response, deadline, readRefusal);
         } finally {
             // Overwrite password in memory after use (OWASP A02).
             // The write has no data-flow purpose — nothing reads `pwd` afterwards,
@@ -350,19 +426,24 @@ export const AuthClient = {
      *
      * @param endpoint - The authentication endpoint; `/refresh` is appended.
      * @param currentToken - The token presented for renewal. Expired or not, the server decides.
+     * @param readRefusal - `auth.readRefusal`, when the host declared it.
      * @returns The verdict, with the new token when renewed.
      */
-    async refresh(endpoint: string, currentToken: string): Promise<RefreshResult> {
+    async refresh(
+        endpoint: string,
+        currentToken: string,
+        readRefusal?: ReadRefusal
+    ): Promise<RefreshResult> {
         const deadline = Date.now() + EXCHANGE_TIMEOUT_MS;
         let response: Response;
         try {
             response = await fetchWithTimeout(
                 fetch,
                 `${endpoint}/refresh`,
-                {
+                anonymousInit({
                     method: "POST",
                     headers: jsonHeaders({ authorization: bearer(currentToken) }),
-                },
+                }),
                 EXCHANGE_TIMEOUT_MS
             );
         } catch (error) {
@@ -376,10 +457,12 @@ export const AuthClient = {
             return { verdict: "unavailable", reason: `status ${response.status}` };
         }
         if (!response.ok) {
+            const code = codeOf(await refusalOf(response, deadline, readRefusal));
             return {
                 verdict: "refused",
                 status: response.status,
                 reason: `status ${response.status}`,
+                ...(code !== undefined && { code }),
             };
         }
 

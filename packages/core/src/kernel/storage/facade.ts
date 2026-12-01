@@ -301,8 +301,8 @@ const PULL_ENGINE_WAIT_MS = 3000;
 /** Why the engine is missing, in the words of the actual cause. */
 function _engineMissing(): string {
     return isOfflineEngineExpected()
-        ? `moteur hors-ligne non câblé après ${PULL_ENGINE_WAIT_MS} ms.`
-        : "moteur hors-ligne indisponible : `offline` et `pwa` doivent être embarquées et allumées.";
+        ? `offline engine not wired after ${PULL_ENGINE_WAIT_MS} ms.`
+        : "offline engine unavailable: `offline` and `pwa` must be embedded and switched on.";
 }
 
 /**
@@ -710,7 +710,7 @@ const Storage = {
     async pushOutbox(): Promise<StoragePushReport> {
         const edit = this._modules.edit;
         if (!edit) {
-            Log.warn("[GeoLeaf.Storage] pushOutbox — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] pushOutbox — offline engine not wired.");
             return {
                 attempted: 0,
                 deferred: 0,
@@ -819,7 +819,7 @@ const Storage = {
     async requeueQuarantined(id: string): Promise<StorageQuarantineOutcome> {
         const edit = this._modules.edit;
         if (!edit) {
-            Log.warn("[GeoLeaf.Storage] requeueQuarantined — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] requeueQuarantined — offline engine not wired.");
             return { ok: false, refused: "engineUnavailable" };
         }
         return edit.requeueQuarantined(id);
@@ -850,7 +850,7 @@ const Storage = {
     async requeueAll(reason?: string): Promise<StorageBatchRequeueOutcome> {
         const edit = this._modules.edit;
         if (!edit) {
-            Log.warn("[GeoLeaf.Storage] requeueAll — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] requeueAll — offline engine not wired.");
             return { ok: false, requeued: 0, skipped: 0, refused: "engineUnavailable" };
         }
         return edit.requeueAll(reason);
@@ -887,7 +887,7 @@ const Storage = {
     ): Promise<StorageQuarantineOutcome> {
         const edit = this._modules.edit;
         if (!edit) {
-            Log.warn("[GeoLeaf.Storage] discardQuarantined — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] discardQuarantined — offline engine not wired.");
             return { ok: false, refused: "engineUnavailable" };
         }
         return edit.discardQuarantined(id, confirmedLocalId);
@@ -917,7 +917,7 @@ const Storage = {
     requeueableReasons(): readonly string[] {
         const edit = this._modules.edit;
         if (!edit?.requeueableReasons) {
-            Log.warn("[GeoLeaf.Storage] requeueableReasons — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] requeueableReasons — offline engine not wired.");
             return [];
         }
         return edit.requeueableReasons();
@@ -958,7 +958,7 @@ const Storage = {
     ): Promise<StorageConflictRecord[]> {
         const edit = this._modules.edit;
         if (!edit?.listConflicts) {
-            Log.warn("[GeoLeaf.Storage] listConflicts — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] listConflicts — offline engine not wired.");
             return [];
         }
         return edit.listConflicts(layerId, scope);
@@ -987,7 +987,7 @@ const Storage = {
     ): Promise<boolean> {
         const edit = this._modules.edit;
         if (!edit?.clearConflicts) {
-            Log.warn("[GeoLeaf.Storage] clearConflicts — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] clearConflicts — offline engine not wired.");
             return false;
         }
         return edit.clearConflicts(layerId, scope);
@@ -1015,7 +1015,7 @@ const Storage = {
     async getSyncReport(): Promise<readonly LayerSyncReport[]> {
         const report = this._modules.report;
         if (!report) {
-            Log.warn("[GeoLeaf.Storage] getSyncReport — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] getSyncReport — offline engine not wired.");
             return [];
         }
         return report.buildSyncReport();
@@ -1047,7 +1047,7 @@ const Storage = {
     async preflight(): Promise<PreflightReport | null> {
         const build = this._modules.report?.buildPreflight;
         if (!build) {
-            Log.warn("[GeoLeaf.Storage] preflight — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] preflight — offline engine not wired.");
             return null;
         }
         return build();
@@ -1086,7 +1086,7 @@ const Storage = {
     prefetchVerdict(url: string): StoragePrefetchVerdict {
         const verdict = this._modules.report?.prefetchVerdict;
         if (!verdict) {
-            Log.warn("[GeoLeaf.Storage] prefetchVerdict — moteur hors-ligne non câblé.");
+            Log.warn("[GeoLeaf.Storage] prefetchVerdict — offline engine not wired.");
             return { allowed: false, origin: "", reason: "engineUnavailable" };
         }
         return verdict(url);

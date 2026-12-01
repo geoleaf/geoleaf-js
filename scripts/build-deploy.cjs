@@ -110,6 +110,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 
@@ -1344,7 +1345,11 @@ function filterProfilePluginConfigs(profileDest, profileId, moduleFlags) {
 }
 
 // ── Main ────────────────────────────────────────────────
-function main() {
+/**
+ * @param {typeof import("../packages/core/tools/sw-precache.mjs")} swPrecache The published
+ *   pre-cache tool.
+ */
+function main({ fingerprint, patchServiceWorker }) {
     const mode = BUILD_ALL_VARIANTS
         ? "all variants (deploy-core, deploy-full)"
         : `plugins=${PLUGIN_MODE}`;
@@ -2180,7 +2185,6 @@ function main() {
         });
 
         {
-            const staticAssetsContent = bootAssets.map((u) => JSON.stringify(u)).join(", ");
             const swPath = path.join(outDir, "sw-core.js");
             if (fs.existsSync(swPath)) {
                 const swSource = fs.readFileSync(swPath, "utf8");
@@ -2225,56 +2229,24 @@ function main() {
                 // accumulate.
                 // ⚠️ Does NOT touch `CACHE_TILES`, deliberately unversioned —
                 // it survives precisely because its name carries no version.
-                const cacheFingerprint = crypto
-                    .createHash("sha256")
-                    .update(
-                        bootAssets
-                            .map((u) => {
-                                const abs = path.join(outDir, u.split("?")[0]);
-                                return `${u}:${fs.existsSync(abs) ? contentTag(abs) : "missing"}`;
-                            })
-                            .join("\n")
-                    )
-                    .digest("hex")
-                    .slice(0, 12);
-
-                let swOut = swSource.replace(
-                    /\/\*\s*__GEOLEAF_STATIC_ASSETS__\s*\*\//,
-                    staticAssetsContent
-                );
-                const beforeVersion = swOut;
-                swOut = swOut.replace(
-                    /(const CACHE_VERSION\s*=\s*"geoleaf-v[^"]*)(")/,
-                    `$1-${cacheFingerprint}$2`
-                );
-                if (swOut === beforeVersion) {
-                    log.err(
-                        "CACHE_VERSION not patched — the `geoleaf-v` literal moved or changed."
-                    );
-                    log.err('activate() purges by `startsWith("geoleaf-v")`; a silent miss here');
-                    log.err("would leave every deploy sharing one cache name. Aborting.");
-                    process.exit(1);
-                }
+                const cacheFingerprint = fingerprint(outDir, bootAssets);
 
                 // ── LAZY_PLUGIN_ASSETS: the plugins loaded on demand ────────────────
                 //
                 // Fetched by the worker only when the user prepares a zone for offline use
                 // (`PRECACHE_LAZY_PLUGINS`) — never at install. Motive and derivation:
-                // `lib/lazy-plugin-assets.cjs`. A marker that stopped matching would ship a
-                // worker with an empty list, and the editor would again be unreachable offline
-                // after a preparation that reports success: refuse to build instead.
+                // `lib/lazy-plugin-assets.cjs`.
                 const lazyAssets = deriveLazyPluginAssets({ outDir, bootAssets });
-                const beforeLazy = swOut;
-                swOut = swOut.replace(
-                    /\/\*\s*__GEOLEAF_LAZY_PLUGIN_ASSETS__\s*\*\//,
-                    lazyAssets.map((u) => JSON.stringify(u)).join(", ")
-                );
-                if (swOut === beforeLazy) {
-                    log.err(
-                        "sw-core.js no longer carries the __GEOLEAF_LAZY_PLUGIN_ASSETS__ marker."
-                    );
-                    process.exit(1);
-                }
+
+                // Written by the tool the package publishes (`@geoleaf/core/sw-precache`): one
+                // writer of the worker, for our deploys and for a host that builds its own. It
+                // throws — a marker that moved, a listed file that is missing — rather than ship
+                // a worker that installs cleanly and fails offline.
+                const swOut = patchServiceWorker(swSource, {
+                    assets: bootAssets,
+                    lazyAssets,
+                    fingerprint: cacheFingerprint,
+                });
 
                 fs.writeFileSync(swPath, swOut);
                 log.ok(`SW LAZY_PLUGIN_ASSETS injected — ${lazyAssets.length} files (derived)`);
@@ -2667,8 +2639,15 @@ function main() {
 // Run standalone (`node scripts/build-deploy.cjs`), never on require — `stripPluginScript`
 // is exported below so `probe-gate-visibility.cjs` can mutation-test it in isolation
 // without triggering an actual deploy build.
+//
+// The published pre-cache tool is an ES module: loaded first, from its source, which is the file
+// the build copies to `dist/tools/`. Everything else here stays synchronous.
 if (require.main === module) {
-    main();
+    const tool = path.join(distOf("@geoleaf/core"), "..", "tools", "sw-precache.mjs");
+    import(pathToFileURL(tool).href).then(main).catch((error) => {
+        console.error(error);
+        process.exit(1);
+    });
 }
 
 // `DEV_CONNECTOR_MARKERS` is exported so `verify-app-template.cjs` holds

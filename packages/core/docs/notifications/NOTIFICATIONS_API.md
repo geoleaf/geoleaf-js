@@ -48,6 +48,10 @@ Since version 2.0.0 this system is publicly exposed to **integrators**:
 - Accessibility: `aria-live="assertive"` for errors
 - `prefers-reduced-motion` support
 
+The core itself announces each applied theme, with its number of layers. A profile turns that one notice
+off, and no other, with `modules.toast-renderer.showThemeApplied: false` (3.22.0): the loading toast
+still closes, and errors still show.
+
 ---
 
 ## CDN / ESM usage

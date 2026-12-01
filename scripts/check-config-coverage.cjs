@@ -500,9 +500,11 @@ const FAMILIES = {
             "modules.filter.actions.applyLabel",
             "modules.filter.actions.resetLabel",
             // toast-renderer (capabilities/toast-renderer config.ts
-            // getToastRendererConfig). Capability gate only; the renderer's layout defaults (position,
+            // getToastRendererConfig). The capability gate, and the « theme applied » notice a profile
+            // may silence (read at the event); the renderer's layout defaults (position,
             // maxVisible, animations) are code-side, not profile-configurable.
             "modules.toast-renderer.enabled",
+            "modules.toast-renderer.showThemeApplied",
             // theme-selector (capabilities/theme-selector — extraction roadmap theme-selector S8/F3).
             // Capability gate only (opt-out); migrated from ui.showThemeSelector. Gated at boot via
             // CapabilityRegistry (full + lite) and late by the selector's _createUI on the merged config.

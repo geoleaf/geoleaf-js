@@ -4,7 +4,7 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: eaaee19cb
+verifie_contre: 13bfe26b1
 date: 30 novembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 30 novembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/offline-ui` ·
 **Code :** `packages/plugins/offline-ui/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal de neuf modules (offline-ui 1.8.2, non publiée à cette date) ; aucun texte affiché ne bouge. Relu : inchangé.
 
 > ⚠️ **Ce que l'estampille du 20/10/2026 couvre** — offline-ui 1.7.1, deux commits. `808e99a00` :
 > aucun source — la recette CDN du README épingle `maplibre-gl@6.12`, la mineure que le dépôt

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * CLANG — no NEW French comment in shipped code, under a shrinking baseline.
+ * CLANG — no NEW French comment in shipped code, under a shrinking baseline; and no French
+ * MESSAGE at all (CLANG-04).
  *
  * ## The convention this ratchets (written since the origin, never gated)
  *
@@ -22,6 +23,12 @@
  *   CLANG-01  a file with MORE French comments than its frozen count → ERROR.
  *   CLANG-02  a file now BELOW its frozen count → ERROR until tightened (shrink-only).
  *   CLANG-03  corpus floor: fewer than 800 code files scanned → refuse to conclude.
+ *   CLANG-04  a French MESSAGE — an error, a log, a `message:` property — in the shipped sources
+ *             (`packages/**\/src`, `packages/core/tools`, `apps/`) → ERROR. ZERO, without a
+ *             freeze: the corpus was translated whole on 30/11/2026, when a library's errors were
+ *             found shown to people who are not developers. Its own floor refuses to conclude
+ *             when too few messages are read. What counts as a message, and what it cannot see
+ *             (a text built in another file), is written in `lib/french-messages.cjs`.
  *
  * ⚠️ Translation is WRITING, not substitution: the comments of this repo carry measured
  * motives, dates and figures — several are longer than the function they document. The
@@ -33,6 +40,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const partition = require("./lib/public-partition.cjs");
+const { frenchMessagesOf } = require("./lib/french-messages.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const BASELINE_PATH = path.join(__dirname, ".baselines", "comment-lang.json");
@@ -121,6 +129,17 @@ function trackedFiles() {
 
 const { publicFiles } = partition.split(trackedFiles());
 const CODE_EXT = new Set([".ts", ".tsx", ".js", ".cjs", ".mjs"]);
+/** Where a message can reach a person: the shipped sources, tests and dictionaries aside. */
+const inMessageCorpus = (rel) =>
+    rel.startsWith("apps/") ||
+    rel.startsWith("packages/core/tools/") ||
+    (rel.startsWith("packages/") && rel.includes("/src/"));
+const NOT_MESSAGES = /(?:__tests__|__mocks__|\/lang\/|\.test\.|\.spec\.|\.d\.ts$)/;
+/** Under this many messages read, the extractor has stopped matching. */
+const MESSAGE_FLOOR = 1500;
+let messagesRead = 0;
+/** @type {string[]} */
+const frenchMessages = [];
 const observed = new Map(); // file -> count of French comments
 let scanned = 0;
 let totalFr = 0;
@@ -139,6 +158,11 @@ for (const rel of publicFiles) {
         observed.set(rel, n);
         totalFr += n;
     }
+    if (inMessageCorpus(rel) && !NOT_MESSAGES.test(rel)) {
+        const { read, french } = frenchMessagesOf(rel, src);
+        messagesRead += read;
+        for (const m of french) frenchMessages.push(`${rel}:${m.line} — ${m.text.trim()}`);
+    }
 }
 
 console.log(`\x1b[2m── CLANG — aucun commentaire français neuf dans le code livré ──\x1b[0m`);
@@ -149,6 +173,14 @@ console.log(
 if (scanned < 800) {
     console.error(
         `❌ [CLANG-03] ${scanned} fichiers scannés — sous le plancher de 800 : corpus cassé.`
+    );
+    process.exit(1);
+}
+
+console.log(`  ${messagesRead} message(s) lus · ${frenchMessages.length} en français`);
+if (messagesRead < MESSAGE_FLOOR) {
+    console.error(
+        `❌ [CLANG-04] ${messagesRead} message(s) lus — sous le plancher de ${MESSAGE_FLOOR} : l'extracteur ne lit plus.`
     );
     process.exit(1);
 }
@@ -207,7 +239,17 @@ if (shrunk.length) {
         console.error(`   − ${f} (${n} → ${observed.get(f) ?? 0})`);
     console.error(`   \x1b[2mnode scripts/check-comment-lang.cjs --update-baseline\x1b[0m`);
 }
+if (frenchMessages.length) {
+    failed = true;
+    console.error(
+        `❌ [CLANG-04] ${frenchMessages.length} message(s) en FRANÇAIS dans le code livré :`
+    );
+    for (const m of frenchMessages.slice(0, 20)) console.error(`   + ${m.slice(0, 160)}`);
+    console.error(
+        `   Une erreur ou un journal s'écrit en anglais ; un texte d'interface passe par un libellé (\`getLabel\`).`
+    );
+}
 if (failed) process.exit(1);
 console.log(
-    `\x1b[32m✓ CLANG\x1b[0m — aucun commentaire français neuf (${Object.keys(baseline).length} fichier(s) gelé(s)).`
+    `\x1b[32m✓ CLANG\x1b[0m — aucun commentaire français neuf (${Object.keys(baseline).length} fichier(s) gelé(s)), aucun message français.`
 );

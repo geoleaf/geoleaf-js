@@ -38,6 +38,7 @@
         "scripts/**/*.cjs",
         "scripts/**/*.mjs",
         "scripts/**/*.js",
+        "packages/core/tools/**/*.mjs",
         "e2e/**/*.js",
         "e2e/**/*.mjs",
         "eslint.config.mjs",

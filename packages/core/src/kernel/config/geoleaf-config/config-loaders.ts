@@ -79,12 +79,12 @@ C.loadUrl = function (url: string, options: LoadUrlOptions = {}): Promise<GeoLea
             // a success.
             Log.error("[GeoLeaf.Config] Error loading config:", err);
             Log.error(
-                `[GeoLeaf.Config] La configuration de « ${url} » n'a PAS été appliquée, et le ` +
-                    `boot S'ARRÊTE ici — il ne se dégrade plus en carte blanche. Cause ` +
-                    `probable : l'URL ne rend pas le JSON attendu (un routeur d'application ` +
-                    `hôte peut rendre son propre document en HTTP 200 sur ce chemin). Si la ` +
-                    `configuration est déjà en mémoire, la remettre par ` +
-                    `GeoLeaf.boot({ config }) supprime cette requête.`
+                `[GeoLeaf.Config] The configuration of "${url}" was NOT applied, and the boot ` +
+                    `STOPS here — it no longer degrades into a blank map. Likely cause: the ` +
+                    `URL does not return the expected JSON (a host application's router may ` +
+                    `return its own document with HTTP 200 on that path). If the ` +
+                    `configuration is already in memory, handing it over through ` +
+                    `GeoLeaf.boot({ config }) removes this request.`
             );
             throw err;
         });

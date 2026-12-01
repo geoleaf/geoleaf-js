@@ -242,7 +242,7 @@ async function _buildAndLoadLayer(
         );
     } catch (err: unknown) {
         Log.warn(
-            `[ThemeApplier._loadLayerFromProfile] Erreur loading layer "${layerId}":`,
+            `[ThemeApplier._loadLayerFromProfile] Error loading layer "${layerId}":`,
             err ? (err as { message?: unknown }).message : err
         );
         return null;
@@ -302,7 +302,7 @@ TA._loadLayerFromProfile = async function (layerId: string) {
         );
     } catch (error: unknown) {
         Log.warn(
-            `[ThemeApplier._loadLayerFromProfile] Erreur inexpectede pour "${layerId}":`,
+            `[ThemeApplier._loadLayerFromProfile] Unexpected error for "${layerId}":`,
             error ? (error as { message?: unknown }).message : error
         );
         return null;

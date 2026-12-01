@@ -3,7 +3,7 @@
  *
  * `get`, `getAll` and `getModuleConfig` all start with the same guard: if no configuration has
  * been loaded, they wire the store first (`_initSubModules`). `set` had no such guard. Before
- * the store was wired, `ConfigStore.set` logged « Configuration non initialisée » and dropped
+ * the store was wired, `ConfigStore.set` logged « Configuration not initialised » and dropped
  * the value.
  *
  * The page never hit this for one accidental reason. A label resolved at import time called

@@ -354,7 +354,8 @@ its own mark can read it; it should not set it — the write cycle owns it.
 | `GeoLeaf.Storage.preflight()`     | "can I leave?" in one read — storage persistence and quota, the per-layer report, the queue, the last preparation and the write session — with a `verdict`: `ready`, `degraded` or `notReady`. `null` without the engine |
 
 The write session is whatever `GeoLeaf.Sync.registerSessionReader(reader)` reports. The connector
-registers a reader in `auth.endpoint` mode; a host that holds its own token can register its own.
+registers a reader in `auth.endpoint` mode — under `contract: "pair"`, the expiry it reports is the
+refresh token's; a host that holds its own token can register its own.
 
 ### Events
 

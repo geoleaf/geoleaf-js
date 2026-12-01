@@ -181,7 +181,7 @@ async function _refresh(root: HTMLElement): Promise<void> {
         if (check) _paint(root, check);
         else root.hidden = true;
     } catch (error: unknown) {
-        if (Log) Log.warn("[CacheControl] pré-vol illisible :", error);
+        if (Log) Log.warn("[CacheControl] the pre-departure check could not be read:", error);
     }
 }
 

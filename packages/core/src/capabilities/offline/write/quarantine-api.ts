@@ -316,7 +316,7 @@ async function _requeueOne(
         // indistinguishable, for them, from one that does not work.
         nextAttemptAt: 0,
     });
-    Log.info(`[Offline.Quarantine] ${id} — remise en file (cause « ${reason} » levée).`);
+    Log.info(`[Offline.Quarantine] ${id} — requeued (cause "${reason}" lifted).`);
     return { ok: true, entry: found };
 }
 
@@ -431,8 +431,8 @@ export async function requeueAll(
     // one pass.
     _announceExit("requeued", back);
     Log.info(
-        `[Offline.Quarantine] remise en file groupée : ${requeued} rejouée(s), ${skipped} laissée(s)` +
-            (reason ? ` (motif « ${reason} »).` : ".")
+        `[Offline.Quarantine] grouped requeue: ${requeued} replayed, ${skipped} left` +
+            (reason ? ` (reason "${reason}").` : ".")
     );
     return { ok: true, requeued, skipped };
 }
@@ -486,8 +486,8 @@ export async function discardQuarantined(
 
     await outbox.remove(id);
     Log.warn(
-        `[Offline.Quarantine] ${id} — DÉTRUITE sur confirmation (motif « ${found.quarantine} »). ` +
-            "La saisie a été énumérée avant d'être jetée ; elle n'est pas récupérable."
+        `[Offline.Quarantine] ${id} — DESTROYED on confirmation (reason "${found.quarantine}"). ` +
+            "The capture was listed before it was thrown away; it cannot be recovered."
     );
     // The destruction is done and stays done: a record that cannot be released is SAID, it
     // does not turn the operator's confirmed gesture into a failure.
@@ -495,7 +495,7 @@ export async function discardQuarantined(
         await _releaseLocalRecord(outbox, found);
     } catch (err) {
         Log.warn(
-            `[Offline.Quarantine] ${id} — l'enregistrement local n'a pas pu revenir à l'état du serveur :`,
+            `[Offline.Quarantine] ${id} — the local record could not go back to the server's state:`,
             err instanceof Error ? err.message : String(err)
         );
     }

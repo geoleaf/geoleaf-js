@@ -42,6 +42,7 @@ const _drain = vi.fn(() => Promise.resolve(_drainResult));
 vi.mock("@geoleaf/host-runtime", () => ({
     Log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
+vi.mock("../internal.js", () => ({ _getLabel: (key: string) => `label:${key}` }));
 vi.mock("../persistence/storage-seam.js", () => ({
     storageDb: () => (_dbPresent ? _db : null),
 }));
@@ -179,7 +180,10 @@ describe("processSyncQueue — le rejeu du bouton", () => {
         // Returning it as `{synced: 0, success: true}` would make the UI
         // announce "up to date" on a replay that was never attempted.
         _drainResult = null;
-        await expect(EditorSyncHandler.processSyncQueue()).rejects.toThrow();
+        // `offline-ui` shows this message in a toast: a label, never a hard-coded text.
+        await expect(EditorSyncHandler.processSyncQueue()).rejects.toThrow(
+            "label:editor.sync.unavailable"
+        );
     });
 
     it("passe par le drain PARTAGÉ, pas par un second chemin", async () => {

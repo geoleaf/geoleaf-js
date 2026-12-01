@@ -39,7 +39,7 @@ async function openTab(): Promise<Tab> {
     vi.resetModules();
     const store = (await import("../token-store.js")).TokenStore;
     const sessions = (await import("../pair-session.js")).PairSessions;
-    store._setRefreshFn(sessions.renewal(REFRESH));
+    store._setRefreshFn(sessions.renewal({ refreshUrl: REFRESH }));
     sessions.armChannel(BASE);
     const host = globalThis as ChannelHost;
     const channel = host.__GEOLEAF_CONNECTOR_PAIR_CHANNEL__;
@@ -101,7 +101,11 @@ describe("contrat pair — la session d'un onglet", () => {
         const { store } = await tab();
         await store.resolveSession(BASE);
         const record = idb._db.get(BASE);
-        expect(record).toEqual({ baseUrl: BASE, refreshToken: "rt-2" });
+        expect(record).toEqual({
+            baseUrl: BASE,
+            refreshToken: "rt-2",
+            sessionId: expect.any(String),
+        });
         expect(JSON.stringify(record)).not.toContain("at-");
     });
 
@@ -147,7 +151,41 @@ describe("contrat pair — la session d'un onglet", () => {
     it("un jeton de renouvellement refusé met fin à la session", async () => {
         idb._db.set(BASE, { baseUrl: BASE, refreshToken: "rt-unknown" });
         const { store } = await tab();
-        expect(await store.resolveSession(BASE)).toEqual({ token: null, verdict: "refused" });
+        expect(await store.resolveSession(BASE)).toMatchObject({
+            token: null,
+            verdict: "refused",
+            presented: "rt-unknown",
+        });
+    });
+
+    it("🛑 sans refresh_expires_in, la durée déclarée par l'hôte borne la session", async () => {
+        seedDevice();
+        const { store, sessions } = await tab();
+        store._setRefreshFn(sessions.renewal({ refreshUrl: REFRESH, lifetimeMs: 30 * 86_400_000 }));
+        const before = Date.now();
+        await store.resolveSession(BASE);
+        const record = await store.readPairRecord(BASE);
+        expect(record?.refreshExpiresAt).toBeGreaterThanOrEqual(before + 30 * 86_400_000);
+        await sessions.establish(
+            BASE,
+            { accessToken: "a", expiresIn: 60, refreshToken: "r" },
+            { lifetimeMs: 1000 }
+        );
+        expect((await store.readPairRecord(BASE))?.refreshExpiresAt).toBeLessThanOrEqual(
+            Date.now() + 1000
+        );
+    });
+
+    it("🛑 la durée du serveur l'emporte sur la durée déclarée", async () => {
+        const { store, sessions } = await tab();
+        await sessions.establish(
+            BASE,
+            { accessToken: "a", expiresIn: 60, refreshToken: "r", refreshExpiresIn: 10 },
+            { lifetimeMs: 1_000_000 }
+        );
+        expect((await store.readPairRecord(BASE))?.refreshExpiresAt).toBeLessThanOrEqual(
+            Date.now() + 10_000
+        );
     });
 
     it("refresh_expires_in est lu et stocké — il borne la session", async () => {
@@ -243,7 +281,11 @@ describe("contrat pair — connexion et déconnexion", () => {
             refreshToken: "rt-login",
         });
         await settle(20);
-        expect(idb._db.get(BASE)).toEqual({ baseUrl: BASE, refreshToken: "rt-login" });
+        expect(idb._db.get(BASE)).toEqual({
+            baseUrl: BASE,
+            refreshToken: "rt-login",
+            sessionId: expect.any(String),
+        });
         expect(b.store.getTokenSync(BASE)).toBe("at-login");
         expect(locks._requests).toBe(1);
     });

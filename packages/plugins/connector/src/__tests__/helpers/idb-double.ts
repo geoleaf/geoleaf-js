@@ -10,6 +10,10 @@
  * Nothing else: a caller reaching for more gets `undefined` and should extend the double
  * rather than trust a partial one.
  *
+ * 🛑 **Transactions are SERIALISED, as the real ones are**: one waits for every `readwrite` created
+ * before it, and completes once no request of it is left — requests made from a callback included.
+ * A double that interleaved them would let a compare-and-set race, and prove nothing of it.
+ *
  * Two failures a device reaches are armed through `_faults`, both off by default:
  * `transactionThrows` — `db.transaction()` throws, as it does for a store missing from a
  * database of the same version — and `requestFails` — the request settles through `onerror`.
@@ -24,6 +28,8 @@ export interface IDBDoubleRecord {
     expiresAt?: number;
     refreshToken?: string;
     refreshExpiresAt?: number;
+    sessionId?: string;
+    presentedAt?: number;
 }
 
 /** The request shape the store reads: `result`, `error`, and the two callbacks. */
@@ -34,24 +40,13 @@ interface RequestDouble<T> {
     onerror: ((e: { target: RequestDouble<T> }) => void) | null;
 }
 
-/** Settles like an IDB request: on a later microtask, through the callbacks. */
-function _request<T>(work: () => T): RequestDouble<T> {
-    const request: RequestDouble<T> = {
-        result: undefined,
-        error: null,
-        onsuccess: null,
-        onerror: null,
-    };
-    void Promise.resolve().then(() => {
-        try {
-            request.result = work();
-            request.onsuccess?.({ target: request });
-        } catch (error) {
-            request.error = error;
-            request.onerror?.({ target: request });
-        }
-    });
-    return request;
+/** A transaction as the store drives it. */
+interface TransactionDouble {
+    oncomplete: (() => void) | null;
+    onabort: (() => void) | null;
+    onerror: (() => void) | null;
+    error: unknown;
+    objectStore: () => unknown;
 }
 
 /**
@@ -63,12 +58,65 @@ export function makeIDBDouble() {
     const faults = { transactionThrows: false, requestFails: false };
     let closes = 0;
 
-    /** Runs `work`, unless the request is armed to fail. */
-    const settle = <T>(work: () => T): RequestDouble<T> =>
-        _request(() => {
-            if (faults.requestFails) throw new Error("IDB request failed");
-            return work();
-        });
+    /** The end of every `readwrite` transaction created so far. */
+    let tail: Promise<void> = Promise.resolve();
+
+    /** Opens a transaction: its requests run once the earlier writers have completed. */
+    function begin(mode: IDBTransactionMode): TransactionDouble {
+        const turn = tail;
+        let finish: () => void = () => undefined;
+        const done = new Promise<void>((resolve) => (finish = resolve));
+        if (mode === "readwrite") tail = turn.then(() => done);
+        let pending = 0;
+        let ended = false;
+
+        const tx: TransactionDouble = {
+            oncomplete: null,
+            onabort: null,
+            onerror: null,
+            error: null,
+            objectStore: () => ({
+                get: (key: string) => request(() => structuredClone(records.get(key))),
+                put: (value: IDBDoubleRecord) =>
+                    request(() => void records.set(value.baseUrl, structuredClone(value))),
+                delete: (key: string) => request(() => void records.delete(key)),
+            }),
+        };
+
+        const conclude = (): void => {
+            if (pending > 0 || ended) return;
+            ended = true;
+            finish();
+            if (tx.error) tx.onabort?.();
+            else tx.oncomplete?.();
+        };
+
+        function request<T>(work: () => T): RequestDouble<T> {
+            const req: RequestDouble<T> = {
+                result: undefined,
+                error: null,
+                onsuccess: null,
+                onerror: null,
+            };
+            pending += 1;
+            void turn.then(() => {
+                try {
+                    if (faults.requestFails) throw new Error("IDB request failed");
+                    req.result = work();
+                    req.onsuccess?.({ target: req });
+                } catch (error) {
+                    tx.error = error;
+                    req.error = error;
+                    req.onerror?.({ target: req });
+                }
+                pending -= 1;
+                // A later microtask: the callback may have made another request.
+                void Promise.resolve().then(conclude);
+            });
+            return req;
+        }
+        return tx;
+    }
 
     const database = {
         close: (): void => {
@@ -76,26 +124,9 @@ export function makeIDBDouble() {
         },
         objectStoreNames: { contains: (): boolean => false },
         createObjectStore: (): void => undefined,
-        transaction() {
+        transaction(_name?: string, mode: IDBTransactionMode = "readonly") {
             if (faults.transactionThrows) throw new Error("NotFoundError: no such object store");
-            const tx: { oncomplete: (() => void) | null; objectStore: () => unknown } = {
-                oncomplete: null,
-                objectStore: () => ({
-                    get: (key: string) => settle(() => records.get(key)),
-                    put: (value: IDBDoubleRecord) =>
-                        settle(() => void records.set(value.baseUrl, value)),
-                    delete: (key: string) => settle(() => void records.delete(key)),
-                }),
-            };
-            // The store closed the database on `oncomplete`: fire it once the request settled —
-            // and never after a failed request, whose transaction aborts instead.
-            const completes = !faults.requestFails;
-            void Promise.resolve()
-                .then(() => undefined)
-                .then(() => {
-                    if (completes) tx.oncomplete?.();
-                });
-            return tx;
+            return begin(mode);
         },
     };
 

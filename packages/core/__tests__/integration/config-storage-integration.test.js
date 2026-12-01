@@ -324,14 +324,14 @@ describe("Config.Storage Module - Integration Tests", () => {
             const freshLog = (await import("../../src/utils/log/index.js")).Log;
             freshStorage.set("test", "value");
 
-            expect(freshLog.warn).toHaveBeenCalledWith(expect.stringContaining("non initialisée"));
+            expect(freshLog.warn).toHaveBeenCalledWith(expect.stringContaining("not initialised"));
         });
 
         test("should warn for null path", () => {
             GeoLeaf._ConfigStorage.set(null, "value");
 
             expect(mockLog.warn).toHaveBeenCalledWith(
-                expect.stringContaining("requiert un chemin string")
+                expect.stringContaining("requires a non-empty string path")
             );
         });
 
@@ -339,7 +339,7 @@ describe("Config.Storage Module - Integration Tests", () => {
             GeoLeaf._ConfigStorage.set("", "value");
 
             expect(mockLog.warn).toHaveBeenCalledWith(
-                expect.stringContaining("requiert un chemin string")
+                expect.stringContaining("requires a non-empty string path")
             );
         });
 
@@ -347,7 +347,7 @@ describe("Config.Storage Module - Integration Tests", () => {
             GeoLeaf._ConfigStorage.set(123, "value");
 
             expect(mockLog.warn).toHaveBeenCalledWith(
-                expect.stringContaining("requiert un chemin string")
+                expect.stringContaining("requires a non-empty string path")
             );
         });
     });
@@ -453,14 +453,14 @@ describe("Config.Storage Module - Integration Tests", () => {
             const freshLog = (await import("../../src/utils/log/index.js")).Log;
             freshStorage.merge({ test: "value" });
 
-            expect(freshLog.warn).toHaveBeenCalledWith(expect.stringContaining("non initialisée"));
+            expect(freshLog.warn).toHaveBeenCalledWith(expect.stringContaining("not initialised"));
         });
 
         test("should warn for null config", () => {
             GeoLeaf._ConfigStorage.merge(null);
 
             expect(mockLog.warn).toHaveBeenCalledWith(
-                expect.stringContaining("merge() requiert un objet valide")
+                expect.stringContaining("merge() requires a valid object")
             );
         });
 
@@ -468,7 +468,7 @@ describe("Config.Storage Module - Integration Tests", () => {
             GeoLeaf._ConfigStorage.merge("not an object");
 
             expect(mockLog.warn).toHaveBeenCalledWith(
-                expect.stringContaining("merge() requiert un objet valide")
+                expect.stringContaining("merge() requires a valid object")
             );
         });
 
@@ -476,7 +476,7 @@ describe("Config.Storage Module - Integration Tests", () => {
             GeoLeaf._ConfigStorage.merge([1, 2, 3]);
 
             expect(mockLog.warn).toHaveBeenCalledWith(
-                expect.stringContaining("merge() requiert un objet valide")
+                expect.stringContaining("merge() requires a valid object")
             );
         });
     });

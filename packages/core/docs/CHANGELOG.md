@@ -11,19 +11,110 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
-## [Unreleased]
+## [3.22.0] - 2026-12-01
+
+Published with `@geoleaf-plugins/connector` 1.6.0, `editor` 1.6.7, `offline-ui` 1.8.2, `routing` 1.1.2
+and `table` 1.2.4.
+
+### Added
+
+- **A refused request says its HTTP status** (`@geoleaf/core` 3.22.0). When the server refuses the
+  configuration or `profile.json`, `geoleaf:boot:failed` carries `status`, the error `mount().ready`
+  rejects with has it as `status`, and each entry of `geoleaf:profile:failed`'s `failures` carries
+  its own. A host can tell « access denied » from « server down » without reading a message. The
+  member is absent, never `undefined`, when no answer was received.
+- **`auth.probeEndpoint` and `auth.reuseInterval`** (`@geoleaf-plugins/connector` 1.6.0, `contract:
+"pair"`). The first is a harmless route asked, without a token, before each renewal: no answer means
+  nothing was sent, and the session is kept. Declare it when the application is used in the field:
+  without it, only `navigator.onLine` being `false` counts. The second is how long, in seconds, your
+  server tolerates a refresh token presented again; within it, an answer lost and a reload during a
+  renewal do not end the session.
+- **`auth.refreshLifetime`** (`connector` 1.6.0, `contract: "pair"`), in seconds: the refresh token's
+  lifetime when the server does not send `refresh_expires_in`. Without either, the session is
+  reported valid with an unknown expiry.
+- **`GeoLeaf.Connector.getSession()`** (`connector` 1.6.0): the session this plugin holds — `valid`,
+  `expired` or `absent`, with its expiry when it is known — read as stored, nothing renewed, never the
+  token. `absent` means no session is stored, or none this tab may take (`auth.sharedSession`).
+  `null` in `getToken` mode.
+- **`auth.requireSession: false`** (`connector` 1.6.0) starts signed out: `configure()` resolves without
+  a session, opens no window and rejects nothing, for an application whose public part works without
+  one. `openLoginModal()` opens the form when the host asks, with `mount`, `notice` and
+  `reloadOnSuccess`.
+- **`geoleaf:connector:auth-error` says why** (`connector` 1.6.0, typed by `@geoleaf/core` 3.22.0):
+  `cause` — `refused`, `responseLost` or `hostToken` —, `status` and `code` when they are known.
+- **`auth.readRefusal`** (`connector` 1.6.0): reads a refusal the server does not write as RFC 9457
+  problem details. The code and the message it gives are carried by `AuthError` (`code`,
+  `serverMessage`), by `geoleaf:connector:login-failed` (typed by `@geoleaf/core` 3.22.0) and, for a
+  refused renewal, by `auth-error`; the window shows the message as text. `login-failed` now carries
+  the `code` of a problem too.
+- **`auth.sharedSession: "notify"`** (`connector` 1.6.0, `contract: "pair"`): a signed-out tab takes no
+  session another one opens, neither the token the tabs share nor the one stored. It is told once per
+  session, by `geoleaf:connector:session-available` (typed by `@geoleaf/core` 3.22.0), and joins by
+  reloading or by signing in. For a host that runs a third-party script while signed out. It is
+  hygiene, not a security boundary. The default, `"adopt"`, is unchanged.
+- **`@geoleaf/core/sw-precache` and the `geoleaf-sw-precache` command** (`@geoleaf/core` 3.22.0, Node):
+  fill the pre-cache list of `sw-core.js` for an application built outside this repository. The worker
+  the package ships carries an empty one: copied as is, it installed and kept nothing. It refuses, and
+  writes nothing, rather than leave a worker that fails offline. See
+  [the PWA page](./pwa.md#an-application-built-outside-this-repository).
+- **`modules.toast-renderer.showThemeApplied`** (`@geoleaf/core` 3.22.0), `true` by default. `false`
+  silences the « theme loaded » notice and nothing else: the loading toast still closes, errors and
+  every other notice still show.
+
+### Changed
+
+- **Every error and log message is in English** (`@geoleaf/core` 3.22.0, `connector` 1.6.0, `editor`
+  1.6.7, `offline-ui` 1.8.2, `routing` 1.1.2, `table` 1.2.4). Some two hundred were in French, or half
+  translated, and reached people who were not reading the source. **If you match a message, it has
+  changed** — branch on a code, a `reason` or a `status` instead. Interface labels do not move.
 
 ### Fixed
 
+- **`@geoleaf-plugins/connector` 1.6.0 — under `contract: "pair"`, a renewal no longer waits for
+  itself.** With `auth.refreshEndpoint` under `baseUrl`, an expired access token sent the renewal
+  through the plugin's own `fetch` patch, which awaited the renewal in flight. The request never came
+  back, the device-wide lock stayed held, and every other tab froze, `logout()` included. The
+  authentication routes are now matched whole, query included, so an API served by one script keeps
+  the token on its data routes; and every exchange marks itself, which covers an instance of
+  `createConnector()` whose routes the page does not know. A renewal or a revocation no longer
+  carries a `Bearer`.
+- **`connector` 1.6.0 — under `contract: "pair"`, a refresh token is presented once.** A renewal whose
+  answer was lost presented the same token again at the next attempt, and a page reloaded while a
+  renewal flew did so at boot: a server may revoke the whole family of a token presented twice, and
+  the user is then signed out everywhere. The token is now marked in the database, in one committed
+  transaction, before it leaves. One found marked is not presented again: the session ends, erased in
+  every tab, and `geoleaf:connector:auth-error` says why. Two tabs without `navigator.locks` no longer
+  present the same token either. **What your server must answer**: a `408`, `429`, `500` or `503` to a
+  renewal means the token was NOT consumed; a `502` or a `504` is read as an answer lost.
+- **`connector` 1.6.0 — under `contract: "pair"`, the pre-departure check is told the session's expiry,
+  not the access token's.** `GeoLeaf.Storage.preflight()` said a session good for a month ended within
+  minutes, and, on a page reloaded off-network, that there was none.
+- **`connector` 1.6.0 — a session refused at startup is over, and it is said.** It stayed stored, hence
+  presented again at every load — under `"pair"`, the replay a server takes for a theft — and no event
+  told the host. It is erased, and `auth-error` is emitted, under both contracts.
+- **`connector` 1.6.0 — a login window closes when the session comes back by another way**, a sign-in
+  in another tab or a renewal that concluded.
+- **`connector` 1.6.0 — a second `configure()` starts from a clean page.** After a call that threw, or
+  whose login window was dismissed, the next one made its first renewal with the previous interceptor
+  still in place, and the « UI only » credential button was never replaced. A renewal now serves its
+  own `baseUrl` only: a request of the previous API could present its token to the new one's server.
+  The credential button is there after a dismissed window, the one gesture that reopens it; of two
+  overlapping calls, the later wins; and the end of another API's session no longer opens this one's
+  window.
+- **Two errors shown on screen follow the page's language** (`@geoleaf/core` 3.22.0, `editor` 1.6.7).
+  « The server did not answer in time » while a zone is prepared, and « Synchronisation unavailable »
+  after the sync button, were French text whatever the language.
+- **A profile that could not be loaded names its own cause** (`@geoleaf/core` 3.22.0). The message
+  was the first failure recorded, which could be a section the load had survived.
 - **`@geoleaf-plugins/offline-ui` 1.8.2 — the field window says when its layer list is short.** It
   has no table: a list left partial or empty applied there without a word and without a way back.
   It now shows « Layers to prepare: 12 of 43 » with a « Prepare them all » button, only while the
   list is short. The button ticks the layers and leaves the basemaps as they are.
-- **The download button says what it waits for.** While a choice waits for the table to be whole,
+- **`offline-ui` 1.8.2 — the download button says what it waits for.** While a choice waits for the table to be whole,
   it reads « Loading the list… » instead of being greyed without a word.
-- **The zone buttons work in a window opened before the map was ready.** Such a window never
+- **`offline-ui` 1.8.2 — the zone buttons work in a window opened before the map was ready.** Such a window never
   received the map: its buttons did nothing, without a word, until the page was reloaded.
-- **« Stop » stays for the whole of a download.** The progress bar was hidden a few seconds after a
+- **`offline-ui` 1.8.2 — « Stop » stays for the whole of a download.** The progress bar was hidden a few seconds after a
   download, a clear or a stop, even when another had started meanwhile: that one ran on without
   its bar and could no longer be stopped.
 

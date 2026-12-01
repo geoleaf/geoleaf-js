@@ -35,7 +35,7 @@ export function pushColorError(
     if (obj[key] && !isValidHexColor(obj[key])) {
         errors.push({
             field: fieldPath,
-            message: `Couleur invalide, format expected: #RRGGBB`,
+            message: `Invalid colour, expected format: #RRGGBB`,
             context: { received: obj[key], ...context },
         });
     }
@@ -78,7 +78,7 @@ export function pushSizeError(
         if (typeof val !== "number" || val < 0) {
             errors.push({
                 field: fieldPath,
-                message: `${key} must be un nombre >= 0`,
+                message: `${key} must be a number >= 0`,
                 context: { received: val, ...context },
             });
         }

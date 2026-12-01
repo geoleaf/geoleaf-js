@@ -169,9 +169,9 @@ function _warnIfNotPushable(layerId: string, config: Record<string, unknown>): v
     if (_warnedNoTarget.has(layerId)) return;
     _warnedNoTarget.add(layerId);
     Log.warn(
-        `[Offline.Edit] "${layerId}" ne déclare aucune cible d'écriture (bloc \`write\` ` +
-            `absent, désactivé, ou sans \`endpoint\`) : la saisie est CONSERVÉE localement, ` +
-            "mais aucun drain ne pourra l'envoyer — elle finira mise à l'écart."
+        `[Offline.Edit] "${layerId}" declares no write target (\`write\` block ` +
+            `missing, disabled, or without \`endpoint\`): the capture is KEPT locally, ` +
+            "but no drain can send it — it will end up set aside."
     );
 }
 
@@ -288,7 +288,7 @@ export async function applyEdit(input: EditInput): Promise<EditReport> {
 
     Log.debug(
         `[Offline.Edit] "${input.layerId}"/${heldAs} ${input.kind} —`,
-        tally.annulled ? "annulée" : tally.queued ? "mise en file" : `fusionnée`
+        tally.annulled ? "cancelled out" : tally.queued ? "queued" : `merged`
     );
 
     // 🛑 THE CORE SAYS ITS OWN QUEUE MOVED — it had no way to, and that is why anything

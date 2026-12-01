@@ -212,11 +212,7 @@ function _applyCircleIcon(circleEl: HTMLElement, config: SymbolConfig, size: num
     const icon = config.icon as string;
     const iconId = icon.startsWith("#") ? icon.substring(1) : icon;
     if (!/^[a-zA-Z0-9_-]+$/.test(iconId)) {
-        if (Log)
-            Log.error(
-                "[UIComponents] ID d'ic\u00f4ne invalide (caract\u00e8res non autoris\u00e9s):",
-                config.icon
-            );
+        if (Log) Log.error("[UIComponents] Invalid icon ID (forbidden characters):", config.icon);
         return;
     }
     _appendCircleIconSvg(circleEl, iconId, size, config.iconColor);

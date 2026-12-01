@@ -7,7 +7,13 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { validateConfig, ConfigError, loginUiOf, isPairContract } from "../config.js";
+import {
+    validateConfig,
+    ConfigError,
+    loginUiOf,
+    isPairContract,
+    pairOptionsOf,
+} from "../config.js";
 import type { ConnectorConfig } from "../config.js";
 
 const BASE = "https://api.example.com";
@@ -26,6 +32,52 @@ const withAuth = (auth: Record<string, unknown>): ConnectorConfig =>
 
 afterEach(() => {
     vi.restoreAllMocks();
+});
+
+describe("auth.probeEndpoint et auth.reuseInterval", () => {
+    const pair = (auth: Record<string, unknown>): ConnectorConfig =>
+        ({ ...PAIR, auth: { ...PAIR.auth, ...auth } }) as ConnectorConfig;
+
+    it("sont lus sous pair", () => {
+        const config = pair({ probeEndpoint: `${BASE}/health`, reuseInterval: 5 });
+        expect(() => validateConfig(config)).not.toThrow();
+        expect(pairOptionsOf(config)).toMatchObject({
+            refreshUrl: `${BASE}/auth/refresh`,
+            probeUrl: `${BASE}/health`,
+            reuseMs: 5000,
+        });
+        expect(pairOptionsOf(PAIR)).toEqual({ refreshUrl: PAIR.auth?.refreshEndpoint, reuseMs: 0 });
+        expect(pairOptionsOf(withAuth({}))).toBeNull();
+    });
+
+    it.each([
+        ["probeEndpoint", `${BASE}/health`],
+        ["reuseInterval", 5],
+        ["refreshLifetime", 86_400],
+    ])("🛑 %s est refusé sous le contrat token, où il serait ignoré", (field, value) => {
+        expect(() => validateConfig(withAuth({ [field]: value }))).toThrow(ConfigError);
+    });
+
+    it.each([-1, Number.NaN, Number.POSITIVE_INFINITY, "5"])(
+        "reuseInterval %s est refusé",
+        (reuseInterval) => {
+            expect(() => validateConfig(pair({ reuseInterval }))).toThrow(/number of seconds/);
+        }
+    );
+
+    it("refreshLifetime se lit en secondes, et doit être strictement positive", () => {
+        expect(pairOptionsOf(pair({ refreshLifetime: 86_400 }))?.lifetimeMs).toBe(86_400_000);
+        expect(pairOptionsOf(PAIR)?.lifetimeMs).toBeUndefined();
+        for (const refreshLifetime of [0, -1, Number.NaN, "86400"]) {
+            expect(() => validateConfig(pair({ refreshLifetime }))).toThrow(ConfigError);
+        }
+    });
+
+    it("probeEndpoint est tenu à la règle HTTPS", () => {
+        expect(() => validateConfig(pair({ probeEndpoint: "http://api.example.com/h" }))).toThrow(
+            ConfigError
+        );
+    });
 });
 
 describe("auth.contract", () => {

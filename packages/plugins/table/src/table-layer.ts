@@ -72,7 +72,7 @@ function _getGeoJSON(): TableGeoJSONApi | undefined {
 export function getAllLayerFeatures(layerId: string): TableFeature[] {
     const geojson = _getGeoJSON();
     if (!geojson || typeof geojson.getLayerData !== "function") {
-        Log.warn("[Table] Module GeoJSON non disponible");
+        Log.warn("[Table] GeoJSON module unavailable");
         return [];
     }
     const layerData = geojson.getLayerData(layerId);
@@ -87,7 +87,7 @@ export function getAllLayerFeatures(layerId: string): TableFeature[] {
 export function getLayerFeatures(layerId: string): TableFeature[] {
     const geojson = _getGeoJSON();
     if (!geojson || typeof geojson.getLayerData !== "function") {
-        Log.warn("[Table] Module GeoJSON non disponible");
+        Log.warn("[Table] GeoJSON module unavailable");
         return [];
     }
     const layerData = geojson.getLayerData(layerId);
@@ -95,7 +95,7 @@ export function getLayerFeatures(layerId: string): TableFeature[] {
         Log.warn("[Table] No data for layer:", layerId);
         return [];
     }
-    Log.debug("[Table] _getLayerFeatures - Nombre de features:", layerData.features.length);
+    Log.debug("[Table] _getLayerFeatures - Feature count:", layerData.features.length);
     const maxRows = tableState._config?.maxRowsPerLayer ?? DEFAULT_MAX_ROWS;
     const total = layerData.features.length;
     if (total > maxRows) {

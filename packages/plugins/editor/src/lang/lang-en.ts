@@ -73,6 +73,7 @@ const lang_en: Record<string, string> = {
     // Sync / offline
     "editor.sync.queued": "Change queued for offline sync.",
     "editor.sync.flushed": "Changes synced successfully.",
+    "editor.sync.unavailable": "Synchronisation unavailable",
     "editor.sync.conflict.title": "Data conflict",
     "editor.sync.conflict.body":
         "This feature was changed elsewhere since you loaded it. Which version do you want to keep?",

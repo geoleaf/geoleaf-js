@@ -462,6 +462,22 @@ export function getErrorCode(error: unknown): string {
 }
 
 /**
+ * The HTTP status an error says the server answered with — `undefined` when it carries none.
+ *
+ * Read on the CONTEXT, never through `instanceof`: the class of an error depends on which copy of
+ * this module built it, and a page may hold two (the bundle, and the granular modules a plugin
+ * was built against). What identifies the case is the fact it carries.
+ *
+ * @param error - Whatever was thrown.
+ * @returns The status, or `undefined` — no answer was received, or the error does not say.
+ */
+export function httpStatusOf(error: unknown): number | undefined {
+    const context = (error as { context?: unknown } | null | undefined)?.context;
+    const status = (context as { status?: unknown } | null | undefined)?.status;
+    return typeof status === "number" ? status : undefined;
+}
+
+/**
  * Builds a typed error whose stack starts at the caller, not inside this helper.
  *
  * The only reason to prefer this over `new ValidationError(...)`: `captureStackTrace` elides

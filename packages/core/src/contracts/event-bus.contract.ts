@@ -863,8 +863,20 @@ interface GeoLeafConnectorBaseUrlDetail {
 /** Detail payload for `geoleaf:connector:auth-error`. */
 interface GeoLeafConnectorAuthErrorDetail {
     baseUrl: string;
-    /** Error message, already flattened to a string by the emitter. */
+    /** English, meant for logs and support — not a user-facing string. */
     error: string;
+    /**
+     * Why the session ended (connector 1.6.0):
+     *
+     * - `refused` — the server refused the renewal, or answered one that cannot renew;
+     * - `responseLost` — `contract: "pair"`: the refresh token was sent and the answer never came;
+     * - `hostToken` — `getToken` mode: the host had no token to give after a `401`.
+     */
+    cause: "refused" | "responseLost" | "hostToken";
+    /** HTTP status of the refusal; absent when no server answered. */
+    status?: number;
+    /** The application's code for the refusal, when it declared one. */
+    code?: string;
 }
 
 /**
@@ -892,6 +904,13 @@ interface GeoLeafConnectorLoginFailedDetail {
         detail?: string;
         body: Record<string, unknown>;
     };
+    /**
+     * The application's code for the refusal (connector 1.6.0): the problem's `code` or `error`
+     * member, or what `auth.readRefusal` read. Absent when the server gave none.
+     */
+    code?: string;
+    /** The server's message as `auth.readRefusal` read it (connector 1.6.0). Render it as text. */
+    serverMessage?: string;
 }
 
 /** Detail payload for `geoleaf:connector:credential-button-clicked`. */
@@ -959,6 +978,12 @@ export interface GeoLeafEventMap {
         phase: "config" | "profile" | "before-boot" | "registry" | "map";
         /** English, meant for logs and support — not a user-facing string. */
         message: string;
+        /**
+         * The HTTP status the server answered with, when the failure is a refused request: the
+         * configuration, or `profile.json`. Absent — never `undefined` — when no answer was
+         * received, or when the failure is not a request's.
+         */
+        status?: number;
         module?: string;
         /** `true` only for `reason: "timeout"`: the boot may still complete. */
         provisional: boolean;
@@ -984,6 +1009,8 @@ export interface GeoLeafEventMap {
             /** Whether the profile contract marks the resource as required. */
             required: boolean;
             message: string;
+            /** The HTTP status the server answered with — absent when it never answered. */
+            status?: number;
         }[];
     };
     /**
@@ -1188,6 +1215,11 @@ export interface GeoLeafEventMap {
      */
     "geoleaf:connector:signed-out": GeoLeafConnectorBaseUrlDetail;
     "geoleaf:connector:auth-error": GeoLeafConnectorAuthErrorDetail;
+    /**
+     * Another tab opened a session this one does not take — `auth.sharedSession: "notify"`
+     * (connector 1.6.0), once per session. Reloading joins it.
+     */
+    "geoleaf:connector:session-available": GeoLeafConnectorBaseUrlDetail;
     /** A sign-in was refused or could not conclude — no session was opened. */
     "geoleaf:connector:login-failed": GeoLeafConnectorLoginFailedDetail;
     "geoleaf:connector:credential-button-clicked": GeoLeafConnectorCredentialClickDetail;

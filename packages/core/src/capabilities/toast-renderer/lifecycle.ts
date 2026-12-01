@@ -98,7 +98,7 @@ function onThemeApplied(event: Event): void {
                         _last.duration.toFixed(1) +
                         "ms (" +
                         _layerCount +
-                        " couches)"
+                        " layers)"
                 );
             }
         } catch (_e) {
@@ -110,7 +110,9 @@ function onThemeApplied(event: Event): void {
         _UINotifications.dismiss(_loadingToast);
         _loadingToast = null;
     }
-    if (themeDetail) {
+    // Read at the event, not at init: a profile switched since then is followed. The loading
+    // toast above is closed whatever it says — silencing a notice must not leave one on screen.
+    if (themeDetail && getToastRendererConfig().showThemeApplied !== false) {
         showNotification(
             getLabel(
                 "toast.theme.applied",

@@ -20,7 +20,9 @@ const store = vi.hoisted(() => ({
     forceRefresh:
         vi.fn<(baseUrl: string, options?: { bypassPause?: boolean }) => Promise<Outcome>>(),
     declareSessionDead:
-        vi.fn<(baseUrl: string, presented: string, message: string) => Promise<boolean>>(),
+        vi.fn<
+            (baseUrl: string, refusal: { presented: string }, message: string) => Promise<boolean>
+        >(),
 }));
 
 vi.mock("../token-store.js", () => ({ TokenStore: store }));
@@ -90,7 +92,7 @@ describe("la relance — ce qu'un déclencheur fait du renouvellement en vol", (
 
         expect(store.declareSessionDead).toHaveBeenCalledWith(
             BASE,
-            "old.token.sig",
+            expect.objectContaining({ presented: "old.token.sig" }),
             expect.any(String)
         );
         expect(store.forceRefresh).toHaveBeenCalledTimes(1);

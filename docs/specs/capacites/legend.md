@@ -4,14 +4,16 @@ title: legend — la légende cartographique, déduite des fichiers de style
 capability_id: legend
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: bf5fc38bb
-date: 24 novembre 2026
+verifie_contre: 13bfe26b1
+date: 30 novembre 2026
 ---
 
 # legend — la légende cartographique, déduite des fichiers de style
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/legend/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal de `legend.ts` ; rien de ce que la fiche décrit n'en dépend. Relu : inchangé.
 
 > 🧭 **Contrat ici, mode d'emploi ailleurs.** Cette fiche dit ce que le sujet **doit**
 > faire : périmètre, table de configuration gatée, contrat exposé, frontières. Les recettes

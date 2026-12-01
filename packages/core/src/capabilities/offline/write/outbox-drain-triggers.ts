@@ -174,7 +174,7 @@ export async function requestDrain(cause: DrainCause): Promise<void> {
     // what empties a queue left by a previous one. A manual press is the operator saying the
     // session is back: it goes too.
     if (_authHalted && cause !== "storageReady" && !MANUAL_CAUSES.has(cause)) {
-        Log.debug(`[Offline.Drain] « ${cause} » ignoré — session à rétablir.`);
+        Log.debug(`[Offline.Drain] "${cause}" ignored — the session must come back first.`);
         return;
     }
     if (_draining) {
@@ -186,7 +186,7 @@ export async function requestDrain(cause: DrainCause): Promise<void> {
         do {
             _again = false;
             _lastDrainAt = _deps.now();
-            Log.debug(`[Offline.Drain] déclenché par « ${cause} »`);
+            Log.debug(`[Offline.Drain] triggered by "${cause}"`);
             const report = await pushOutbox();
             // A pass that touched nothing AND walked past nothing proves the queue holds no
             // replayable entry: the tick may stop reading until something says otherwise.
@@ -201,7 +201,7 @@ export async function requestDrain(cause: DrainCause): Promise<void> {
     } catch (e) {
         // `pushOutbox` does not throw by contract; a rejection here would be an engine
         // fault, and it must not kill the timer that will retry.
-        Log.warn("[Offline.Drain] passe en échec :", e);
+        Log.warn("[Offline.Drain] pass failed:", e);
     } finally {
         _draining = false;
     }

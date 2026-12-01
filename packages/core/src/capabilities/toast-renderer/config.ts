@@ -9,8 +9,8 @@
  *
  * Reads `modules.toast-renderer.*` from the core Config singleton (typed import —
  * the in-core equivalent of the former `GeoLeaf.Config.get` runtime seam) and
- * merges it over the built-in defaults. Capability-level gate only; the renderer's
- * layout defaults (position, maxVisible, animations) live in
+ * merges it over the built-in defaults. The capability-level gate and the notices it can be
+ * asked to keep quiet; the renderer's layout defaults (position, maxVisible, animations) live in
  * `NotificationSystem.init()` and are not (yet) profile-configurable.
  */
 
@@ -31,13 +31,23 @@ interface ToastRendererCapabilityConfig {
      * default-on behaviour (toasts were always rendered).
      */
     enabled: boolean;
+    /**
+     * Whether an applied theme is announced (« Theme … loaded »). `false` silences that notice and
+     * nothing else: the loading toast still closes, errors and every other notice still show —
+     * which `enabled: false` would take away too.
+     *
+     * Flat, not nested: the merge below is shallow, and a partial nested block would erase the
+     * default of its neighbours.
+     */
+    showThemeApplied: boolean;
 }
 
 /**
  * Built-in defaults. `enabled` is `true` — the renderer is opt-out (active unless
- * a profile sets `modules.toast-renderer.enabled: false`).
+ * a profile sets `modules.toast-renderer.enabled: false`), and `showThemeApplied` is `true` — the
+ * notice is shown unless a profile silences it.
  */
-const DEFAULTS: ToastRendererCapabilityConfig = { enabled: true };
+const DEFAULTS: ToastRendererCapabilityConfig = { enabled: true, showThemeApplied: true };
 
 /**
  * Reads `modules.toast-renderer.*` from the running core config and merges it over

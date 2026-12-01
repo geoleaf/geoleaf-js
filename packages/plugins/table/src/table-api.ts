@@ -106,7 +106,7 @@ const TableModule = {
             Log.info("[Table] Module disabled via configuration");
             return;
         }
-        Log.info("[Table] Initialisation du module Table", tableState._config);
+        Log.info("[Table] Initialising the Table module", tableState._config);
         if (_TablePanel && typeof _TablePanel.create === "function") {
             tableState._container = _TablePanel.create(tableState._map, tableState._config);
         } else {
@@ -287,7 +287,7 @@ const TableModule = {
                 config: tableState._config,
             });
         } else {
-            Log.error("[Table] Renderer non disponible");
+            Log.error("[Table] Renderer unavailable");
         }
         Log.debug("[Table] Data refreshed:", features.length, "entities");
     },

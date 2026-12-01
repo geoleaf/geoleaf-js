@@ -134,7 +134,7 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
     Log.debug("[TableRenderer] render() - Start, options:", options);
 
     if (!container) {
-        Log.error("[TableRenderer] Conteneur invalide");
+        Log.error("[TableRenderer] Invalid container");
         return;
     }
 
@@ -173,7 +173,7 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
         return;
     }
 
-    Log.debug("[TableRenderer] Colonnes:", layerConfig.columns);
+    Log.debug("[TableRenderer] Columns:", layerConfig.columns);
 
     // Empty the table before rebuilding
     clearElementFast(table);
@@ -190,7 +190,7 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
 
     _renderTableBody(container, rows, layerConfig.columns, selectedIds, layerConfig, table);
 
-    Log.debug("[TableRenderer] Tableau rendu:", rows.length, "lines");
+    Log.debug("[TableRenderer] Table rendered:", rows.length, "lines");
 };
 
 function _buildCheckboxTh(): HTMLElement {

@@ -283,7 +283,7 @@ function _applyStyleToLegend(
     const GeoLeaf = _getGeoLeaf();
     const Generator = GeoLeaf._LegendGenerator;
     if (!Generator) {
-        Log?.error("[Legend] LegendGenerator non disponible");
+        Log?.error("[Legend] LegendGenerator unavailable");
         return;
     }
 
@@ -482,7 +482,7 @@ const LegendModule = {
         const stylePath = _resolveStyleFilePath(profileId, layerDir, layerConfig, styleId);
 
         if (!stylePath) {
-            Log?.warn(`[Legend] Configuration styles manquante pour ${layerId}`);
+            Log?.warn(`[Legend] Style configuration missing for ${layerId}`);
             return;
         }
 

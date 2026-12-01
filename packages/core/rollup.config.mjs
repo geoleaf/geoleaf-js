@@ -299,6 +299,8 @@ const esmConfig = {
         // Emit sw-core.js (lite SW) and geojson-worker.js as assets
         swCoreVersionPlugin(pkg.version),
         geojsonWorkerPlugin(pkg.version),
+        // Emit the Node tools of the package, as written: dist/tools/
+        toolsPlugin(),
         // Licence notice at the head of EVERY shipped chunk (LIC-04). Set in
         // `generateBundle`, hence after `minify()` — an `output.banner` would be
         // deleted by `legalComments: "none"`, as it was at offline-ui's. ⚠️ It
@@ -465,6 +467,26 @@ function swCoreVersionPlugin(version) {
         // disk one, and index.html never referenced it. The SOURCE stays
         // src/kernel/storage/sw-core.js and the published output stays dist/sw-core.js
         // (emitted by generateBundle above) — nothing changes for npm consumers.
+    };
+}
+
+/**
+ * Custom Rollup plugin — the Node tools of the package (`tools/`), copied as written to
+ * `dist/tools/`: they run on the integrator's machine, not in a page, so nothing is bundled.
+ */
+function toolsPlugin() {
+    const TOOLS = path.resolve(__dirname, "tools");
+    return {
+        name: "node-tools-emit",
+        generateBundle() {
+            for (const file of fs.readdirSync(TOOLS)) {
+                this.emitFile({
+                    type: "asset",
+                    fileName: `tools/${file}`,
+                    source: fs.readFileSync(path.join(TOOLS, file), "utf-8"),
+                });
+            }
+        },
     };
 }
 

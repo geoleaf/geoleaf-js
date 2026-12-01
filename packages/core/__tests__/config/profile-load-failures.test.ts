@@ -21,6 +21,7 @@ vi.mock("../../src/kernel/config/loader.js", () => ({
 
 const { ProfileManager } = await import("../../src/kernel/config/profile.ts");
 const { getProfileLoadReport } = await import("../../src/kernel/config/profile-load-report.ts");
+const { NetworkError } = await import("../../src/utils/errors/errors.ts");
 
 type ProfileConfig = Parameters<typeof ProfileManager.init>[0];
 
@@ -37,7 +38,7 @@ function serve(responses: Record<string, unknown>): void {
                 return body;
             }
         }
-        throw new Error(`HTTP 404 pour ${url}`);
+        throw new Error(`HTTP 404 for ${url}`);
     });
 }
 
@@ -89,7 +90,7 @@ describe("declared profile resources that cannot be obtained", () => {
             "profile.json": MODULAR,
             "config/core/ui.json": {},
             "config/plugins/legend.json": new Error(
-                "HTTP 404 pour profiles/demo/config/plugins/legend.json?t=0"
+                "HTTP 404 for profiles/demo/config/plugins/legend.json?t=0"
             ),
         });
         const signals = recordSignals();
@@ -112,6 +113,23 @@ describe("declared profile resources that cannot be obtained", () => {
                 },
             ],
         });
+    });
+
+    it("🛑 a failure the server answered carries its status, in the event and in the report", async () => {
+        serve({
+            "profile.json": MODULAR,
+            "config/core/ui.json": {},
+            "config/plugins/legend.json": new NetworkError("HTTP 403 for legend.json", {
+                status: 403,
+            }),
+        });
+        const signals = recordSignals();
+
+        await ProfileManager.loadActiveProfileResources();
+
+        const detail = signals[0]?.detail as { failures: { status?: number }[] };
+        expect(detail.failures.map((f) => f.status)).toEqual([403]);
+        expect(getProfileLoadReport().failures[0]?.status).toBe(403);
     });
 
     it("a declared REQUIRED section that fails is reported as required — and the load is not fatal", async () => {
@@ -168,7 +186,7 @@ describe("declared profile resources that cannot be obtained", () => {
     it("a bundle that fails while its cascade fallback succeeds is recovered, not reported", async () => {
         serve({
             "profile.json": { ...MODULAR, bundleFile: "profile-bundle.json" },
-            "profile-bundle.json": new Error("HTTP 404 pour profiles/demo/profile-bundle.json?t=0"),
+            "profile-bundle.json": new Error("HTTP 404 for profiles/demo/profile-bundle.json?t=0"),
             "config/core/ui.json": {},
             "config/plugins/legend.json": {},
         });

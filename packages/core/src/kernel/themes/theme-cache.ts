@@ -75,15 +75,15 @@ const ThemeCache = {
             }
 
             if (!_isCachedEntryValid(cached, profileId, this._config.maxAge)) {
-                Log?.debug(`[ThemeCache] Cache invalide pour ${layerId}`);
+                Log?.debug(`[ThemeCache] Invalid cache for ${layerId}`);
                 return null;
             }
 
-            Log?.info(`[ThemeCache] Cache hit pour ${layerId}`);
+            Log?.info(`[ThemeCache] Cache hit for ${layerId}`);
             return cached.data;
         } catch (err) {
             Log?.warn(
-                `[ThemeCache] Lecture cache impossible pour ${layerId}: ${(err as Error).message}`
+                `[ThemeCache] Cache could not be read for ${layerId}: ${(err as Error).message}`
             );
             return null;
         }
@@ -114,7 +114,7 @@ const ThemeCache = {
 
         try {
             await StorageDB.cacheLayer(layerId, data, profileId || null, metadata);
-            if (Log) Log.debug(`[ThemeCache] Couche mise en cache: ${layerId}`);
+            if (Log) Log.debug(`[ThemeCache] Layer cached: ${layerId}`);
         } catch (err) {
             if (Log)
                 Log.warn(`[ThemeCache] Cache write failed ${layerId}: ${(err as Error).message}`);
@@ -137,9 +137,7 @@ const ThemeCache = {
             if (Log) Log.info(`[ThemeCache] Cache invalidated for ${layerId}`);
         } catch (err) {
             if (Log)
-                Log.warn(
-                    `[ThemeCache] Impossible d'invalider ${layerId}: ${(err as Error).message}`
-                );
+                Log.warn(`[ThemeCache] Could not invalidate ${layerId}: ${(err as Error).message}`);
         }
     },
 };

@@ -320,7 +320,8 @@ cut at 300 characters, in whatever language the server wrote it. `type`, `title`
 the whole body reach the host in `geoleaf:connector:login-failed`, with the status. The status
 still decides the window's own message, and a refusal without such a body fails exactly as
 described above. The body is read within the same 15 seconds, and a body over 16,384 characters
-is not read as a problem.
+is not read as a problem. A server that writes its refusals in another shape is read by the host,
+through `auth.readRefusal` (connector 1.6.0): a code, and a message shown the same way.
 
 **Renewal**, derived from the same endpoint — `/refresh` is appended to it as it is written, so
 `…/auth/login` becomes `…/auth/login/refresh`:
@@ -374,7 +375,7 @@ A 2xx JSON answer in the shape of [RFC 6749 §5.1](https://www.rfc-editor.org/rf
 
 `access_token` and `refresh_token` non-empty strings, `expires_in` (seconds) a finite number
 greater than 0; `refresh_expires_in` is optional, and bounds the session the connector reports to
-`GeoLeaf.Sync`. Any other `token_type`, `scope` or extra member is ignored. Refusals are read as in
+`GeoLeaf.Sync` (`auth.refreshLifetime` stands in for a server that does not send it). Any other `token_type`, `scope` or extra member is ignored. Refusals are read as in
 §3.2, problem details included; a `code` member — or `error`, the shape of RFC 6749 §5.2 — is
 handed to the host as the refusal's code. A `429` is read with its `Retry-After`, in seconds or as
 an HTTP date: the login window waits that long, up to an hour.
@@ -389,11 +390,40 @@ Content-Type: application/json
 ```
 
 The answer has the sign-in's shape, and **carries a new refresh token**: the one presented is
-spent. Its verdicts are those of §3.2's table — `renewed`, `unavailable` on the same transient
-statuses, `refused` otherwise. The connector presents a refresh token **once**: renewals are
-serialised per device across tabs, the token is re-read from storage just before the call, and the
-new one is stored before anything else happens. A server is therefore free to treat a replay as a
-theft and revoke the family.
+spent. The connector presents a refresh token **once** (from 1.6.0; before, an answer lost on the way
+and a page reloaded during a renewal presented it again). Renewals are serialised per device across
+tabs; the token is re-read from storage, then **marked as presented** there, in one committed
+transaction, before it leaves; and the new one is stored before anything else happens. A server is
+therefore free to treat a replay as a theft and revoke the family.
+
+What the connector concludes of a session depends on one question, whether the token may have been
+used:
+
+| What comes back                                                             | Verdict              | What it means                                                                             |
+| --------------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| a 2xx with a usable pair                                                    | `renewed`            | the pair is stored, the mark goes with the token it replaced                              |
+| nothing left: `navigator.onLine` false, or the probe not answered           | kept                 | no token was sent                                                                         |
+| `408`, `429`, `500`, `503`                                                  | kept                 | 🛑 **the server guarantees the token was NOT consumed** — it will be presented again      |
+| no answer, the 15-second budget spent, a body cut in transit, `502`, `504`  | the session **ends** | the token may be spent: not presented again. `auth-error` carries `cause: "responseLost"` |
+| a page that died between the sending and the answer, found at the next load | the session **ends** | the same                                                                                  |
+| any other non-2xx, or a 2xx that cannot renew                               | the session **ends** | `cause: "refused"`, with the status, and the code the server or `auth.readRefusal` gave   |
+
+🛑 **Three things are therefore asked of the server.**
+
+- A `408`, `429`, `500` or `503` on this route means nothing was rotated. A server that rotates and
+  then fails answers something else — `502`, or a problem — or the next renewal replays a spent token.
+- `502` and `504` come from what stands in front of the server, which cannot tell whether the server
+  had answered: they are read as an answer lost.
+- A server with a **reuse interval** (a grace period, a rotation overlap) says so to the application,
+  which declares it as `auth.reuseInterval`, in seconds. Within it, the connector presents the token
+  again, once and at once, instead of ending the session. A value above the server's own makes it
+  present a token the server takes for stolen.
+
+**Probe** — `GET {auth.probeEndpoint}`, optional, without a token nor a cookie, before each renewal.
+Any status is an answer, except `502`, `503` and `504`: the point is whether the server can be
+reached, not what it says. It is what keeps a session on a network that is there and carries nothing:
+a browser does not say whether a request that failed had left. From another origin, the route must
+allow the application's (CORS).
 
 When it renews: a read past 80 % of `expires_in` renews in the background, a `401` on a data request
 renews once and replays, and a page load renews first — the access token is held in memory only,

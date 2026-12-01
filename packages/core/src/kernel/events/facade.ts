@@ -179,10 +179,10 @@ function _warnIfOutOfDomain(event: string): void {
     if (event.startsWith("geoleaf:") || _warnedNames.has(event)) return;
     _warnedNames.add(event);
     Log.warn(
-        `[GeoLeaf.Events] « ${event} » ne commence pas par « geoleaf: » — cet abonnement ne se ` +
-            "déclenchera JAMAIS. Les événements GeoLeaf portent tous le préfixe du domaine, et " +
-            "cette API ne l'ajoute pas : le nom est passé tel quel à `document`. " +
-            `Vouliez-vous « geoleaf:${event} » ?`
+        `[GeoLeaf.Events] "${event}" does not start with "geoleaf:" — this subscription will ` +
+            "NEVER fire. Every GeoLeaf event carries the domain prefix, and " +
+            "this API does not add it: the name is handed to `document` as it is. " +
+            `Did you mean "geoleaf:${event}"?`
     );
 }
 

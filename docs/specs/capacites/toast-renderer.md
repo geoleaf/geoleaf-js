@@ -4,8 +4,8 @@ title: toast-renderer — le rendu DOM des notifications
 capability_id: toast-renderer
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ab6adc618
-date: 24 novembre 2026
+verifie_contre: cfe29b2bf
+date: 30 novembre 2026
 ---
 
 # toast-renderer — le rendu DOM des notifications
@@ -102,6 +102,7 @@ thème appliqué).
 | TR-22 | Démontage complet                                      | `ToastRendererModule.destroy()`                      | Écouteurs détachés, renderer **désenregistré de la primitive**, minuteurs et écouteurs libérés, conteneur **possédé** retiré                                                                                                                                                                                                                                                                  | `lifecycle.ts` → `_reset`                                            |
 | TR-23 | Instantané d'état                                      | `Notifications.getStatus()`                          | `initialized` (conteneur présent), compteurs visibles/en file, budgets, position                                                                                                                                                                                                                                                                                                              | `notifications.ts` → `getStatus`                                     |
 | TR-24 | Déclaration introspectable                             | —                                                    | `getAllCapabilities()` la liste, `getCapabilitySchema("toast-renderer")` rend son schéma                                                                                                                                                                                                                                                                                                      | `toast-renderer-capability.ts`                                       |
+| TR-25 | La notification de thème se tait sur demande           | `modules.toast-renderer.showThemeApplied === false`  | `geoleaf:theme:applied` n'affiche rien. Le toast de chargement se ferme **avant** la lecture du réglage ; une erreur et toute autre notification s'affichent — ce que `enabled: false` retirerait aussi (core 3.22.0)                                                                                                                                                                         |
 
 ⚠️ **TR-23 porte le piège déjà payé.** `getStatus().maxVisible` rend `3` sur un renderer
 **jamais monté** : c'est une constante lue sur l'instance, pas une preuve de montage. Le seul champ
@@ -132,9 +133,13 @@ grep -c "it(" packages/core/__tests__/capabilities/toast-renderer/*.js packages/
 Bloc `modules.toast-renderer` d'un profil. Conformité de cette table au code gardée par
 `__tests__/guards/doc-capability-config.guard.test.js`.
 
-| Paramètre | Type      | Défaut | Où c'est lu                                                                                                   |
-| --------- | --------- | ------ | ------------------------------------------------------------------------------------------------------------- |
-| `enabled` | `boolean` | `true` | `config.ts` → `getToastRendererConfig()` ; gate tardif en tête de `lifecycle.ts` → `init()`. **Vrai opt-out** |
+| Paramètre          | Type      | Défaut | Où c'est lu                                                                                                                  |
+| ------------------ | --------- | ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`          | `boolean` | `true` | `config.ts` → `getToastRendererConfig()` ; gate tardif en tête de `lifecycle.ts` → `init()`. **Vrai opt-out**                |
+| `showThemeApplied` | `boolean` | `true` | `lifecycle.ts` → `onThemeApplied()`, **à l'événement**. `false` tait la notification « thème chargé », et elle seule (TR-25) |
+
+⚠️ **`showThemeApplied` est plat, pas rangé sous un bloc** : `getToastRendererConfig()` fusionne en
+surface, et un bloc imbriqué partiel écraserait le défaut de ses voisines.
 
 ### Un opt-out, un vrai — contrairement à ses voisines
 

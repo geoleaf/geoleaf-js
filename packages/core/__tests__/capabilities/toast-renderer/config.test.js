@@ -22,6 +22,13 @@ describe("toast-renderer capability — config", () => {
         expect(getToastRendererConfig().enabled).toBe(true);
     });
 
+    it("showThemeApplied is on unless the profile says false — and leaves the gate alone", () => {
+        Config.get.mockReturnValue({});
+        expect(getToastRendererConfig().showThemeApplied).toBe(true);
+        Config.get.mockReturnValue({ showThemeApplied: false });
+        expect(getToastRendererConfig()).toEqual({ enabled: true, showThemeApplied: false });
+    });
+
     it("respects an explicit disable", () => {
         Config.get.mockReturnValue({ enabled: false });
         expect(getToastRendererConfig().enabled).toBe(false);

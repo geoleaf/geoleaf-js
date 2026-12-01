@@ -497,7 +497,7 @@ describe("mode jeton — un 401 tente le renouvellement AVANT d'effacer quoi que
         expect(response.status).toBe(401);
         expect(store["declareSessionDead"]).toHaveBeenCalledWith(
             BASE_URL,
-            TOKEN,
+            expect.objectContaining({ presented: TOKEN }),
             expect.any(String)
         );
         expect(order).toEqual(["refresh", "declare"]);

@@ -90,20 +90,30 @@ export class GeoLeafMountError extends GeoLeafError {
     readonly phase: BootFailedDetail["phase"] | null;
 
     /**
+     * The HTTP status the server answered with, when the boot failed on a refused request — the
+     * configuration (`reason: "config"`) or `profile.json` (`"profile"`). `undefined` otherwise:
+     * no answer was received, or the failure is not a request's.
+     */
+    readonly status: number | undefined;
+
+    /**
      * @param reason - Why the boot did not complete.
      * @param message - An English message, for logs and support.
      * @param phase - The step that failed, when a `geoleaf:boot:failed` said.
      * @param cause - What the `beforeBoot` hook threw, for an abort it caused.
+     * @param status - The HTTP status, when the failed step was a request the server refused.
      */
     constructor(
         reason: MountFailureReason,
         message: string,
         phase: BootFailedDetail["phase"] | null = null,
-        cause?: unknown
+        cause?: unknown,
+        status?: number
     ) {
-        super(message, { reason, phase });
+        super(message, { reason, phase, ...(status !== undefined && { status }) });
         this.reason = reason;
         this.phase = phase;
+        this.status = status;
         if (cause !== undefined) this.cause = cause;
     }
 }
@@ -289,7 +299,8 @@ function _listenReady(session: Session): void {
         if (!detail || detail.provisional || detail.reason === "timeout") return;
         session.booting = false;
         const message = `The boot failed (${detail.reason}): ${detail.message}`;
-        _settle(session, new GeoLeafMountError(detail.reason, message, detail.phase));
+        const { reason, phase, status } = detail;
+        _settle(session, new GeoLeafMountError(reason, message, phase, undefined, status));
     };
     const onAborted = (event: Event): void => {
         const reason = (event as CustomEvent<{ reason?: unknown } | undefined>).detail?.reason;

@@ -86,7 +86,7 @@ describe("Integration — Config.Storage", () => {
 
         test("set with invalid path calls Log.warn", () => {
             ConfigStore.set("", "v");
-            expect(mockLog.warn).toHaveBeenCalledWith(expect.stringContaining("requiert"));
+            expect(mockLog.warn).toHaveBeenCalledWith(expect.stringContaining("requires"));
         });
     });
 

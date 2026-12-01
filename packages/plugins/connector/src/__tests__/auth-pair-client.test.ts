@@ -125,9 +125,39 @@ describe("renouvellement", () => {
         expect(Object.keys(headers).map((k) => k.toLowerCase())).not.toContain("authorization");
     });
 
-    it.each([408, 429, 500, 502, 503, 504])("%i → unavailable", async (status) => {
+    it.each([408, 429, 500, 503])(
+        "%i → notProcessed : le serveur n'a pas pris le jeton",
+        async (status) => {
+            respond(status, "");
+            expect((await PairAuthClient.refresh(URL_REFRESH, "rt-1")).verdict).toBe(
+                "notProcessed"
+            );
+        }
+    );
+
+    it.each([502, 504])("🛑 %i → lost : un intermédiaire a perdu la réponse", async (status) => {
         respond(status, "");
-        expect((await PairAuthClient.refresh(URL_REFRESH, "rt-1")).verdict).toBe("unavailable");
+        expect((await PairAuthClient.refresh(URL_REFRESH, "rt-1")).verdict).toBe("lost");
+    });
+
+    it("un refus porte le code que son problème déclare", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(() =>
+                Promise.resolve(
+                    new Response(JSON.stringify({ code: "token_reused" }), {
+                        status: 401,
+                        headers: { "Content-Type": "application/problem+json" },
+                    })
+                )
+            )
+        );
+        expect(await PairAuthClient.refresh(URL_REFRESH, "rt-1")).toEqual({
+            verdict: "refused",
+            status: 401,
+            reason: "status 401",
+            code: "token_reused",
+        });
     });
 
     it.each([400, 401, 403])("%i → refused", async (status) => {
@@ -140,9 +170,9 @@ describe("renouvellement", () => {
         expect((await PairAuthClient.refresh(URL_REFRESH, "rt-1")).verdict).toBe("refused");
     });
 
-    it("réseau coupé → unavailable, sans lever", async () => {
+    it("🛑 réseau coupé → lost, sans lever : rien ne dit que la requête n'est pas partie", async () => {
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-        expect((await PairAuthClient.refresh(URL_REFRESH, "rt-1")).verdict).toBe("unavailable");
+        expect((await PairAuthClient.refresh(URL_REFRESH, "rt-1")).verdict).toBe("lost");
     });
 });
 

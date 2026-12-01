@@ -286,7 +286,17 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // which esbuild leaves verbatim — 0.19 KB gz through postcss, at the price of adopting the
     // sheet at boot instead of when the sign-in modal first opens. Not taken. Nor the shared
     // `createFocusTrap`: it is five times the size of the local trap, so it would grow this.
-    connector: { boot: { warn: 13, fail: 15 }, total: { warn: 13, fail: 15 } }, // 11.06
+    // 🛑 RE-ANCHORED AGAIN on 2026-11-30, 11.06 → 17.2, as decided beforehand. 14.9 of it was
+    // there before: the `"pair"` contract and the mounted form (1.5.0) had spent the margin and
+    // lit the warning. The 2.3 KB since are the 1.6.0 — a refresh token presented once (its
+    // mark in one transaction, the probe, what ends a session and why), a clean second
+    // `configure()`, a tab kept aside of the others' session, refusals read by the host.
+    // Decomposed through the sourcemap (gz, each alone): the session (`pair-session`,
+    // `token-store`, `token-db`, `auth-pair-client`, `auth-client`, `session-aside`) 7.0, the form
+    // and the button with their sheet 6.2, `config` 1.6, the six dictionaries 3.0 — no dead key.
+    // Nothing to defer: all of it decides what a page may send before its first request, except
+    // the form, whose deferral would put a network round trip before a sign-in window.
+    connector: { boot: { warn: 20, fail: 23 }, total: { warn: 20, fail: 23 } }, // 17.2
     websocket: { boot: { warn: 5, fail: 6 }, total: { warn: 5, fail: 6 } }, // 4.3
     // routing / navigation — the navigation module's two halves, `lazyChunks: false`,
     // hence boot = total. Measured 2026-08-21 at the first pass: 1.56 and 1.49 KB gz.

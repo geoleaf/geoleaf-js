@@ -199,7 +199,11 @@ describe("options communes aux deux présentations", () => {
         const promise = showLoginModal(mounted());
         fillAndSubmit("user", "pw-secret");
         expect((document.getElementById("gc-password") as HTMLInputElement).value).toBe("");
-        expect(AuthClient.login).toHaveBeenCalledWith(`${BASE}/auth`, "user", "pw-secret");
+        expect(vi.mocked(AuthClient.login).mock.calls[0]?.slice(0, 3)).toEqual([
+            `${BASE}/auth`,
+            "user",
+            "pw-secret",
+        ]);
         answer({ token: "t", expiresIn: 60 });
         await promise;
     });
@@ -266,17 +270,24 @@ describe("connexion sous le contrat pair", () => {
                 endpoint: `${BASE}/auth/token`,
                 contract: "pair",
                 refreshEndpoint: `${BASE}/auth/refresh`,
+                refreshLifetime: 3600,
                 ui: { mount: panel },
             },
         });
         fillAndSubmit("user", "pw");
         await promise;
-        expect(PairAuthClient.login).toHaveBeenCalledWith(`${BASE}/auth/token`, "user", "pw");
-        expect(PairSessions.establish).toHaveBeenCalledWith(BASE, {
-            accessToken: "at",
-            expiresIn: 900,
-            refreshToken: "rt",
-        });
+        expect(vi.mocked(PairAuthClient.login).mock.calls[0]?.slice(0, 3)).toEqual([
+            `${BASE}/auth/token`,
+            "user",
+            "pw",
+        ]);
+        expect(PairSessions.establish).toHaveBeenCalledWith(
+            BASE,
+            { accessToken: "at", expiresIn: 900, refreshToken: "rt" },
+            // The declared lifetime bounds the session from the sign-in on, not from its first
+            // renewal: a technician checks before leaving, just after signing in.
+            expect.objectContaining({ lifetimeMs: 3_600_000 })
+        );
         expect(AuthClient.login).not.toHaveBeenCalled();
     });
 });

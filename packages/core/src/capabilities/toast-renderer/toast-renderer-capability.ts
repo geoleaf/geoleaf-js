@@ -36,6 +36,11 @@ export const TOAST_RENDERER_CAPABILITY: ICapabilityDeclaration = {
             default: true,
             description: "Enable or disable the toast renderer globally (opt-out).",
         },
+        showThemeApplied: {
+            type: "boolean",
+            default: true,
+            description: "Announce an applied theme; false silences that notice alone.",
+        },
     },
     // No loader: the renderer is inline (present in Full and Lite). Gated via config.
 };

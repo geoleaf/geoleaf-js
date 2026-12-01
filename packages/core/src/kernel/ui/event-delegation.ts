@@ -114,7 +114,7 @@ function cleanupAllListeners() {
  */
 function attachAccordionEvents(container: HTMLElement) {
     if (!container) {
-        if (Log) Log.warn("[UI.EventDelegation] attachAccordionEvents: conteneur manquant");
+        if (Log) Log.warn("[UI.EventDelegation] attachAccordionEvents: missing container");
         return null;
     }
 

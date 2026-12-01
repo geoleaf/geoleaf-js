@@ -430,7 +430,7 @@ async function sweepAbsent(
         return (await db.sweepLayerFeatures?.(layerId, seen, sourceKey)) ?? 0;
     } catch (error) {
         Log.warn(
-            `[Offline.Pull] "${layerId}" — retrait des entités absentes impossible :`,
+            `[Offline.Pull] "${layerId}" — the missing entities could not be removed:`,
             error instanceof Error ? error.message : String(error)
         );
         return 0;
@@ -678,7 +678,7 @@ async function openRun(
  */
 async function recordFailure(ctx: RunContext, error: unknown): Promise<void> {
     Log.warn(
-        `[Offline.Pull] "${ctx.layerId}" — source injoignable :`,
+        `[Offline.Pull] "${ctx.layerId}" — source unreachable:`,
         error instanceof Error ? error.message : String(error)
     );
     await writePullState(ctx.plan.db, ctx.layerId, {
@@ -718,7 +718,7 @@ async function refreshDisplayedLayer(
         await reread(layerId);
     } catch (error) {
         Log.warn(
-            `[Offline.Pull] "${layerId}" — la couche affichée n'a pas été relue après le rapatriement :`,
+            `[Offline.Pull] "${layerId}" — the displayed layer was not read again after the pull:`,
             error
         );
     }
@@ -859,8 +859,8 @@ export async function pullLayer(
     }
     if (run.markUnreadable) {
         Log.warn(
-            `[Offline.Pull] "${layerId}" — un marqueur de fraîcheur n'est pas un instant lisible : ` +
-                `aucune marque n'est posée, le prochain rapatriement sera complet.`
+            `[Offline.Pull] "${layerId}" — a freshness marker is not a readable instant: ` +
+                `no mark is set, the next pull will be complete.`
         );
     }
 

@@ -340,7 +340,7 @@ const _ThemeLoader = {
 
         // Check qu'il y a au moins a theme
         if (validatedConfig.themes.length === 0) {
-            throw new Error("Aucun theme valide found dans la configuration");
+            throw new Error("No valid theme found in the configuration");
         }
 
         // Check that the defaultTheme exists

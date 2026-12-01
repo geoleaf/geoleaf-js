@@ -1,4 +1,5 @@
 {
-    "_comment": "S7 capacités-extraction — modules.toast-renderer (in-core capability capabilities/toast-renderer). Capability gate only (opt-out): the DOM notification renderer registers itself against the kernel notify() primitive. Absent/true = active (preserves geoloc/storage toasts); false = renderer inert, GeoLeaf.notify() degrades to console.*.",
-    "enabled": true
+    "_comment": "S7 capacités-extraction — modules.toast-renderer (in-core capability capabilities/toast-renderer). Capability gate (opt-out) and one notice a profile may silence: the DOM notification renderer registers itself against the kernel notify() primitive. Absent/true = active (preserves geoloc/storage toasts); false = renderer inert, GeoLeaf.notify() degrades to console.*. showThemeApplied false = the « theme applied » notice is not shown, everything else is.",
+    "enabled": true,
+    "showThemeApplied": true
 }

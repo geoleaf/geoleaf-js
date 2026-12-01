@@ -141,7 +141,15 @@ it means for security:
 - Under `auth.contract: "pair"` (connector 1.5.0), the access token is held **in memory only** and
   the single-use refresh token is persisted; renewals are serialised per device across tabs, and
   signing out revokes the refresh token when `auth.revokeEndpoint` is set — §3.3 of the server
-  contract.
+  contract. From 1.6.0 a refresh token is presented **once**: an answer lost after it left ends the
+  session on this device (`auth-error`, `cause: "responseLost"`) rather than risk a replay, which a
+  server may answer by revoking every session of the user.
+- Two tabs of one origin share the session. `auth.sharedSession: "notify"` (connector 1.6.0) keeps a
+  signed-out tab out of it, for a page that runs a third-party script while signed out. ⚠️ **It is
+  hygiene, not a boundary**: every script of an origin reads the same IndexedDB and may listen to the
+  same channel. What isolates a hostile script is another origin.
+- What a server says of a refusal — a problem's `detail`, or the message `auth.readRefusal` gives —
+  is shown as **text**, cut at 300 characters.
 
 ---
 
@@ -156,7 +164,7 @@ The plugin manages the token through a three-level cache cycle:
 | Asynchronous access | RAM → IDB → refresh if expiry < 5 min                                               |
 | Proactive refresh   | Triggered in the background if expiry < 5 min, without blocking the current request |
 | Expiry              | Forced refresh; `geoleaf:connector:auth-error` only if the renewal is **refused**   |
-| `401` retry         | One retry at most after a refresh attempt; synthetic `401` response on failure      |
+| `401` retry         | One retry at most after a refresh attempt; otherwise the **server's own** `401`     |
 | Outage              | A renewal that cannot conclude keeps the session and fires nothing (see below)      |
 
 **Persistence:** IndexedDB, database `geoleaf-connector`, store `auth-tokens`, key `baseUrl`.  
@@ -168,7 +176,9 @@ offered, a `501`, an answer received whole but unusable — erases the stored to
 (the whole exchange is bounded, body included), a `408`, `429`, `500`, `502`, `503` or `504`, a
 body cut in transit — keeps the session: the request gets its `401`, `configure()` resolves
 instead of blocking, and the renewal is tried again when the network returns, when the page
-comes back to the foreground, and when a capture enters the offline queue. A renewed token is
+comes back to the foreground, and when a capture enters the offline queue. Under
+`auth.contract: "pair"` the line is drawn at what was **sent**, not at what came back: a refresh token
+that left and whose answer never came ends the session — §3.3 of the server contract. A renewed token is
 stored, and a refused one erased, only if it is still the one the renewal presented — a sign-in
 or a sign-out made meanwhile wins. With no stored session at all, a `401` is returned as the
 server sent it, without a renewal and without `geoleaf:connector:auth-error`.

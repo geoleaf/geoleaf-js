@@ -67,7 +67,7 @@ describe("geojson-worker (R2)", () => {
             expect(postMessageFn).toHaveBeenCalledWith({
                 type: "error",
                 layerId: "L1",
-                message: "Type de message inconnu : unknown",
+                message: "Unknown message type: unknown",
             });
         });
     });

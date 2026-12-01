@@ -153,7 +153,7 @@ const _configCore: ConfigCoreShape & ThisType<ConfigFacade> = {
         this._applyConfig({}, "inline");
         _applyProfileId(this._config, options.profileId);
         this._maybeFireLoadedEvent();
-        _callOnLoaded(options, this._config, "vide");
+        _callOnLoaded(options, this._config, "empty");
         return Promise.resolve(this._config);
     },
 

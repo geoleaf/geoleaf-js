@@ -120,7 +120,7 @@ export async function buildSyncReport(
     try {
         counts = (await db?.getSyncCounts?.(layerIds)) ?? null;
     } catch (err) {
-        Log.warn("[Offline.Report] Décomptes indisponibles :", (err as Error).message);
+        Log.warn("[Offline.Report] Counts unavailable:", (err as Error).message);
     }
 
     return layers

@@ -11,6 +11,7 @@ import type { ConnectorConfig, LoginUiOptions } from "./config.js";
 import { loginUiOf } from "./config.js";
 import { buildLoginForm, configureLinks, wireSubmit } from "./login-form.js";
 import type { FormElements } from "./login-form.js";
+import { concernsSession } from "./session-resume.js";
 
 // ─── Focus trap (modal only) ──────────────────────────────────────────────────
 
@@ -122,6 +123,9 @@ function _mountOf(options: LoginUiOptions): HTMLElement | null {
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
+/** The message a dismissed window rejects with — an answer of the user, not a fault. */
+export const MODAL_CLOSED = "Modal closed by user";
+
 /**
  * The window on screen, with the promise its callers share — `null` when none is open.
  *
@@ -134,7 +138,8 @@ let _open: { promise: Promise<void>; root: HTMLElement } | null = null;
 /**
  * Displays the login window and resolves when the user authenticates successfully.
  * Rejects with `Error("Modal closed by user")` if the user dismisses it — close button,
- * `Escape`, or a click on the modal's backdrop — after calling `auth.ui.onDismiss`.
+ * `Escape`, or a click on the modal's backdrop — after calling `auth.ui.onDismiss`. Resolves too
+ * when the session comes back without it, from another tab or from a renewal that concluded.
  *
  * The presentation follows `auth.ui`: a modal by default, or the same form mounted in
  * `auth.ui.mount` (see `LoginUiOptions`).
@@ -155,9 +160,22 @@ export function showLoginModal(config: ConnectorConfig): Promise<void> {
 
     const promise = new Promise<void>((resolve, reject) => {
         configureLinks(els, config);
-        const dismiss = (): void => {
+        // The session came back by another way — a sign-in in another tab, a renewal that
+        // concluded: there is nothing left to ask for, and a second sign-in would leave the
+        // first one's session alive on the server with nobody to use it.
+        const returned = (event: Event): void => {
+            if (!concernsSession(event, config.baseUrl)) return;
+            close();
+            resolve();
+        };
+        const close = (): void => {
+            document.removeEventListener("geoleaf:connector:token-refreshed", returned);
             view.detach();
-            reject(new Error("Modal closed by user"));
+        };
+        document.addEventListener("geoleaf:connector:token-refreshed", returned);
+        const dismiss = (): void => {
+            close();
+            reject(new Error(MODAL_CLOSED));
             try {
                 options.onDismiss?.();
             } catch (error) {
@@ -165,7 +183,7 @@ export function showLoginModal(config: ConnectorConfig): Promise<void> {
                 console.warn("[GeoLeaf Connector] auth.ui.onDismiss threw:", error);
             }
         };
-        wireSubmit(els, config, options, { cleanup: () => view.detach(), resolve });
+        wireSubmit(els, config, options, { cleanup: close, resolve });
         view.attach(dismiss);
         requestAnimationFrame(() => els.loginInput.focus());
     });

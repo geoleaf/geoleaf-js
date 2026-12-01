@@ -242,13 +242,15 @@ export function resumeWatchdog(): void {
  * travels as a notice instead of a screen: what is on screen still works in part.
  *
  * @param input - The reason (never `timeout`, which only the watchdog raises), an English
- *   message for logs and support, the phase when it differs from the current one, and the
- *   module at fault when known — named first on the screen.
+ *   message for logs and support, the phase when it differs from the current one, the HTTP
+ *   status when the failure is a refused request, and the module at fault when known — named
+ *   first on the screen.
  */
 export function failBoot(input: {
     reason: Exclude<BootFailedDetail["reason"], "timeout">;
     message: string;
     phase?: BootPhase;
+    status?: number;
     module?: string;
 }): void {
     if (_s.state === "failed" || _s.state === "aborted") return;
@@ -265,6 +267,7 @@ export function failBoot(input: {
             phase: input.phase ?? _s.phase,
             message: input.message,
             provisional: false,
+            ...(input.status !== undefined && { status: input.status }),
             ...(input.module !== undefined && { module: input.module }),
         },
         !revealed

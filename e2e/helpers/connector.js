@@ -59,7 +59,8 @@ async function bootWithoutServiceWorker(page) {
  * The store is created with the connector's own schema when it does not exist yet: the
  * UI-only bootstrap never opens it, so a fresh page has no database at all.
  * @param {import('@playwright/test').Page} page
- * @param {{ baseUrl: string, token: string, expiresAt: number }} record
+ * @param {{ baseUrl: string, token?: string, expiresAt?: number, refreshToken?: string }} record
+ *   A `"token"` session (`token`, `expiresAt`) or a `"pair"` one (`refreshToken`).
  */
 async function seedConnectorToken(page, record) {
     await page.evaluate(
@@ -94,7 +95,7 @@ async function seedConnectorToken(page, record) {
  * upgrade is therefore aborted: reading must not create what it reads.
  * @param {import('@playwright/test').Page} page
  * @param {string} baseUrl
- * @returns {Promise<{ token: string, expiresAt: number } | null>}
+ * @returns {Promise<{ token: string, expiresAt: number, refreshToken?: string } | null>}
  */
 function readConnectorToken(page, baseUrl) {
     return page.evaluate(

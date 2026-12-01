@@ -177,7 +177,7 @@ export async function readPullState(db: PreferenceStore | null | undefined): Pro
             )
         );
     } catch (err) {
-        Log.warn("[Offline.PullState] Lecture impossible :", (err as Error).message);
+        Log.warn("[Offline.PullState] Could not be read:", (err as Error).message);
         return {};
     }
 }
@@ -218,12 +218,10 @@ export async function writePullState(
         const source = activeSourceKey(layerId);
         const tagged: LayerPullState = source === null ? state : { ...state, sourceKey: source };
         await db?.setPreference?.(PULL_STATE_KEY, { ...current, [layerId]: tagged });
-        Log.debug(
-            `[Offline.PullState] "${layerId}" — ${state.outcome}, ${state.written} écrite(s)`
-        );
+        Log.debug(`[Offline.PullState] "${layerId}" — ${state.outcome}, ${state.written} written`);
     } catch (err) {
         Log.warn(
-            `[Offline.PullState] "${layerId}" — écriture impossible :`,
+            `[Offline.PullState] "${layerId}" — could not be written:`,
             (err as Error).message
         );
     }
@@ -263,6 +261,6 @@ export async function clearPullMarks(db: PreferenceStore | null | undefined): Pr
         );
         await db?.setPreference?.(PULL_STATE_KEY, unmarked);
     } catch (err) {
-        Log.warn("[Offline.PullState] Effacement des marques impossible :", (err as Error).message);
+        Log.warn("[Offline.PullState] The marks could not be cleared:", (err as Error).message);
     }
 }

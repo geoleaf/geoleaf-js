@@ -93,7 +93,7 @@ const NormalizationModule = {
     } | null {
         if (!rawPoi || !mappingDef || typeof mappingDef !== "object") return null;
         if (!ConfigStore) {
-            Log.error("[GeoLeaf.Config.Normalization] Module Storage non disponible.");
+            Log.error("[GeoLeaf.Config.Normalization] Storage module unavailable.");
             return null;
         }
         const normalized: Record<string, unknown> = {
