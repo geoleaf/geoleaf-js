@@ -31,32 +31,22 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.22.0 <Badge type="tip" text="2026-12-01" />
+## Release v3.22.1 <Badge type="tip" text="2026-12-01" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/connector` 1.6.0,
-`@geoleaf-plugins/offline-ui` 1.8.2, `@geoleaf-plugins/editor` 1.6.7, `@geoleaf-plugins/routing`
-1.1.2 and `@geoleaf-plugins/table` 1.2.4.
+A security release of `@geoleaf/core`.
 
-**Highlights:**
-
-- **Added** — a refused configuration or profile says its HTTP status, on the error `mount().ready`
-  rejects with and on the boot events.
-- **Added** — `geoleaf-sw-precache` fills the service worker's pre-cache list for an application
-  built outside the repository. See [the PWA page](./pwa.md#an-application-built-outside-this-repository).
-- **Added** — `connector` 1.6.0: a public start without a session, the host's own refusals read,
-  why a session ended, and a signed-out tab that takes no session opened elsewhere.
-- **Fixed** — `connector` 1.6.0, `contract: "pair"`: a renewal no longer waits for itself, and a
-  refresh token is presented once. Read what it asks of your server in
-  [the server contract](./SERVER_CONTRACT.md).
-- **Fixed** — `offline-ui` 1.8.2: the field window says when its layer list is short and makes it
-  whole, and « Stop » stays for the whole of a download.
-- **Changed** — every error and log message is in English.
-
-`@geoleaf-plugins/connector` 1.6.1 followed the same day: two tabs no longer renew for ever in front of
-a server that renews and refuses, and an instance of `createConnector()` no longer takes the page's
-session to another server.
+- **Security** — `GeoLeaf.Security.sanitizeSvgContent()` keeps the elements and the addresses it knows,
+  and drops everything else: active content could be left in the SVG it returned. **Update if you pass
+  it an SVG you do not control.** GeoLeaf itself does not call it. What it now drops is in the
+  [changelog](CHANGELOG).
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.22.0 (2026-12-01) — a minor release of `@geoleaf/core`, published with
+`@geoleaf-plugins/connector` 1.6.0, `@geoleaf-plugins/offline-ui` 1.8.2, `@geoleaf-plugins/editor`
+1.6.7, `@geoleaf-plugins/routing` 1.1.2 and `@geoleaf-plugins/table` 1.2.4: the HTTP status of a
+refused request, the `geoleaf-sw-precache` command, and the `"pair"` contract of the connector.
+`@geoleaf-plugins/connector` 1.6.1 followed the same day.
 
 Release v3.21.1 (2026-11-30) — a patch release of `@geoleaf/core`, published with
 `@geoleaf-plugins/editor` 1.6.6: the danger and success colours read on every theme and palette.
