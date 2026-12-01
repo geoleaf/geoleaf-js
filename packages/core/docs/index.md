@@ -52,6 +52,10 @@ A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/connector` 
   whole, and « Stop » stays for the whole of a download.
 - **Changed** — every error and log message is in English.
 
+`@geoleaf-plugins/connector` 1.6.1 followed the same day: two tabs no longer renew for ever in front of
+a server that renews and refuses, and an instance of `createConnector()` no longer takes the page's
+session to another server.
+
 See the [changelog](CHANGELOG) for the complete list.
 
 Release v3.21.1 (2026-11-30) — a patch release of `@geoleaf/core`, published with
