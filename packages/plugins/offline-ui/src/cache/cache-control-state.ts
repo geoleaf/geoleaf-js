@@ -15,6 +15,7 @@ import { getUINotifications } from "@geoleaf/host-runtime";
 import { confirmDialog } from "@geoleaf/host-runtime";
 import { tLabel as t } from "@geoleaf/host-runtime";
 
+import { hideProgressBarLater } from "./progress-bar.js";
 import type {
     CacheControlState,
     CacheProgressDetail,
@@ -214,13 +215,7 @@ export function handleCancelled(self: CacheControlState): void {
         if (textEl) textEl.textContent = t("storage.download.btn");
     }
 
-    setTimeout(() => {
-        if (self._progressEl) self._progressEl.style.display = "none";
-        if (self._progressFill) {
-            self._progressFill.style.width = "0%";
-            self._progressFill.style.backgroundColor = "";
-        }
-    }, 3000);
+    hideProgressBarLater(self._progressEl, self._progressFill, 3000);
 
     self._updateStatus().catch((e: unknown) =>
         Log?.error("[CacheControl] Error updating status after stop:", e)

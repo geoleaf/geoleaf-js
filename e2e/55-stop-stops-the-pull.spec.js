@@ -296,3 +296,33 @@ test("[offline] « Arrêter » pendant le rapatriement l'arrête, et rien ne qui
         .soft(state?.value?.sites_rosario?.outcome, "le rapatriement arrêté se dit complet")
         .toBe("partial");
 });
+
+test("[offline] « Arrêter » reste pendant un téléchargement lancé juste après un succès", async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(150000);
+    await armPullSource(page);
+    const source = await servePagedCollection(
+        context,
+        [1, 2, 3, 4, 5, 6, 7, 8].map((id) => row(id))
+    );
+    await page.goto("/");
+    await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20000 });
+    await downloadWithProfileZone(page);
+    // The END of the first download, read on what only a success writes: the button is also
+    // enabled before the download greys it.
+    await expect(page.locator("#gl-cache-progress-text")).toContainText("✅", { timeout: 60000 });
+    await expect(page.locator("#gl-cache-download")).toBeEnabled();
+
+    // No zone gesture and no wait for the notice: the second download starts inside the delay
+    // after which the first one hides the bar.
+    const held = source.hold(PAGE_SIZE);
+    await page.locator("#gl-cache-download").click();
+    await held.reachedAt;
+    // Longer than that delay, shorter than the 10 s the worker allows a held request.
+    await page.waitForTimeout(4000);
+    const visible = await page.locator("#gl-cache-stop").isVisible();
+    held.release();
+    expect(visible, "« Arrêter » a disparu pendant le téléchargement").toBe(true);
+});

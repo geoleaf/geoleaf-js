@@ -818,6 +818,8 @@ CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.TableFill.end.end | doc:3e0333082d82
 CallSignature | @geoleaf-plugins/offline-ui.cache/log-export-block.buildLogExportBlock.buildLogExportBlock | doc:751fdb12f9af
 CallSignature | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock.buildPreflightBlock | doc:f732394ec658
+CallSignature | @geoleaf-plugins/offline-ui.cache/progress-bar.hideProgressBarLater.hideProgressBarLater | doc:b79661f33c9b
+CallSignature | @geoleaf-plugins/offline-ui.cache/progress-bar.showProgressBar.showProgressBar | doc:cac436428349
 CallSignature | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuarantineBlock.buildQuarantineBlock | doc:fec8368743c0
 CallSignature | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection | doc:3ab83cc4b5a5
 CallSignature | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection.mutate.__type.__type | doc:-
@@ -4605,6 +4607,8 @@ Function | @geoleaf-plugins/offline-ui.cache/layer-selector/config-cache.getCach
 Function | @geoleaf-plugins/offline-ui.cache/layer-selector/config-cache.getLayerConfig | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/log-export-block.buildLogExportBlock | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock | doc:-
+Function | @geoleaf-plugins/offline-ui.cache/progress-bar.hideProgressBarLater | doc:-
+Function | @geoleaf-plugins/offline-ui.cache/progress-bar.showProgressBar | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuarantineBlock | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection | doc:-
 Function | @geoleaf-plugins/offline-ui.cache/simple-mode-block.buildSimpleModeBlock | doc:-
@@ -8426,6 +8430,7 @@ Module | @geoleaf-plugins/offline-ui.cache/layer-selector/row-rendering | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/layer-selector/selection-cache | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/log-export-block | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/preflight-block | doc:-
+Module | @geoleaf-plugins/offline-ui.cache/progress-bar | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/quarantine-block | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/selection-writer | doc:-
 Module | @geoleaf-plugins/offline-ui.cache/simple-mode-block | doc:-
@@ -10093,6 +10098,11 @@ Parameter | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-type
 Parameter | @geoleaf-plugins/offline-ui.cache/log-export-block.buildLogExportBlock.buildLogExportBlock.bodyEl | doc:0f97b3c47221
 Parameter | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock.buildPreflightBlock.bodyEl | doc:0f97b3c47221
 Parameter | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock.buildPreflightBlock.self | doc:3907102e9b08
+Parameter | @geoleaf-plugins/offline-ui.cache/progress-bar.hideProgressBarLater.hideProgressBarLater.bar | doc:a5cbf1a66478
+Parameter | @geoleaf-plugins/offline-ui.cache/progress-bar.hideProgressBarLater.hideProgressBarLater.delayMs | doc:f3e3b24da0e0
+Parameter | @geoleaf-plugins/offline-ui.cache/progress-bar.hideProgressBarLater.hideProgressBarLater.fill | doc:6493d47d51f2
+Parameter | @geoleaf-plugins/offline-ui.cache/progress-bar.showProgressBar.showProgressBar.bar | doc:cca0b2f0b719
+Parameter | @geoleaf-plugins/offline-ui.cache/progress-bar.showProgressBar.showProgressBar.fill | doc:6493d47d51f2
 Parameter | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuarantineBlock.buildQuarantineBlock.bodyEl | doc:0f97b3c47221
 Parameter | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuarantineBlock.buildQuarantineBlock.self | doc:3907102e9b08
 Parameter | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection.mutate | doc:538bbb8acc55

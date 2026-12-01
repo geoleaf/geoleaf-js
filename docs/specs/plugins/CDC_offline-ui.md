@@ -4,7 +4,7 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 509c6d8fb
+verifie_contre: eaaee19cb
 date: 30 novembre 2026
 ---
 
@@ -328,6 +328,12 @@ motif. Éprouvé **à la souris** par `e2e/55`.
 « stopped » et rend le bouton ; quand `cacheProfile()` se résolvait ensuite, le gestionnaire
 affichait quand même la barre à 100 %, le compte ✅ et une notification de succès. Il lit
 désormais le `cancelled` que porte le résultat, et se borne à relire le statut et les icônes.
+
+**① bis — « Arrêter » disparaissait sous le téléchargement suivant (1.8.2).** La barre, qui porte
+le bouton, se masque deux ou trois secondes après la fin d'un geste (succès, échec, vidage, arrêt) :
+quatre minuteries, qu'aucun geste suivant n'annulait. Un second téléchargement lancé dans ce délai
+perdait sa barre et ne pouvait plus être arrêté. `cache/progress-bar.ts` n'en tient plus qu'une par
+barre, annulée par le geste qui commence. Éprouvé par `e2e/55`.
 
 **② bis — Un téléchargement qui n'a pas eu lieu s'annonçait réussi aussi (1.6.3).**
 `cacheProfile()` RÉSOUT avec `{ error }` quand rien n'est téléchargé : un second clic pendant

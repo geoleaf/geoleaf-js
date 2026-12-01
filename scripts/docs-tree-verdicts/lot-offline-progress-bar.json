@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "offline-progress-bar",
+    "scope": ["packages/plugins/offline-ui/src/cache/progress-bar.ts"],
+    "verdicts": {
+        "packages/plugins/offline-ui/src/cache/progress-bar.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Affichage et masquage différé de la barre de progression de la fenêtre hors-ligne",
+            "confidence": "haute",
+            "rationale": "Deux appelants mesurés : `packages/plugins/offline-ui/src/cache/download-handler.ts` et `packages/plugins/offline-ui/src/cache/cache-control-state.ts`. Une minuterie par barre, annulée par le geste suivant : la barre porte « Arrêter », et le masquage laissé par un geste terminé l'emportait pendant le suivant. Suite `progress-bar.test.ts`. Place canonique : `cache/`, avec les autres blocs de la fenêtre."
+        }
+    }
+}

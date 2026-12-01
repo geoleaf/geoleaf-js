@@ -13,6 +13,7 @@ import { formatSize } from "../utils/size-format.js";
 import { Log } from "@geoleaf/host-runtime";
 import { coreConfigGet } from "@geoleaf/host-runtime";
 import { StorageContract } from "../shared/storage-contract.js";
+import { hideProgressBarLater, showProgressBar } from "./progress-bar.js";
 import { LayerSelectorCore } from "./layer-selector/core.js";
 // Mounts `refreshCacheIcons` on the selector this handler refreshes.
 import "./layer-selector/selection-cache.js";
@@ -149,8 +150,7 @@ const DownloadHandler = {
             if (this._downloadBtn) this._downloadBtn.disabled = true;
             const btnText = this._downloadBtn?.querySelector(".gl-btn__text");
             if (btnText) btnText.textContent = t("storage.download.inProgress");
-            if (this._progressEl) this._progressEl.style.display = "block";
-            if (this._progressFill) this._progressFill.style.width = "0%";
+            showProgressBar(this._progressEl, this._progressFill);
             if (this._progressText)
                 this._progressText.textContent = `${t("storage.download.inProgress")} ${totalSizeMB} MB`;
 
@@ -197,9 +197,7 @@ const DownloadHandler = {
 
             getUINotifications()?.error(`${t("storage.notif.download.error")} : ${errorMsg}`, 5000);
 
-            setTimeout(() => {
-                if (this._progressEl) this._progressEl.style.display = "none";
-            }, 3000);
+            hideProgressBarLater(this._progressEl, this._progressFill, 3000);
         } finally {
             if (this._downloadBtn) {
                 this._downloadBtn.disabled = false;
@@ -269,10 +267,7 @@ const DownloadHandler = {
             getUINotifications()?.success(`${said} : ${sizeStr}`, 4000);
         }
 
-        setTimeout(() => {
-            if (this._progressEl) this._progressEl.style.display = "none";
-            if (this._progressFill) this._progressFill.style.width = "0%";
-        }, 3000);
+        hideProgressBarLater(this._progressEl, this._progressFill, 3000);
     },
 
     /**
@@ -304,8 +299,7 @@ const DownloadHandler = {
             const clearBtnText = this._clearBtn?.querySelector(".gl-btn__text");
             if (clearBtnText) clearBtnText.textContent = t("storage.download.clearing");
 
-            if (this._progressEl) this._progressEl.style.display = "block";
-            if (this._progressFill) this._progressFill.style.width = "0%";
+            showProgressBar(this._progressEl, this._progressFill);
             if (this._progressText) this._progressText.textContent = t("storage.download.deleting");
 
             if (Log) Log.info(`[DownloadHandler] Clearing cache for profile: ${profileId}`);
@@ -335,10 +329,7 @@ const DownloadHandler = {
             if (clearBtnText) clearBtnText.textContent = t("storage.download.clearBtn");
             if (this._downloadBtn) this._downloadBtn.disabled = false;
 
-            setTimeout(() => {
-                if (this._progressEl) this._progressEl.style.display = "none";
-                if (this._progressFill) this._progressFill.style.width = "0%";
-            }, 2000);
+            hideProgressBarLater(this._progressEl, this._progressFill, 2000);
         }
     },
 

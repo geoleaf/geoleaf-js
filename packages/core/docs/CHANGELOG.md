@@ -23,6 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   it reads « Loading the list… » instead of being greyed without a word.
 - **The zone buttons work in a window opened before the map was ready.** Such a window never
   received the map: its buttons did nothing, without a word, until the page was reloaded.
+- **« Stop » stays for the whole of a download.** The progress bar was hidden a few seconds after a
+  download, a clear or a stop, even when another had started meanwhile: that one ran on without
+  its bar and could no longer be stopped.
 
 ---
 
