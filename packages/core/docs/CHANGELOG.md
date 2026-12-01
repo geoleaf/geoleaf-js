@@ -11,6 +11,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.22.1] - 2026-12-01
+
+### Security
+
+- **`GeoLeaf.Security.sanitizeSvgContent()` keeps what it knows, and nothing else** (`@geoleaf/core`
+  3.22.1). It listed what to refuse, and active content could be left in the SVG it returned. It now
+  keeps the drawing, text and filter elements of SVG, and links that are relative, a fragment, `http`,
+  `https`, `mailto` or `tel`. **Update if you pass it an SVG you do not control.** GeoLeaf itself does
+  not call it. What it used to keep and now drops: `<style>` and any element that is not one of those
+  (embedded fonts, audio, video, editor metadata), elements written with a prefix (`<svg:path>`),
+  comments, `xml:base`, other `data:` URLs than a raster image on `<image>` or `<feImage>`, and a
+  `style` attribute that fetches. A `style` that refers to a paint of the same drawing stays.
+
 ## `@geoleaf-plugins/connector` 1.6.1 - 2026-12-01
 
 ### Fixed

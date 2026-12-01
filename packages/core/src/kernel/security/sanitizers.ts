@@ -79,87 +79,141 @@ export function stripHtml(html: string): string {
 
 // ── SVG Sanitization ──
 
+// 🛑 EVERYTHING BELOW IS AN ALLOWLIST. It was a list of what to refuse, and each form it had not
+// foreseen stayed: a tab inside the scheme, `href` under another prefix, an XHTML element, a style
+// sheet, markup in a `<title>`, a CDATA section that became markup once written into a page.
+
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+/** The elements kept. No style sheet, script, foreign content or animation. */
+const SVG_ALLOWED_ELEMENTS: ReadonlySet<string> = new Set(
+    (
+        "svg g defs symbol use path rect circle ellipse line polyline polygon text tspan textPath " +
+        "title desc a image marker pattern mask clipPath linearGradient radialGradient stop " +
+        "switch filter feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix " +
+        "feDiffuseLighting feDisplacementMap feDistantLight feDropShadow feFlood feFuncA feFuncB " +
+        "feFuncG feFuncR feGaussianBlur feImage feMerge feMergeNode feMorphology feOffset " +
+        "fePointLight feSpecularLighting feSpotLight feTile feTurbulence"
+    ).split(" ")
+);
+
+/** Elements whose content is text: an HTML parser reads markup inside them as HTML. */
+const SVG_TEXT_ONLY: ReadonlySet<string> = new Set(["title", "desc"]);
+
+/** Elements that may carry a raster `data:` image. */
+const SVG_IMAGE_ELEMENTS: ReadonlySet<string> = new Set(["image", "feImage"]);
+
+const SVG_ALLOWED_SCHEMES: ReadonlySet<string> = new Set(["http", "https", "mailto", "tel"]);
+
+const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
+
+/** Attribute prefixes kept; `xml:base` aside, which rewrites every relative address below it. */
+const SVG_ALLOWED_PREFIXES: ReadonlySet<string> = new Set(["xlink", "xml", "xmlns"]);
+
 /**
- * Parse and sanitize SVG content safely, removing scripts and event handlers.
+ * Tells whether an address may stay: relative, a fragment, a known scheme, or a raster image.
  *
- * @security Strips script, foreignObject, on* handlers, and javascript: hrefs from external SVG content.
+ * Judged without the control characters and spaces, which a browser drops from a scheme.
+ */
+function _isSafeSvgHref(value: string, localName: string): boolean {
+    const compact = Array.from(value)
+        .filter((c) => c.charCodeAt(0) > 32)
+        .join("")
+        .toLowerCase();
+    if (
+        SVG_IMAGE_ELEMENTS.has(localName) &&
+        /^data:image\/(png|jpe?g|gif|webp);base64,/.test(compact)
+    )
+        return true;
+    const scheme = /^([^/?#:]*):/.exec(compact);
+    return scheme === null || SVG_ALLOWED_SCHEMES.has(scheme[1] ?? "");
+}
+
+/** Tells whether an attribute of a kept element may stay. */
+function _isSafeSvgAttribute(attr: Attr, localName: string): boolean {
+    const name = attr.name.toLowerCase();
+    const [prefix, bare] = name.includes(":") ? name.split(":") : ["", name];
+    if (prefix && !SVG_ALLOWED_PREFIXES.has(prefix)) return false;
+    if (name === "xml:base" || bare?.startsWith("on")) return false;
+    // The default namespace decides how the children are read; any other is inert once every
+    // foreign element and prefixed attribute is gone.
+    if (name === "xmlns") return attr.value === SVG_NAMESPACE;
+    if (name === "xmlns:xlink") return attr.value === XLINK_NAMESPACE;
+    if (bare === "href" || bare === "src") return _isSafeSvgHref(attr.value, localName);
+    // A reference to a paint of the same drawing fetches nothing: it is how editors write a gradient.
+    if (bare === "style") {
+        const rest = attr.value.replace(/url\(\s*["']?#[\w-]+["']?\s*\)/gi, "");
+        return !/url|expression|import|[\\@]/i.test(rest);
+    }
+    return true;
+}
+
+/** Removes from `el`, in depth, every node and attribute the allowlist does not name. */
+function _cleanSvgElement(el: Element): void {
+    for (const attr of Array.from(el.attributes)) {
+        if (!_isSafeSvgAttribute(attr, el.localName)) el.removeAttributeNode(attr);
+    }
+    const textOnly = SVG_TEXT_ONLY.has(el.localName);
+    for (const child of Array.from(el.childNodes)) {
+        if (child.nodeType === Node.TEXT_NODE) continue;
+        if (child.nodeType === Node.CDATA_SECTION_NODE) {
+            // Its text is kept as text: serialized, a CDATA section is read as markup in HTML.
+            el.replaceChild(el.ownerDocument.createTextNode(child.textContent ?? ""), child);
+        } else if (
+            child.nodeType !== Node.ELEMENT_NODE ||
+            textOnly ||
+            !_isAllowedSvgElement(child as Element)
+        ) {
+            el.removeChild(child);
+        } else {
+            _cleanSvgElement(child as Element);
+        }
+    }
+}
+
+/** Tells whether an element is a known one, unprefixed, in the SVG namespace (or in none). */
+function _isAllowedSvgElement(el: Element): boolean {
+    return (
+        !el.tagName.includes(":") &&
+        (!el.namespaceURI || el.namespaceURI === SVG_NAMESPACE) &&
+        SVG_ALLOWED_ELEMENTS.has(el.localName)
+    );
+}
+
+/**
+ * Sanitize SVG content from an untrusted source.
+ *
+ * Keeps the elements and the addresses it knows, and drops everything else: the drawing, text and
+ * filter elements of SVG; links that are relative, a fragment, `http`, `https`, `mailto` or `tel`;
+ * raster `data:` images on `<image>` and `<feImage>`. A `<style>`, an animation, foreign content,
+ * a comment, an event handler and a `style` attribute that fetches are dropped.
+ *
+ * @security Allowlist of elements, namespaces and URL schemes over parsed SVG.
  * @param svgContent - The raw SVG string to sanitize. Null or undefined returns null.
- * @returns The sanitized `SVGElement`, or null if parsing fails or content is invalid.
+ * @returns The sanitized `SVGElement`, or null if parsing fails or the root is not an SVG element.
  */
 export function sanitizeSvgContent(svgContent: string | null | undefined): SVGElement | null {
     if (!svgContent || typeof svgContent !== "string") return null;
 
     try {
-        const parser = new DOMParser();
-
-        const doc = parser.parseFromString(svgContent, "image/svg+xml");
+        const doc = new DOMParser().parseFromString(svgContent, "image/svg+xml");
 
         const parserError = doc.querySelector("parsererror");
-
         if (parserError) {
             Log.warn("[Security] Error parsing SVG:", parserError.textContent ?? "");
-
             return null;
         }
 
         const svgEl = doc.documentElement;
-
-        if (!svgEl || svgEl.tagName.toLowerCase() !== "svg") {
+        if (!svgEl || svgEl.localName !== "svg" || !_isAllowedSvgElement(svgEl)) {
             Log.warn("[Security] Invalid SVG content: root element is not SVG");
-
             return null;
         }
 
-        // SMIL animation elements (<animate>, <set>, …) can mutate attributes at
-        // runtime — e.g. <set attributeName="href" to="javascript:…"> on a parent
-        // <a>, or begin/end event timing — so they are stripped entirely from
-        // untrusted SVG (defense-in-depth, audit L3).
-        const dangerousElements = [
-            "script",
-            "foreignObject",
-            "use[href^='data:']",
-            "animate",
-            "animateMotion",
-            "animateTransform",
-            "animateColor",
-            "set",
-            "mpath",
-        ];
-
-        dangerousElements.forEach((selector) => {
-            const elements = svgEl.querySelectorAll(selector);
-
-            elements.forEach((el) => el.remove());
-        });
-
-        // Strip dangerous attributes from ALL elements including the root <svg>
-        const allElements = [svgEl, ...Array.from(svgEl.querySelectorAll("*"))];
-
-        allElements.forEach((el) => {
-            Array.from(el.attributes).forEach((attr) => {
-                if (attr.name.toLowerCase().startsWith("on")) {
-                    el.removeAttribute(attr.name);
-                }
-
-                const isHref = attr.name === "href" || attr.name === "xlink:href";
-
-                const val = (attr.value || "").toLowerCase().trim();
-
-                const jsProto = "javascript" + ":";
-
-                const isJsProtocol =
-                    val.length >= jsProto.length && val.slice(0, jsProto.length) === jsProto;
-
-                if (isHref && isJsProtocol) {
-                    el.removeAttribute(attr.name);
-                }
-            });
-        });
-
+        _cleanSvgElement(svgEl);
         return svgEl as unknown as SVGElement;
     } catch (e) {
         Log.warn("[Security] SVG sanitization error:", (e as Error).message);
-
         return null;
     }
 }

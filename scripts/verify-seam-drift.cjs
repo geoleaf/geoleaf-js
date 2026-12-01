@@ -106,7 +106,9 @@ const SEAMS = [
             {
                 pkg: "core",
                 rel: "src/kernel/security/sanitizers.ts",
-                hash: "8a9045b9ffbbea954f7658a68b26cb99779d8bcdc7407eb9c9a05effbc2ada8f",
+                // Re-pinned when `sanitizeSvgContent` became an allowlist: the copy carries no
+                // SVG code and never calls it, so there was nothing to carry over.
+                hash: "ae775a8537a0176ffb9c284641f12d32612b60acca7c74175b977ae2feba9762",
             },
             {
                 pkg: "field-renderer",

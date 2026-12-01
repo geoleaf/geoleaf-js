@@ -3461,7 +3461,7 @@ CallSignature | GeoLeaf Core API.kernel/security.Security.__type.escapeAttribute
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.escapeHtml.__type.__type | doc:8d93771dfbbb
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.parseHtmlSafely.__type.__type | doc:c14223272886
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.sanitizeHTML.__type.__type | doc:6cafe084ec91
-CallSignature | GeoLeaf Core API.kernel/security.Security.__type.sanitizeSvgContent.__type.__type | doc:a7995bb3abf5
+CallSignature | GeoLeaf Core API.kernel/security.Security.__type.sanitizeSvgContent.__type.__type | doc:9b2d52d5e25d
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.stripHtml.__type.__type | doc:21c734cf3923
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.validateCoordinates.__type.__type | doc:7b42d1da7815
 CallSignature | GeoLeaf Core API.kernel/security.Security.__type.validateNumber.__type.__type | doc:74d6f8bb276c
@@ -3469,7 +3469,7 @@ CallSignature | GeoLeaf Core API.kernel/security.Security.__type.validateUrl.__t
 CallSignature | GeoLeaf Core API.kernel/security.containsDangerousHtml.containsDangerousHtml | doc:9fc73ad12b33
 CallSignature | GeoLeaf Core API.kernel/security.parseHtmlSafely.parseHtmlSafely | doc:c14223272886
 CallSignature | GeoLeaf Core API.kernel/security.sanitizeHTML.sanitizeHTML | doc:6cafe084ec91
-CallSignature | GeoLeaf Core API.kernel/security.sanitizeSvgContent.sanitizeSvgContent | doc:a7995bb3abf5
+CallSignature | GeoLeaf Core API.kernel/security.sanitizeSvgContent.sanitizeSvgContent | doc:9b2d52d5e25d
 CallSignature | GeoLeaf Core API.kernel/security.stripHtml.stripHtml | doc:21c734cf3923
 CallSignature | GeoLeaf Core API.kernel/security.validateCoordinates.validateCoordinates | doc:7b42d1da7815
 CallSignature | GeoLeaf Core API.kernel/security.validateNumber.validateNumber | doc:74d6f8bb276c
@@ -3487,7 +3487,7 @@ CallSignature | GeoLeaf Core API.kernel/security/map-credit.sanitizeAttribution.
 CallSignature | GeoLeaf Core API.kernel/security/sanitizers.containsDangerousHtml.containsDangerousHtml | doc:9fc73ad12b33
 CallSignature | GeoLeaf Core API.kernel/security/sanitizers.parseHtmlSafely.parseHtmlSafely | doc:c14223272886
 CallSignature | GeoLeaf Core API.kernel/security/sanitizers.sanitizeHTML.sanitizeHTML | doc:6cafe084ec91
-CallSignature | GeoLeaf Core API.kernel/security/sanitizers.sanitizeSvgContent.sanitizeSvgContent | doc:a7995bb3abf5
+CallSignature | GeoLeaf Core API.kernel/security/sanitizers.sanitizeSvgContent.sanitizeSvgContent | doc:9b2d52d5e25d
 CallSignature | GeoLeaf Core API.kernel/security/sanitizers.stripHtml.stripHtml | doc:21c734cf3923
 CallSignature | GeoLeaf Core API.kernel/security/validators.extractDataUrlMimeType.extractDataUrlMimeType | doc:86f798a0d98f
 CallSignature | GeoLeaf Core API.kernel/security/validators.isAllowedDataUrlType.isAllowedDataUrlType | doc:64dc47b95cc1
