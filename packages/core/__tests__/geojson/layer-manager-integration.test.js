@@ -83,12 +83,39 @@ describe("geojson/layers/integration", () => {
             expect(_registerGeoJsonLayer).toHaveBeenCalledWith("c1", expect.any(Object));
             expect(_updateContent).toHaveBeenCalled();
         });
+
+        it("🛑 hands each layer's zIndex to the panel — which keeps its sections sorted by it", () => {
+            // The other producer passed it; this one did not, and the panel, fed by both,
+            // listed the layers it registered at rank 0 — out of order (measured in a browser).
+            const _registerGeoJsonLayer = vi.fn();
+            _g.GeoLeaf = {
+                LayerManager: { _registerGeoJsonLayer, _updateContent: vi.fn() },
+                _allLayerConfigs: [{ id: "c1", label: "C1", layerManagerId: "sec1", zIndex: 42 }],
+            };
+            setAllLayerConfigs(_g.GeoLeaf._allLayerConfigs);
+            LayerManagerIntegration.populateLayerManagerWithAllConfigs({ layers: [{ id: "c1" }] });
+            expect(_registerGeoJsonLayer).toHaveBeenCalledWith(
+                "c1",
+                expect.objectContaining({ zIndex: 42 })
+            );
+        });
     });
 
     // `showInLayerManager: false` keeps a layer out of the manager, and must do so on
     // BOTH producers: they feed one idempotent sink that never removes a row, so a
     // layer filtered by one path would be put back by the other — on the next theme
     // switch, which replays the populate path.
+    it("🛑 a config with no zIndex hands none to the panel — an invented 0 overwrote the real rank", () => {
+        const _registerGeoJsonLayer = vi.fn();
+        _g.GeoLeaf = {
+            LayerManager: { _registerGeoJsonLayer, _updateContent: vi.fn() },
+            _allLayerConfigs: [{ id: "c1", label: "C1", layerManagerId: "sec1" }],
+        };
+        setAllLayerConfigs(_g.GeoLeaf._allLayerConfigs);
+        LayerManagerIntegration.populateLayerManagerWithAllConfigs({ layers: [{ id: "c1" }] });
+        expect(_registerGeoJsonLayer.mock.calls[0][1]).not.toHaveProperty("zIndex");
+    });
+
     describe("showInLayerManager: false", () => {
         const registered = (spy) => spy.mock.calls.map(([id]) => id);
         const sections = (spy) => spy.mock.calls.map(([, opts]) => opts.layerManagerId);

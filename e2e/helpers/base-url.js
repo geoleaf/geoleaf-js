@@ -32,7 +32,7 @@
  * `playwright.config.js` to start a fourth http-server for a target nobody
  * proves. The specs that need the token read it Node-side from the source
  * and call `configure()` themselves (cf. `readDevConnector()` in
- * `30-sync-cycle.spec.js`) — which is what makes them independent of
+ * `dev-connector.js`) — which is what makes them independent of
  * whatever lies on the workstation.
  */
 const TARGETS = {

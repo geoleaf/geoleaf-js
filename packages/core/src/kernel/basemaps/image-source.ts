@@ -13,7 +13,12 @@
 
 import { Log } from "../../utils/log/index.js";
 import { validateUrl } from "../../utils/general/utils-base.js";
-import { BASEMAP_SOURCE_ID, BASEMAP_LAYER_ID, insertBelow } from "./basemaps-apply.js";
+import {
+    BASEMAP_SOURCE_ID,
+    BASEMAP_LAYER_ID,
+    declaredAttribution,
+    insertBelow,
+} from "./basemaps-apply.js";
 import type { BasemapDefinition, NativeMap } from "./basemaps-types.js";
 
 /**
@@ -133,9 +138,27 @@ export function applyImageBasemap(
     }
 
     map.addSource(sourceId, specs.sourceSpec);
+    _setImageCredit(map, sourceId, declaredAttribution(definition));
     insertBelow(map, specs.layerSpec);
 
     Log.info("[GeoLeaf.ImageSource] Image basemap applied:", _imageUrlForLog(definition));
+}
+
+/**
+ * Gives an image source the basemap's declared credit.
+ *
+ * 🛑 NOT through the source spec: the style specification has no `attribution` for an `image`
+ * source, and the engine REFUSES the whole source over the unknown key — measured, the basemap
+ * then draws nothing. Nor does the engine copy it from its options. The credit goes on the live
+ * source's `attribution`, a member of the engine's public `Source` interface, which its
+ * attribution control reads when the image has loaded — set here, before that load.
+ *
+ * @internal
+ */
+function _setImageCredit(map: NativeMap, sourceId: string, credit: string): void {
+    if (!credit) return;
+    const source = map.getSource?.(sourceId);
+    if (source) source.attribution = credit;
 }
 
 /** @internal Extracts the image URL for logging without re-validating. */

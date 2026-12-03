@@ -167,13 +167,14 @@ origin or from the page's own; any other source is refused, and the pull reports
 its source is the request — and an `authenticated` origin is pulled like any other.
 
 The rule is applied again to every page after the first. Those are requested at the URL your
-server renders — the `next` link, or the cursor `cursorPath` names — so render them on the origin
-that served the first page, or on another declared one. A cursor naming any other origin is not
-followed: the pull stops there, reports `cursorRefused: true`, and is partial — nothing is removed
-from the device on its account.
+server renders in the `next` link — the pull does not read a layer's `cursorPath`, which only the
+online display follows — so render them on the origin that served the first page, or on another
+declared one. A link naming any other origin is not followed: the pull stops there, reports
+`cursorRefused: true`, and is partial — nothing is removed from the device on its account.
 
-GeoLeaf sets no timeout on a pull page; a caller of `pullLayer` can stop it with an
-`AbortSignal`.
+GeoLeaf sets no timeout on a pull page, under the service worker too — the pull asks for its pages
+with `cache: "no-store"`, which the worker lets through unbounded; a caller of `pullLayer` can stop
+it with an `AbortSignal`.
 
 ---
 
@@ -207,21 +208,22 @@ online adapter only; a queued edit on a layer declaring it is set aside as `dial
 
 ### 2.2 How each answer is read
 
-| Answer                                                   | Reading                                                                                                                                                                                                                                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2xx with the row — `[row]` or `row`                      | success. `row.id` becomes the server identity, and `row[<versionProperty>]` the new marker                                                                                                                                                                                      |
-| 2xx with `[]`, filtered update or delete                 | **conflict**: the row changed since the capture. GeoLeaf reads it (`GET {endpoint}?id=eq.<serverId>`), keeps that version locally, and sends the write again without the marker filter — the device wins                                                                        |
-| 2xx with `[]`, unfiltered update                         | the row no longer exists: set aside as `deletedOnServer`                                                                                                                                                                                                                        |
-| 2xx with `[]`, unfiltered delete                         | success — the row is already gone                                                                                                                                                                                                                                               |
-| 2xx with `[]` on a create                                | the row was not returned, and whether it was written is unknown: GeoLeaf reads `GET {endpoint}?local_id=eq.<localId>&select=id`, as after a 409. A row: success, identity recorded. `[]`: the server wrote nothing — a refusal, retried like a 403 (below). Unreadable: retried |
-| 2xx without a readable array — `204`, an empty body      | success — but the entity's stored marker is cleared, so its next edit goes out unfiltered, and a create answered so gets no server identity                                                                                                                                     |
-| 409 on a create                                          | "already have it": GeoLeaf reads `GET {endpoint}?local_id=eq.<localId>&select=id`. A row: success, identity recorded. `[]`: a refusal, retried like a 403 (below). Unreadable: retried                                                                                          |
-| 409 on an update or a delete                             | success                                                                                                                                                                                                                                                                         |
-| 404 on an update or a delete                             | set aside as `deletedOnServer`                                                                                                                                                                                                                                                  |
-| 401                                                      | set aside as `authRequired`, and the queue stops until the session comes back (§3)                                                                                                                                                                                              |
-| 501                                                      | set aside as `notImplementedByServer`                                                                                                                                                                                                                                           |
-| 408, 429, 500, 502, 503, 504, a network error, a timeout | retried — four attempts in all: 30 s after the first failure, 2 minutes after the second, 8 minutes after the third — then set aside as `retryBudgetExhausted`                                                                                                                  |
-| 403, and any other 4xx                                   | retried the same way, then set aside as `rejectedByServer`                                                                                                                                                                                                                      |
+| Answer                                              | Reading                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2xx with the row — `[row]` or `row`                 | success. `row.id` becomes the server identity, and `row[<versionProperty>]` the new marker                                                                                                                                                                                      |
+| 2xx with `[]`, filtered update or delete            | **conflict**: the row changed since the capture. GeoLeaf reads it (`GET {endpoint}?id=eq.<serverId>`), keeps that version locally, and sends the write again without the marker filter — the device wins                                                                        |
+| 2xx with `[]`, unfiltered update                    | the row no longer exists: set aside as `deletedOnServer`                                                                                                                                                                                                                        |
+| 2xx with `[]`, unfiltered delete                    | success — the row is already gone                                                                                                                                                                                                                                               |
+| 2xx with `[]` on a create                           | the row was not returned, and whether it was written is unknown: GeoLeaf reads `GET {endpoint}?local_id=eq.<localId>&select=id`, as after a 409. A row: success, identity recorded. `[]`: the server wrote nothing — a refusal, retried like a 403 (below). Unreadable: retried |
+| 2xx without a readable array — `204`, an empty body | success — but the entity's stored marker is cleared, so its next edit goes out unfiltered, and a create answered so gets no server identity                                                                                                                                     |
+| 409 on a create                                     | "already have it": GeoLeaf reads `GET {endpoint}?local_id=eq.<localId>&select=id`. A row: success, identity recorded. `[]`: a refusal, retried like a 403 (below). Unreadable: retried                                                                                          |
+| 409 on an update or a delete                        | success                                                                                                                                                                                                                                                                         |
+| 404 on an update or a delete                        | set aside as `deletedOnServer`                                                                                                                                                                                                                                                  |
+| 401                                                 | set aside as `authRequired`, and the queue stops until the session comes back (§3)                                                                                                                                                                                              |
+| 501                                                 | set aside as `notImplementedByServer`                                                                                                                                                                                                                                           |
+| 408, 429, 500, 502, 503, 504                        | retried — four attempts in all: 30 s after the first failure, 2 minutes after the second, 8 minutes after the third — then set aside as `retryBudgetExhausted`                                                                                                                  |
+| a network error, a timeout                          | retried 30 s later, without end: no answer of the server, nothing of the four attempts spent                                                                                                                                                                                    |
+| 403, and any other 4xx                              | retried the same way, then set aside as `rejectedByServer`                                                                                                                                                                                                                      |
 
 An edit set aside is kept, never dropped: the device shows it, and an operator re-queues it — for
 a motive whose cause can be lifted — or discards it after seeing it.
@@ -273,10 +275,12 @@ then written onto its entity as an edit. A failed upload keeps the file and trie
 
 ## 3. Session — authentication and renewal
 
-Authentication is `@geoleaf-plugins/connector`'s: it adds `Authorization: Bearer <token>` to the
-requests under its `baseUrl` — the page's `fetch`, and the requests MapLibre makes (tiles, glyphs,
-sprites). It has two modes, and exactly one is configured; the second, `auth.endpoint`, speaks one
-of two token contracts (§3.2 and §3.3).
+Authentication is `@geoleaf-plugins/connector`'s: configured through
+`GeoLeaf.Connector.configure()`, it adds `Authorization: Bearer <token>` to the requests under its
+`baseUrl` — the page's `fetch`, the requests of GeoLeaf's data worker, and the requests MapLibre
+makes (tiles, glyphs, sprites). An instance made by `createConnector()` adds it to none of them.
+It has two modes, and exactly one is configured; the second, `auth.endpoint`, speaks one of two
+token contracts (§3.2 and §3.3).
 
 ### 3.1 `getToken` — the host provides the token
 
@@ -345,9 +349,9 @@ There is no timer. When a request needs the token, the connector renews first if
 seconds are left, and in the background if less than 5 minutes are. A `401` on a data request
 triggers one renewal — shared with any already in flight — and one replay.
 
-**A server without `/refresh`** answers it `404`: a refusal. Its sessions end 30 seconds before
-`expiresIn` — the token is erased and `geoleaf:connector:auth-error` emitted, and with `auth.ui` the
-login window opens again.
+**A server without `/refresh`** answers it `404`: a refusal. Its token is no longer presented once
+fewer than 30 seconds are left; the request then answered `401` ends the session — the token is
+erased and `geoleaf:connector:auth-error` emitted, and with `auth.ui` the login window opens again.
 
 **Signing out** is local: the connector erases the token and emits `geoleaf:connector:signed-out`.
 It calls no route, so a token that must stop working before its expiry has to be revoked by the
@@ -415,9 +419,10 @@ used:
 - `502` and `504` come from what stands in front of the server, which cannot tell whether the server
   had answered: they are read as an answer lost.
 - A server with a **reuse interval** (a grace period, a rotation overlap) says so to the application,
-  which declares it as `auth.reuseInterval`, in seconds. Within it, the connector presents the token
-  again, once and at once, instead of ending the session. A value above the server's own makes it
-  present a token the server takes for stolen.
+  which declares it as `auth.reuseInterval`, in seconds. Within it, an answer lost does not end the
+  session: the connector presents the token again at once, once, and keeps the session if that
+  answer is lost too — the next renewal within the interval presents it again. A value above the
+  server's own makes it present a token the server takes for stolen.
 
 **Probe** — `GET {auth.probeEndpoint}`, optional, without a token nor a cookie, before each renewal.
 Any status is an answer, except `502`, `503` and `504`: the point is whether the server can be
@@ -453,7 +458,8 @@ identity providers — is in §7 of the [security guide](./SECURITY.md).
   unless the URL itself targets a development host — `localhost`, `*.localhost`, the loopback
   addresses, or a name under `.test`, reserved for testing (RFC 6761). The destination is
   judged, not the page: a page served on `localhost` may not send a credential over `http://`
-  to a remote host. `auth.signupUrl` and `auth.forgotPasswordUrl` follow the same rule. The
+  to a remote host. `auth.signupUrl`, `auth.forgotPasswordUrl` and, under the `"pair"` contract,
+  `auth.refreshEndpoint`, `auth.revokeEndpoint` and `auth.probeEndpoint` follow the same rule. The
   data endpoints of the layers are not checked by the connector, and must be served over HTTPS
   in production.
 - **CORS.** A server on another origin than the application must allow it, and — for the writes

@@ -144,3 +144,21 @@
 .maplibregl-ctrl-attrib-inner {
     color: rgba(0, 0, 0, 0.75);
 }
+
+/* Dark theme: the credit box follows the theme. `!important` is not a habit here, it is the only
+   way through: the engine's sheet (`maplibre-gl.css`) is loaded OUTSIDE any cascade layer and
+   GeoLeaf's sheets are layered, so a normal declaration of ours loses to the engine's whatever
+   its specificity — the credit stayed a half-white box on a dark map. A layered `!important`
+   outranks an unlayered normal declaration, and nothing else does. */
+body.gl-theme-dark .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    background-color: color-mix(
+        in srgb,
+        var(--gl-color-bg-surface, #000) 75%,
+        transparent
+    ) !important;
+}
+
+body.gl-theme-dark .maplibregl-ctrl-attrib-inner,
+body.gl-theme-dark .maplibregl-ctrl-attrib a {
+    color: var(--gl-color-text-main, #f5f5f5) !important;
+}

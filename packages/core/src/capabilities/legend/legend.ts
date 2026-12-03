@@ -70,6 +70,12 @@ interface LayerInfo {
 
 let _map: unknown = null;
 let _control: LegendControlLike | null = null;
+/**
+ * Whether `geoleaf:legend:ready` went out in this lifecycle. `removeLegend()` drops the control
+ * and a later rebuild mounts a new one: the signal is the lifecycle's, not the control's (LG-13).
+ * Cleared by `_reset()` only.
+ */
+let _readyEmitted = false;
 let _options: LegendInitOptions = {};
 let _profileConfig: ProfileConfig | null = null;
 let _taxonomyData: Record<string, unknown> | null = null;
@@ -177,12 +183,15 @@ function _ensureLegendControl(): void {
         // Use the control's own addTo(map) instead of map.addControl(ctrl)
         if (_control && typeof _control.addTo === "function") {
             _control.addTo(_map);
-            // S10 F2: signal the legend control is mounted. Emitted once — this
-            // function returns early when `_control` already exists.
-            dispatchGeoLeafEvent("geoleaf:legend:ready", {
-                ...(_options.position !== undefined && { position: _options.position }),
-                layerCount: _allLayers.size,
-            });
+            // S10 F2: signal the legend control is mounted — once per lifecycle. Returning
+            // early when `_control` exists was not enough: `removeLegend()` clears it.
+            if (!_readyEmitted) {
+                _readyEmitted = true;
+                dispatchGeoLeafEvent("geoleaf:legend:ready", {
+                    ...(_options.position !== undefined && { position: _options.position }),
+                    layerCount: _allLayers.size,
+                });
+            }
         }
     }
 }
@@ -714,6 +723,7 @@ const LegendModule = {
             _control.remove();
         }
         _control = null;
+        _readyEmitted = false;
         _allLayers.clear();
         _map = null;
         _options = {};

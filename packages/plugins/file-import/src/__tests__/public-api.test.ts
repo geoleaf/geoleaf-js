@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { convert, getSupportedFormats, registerConverter, importAsLayer } from "../public-api.js";
 import type { IFileConverter } from "../converters/i-converter.js";
+import { kmlConverter } from "../converters/kml-converter.js";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -100,6 +101,62 @@ describe("public-api", () => {
         registerConverter(".gpkg", custom);
         const result = await convert(makeFile("test.gpkg", "binary"));
         expect(result.data.features).toHaveLength(1);
+    });
+
+    // 🛑 `convert()` never throws (CDC): a third-party converter that throws or rejects, or a file
+    // that cannot be read, came out of it as an exception.
+    describe("convert never throws", () => {
+        const fc = { type: "FeatureCollection" as const, features: [] };
+        it("a converter that throws: an empty collection and its message as a warning", async () => {
+            registerConverter(".thr", {
+                formatName: "t",
+                convert: () => {
+                    throw new Error("boom");
+                },
+            });
+            const r = await convert(makeFile("a.thr", "x"));
+            expect(r.data).toEqual(fc);
+            expect(r.warnings.some((w) => w.includes("boom"))).toBe(true);
+        });
+        it("a converter that rejects: the same", async () => {
+            registerConverter(".rej", {
+                formatName: "r",
+                convert: () => Promise.reject(new Error("async boom")),
+            });
+            const r = await convert(makeFile("a.rej", "x"));
+            expect(r.data).toEqual(fc);
+            expect(r.warnings.some((w) => w.includes("async boom"))).toBe(true);
+        });
+        it("a file that cannot be read: the same", async () => {
+            const f = makeFile("a.gpx", "x");
+            Object.defineProperty(f, "arrayBuffer", {
+                value: () => Promise.reject(new Error("unreadable")),
+            });
+            const r = await convert(f);
+            expect(r.data).toEqual(fc);
+            expect(r.warnings.some((w) => w.includes("unreadable"))).toBe(true);
+        });
+    });
+
+    // 🛑 FI-09: a converter registered for `.kmz` replaces the built-in one. It was never asked:
+    // the KMZ path decompressed and called the built-in KML converter whatever was registered.
+    it("a converter registered for .kmz is the one called, with the file's bytes", async () => {
+        const seen: unknown[] = [];
+        registerConverter(".kmz", {
+            formatName: "own",
+            convert: (input) => {
+                seen.push(input);
+                return { data: { type: "FeatureCollection", features: [] }, warnings: ["own"] };
+            },
+        });
+        try {
+            const r = await convert(makeFile("a.kmz", "PK-not-really"));
+            expect(r.warnings).toEqual(["own"]);
+            // Bytes, not text: checked by tag — happy-dom's ArrayBuffer is another realm's.
+            expect(Object.prototype.toString.call(seen[0])).toBe("[object ArrayBuffer]");
+        } finally {
+            registerConverter(".kmz", kmlConverter);
+        }
     });
 
     // ── importAsLayer ─────────────────────────────────────────────────────

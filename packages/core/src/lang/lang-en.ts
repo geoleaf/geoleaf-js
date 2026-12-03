@@ -33,6 +33,9 @@ const lang_en: LangDict = {
         "The component {0} failed to start: some features are unavailable.",
     "boot.failure.reason.config": "The application configuration is missing or invalid.",
     "boot.failure.reason.profile": "The data profile is missing or invalid.",
+    "boot.failure.reason.access_denied": "Access to the data profile was refused.",
+    "boot.failure.reason.offline_profile":
+        "The device is offline, and this data profile has not been prepared for offline use.",
     "boot.failure.reason.webgl":
         "This browser cannot display the map: WebGL2 is unavailable (hardware acceleration disabled or unsupported).",
     "boot.failure.reason.engine":
@@ -169,6 +172,8 @@ const lang_en: LangDict = {
     "ui.filter_panel.no_tags": "No tags available on visible layers",
     "ui.filter_panel.expand": "Expand",
     "ui.filter_panel.no_match": "No feature matches the filters",
+    "ui.filter_panel.match_count": "{0} of {1} features match the filters",
+    "ui.filter_panel.match_count_one": "1 of {0} features matches the filters",
     "ui.filter_panel.loading": "Loading...",
     "ui.notification.close_char": "\u00d7",
     "ui.branding.default_text": "Powered by \u00a9 GeoLeaf with MapLibre",

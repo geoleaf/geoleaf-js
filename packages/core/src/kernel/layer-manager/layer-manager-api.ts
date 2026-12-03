@@ -38,8 +38,15 @@ import type {
 /** Options accepted by `_registerGeoJsonLayer` (layer entry fields + section routing). */
 interface RegisterLayerOptions extends LMLayerEntryOptions {
     layerManagerId?: string;
+    /** The layer's stacking rank — the panel lists the highest first. */
+    zIndex?: number;
     legendSection?: string;
     legendSectionLabel?: string;
+}
+
+/** An item's `zIndex`, `0` when it declares none. */
+function _zIndexOf(item: { zIndex?: number }): number {
+    return typeof item.zIndex === "number" ? item.zIndex : 0;
 }
 
 /** The `GeoLeaf` namespace members read/written by this aggregator. */
@@ -302,8 +309,26 @@ const LayerManagerModule = {
             this._options.sections.sort((a, b) => (a.order || 0) - (b.order || 0));
         }
         const existingItem = section.items.find((item) => item.id === layerId);
+        // A layer listed from the profile before its config file was read entered at rank 0: its
+        // registration once loaded brings the real rank, and the section is sorted again.
+        if (
+            existingItem &&
+            typeof options.zIndex === "number" &&
+            existingItem.zIndex !== options.zIndex
+        ) {
+            existingItem.zIndex = options.zIndex;
+            section.items.sort((a, b) => _zIndexOf(b) - _zIndexOf(a));
+            this._updateContent();
+            return;
+        }
         if (!existingItem) {
-            section.items.push(_createLayerEntry(layerId, options));
+            const entry = _createLayerEntry(layerId, options);
+            if (typeof options.zIndex === "number") entry.zIndex = options.zIndex;
+            section.items.push(entry);
+            // 🛑 Kept sorted HERE, by descending `zIndex` (on top = listed first): batches of
+            // layers, and a layer created later, used to be appended out of order. Stable: equal
+            // ranks keep their registration order.
+            section.items.sort((a, b) => _zIndexOf(b) - _zIndexOf(a));
             this._updateContent();
             Log?.debug(`[LayerManager] Layer "${layerId}" registered in section "${sectionId}"`);
         }

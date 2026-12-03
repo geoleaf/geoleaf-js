@@ -71,11 +71,19 @@ const mocks = vi.hoisted(() => ({
     flushPendingSave: vi.fn(),
     // export
     exportGeoJSON: vi.fn(async () => new Blob()),
+    // host-runtime
+    confirmDialog: vi.fn(async () => true),
+}));
+
+vi.mock("@geoleaf/host-runtime", async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    confirmDialog: mocks.confirmDialog,
 }));
 
 vi.mock("../internal.js", () => ({
     _warnNoCore: mocks._warnNoCore,
     _getNativeMap: mocks._getNativeMap,
+    _getLabel: (key: string) => key,
 }));
 vi.mock("../config.js", () => ({ getMeasureConfig: mocks.getMeasureConfig }));
 vi.mock("../floating-menu.js", () => ({
@@ -378,6 +386,28 @@ describe("measure-api", () => {
             expect(mocks.clearAllOverlays).toHaveBeenCalled();
             expect(mocks.clearEngineCollection).toHaveBeenCalled();
             expect(mocks.clearStorage).toHaveBeenCalled();
+        });
+
+        // 🛑 One press erased every measure, without a word. With something to erase, the menu
+        // button asks first; the public `clearAll()` stays immediate (a program's call).
+        it("onClearAll asks before erasing measures, and erases nothing when declined", async () => {
+            const cbs = await bootAndGetMenuCallbacks();
+            vi.clearAllMocks();
+            mocks.getEngineCollection.mockReturnValue({
+                type: "FeatureCollection",
+                features: [{ id: 1 }],
+            });
+            mocks.confirmDialog.mockResolvedValueOnce(false);
+            cbs.onClearAll();
+            await new Promise((r) => setTimeout(r, 0));
+            expect(mocks.confirmDialog).toHaveBeenCalledTimes(1);
+            expect(mocks.clearEngineCollection).not.toHaveBeenCalled();
+
+            mocks.confirmDialog.mockResolvedValueOnce(true);
+            cbs.onClearAll();
+            await new Promise((r) => setTimeout(r, 0));
+            expect(mocks.clearEngineCollection).toHaveBeenCalledTimes(1);
+            mocks.getEngineCollection.mockReturnValue({ type: "FeatureCollection", features: [] });
         });
 
         it("onExport swallows an export rejection instead of leaving it unhandled", async () => {

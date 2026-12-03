@@ -238,7 +238,8 @@ function isKeyed(localId: string): boolean {
  *
  * @param localId - The resolved key.
  * @param current - The record already held under it.
- * @param createQueued - Whether a `create` for this entity is in the queue, in any state.
+ * @param createQueued - Whether a `create` for this entity is in the queue, in any state, or is
+ *   the edit being written.
  * @returns The server identity, or `null` when there is none yet.
  */
 function serverIdentity(
@@ -380,10 +381,12 @@ function landEdit(
     const record: FeatureRecord = {
         layerId: input.layerId,
         localId: input.localId,
+        // ⚠️ The create being written counts: the queue is read BEFORE it lands, and a create
+        // under a bare key the host chose (`host-42`) took that key for a server identity.
         serverId: serverIdentity(
             input.localId,
             current,
-            entries.some((e) => e.kind === "create")
+            input.kind === "create" || entries.some((e) => e.kind === "create")
         ),
         syncState: "pending",
         updatedAt: now,

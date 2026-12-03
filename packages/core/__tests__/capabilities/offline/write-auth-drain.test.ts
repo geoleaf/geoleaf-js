@@ -135,6 +135,37 @@ describe("write.auth — la clé est lue par le drain", () => {
         expect(WRITE_AUTH_MARK in sentInit()).toBe(false);
     });
 
+    test.each([
+        ["none", "none"],
+        ["bearer", "bearer"],
+    ] as const)(
+        "🛑 la relecture d'un conflit d'une couche `%s` part marquée `%s`, comme son écriture",
+        async (declared: "none" | "bearer", mark: string) => {
+            // The read-back after a 412 is a request of the WRITE: without the mark, the
+            // connector put the session token on a layer that declares it takes none.
+            const { readServerVersion } =
+                await import("../../../src/capabilities/offline/write/conflict-store.js");
+            fetchSpy.mockResolvedValueOnce({ ok: true, status: 200, json: async () => [] });
+            await readServerVersion(
+                {
+                    layerId: "open",
+                    localId: "loc:1",
+                    serverId: "7",
+                    syncState: "pending",
+                    updatedAt: 0,
+                    version: null,
+                    feature: null,
+                },
+                {
+                    endpoint: "https://backend.test/open",
+                    versionProperty: "updated_at",
+                    auth: declared,
+                }
+            );
+            expect(sentInit()[WRITE_AUTH_MARK]).toBe(mark);
+        }
+    );
+
     // ── ② `bearer` holds a capture while there is no session ────────────────────────────
     test("`bearer` sans session : rien ne part, la saisie reste en file, le drain dit pourquoi", async () => {
         SessionReaderContract.register(() => ({ state: "absent", expiresAt: null }));

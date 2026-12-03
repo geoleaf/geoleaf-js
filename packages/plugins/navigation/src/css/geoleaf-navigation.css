@@ -224,7 +224,9 @@
    La rotation passe par `setMarkerRotation` + `rotationAlignment: "map"`, donc par le moteur,
    qui la recalcule à chaque frame — c'est ce qui évite qu'elle se fige pendant un virage. */
 .gl-nav-arrow-marker {
-    color: var(--gl-color-accent-text, var(--gl-color-accent, #2b6cb0));
+    /* La couleur du greffon, jamais l'accent du thème : un thème brun rendait la flèche brune,
+       illisible sur un fond de carte. Bleu par défaut ; un hôte la change par cette variable. */
+    color: var(--gl-nav-position-color, #1a73e8);
     /* La couture pose `cursor: pointer` sur tout marqueur ; celui-ci ne se clique pas. */
     cursor: default;
     pointer-events: none;
@@ -232,6 +234,8 @@
 
 .gl-nav-arrow-marker svg {
     display: block;
+    /* Décolle le disque blanc de la carte, sur un fond clair comme sur une vue aérienne. */
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 45%));
 }
 
 /* ⚠️ Le disque bleu de la capacité `geolocation` s'efface pendant le guidage — sinon deux

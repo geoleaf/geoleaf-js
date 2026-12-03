@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { RouteLeg, RouteStep } from "@geoleaf-plugins/routing";
-import type { GuidanceViewListener } from "../guidance-contract.js";
+import type { GuidanceViewListener, PositionFailureListener } from "../guidance-contract.js";
 
 const { tLabelMock, getNativeMapMock, getGeoLeafMock } = vi.hoisted(() => ({
     tLabelMock: vi.fn(),
@@ -147,6 +147,9 @@ describe("attachSessionView — le câblage, vu depuis le DOM", () => {
     /** How many times we unsubscribed. */
     let unsubscribed: number;
 
+    /** The position-failure subscriber the doubled runtime received, or `null`. */
+    let failureListener: PositionFailureListener | null = null;
+
     /** A doubled runtime, reduced to what the view consumes. */
     const source = {
         onView(l: GuidanceViewListener): () => void {
@@ -154,6 +157,12 @@ describe("attachSessionView — le câblage, vu depuis le DOM", () => {
             return () => {
                 unsubscribed += 1;
                 listener = null;
+            };
+        },
+        onPositionFailure(l: PositionFailureListener): () => void {
+            failureListener = l;
+            return () => {
+                failureListener = null;
             };
         },
         continueToNextLeg: vi.fn(),
@@ -234,6 +243,25 @@ describe("attachSessionView — le câblage, vu depuis le DOM", () => {
         ).toBe(true);
         v.detach();
         expect(document.querySelector(".gl-nav-controls")).toBeNull();
+    });
+
+    it("🛑 GPS refusé, absent ou muet : la ligne d'état le dit, et se tait au relevé qui revient", () => {
+        // The runtime knew why no position came — and nothing on screen said it: a guidance
+        // with a banner frozen and no word of a refused permission.
+        tLabelMock.mockImplementation((key: string) =>
+            key.startsWith("navigation.position.") ? `[${key}]` : ""
+        );
+        const v = attachSessionView(source, CAM, VOICE, () => {});
+        const status = () => document.querySelector(".gl-nav-controls__status")!.textContent;
+
+        failureListener!("denied");
+        expect(status()).toBe("[navigation.position.denied]");
+        failureListener!("timeout");
+        expect(status()).toBe("[navigation.position.timeout]");
+        failureListener!(null);
+        expect(status()).toBe("");
+        v.detach();
+        expect(failureListener).toBeNull();
     });
 
     it("🛑 entre en mode immersif à l'attache, et le rend au détachement", () => {
@@ -382,6 +410,7 @@ describe("🛑 L'avertissement de session — la moitié qui n'est pas juridique
             };
         },
         continueToNextLeg: vi.fn(),
+        onPositionFailure: () => () => {},
     };
 
     beforeEach(() => {

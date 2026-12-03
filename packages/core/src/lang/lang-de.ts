@@ -36,6 +36,9 @@ const lang_de: LangDict = {
         "Die Komponente „{0}“ konnte nicht starten: Einige Funktionen sind nicht verfügbar.",
     "boot.failure.reason.config": "Die Anwendungskonfiguration fehlt oder ist ungültig.",
     "boot.failure.reason.profile": "Das Datenprofil fehlt oder ist ungültig.",
+    "boot.failure.reason.access_denied": "Der Zugriff auf das Datenprofil wurde verweigert.",
+    "boot.failure.reason.offline_profile":
+        "Das Gerät ist offline, und dieses Datenprofil wurde nicht für die Offline-Nutzung vorbereitet.",
     "boot.failure.reason.webgl":
         "Dieser Browser kann die Karte nicht anzeigen: WebGL2 ist nicht verfügbar (Hardwarebeschleunigung deaktiviert oder nicht unterstützt).",
     "boot.failure.reason.engine":
@@ -172,9 +175,11 @@ const lang_de: LangDict = {
     "ui.filter_panel.no_tags": "Keine Tags in sichtbaren Ebenen vorhanden",
     "ui.filter_panel.expand": "Aufklappen",
     "ui.filter_panel.no_match": "Kein Objekt entspricht den Filtern",
+    "ui.filter_panel.match_count": "{0} von {1} Objekten entsprechen den Filtern",
+    "ui.filter_panel.match_count_one": "1 von {0} Objekten entspricht den Filtern",
     "ui.filter_panel.loading": "Laden...",
     "ui.notification.close_char": "\u00d7",
-    "ui.branding.default_text": "Entwickelt von \u00a9 GeoLeaf with MapLibre",
+    "ui.branding.default_text": "Entwickelt von \u00a9 GeoLeaf mit MapLibre",
     "ui.branding.not_configured": "\u26a0 Branding nicht konfiguriert",
     // \u2500\u2500 UI texts / Cache \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     // See the note in `lang-fr.ts`: `{0}` is positional (`getLabel`), not `{count}`.

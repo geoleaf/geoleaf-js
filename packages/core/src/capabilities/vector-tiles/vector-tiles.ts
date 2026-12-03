@@ -118,6 +118,25 @@ function _buildVtSpec(
     };
 }
 
+/**
+ * The style a re-style applies: `defaultStyle`, else `style`, else the style data ITSELF when it is
+ * already a flat paint.
+ *
+ * 🛑 The style selector hands over a FLAT paint (`{ color, weight, …, styleRules }`), unwrapped from
+ * the style file: with neither `defaultStyle` nor `style` in it, nothing was resolved, and a style
+ * change dropped the layer back to its base defaults.
+ *
+ * @param styleData - What `setLayerStyle` received.
+ * @returns The style to apply, or `undefined` when there is none.
+ */
+function _resolvedStyleOf(styleData: GeoJSONCurrentStyle | null): unknown {
+    if (!styleData) return undefined;
+    const wrapped = styleData.defaultStyle ?? styleData.style;
+    if (wrapped !== undefined) return wrapped;
+    const { styleRules: _rules, ...flat } = styleData as Record<string, unknown>;
+    return Object.keys(flat).length > 0 ? flat : undefined;
+}
+
 // ─── VectorTiles module ──────────────────────────────────────────────────────
 
 const VectorTiles = {
@@ -129,7 +148,9 @@ const VectorTiles = {
      */
     shouldUseVectorTiles(def: VtLayerDef): boolean {
         const vtConfig = this._getVTConfig(def);
-        if (!vtConfig || vtConfig.enabled === false) return false;
+        // `enabled: true` arms it, and nothing else does: removing the key hands the layer back to
+        // GeoJSON, as the spec says — only `false` used to.
+        if (!vtConfig || vtConfig.enabled !== true) return false;
         // Only use VT when an explicit absolute URL is configured.
         // Relative tile paths (auto-generated) may point to non-existent PBF files.
         const url = vtConfig.tilesUrl;
@@ -294,13 +315,12 @@ const VectorTiles = {
         if (!adapter?.updateVectorTileLayerStyle) return;
 
         const subLayerIds: string[] = layerData._maplibreSubLayerIds || [];
+        const resolved = _resolvedStyleOf(styleData);
         adapter.updateVectorTileLayerStyle(layerId, subLayerIds, {
             ...(state.options.defaultStyle !== undefined && {
                 defaultStyle: state.options.defaultStyle,
             }),
-            ...((styleData?.defaultStyle ?? styleData?.style) !== undefined && {
-                resolvedStyle: styleData?.defaultStyle ?? styleData?.style,
-            }),
+            ...(resolved !== undefined && { resolvedStyle: resolved }),
             ...(styleData?.styleRules !== undefined && { styleRules: styleData.styleRules }),
         });
 

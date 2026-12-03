@@ -11,6 +11,258 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **`GeoLeafMarkerOptions.pitchAlignment`** (`@geoleaf/core` 3.23.0). `"map"` lays a marker flat on a
+  tilted map, foreshortened with it; `"viewport"` keeps it facing the screen. Decided at creation,
+  like `rotationAlignment`. The guidance's position marker uses it.
+
+### Fixed
+
+- **`boot({ beforeBoot })` called right after `unmount()`, without awaiting it, runs the gate again**
+  (`@geoleaf/core` 3.23.0). The boot waited for the unmount, which forgot the gate on its way out:
+  the application opened without asking the host. The gate is now handed over when the boot really
+  starts, and runs before the map is built, as on a first boot.
+- **A refused `boot()` no longer replaces the living application's `beforeBoot` and
+  `onPerformanceMetrics`.** A second `boot()` while an application is mounted is refused, as before;
+  it used to swap the two callbacks first, and the next boot of the page ran the refused call's.
+- **An unmount empties the themes cache.** A second `mount()` read the themes of the first one, even
+  when the profile served others since.
+- **`Config.clearThemesCache()` holds against a load in flight.** A `themes.json` request started
+  before the call wrote its result into the cache once it arrived: the next read got the cleared
+  themes, without asking again. Now only the load still awaited writes the cache.
+- **A profile declaring invalid `themes` emits no request.** The loader fell back to the legacy
+  `themes.json`, against the contract that declared themes are never fetched; it now rejects with
+  the validation error.
+- **A theme no longer loads a `themeable: false` layer.** Listed by a theme before it was loaded,
+  the layer was created and given the theme's visibility and style; the profile's declaration now
+  keeps it out, loaded or not.
+- **A layer a theme shows and that registers late is caught up, however late.** The engine checked
+  the waiting layers once, a second after the theme: a layer registered after that kept the theme's
+  visibility and style unapplied.
+- **A hillshade or image basemap shows the credit it declares.** Only tile basemaps set it: the
+  attribution control said nothing for the other two.
+- **A hillshade basemap draws from its own elevation source.** It read the terrain's when both named
+  the same tiles — the measured case the kernel avoids everywhere else: the shading lost a zoom level.
+- **`Baselayers.refreshBasemap()` checks the relief under a basemap still in place, vector included.**
+  It returned as soon as the basemap's source was there, or for any vector basemap: a terrain or a
+  shading overlay gone missing stayed missing. The camera is still left where the visitor put it.
+- **A layer with no popup field opens its side panel on click, not an empty popup.** The popup held
+  nothing but "See more"; it is no longer painted, and the panel opens directly when it has
+  something to show for the clicked feature.
+- **"See more" is offered only when the panel would show something for THIS feature.** A panel
+  whose fields were all empty on the feature opened as an empty drawer.
+- **An `action` field shows in the side panel without data**, as it always did in the popup.
+- **`titleField` titles the surfaces whatever the field's widget.** A number, a link or a badge
+  named by it rendered as that widget, and the panel opened untitled.
+- **Turning `feature-info` off while a tooltip is shown takes the tooltip down** at the next
+  hover; it used to stay stuck over the map.
+- **`Legend.hideLegend()` hides the legend in the right-hand panel too.** The panel's sheet forced
+  it `display: block !important`, and the call hid nothing there.
+- **A legend rendered before its sprite arrived is not overwritten by older content.** The late
+  retry replayed what it was scheduled with over a newer render, and rendered into a removed
+  control; a newer render or the removal now cancels it.
+- **A feature tooltip near an edge of the map stays whole.** Centred on the pointer, it ran half
+  off the screen ("ur Nord" for "Secteur Nord" at a phone's left edge).
+- **The feature side panel no longer covers the right-hand tool strip or cuts the basemap credit.**
+  At the desktop it stops at the strip's edge, and the engine's right corners move by its width.
+- **The secondary theme dropdown is legible in the dark theme under WebKit.** It kept WebKit's
+  native white rendering, its grey text unreadable; it now draws its own arrow and follows the
+  theme's colour scheme, like the layer manager's style select.
+- **The basemap credit follows the dark theme.** It stayed a half-white box on a dark map.
+- **The shipped nginx recipe no longer pins a 404 under `/dist/` for a year.** Its `Cache-Control`
+  carried `always`, which nginx applies to error responses too: a missing file was kept `immutable`
+  by browsers past the deploy that brought it. Security headers keep `always`.
+- **The footer mention speaks the interface's language.** Five dictionaries kept the English
+  « with », and the shipped configuration fixed the text in French, over the translation.
+- **The filter panel says how many features remain.** It only spoke when none did; after
+  « Apply » it now reads « N of M features match the filters », in the active language's digits.
+  With no filter active — on opening, and after « Reset » — it says nothing.
+- **The desktop tab strip passes axe.** It was a `tablist` holding action buttons too, and its
+  tab code posted `aria-selected` on the table button: two critical rules. The tabs now sit in
+  their own tablist inside the strip, laid out unchanged.
+- **A phone can switch to the dark theme.** The toolbar's theme toggle was only posted with the
+  desktop side panel — above the desktop breakpoint, where the mobile toolbar is hidden.
+- **Switching profile opens the new profile on its own start view.** The reload kept the old
+  profile's permalink in the address, and the new profile booted on that view, clamped into its own
+  extent: La Réunion opened half under the theme bar, never framed.
+- **The sync strip covers the top of the map instead of pushing it down.** The map moved by 21 to
+  27 px under the user's finger the moment the strip appeared. The surfaces anchored to the top —
+  the engine's control corners, the mobile toolbar, the theme selector — sit under it, by
+  `--gl-map-top-inset`. Below 600 px its facts wrap onto a second row rather than being cut
+  ("jamais sy…"), and its two buttons sit together on a row of their own: under WebKit, the action
+  was drawn over the last fact and the close button wrapped alone. `@geoleaf-plugins/geocoding`
+  1.3.0 places its search box the same way.
+- **The boot failure screen tells a refused profile, and an offline device, from a broken
+  profile.** A profile answered 401 or 403 now says access was refused, and a profile that got no
+  answer on an offline device says the device is offline and the profile was not prepared for
+  offline use. Both used to read "missing or invalid". Two labels in the six dictionaries.
+- **The boot failure screen stays above the notifications, in the application's font.** A toast
+  raised during the boot ("Theme applied") was drawn over the screen saying the application failed,
+  and the screen took the page's default font — a serif.
+- **`GeoLeaf.Errors.*` keep their names in the shipped bundle.** `name` was read off the class,
+  which the minifier renames: a `ValidationError` was named `"E"`. Each class names itself.
+- **`geoleaf:legend:ready` fires once per lifecycle**, as documented: `removeLegend()` followed by a
+  rebuild announced the legend again.
+- **Removing a visible GeoJSON layer through the API no longer throws.** It failed with
+  `hideLayer is not a function`, and the layer stayed on the map.
+- **Off the network, a queued edit is never set aside.** Every capture fires a pass, and four network
+  failures in about ten minutes set a field capture aside as `retryBudgetExhausted`. Only an answer
+  of the server spends one of the four attempts now; a network error or a timeout defers the entry
+  30 seconds, without end. `retryBudgetExhausted` names a server unavailable to the end.
+- **`Storage.applyEdit()` never throws, as documented.** A local store failing under the write (a
+  full quota, a closed connection) made it reject; it now answers `refused: "engineUnavailable"`.
+- **The read-back of a conflict carries the layer's `write.auth`, as its write does.** A layer
+  declaring `auth: "none"` had its read-back sent without the mark, and the connector put the session
+  token on it.
+- **A create under an id the host chose keeps no server identity.** `applyEdit({ kind: "create",
+localId: "host-42" })` took `host-42` for the row's server id, and the next update of the entity
+  was sent to `?id=eq.host-42`. The server identity comes from the server's answer.
+- **`Storage.requeueAll()` requeues the active profile's entries only.** It also took the captures of
+  another profile, which then left under this one, towards its target.
+- **After a 401, the sync strip's "Synchroniser" stays offered.** The capture was set aside for its
+  session, nothing was owed any more, and the button went grey — on the one situation where pressing
+  it, once signed back in, is the remedy. Pressing it now requeues what awaited the session.
+- **"Stop" during the entity pull of an offline preparation writes no manifest, and
+  `geoleaf:cache:completed` now marks the end of the whole preparation.** The event left when the
+  resources were in, before the entities were pulled: a stop pressed then produced `completed`
+  followed by `cancelled`, and the manifest of a zone the person had just stopped was written.
+  `CacheManager.cacheProfile` now emits it once the entities are pulled and the manifest written,
+  and never after a stop. `@geoleaf-plugins/offline-ui` 1.8.3 only rewords two comments about it.
+- **Under the service worker, a pull page slower than 10 seconds no longer fails.** The worker bounded
+  every request it forwarded, and a page of thousands of entities ended as `sourceUnreachable` while
+  it loaded without the worker. The pull now asks for its pages with `cache: "no-store"`, which the
+  worker lets through unbounded; the shell, the tiles and what is fetched for display keep their
+  10-second bound.
+- **Vector tiles: a style change keeps the chosen style, and removing `enabled` hands the layer back
+  to GeoJSON.** The style selector's flat style was not resolved, and the layer fell back to its
+  base defaults; and a `vectorTiles` block without `enabled` still served tiles, where only
+  `enabled: true` should.
+- **Hiding then showing a layer gives its labels back as the user left them.** Showing re-applied the
+  style's `visibleByDefault`: labels turned off by hand came back, and labels turned on by hand were
+  lost.
+- **A sub-category that declares its own marker is drawn under a category set to `marker: false`.**
+  The category's forced opacity 0 and border 0 reached its sub-categories too.
+- **The geometry filter reads a layer's `geometry` alias.** A layer declaring `geometry` instead of
+  `geometryType` was missed by it.
+- **The Layers panel lists each section by descending `zIndex`, a layer added later included.** Each
+  batch was sorted, but the section only appended: batches and later layers came out of order.
+- **A layer removed and created again emits one `geoleaf:feature:click` per gesture.** Its first
+  binding was released only with the map, and every gesture emitted twice.
+- **`route` draws the endpoints of a layer loaded after boot.** The decoration ran in a microtask,
+  before the loader — which awaits the style — had stored the layer's features: it found none.
+  It now waits for them, a few seconds at most.
+- **A line style that declares `lineCap` or `lineJoin` is drawn.** Both were written into the paint,
+  where MapLibre refuses them: the line — and its casing — was not drawn at all. They go to the
+  layout, on creation, on a restyle and for vector tiles.
+- **A second click on the geolocation control before the first fix stops the watch.** The control
+  read only `active`, set at the first fix: a second click while waiting opened a second watch over
+  the first, which nothing could clear — the GPS stayed on.
+- **`@geoleaf-plugins/navigation` 1.1.0: a stop or an arrival survives the screen going dark.**
+  Hiding the page dropped guidance to `idle`: the next leg was no longer held at a stop, and an
+  arrival became `navigating` again. Progress is still never restored; a hold is.
+- **`@geoleaf-plugins/navigation` 1.1.0: `stop()` during a re-route is final.** The answer of a
+  re-route in flight, landing after `stop()`, restarted guidance with nothing on screen.
+- **`@geoleaf-plugins/navigation` 1.1.0: a refused, absent or silent GPS is said on screen.** Guidance
+  started with no position drew nothing and said nothing. The status line now says why (location
+  refused, no geolocation, no fix in time) until a fix comes back. New member:
+  `GeoLeaf.Navigation.onPositionFailure(listener)` — the reason (`PositionFailure`), then `null` —
+  and `GuidanceRuntime.onPositionFailure` in the published types.
+- **`@geoleaf-plugins/navigation` 1.1.0: the driver's position reads at a glance.** A 44 px blue
+  chevron on a white disc with a shadow, lying flat on the map when the camera tilts (core ≥ 3.23.0),
+  in the plugin's own colour (`--gl-nav-position-color`, blue by default) — no longer a 28 px arrow
+  in the theme's accent, brown under a brown theme and a sliver at 60°. The demonstration profile's
+  route line is blue, 6 px, on a darker casing; the recommended style is in the routing fiche.
+- **`@geoleaf-plugins/realtime-layer` 1.0.10: the JSON decoder keys entities by the layer's
+  `idField`.** It ignored it: entities without an `id` all decoded to the same key and merged into
+  one on the map.
+- **`@geoleaf/field-renderer` 1.4.7: the form speaks the host's language, says why a required
+  checkbox refuses, and sees an edit to a nested field.** It read a `GeoLeaf.I18n.lang` the host
+  does not have, so hours and reviews came out in French under any language; a required single
+  checkbox had no error slot; and a field addressed by a dotted path wrote into the caller's nested
+  object, mutating it and hiding the edit from the unsaved-input check.
+- **`@geoleaf-plugins/editor` 1.6.8** embeds `@geoleaf/field-renderer` 1.4.7 and its three fixes
+  above; nothing else changes in the editor.
+- **`@geoleaf-plugins/table` 1.2.5: numbers and dates read as such, headers wrap, and the drawer
+  leaves the toolbar whole.** A column may now declare `type` (`string`, `number`, `date`): the
+  profile schema refused it while the table read it, so populations showed `17541141` and dates
+  `1796008061480`. Headers wrap instead of being cut on a phone; the drawer publishes its height
+  (`--gl-table-panel-height`) and the left toolbar stops above it; the strip's table button says
+  its state with `aria-pressed`, no longer `aria-selected` (axe).
+- **`@geoleaf-plugins/print` 1.4.1: the print-area selection can be left with a finger.** Only Escape
+  cancelled it, and a phone has none; a cancel button is shown from the first phase on.
+- **`@geoleaf-plugins/geocoding` 1.3.0: an unknown `provider` is refused.** A name nobody registered —
+  a typo, an `http://` URL — fell back on `addok` when it stood alone, sending the user's input to a
+  service the profile never named; 1.1.0 announced the refusal. It now asks nothing, alone as inside
+  a list, and the warning still names it with the known ones. **Breaking for a profile that relied
+  on the fallback**: name `"addok"`, or leave `provider` out.
+- **`@geoleaf-plugins/isochrone` 1.0.5, `routing` 1.1.3, `measure` 1.0.16: a GPS still searching for its
+  first fix is no longer switched off.** « My position » and the GPS measurement asked whether the
+  core's watch had a fix, not whether it ran, and clicked its control — which toggles — while it
+  searched: the click stopped it. Measurement also left on, when stopped, a watch it had started
+  that had no fix yet.
+- **`@geoleaf-plugins/isochrone` 1.0.5: « Cancel » abandons the position being sought.** It was
+  offered then but only cancelled a computation, and none runs yet: the fix arrived afterwards and
+  computed the zones the user had cancelled. Escape already abandoned it.
+- **`@geoleaf-plugins/measure` 1.0.16: « Clear all measures » asks first.** One press erased every
+  measure and annotation; the menu button now confirms when there is something to erase. The public
+  `clearAll()` stays immediate. On a pitched map, its labels face the screen: they lay flat with the
+  ground and shrank to a few unreadable pixels at the desktop.
+- **`@geoleaf-plugins/offline-ui` 1.8.3: at the desktop, "a new version is ready" no longer covers
+  the theme bar.** Centred at the top, it sat exactly on it; above 768 px it now opens under the
+  top row of controls.
+- **`@geoleaf-plugins/file-import` 1.1.1: `convert()` never throws, as documented.** A registered
+  converter that threw or rejected, or a file that could not be read, came out as an exception; it
+  now gives an empty collection and the error's message as a warning. And a converter registered for
+  `.kmz` replaces the built-in one, receiving the file's bytes: it was never called.
+- **`@geoleaf-plugins/routing` 1.1.3, `@geoleaf-plugins/navigation` 1.1.0 and
+  `@geoleaf-plugins/position-share` 1.0.5 speak Spanish, German, Italian and Portuguese.** They
+  carried French and English only, and fell back to French under the four other languages of the
+  core ("Itinéraire" in a German interface).
+- **`@geoleaf-plugins/routing` 1.1.3: a route recomputed during guidance is drawn on the map.**
+  Guidance followed the new route while the map kept the old line, the one the driver had just
+  left.
+- **`@geoleaf-plugins/position-share` 1.0.5: the share button asks for the GPS watch every time it
+  needs one.** It asked once per application: once the user stopped the watch, sharing went on
+  without GPS and said nothing. It reads the core's state (`active`, `watchId`) instead, and never
+  clicks a watch still waiting for its first fix.
+- **`@geoleaf-plugins/connector` 1.6.2: a refusal no longer erases the token another tab just
+  renewed.** Under the `"token"` contract, a tab still holding the old token in memory judged its
+  refusal against memory and erased the shared database — the other tab's fresh session with it.
+  The database decides; only the refused token is erased.
+- **`@geoleaf-plugins/connector` 1.6.2: an unreadable database no longer ends a `"pair"` session.**
+  A renewal read it as an empty one, emitted `signed-out` — closed on purpose — and dropped the
+  session held in memory. It now answers "unavailable" and keeps the session.
+- **`@geoleaf-plugins/connector` 1.6.2: a sign-out the device's database refuses to erase is said.**
+  The refresh token stayed stored, a reload resumed the session, and nothing said so: the console
+  now does, and under `"pair"` the revocation still goes. A database that cannot be read no longer
+  stops the revocation either: the tab's own copy of the refresh token is revoked.
+- **`@geoleaf-plugins/connector` 1.6.2: without `navigator.locks`, two tabs no longer present the same
+  refresh token within `auth.reuseInterval`.** A fresh trace may be another tab's renewal in flight:
+  it is waited for, never replayed.
+- **`@geoleaf-plugins/connector` 1.6.2: `geoleaf:connector:login-failed` carries `retryAfter`.** The
+  seconds a `429` asks to wait were only on `AuthError`, which never reaches the host. The README and
+  the guide no longer point to `AuthError`.
+- **`@geoleaf-plugins/connector` 1.6.2: `geoleaf:connector:auth-error` keeps `status` and `code` when
+  the refusal was already known.** Only the refused token was remembered, so every reader after the
+  first got a bare refusal.
+- **`@geoleaf-plugins/connector` 1.6.2: a second `configure()` opens its own login window.** It
+  joined the first call's window, still on screen, and the sign-in typed there went to the first
+  configuration's server. The first window is taken down, without calling `auth.ui.onDismiss`.
+- **`@geoleaf-plugins/connector` 1.6.2: under WebKit, reloading during a `"pair"` renewal tells the
+  new page why the session ended.** WebKit aborts the request in flight before `pagehide`; the
+  leaving page read it as a lost answer, ended the session and announced it to nobody. The leaving
+  page now concludes nothing, and the new page emits `auth-error` with `responseLost`, as under
+  Chromium.
+- **`@geoleaf-plugins/offline-ui` 1.8.3: the offline window is announced as a modal dialog, named by
+  its title.** It had no `role="dialog"`, no `aria-modal` and no name; its icon is now hidden from
+  assistive technology.
+- **`@geoleaf-plugins/offline-ui` 1.8.3: an unknown storage quota reads « Unknown », not « 0 B / 0 B
+  (0 %) ».** A browser that cannot estimate its storage, as under WebKit, showed a quota that looked
+  full. One label in the six dictionaries.
+
 ## [3.22.1] - 2026-12-01
 
 ### Security
@@ -32,8 +284,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   (`@geoleaf-plugins/connector` 1.6.1, `contract: "pair"`). A token refused as soon as it is renewed
   holds the renewals for 15 seconds, but the pair the other tab shared lifted that hold, and resumed
   the offline queue, which renewed in turn. Two tabs nobody touched made 47 renewals in three
-  seconds. A pair renewed elsewhere still ends an outage's pause; a hold ends with its window, or
-  with a sign-in in any tab.
+  seconds. A pair renewed elsewhere still ends an outage's pause; a hold ends with its window, with
+  a token this tab stores, or with a sign-in in any tab — and the relaunch triggers (network back,
+  foreground, a new capture) still try once.
 - **An instance of `createConnector()` no longer takes the page's session to another server**
   (`connector` 1.6.1, both contracts). Created on the `baseUrl` of `configure()` with other
   authentication routes, it presented the page's token to them: a refusal ended the page's session,
@@ -130,8 +383,8 @@ and `table` 1.2.4.
   still in place, and the « UI only » credential button was never replaced. A renewal now serves its
   own `baseUrl` only: a request of the previous API could present its token to the new one's server.
   The credential button is there after a dismissed window, the one gesture that reopens it; of two
-  overlapping calls, the later wins; and the end of another API's session no longer opens this one's
-  window.
+  overlapping calls, the later wins — except for a login window still on screen, which the later
+  call joined until 1.6.2; and the end of another API's session no longer opens this one's window.
 - **Two errors shown on screen follow the page's language** (`@geoleaf/core` 3.22.0, `editor` 1.6.7).
   « The server did not answer in time » while a zone is prepared, and « Synchronisation unavailable »
   after the sync button, were French text whatever the language.

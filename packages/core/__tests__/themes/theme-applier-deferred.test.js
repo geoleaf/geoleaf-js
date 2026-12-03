@@ -102,6 +102,36 @@ describe("theme-applier/deferred", () => {
         });
     });
 
+    // 🛑 The check ran once: it rescheduled itself while its own timer was still set, so the
+    // reschedule returned early, and a layer registered after the first second waited forever.
+    it("keeps checking until a pending layer registers", () => {
+        TA._pendingLayerConfigs.set("late", { visible: true, styleId: "s" });
+        TA._schedulePendingCheck();
+        vi.advanceTimersByTime(1000);
+        expect(mockSetVisibilityAndStyle).not.toHaveBeenCalled();
+        mockLayers.set("late", {});
+        vi.advanceTimersByTime(1000);
+        expect(mockSetVisibilityAndStyle).toHaveBeenCalledWith("late", true, "s");
+        expect(TA._pendingLayerConfigs.has("late")).toBe(false);
+    });
+
+    describe("_isDeclaredUnthemeable", () => {
+        it("reads `themeable: false` on the active profile's declaration of the layer", () => {
+            mockGetActiveProfile.mockReturnValue({
+                id: "p",
+                layers: [{ id: "tech", themeable: false }, { id: "plain" }],
+            });
+            expect(TA._isDeclaredUnthemeable("tech")).toBe(true);
+            expect(TA._isDeclaredUnthemeable("plain")).toBe(false);
+            expect(TA._isDeclaredUnthemeable("absent")).toBe(false);
+        });
+
+        it("is false without an active profile", () => {
+            mockGetActiveProfile.mockReturnValue(null);
+            expect(TA._isDeclaredUnthemeable("tech")).toBe(false);
+        });
+    });
+
     describe("_checkPendingLayerConfigs", () => {
         it("does nothing when no pending configs", () => {
             TA._checkPendingLayerConfigs();

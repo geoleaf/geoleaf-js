@@ -4,14 +4,16 @@ title: navigation — le guidage temps réel, et les trois adaptateurs qui le re
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 2e8f93a34
-date: 26 novembre 2026
+verifie_contre: 028ccec0f
+date: 02 décembre 2026
 ---
 
 # navigation — le guidage temps réel, et les trois adaptateurs qui le rendent portable
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvre** — navigation 1.1.0, quatre commits de la recette finale, rejoués au geste (`p4-guidage` 29/29) : `6e79f24d9` une attente survit à l'écran caché ; `568a930e5` `stop()` pendant un recalcul est définitif ; `78128cff1` `onPositionFailure` (membre public, mineure) ; `a609c8715` la pastille du conducteur. Relu et inchangé : le reste.
 
 > ⚠️ **Ce corps a annoncé `f92421820` pendant que le frontmatter disait `3307070d0`** — deux
 > attestations contradictoires dans le même fichier, et c'est le frontmatter que la gate lit.
@@ -48,9 +50,12 @@ date: 26 novembre 2026
 ### Ce qu'il ne fait pas, et ne fera pas
 
 - **Aucun calcul d'itinéraire.** C'est `@geoleaf-plugins/routing`, et la dépendance est déclarée.
-- **Aucun accès direct au navigateur hors de ses adaptateurs.** Voir ci-dessous : c'est la
-  propriété structurante de ce paquet.
-- **Aucun rendu propre.** Comme `routing`, il publie par la couture du cœur.
+- **Aucun accès direct aux capteurs du navigateur hors de ses adaptateurs.** Position, voix,
+  verrou d'écran et retour du réseau ne se lisent que dans `src/platform/`. Voir ci-dessous : c'est
+  la propriété structurante de ce paquet.
+- **Aucun tracé d'itinéraire propre.** Le trait est celui que `routing` publie par la couture du
+  cœur ; ce paquet ne dessine que ce qu'une session ajoute — bandeau de manœuvre, pastille du
+  conducteur, commandes et ligne d'état (`src/ui/`).
 
 ---
 
@@ -163,8 +168,8 @@ chargé.
 
 ## Le moteur de guidage — `src/engine/`
 
-Livré le 21/08/2026. Cinq modules purs, sans état global,
-sans accès au navigateur — les adaptateurs de plateforme sont un lot distinct, encore à venir.
+Livré le 21/08/2026. Les modules du tableau sont purs, sans état global ni accès au navigateur ;
+`runtime.ts` (section suivante) les noue aux adaptateurs de `src/platform/`.
 
 | Module             | Ce qu'il rend                                                                                |
 | ------------------ | -------------------------------------------------------------------------------------------- |
@@ -173,6 +178,7 @@ sans accès au navigateur — les adaptateurs de plateforme sont un lot distinct
 | `progress.ts`      | Restants **par tronçon ET au total**, simultanément                                          |
 | `off-route.ts`     | Détection de sortie à **hystérésis dans les deux sens**, deux compteurs séparés              |
 | `state-machine.ts` | Les cinq états et leurs transitions, dont `waypoint-reached`                                 |
+| `maneuver.ts`      | `nextManeuver` — la manœuvre suivante et sa distance, lue à la frontière des étapes          |
 
 🛑 **La fenêtre de projection est bornée par la VITESSE, pas par un rayon.** Un itinéraire qui
 repasse près de lui-même a deux points proches dans l'espace et éloignés le long du tracé : sans
@@ -235,16 +241,21 @@ dépôt inerte. L'appelant, lui, tient déjà les deux.
 
 ## API publique — `GeoLeaf.Navigation`
 
-| Membre        | Signature                                                                  | État                 |
-| ------------- | -------------------------------------------------------------------------- | -------------------- |
-| `getConfig()` | `(): PluginConfig`                                                         | ✅ livré             |
-| `start()`     | `(route, line, deps): void` — `deps` porte `recompute` et `decodeGeometry` | ✅ livré             |
-| `stop()`      | `(): void`                                                                 | ✅ livré, idempotent |
+| Membre                | Signature                                                                                                                                                                    | État                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `getConfig()`         | `(): PluginConfig`                                                                                                                                                           | ✅ livré             |
+| `start()`             | `(route, line, deps): void` — `deps` porte `recompute` et `decodeGeometry`                                                                                                   | ✅ livré             |
+| `stop()`              | `(): void` — définitif : un recalcul en vol qui aboutit après lui est ignoré (1.1.0)                                                                                         | ✅ livré, idempotent |
+| `onPositionFailure()` | `(listener): () => void` — refusé, absent ou muet : la raison du capteur (`PositionFailure`), puis `null` au relevé qui revient ; la ligne d'état du greffon l'écrit (1.1.0) | ✅ livré             |
+| `isGuiding()`         | `(): boolean` — une session tourne                                                                                                                                           | ✅ livré             |
+| `onProgress()`        | `(listener): () => void` — un échantillon de progression par relevé accepté                                                                                                  | ✅ livré             |
+| `setVoiceEnabled()`   | `(on): void` — coupe ou rend les annonces de la session en cours ; couper fait taire ce qui parle                                                                            | ✅ livré             |
+| `isVoiceEnabled()`    | `(): boolean` — `false` quand aucune session ne tourne                                                                                                                       | ✅ livré             |
+| `isVoiceAvailable()`  | `(): boolean` — la plateforme sait parler ; une interface cache sa bascule sur `false`                                                                                       | ✅ livré             |
 
-Le paquet publie en revanche son **contrat de types** dès maintenant — `GuidanceRuntime` et
-`GuidanceListener`, ré-exportés depuis l'entrée. Un intégrateur peut donc typer contre le guidage
-avant qu'il existe, ce qui est l'inverse d'annoncer une méthode qui ne répond rien : un type absent
-casse à la compilation, une méthode vide casse chez l'utilisateur.
+Le paquet publie aussi son **contrat de types** — `GuidanceRuntime`, `GuidanceListener`,
+`PositionFailure` et `PositionFailureListener`, ré-exportés depuis l'entrée. Déclarations effacées
+au build, elles ne coûtent aucun octet, et ce sont elles qui typent contre le modèle de `routing`.
 
 ⚠️ **`start()` prend la ligne DÉCODÉE en second paramètre**, et ce n'est pas un confort d'appelant.
 `RouteResult.geometry` est une polyline encodée ; la décoder demanderait une **valeur** de
@@ -252,9 +263,9 @@ casse à la compilation, une méthode vide casse chez l'utilisateur.
 première arête plugin→plugin du dépôt inoffensive. Recopier le décodeur ici serait un fork, ce dont
 ce dépôt a une gate et une cicatrice. L'appelant a déjà la ligne décodée : c'est ce qu'il a dessiné.
 
-⚠️ La surface est étroite **à dessein** tant que le runtime de guidage n'existe pas. Annoncer
-`start()` avant qu'il démarre quoi que ce soit place la découverte du vide à l'exécution, chez
-l'intégrateur.
+⚠️ La surface reste étroite **à dessein** : chaque membre délègue à `session.ts`, sans logique
+(`public-api.ts`, `INV-FACADE`), et le guidage s'entre par l'itinéraire, jamais par un bouton de
+barre d'outils.
 
 ---
 
@@ -505,6 +516,18 @@ et la seconde compte autant que la première, puisqu'on ne demande pas de touche
 conduisant : le bouton, et `releaseLeftStop` dans le runtime, qui libère l'étape quand le relevé
 s'en éloigne de plus de trois rayons d'arrivée. Le seuil laisse garé un véhicule au bruit du GPS.
 
+🛑 **La pastille du conducteur (1.1.0, décidé le 02/12/2026).** Chevron bleu sur disque blanc ombré,
+44 px, couché à plat sur la carte inclinée (`pitchAlignment: "map"`, core ≥ 3.23.0), couleur
+propre au greffon (`--gl-nav-position-color`, bleu `#1a73e8` par défaut) et non l'accent du thème :
+la flèche de 28 px d'avant prenait le brun d'un thème brun et se réduisait à un trait à 60°.
+Rendu vérifié en clair, sombre et Pixel 7 (`ui/position-arrow.ts`, `css/geoleaf-navigation.css`).
+
+🛑 **Une attente survit à l'écran caché (1.1.0).** Un retour au premier plan ne restaure jamais la
+progression — l'application a pu dormir vingt minutes, et le relevé suivant reprojette tout. Mais
+`waypoint-reached` et `arrived` ne sont pas une progression : ils attendent le geste, ou, pour une
+étape, que le véhicule s'en éloigne, ce que le relevé suivant voit encore. Jusqu'à la 1.1.0, un écran
+éteint à une étape la libérait, et une arrivée redevenait `navigating` (`state-machine.ts`, `suspend`).
+
 ⚠️ Une étape quittée hors du tracé reste projetée sur le tronçon terminé. `session.nextLeg` empêche
 le recalcul de renvoyer vers l'étape qu'on vient de servir.
 
@@ -588,10 +611,12 @@ celui de l'application livrée, il faut un core ≥ 3.14.2. Le montage suivant *
 session : un guidage se relance par le geste qui l'a lancé. Gardé par
 `src/__tests__/entry-lifecycle.test.ts` et `e2e/75-remount-plugins.spec.js`.
 
-⚠️ **La disponibilité se teste par `isLazyAvailable`, JAMAIS par `isLoaded`.** Un plugin paresseux
-n'entre au registre qu'après son chargement, et le seul geste qui le chargerait est ce bouton :
-gater sur `isLoaded` cacherait le point d'entrée derrière la condition qu'il sert à satisfaire.
-C'est le piège que **D2** décrit pour `routing`, rencontré depuis l'autre côté.
+⚠️ **La disponibilité se teste par `isLazyAvailable`, JAMAIS par `isLoaded` seul** (`isLoaded`
+ne fait qu'admettre en plus un plugin déjà chargé). Un plugin paresseux n'entre au registre qu'après
+son chargement, et le seul geste qui le chargerait est ce bouton : gater sur `isLoaded` cacherait le
+point d'entrée derrière la condition qu'il sert à satisfaire. C'est le piège que la section
+« Chargement » de [`CDC_routing.md`](CDC_routing.md) décrit pour `routing`, rencontré depuis l'autre
+côté.
 
 ### `recompute` et `decodeGeometry` sont des FERMETURES de l'appelant
 

@@ -61,7 +61,7 @@
 
 import { Log } from "../../../utils/log/index.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
-import { readSyncStatus } from "../write/sync-status.js";
+import { readSyncStatus, readSyncStatusForStrip } from "../write/sync-status.js";
 import type { SyncStatus } from "../../../contracts/sync.contract.js";
 import "./css/sync-banner.css";
 
@@ -116,6 +116,11 @@ let _dismissed: {
 let _sessionRequired = false;
 /** The last pass attempted nothing: every owed entry was still in its retry delay. */
 let _retryScheduled = false;
+/**
+ * Entries set aside for a dead session (`authRequired`). Read with the status, from the queue:
+ * the action stays offered for them, and pressing it requeues them.
+ */
+let _awaitingSession = 0;
 
 /** Where the strip goes: the app shell, else the map's own parent, else nowhere. */
 function _host(): HTMLElement | null {
@@ -173,7 +178,9 @@ function refreshSyncBanner(): Promise<void> {
             // same thing. The extra lap covers whatever arrived during the read.
             do {
                 _again = false;
-                _paint(await readSyncStatus());
+                const read = await readSyncStatusForStrip();
+                _awaitingSession = read.awaitingSession;
+                _paint(read.status);
             } while (_again);
         } catch (e) {
             // An indicator that throws takes the page with it; one that stops updating is
@@ -253,8 +260,9 @@ function _paint(status: SyncStatus): void {
     _els.last.textContent =
         lastSyncAt === null ? getLabel("ui.sync.last_never") : _ago(lastSyncAt, Date.now());
     // Offered only when there is something to send AND a network to send it on: a button
-    // that does nothing when pressed teaches the user to stop pressing it.
-    _els.action.disabled = owed === 0 || !online;
+    // that does nothing when pressed teaches the user to stop pressing it. A capture set aside
+    // for a dead session counts: once signed back in, pressing is what sends it.
+    _els.action.disabled = (owed === 0 && _awaitingSession === 0) || !online;
 
     // Nothing owed, nothing set aside, network up: the strip has no information, and
     // "everything is sent" is the one sentence it can go on repeating for a whole session.
@@ -379,6 +387,9 @@ export function mountSyncBanner(options: { enabled?: boolean } = {}): void {
     // full height on every boot, which is precisely the chrome this design removes.
     _root.setAttribute("data-idle", "true");
     _root.setAttribute("data-dismissed", "false");
+    // Over the map in a positioned host (the app shell's `.gl-main`); in flow elsewhere, where
+    // an absolute strip would anchor to some ancestor the host does not control.
+    if (getComputedStyle(host).position === "static") _root.setAttribute("data-flow", "inline");
     host.insertBefore(_root, host.firstChild);
 
     // The core's own two events: something entered the queue, something left it. Before R7
@@ -426,9 +437,20 @@ export function mountSyncBanner(options: { enabled?: boolean } = {}): void {
             return;
         }
         if (target?.closest(".gl-sync-banner__action")) {
-            (
-                globalThis as { GeoLeaf?: { Storage?: { _requestOutboxDrain?(c: string): void } } }
-            ).GeoLeaf?.Storage?._requestOutboxDrain?.("banner");
+            const storage = (
+                globalThis as {
+                    GeoLeaf?: {
+                        Storage?: {
+                            _requestOutboxDrain?(c: string): void;
+                            requeueAll?(reason: string): Promise<unknown>;
+                        };
+                    };
+                }
+            ).GeoLeaf?.Storage;
+            // A capture set aside for its session comes back first; the requeue asks for the
+            // pass itself, and the pressed gesture IS the statement that the session is back.
+            if (_awaitingSession > 0) void storage?.requeueAll?.("authRequired");
+            else storage?._requestOutboxDrain?.("banner");
         }
     });
 

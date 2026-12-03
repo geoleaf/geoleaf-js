@@ -80,7 +80,7 @@ describe("offline engine — DOM event emission is guarded on `document`", () =>
         });
     });
 
-    test("Downloader.cacheProfile emits its completion event without a document", async () => {
+    test("Downloader.cacheProfile completes without a document", async () => {
         await withoutDocument(async () => {
             Downloader.init({ enableProfileCache: true });
             const summary = await Downloader.cacheProfile("tourism", {}, []);

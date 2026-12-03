@@ -60,8 +60,8 @@ function wrapInAccordion(field: RenderField, content: HTMLElement, isOpen: boole
 /**
  * Builds the side-panel body for a feature.
  *
- * For each field in order: resolve its value, skip it when empty EXCEPT for the two
- * required kinds (a title field and a badge), render it through the shared widget
+ * For each field in order: resolve its value, skip it when empty EXCEPT for the three
+ * kinds that render without one (a title field, a badge, an action), render it through the shared widget
  * dispatch, and wrap it in a collapsible section when the declaration asks for one.
  *
  * Gallery events are wired against the shared lightbox singleton afterwards, and
@@ -94,8 +94,10 @@ export function buildSidePanelBody(
         const value = resolvePath(model, field.field);
 
         // A title and a badge render even when empty: the first anchors the panel,
-        // the second is a category marker whose absence would read as a data error.
-        const isRequiredField = isTitleField(field) || field.type === "badge";
+        // the second is a category marker whose absence would read as a data error. An action
+        // reads no data at all — the popup always kept it, the panel dropped it.
+        const isRequiredField =
+            isTitleField(field) || field.type === "badge" || field.type === "action";
         if (isEmptyFieldValue(value) && !isRequiredField) continue;
 
         const content = renderFieldNode(field, value, ctx, "sidepanel", rawProperties);

@@ -304,6 +304,38 @@ describe("contrat pair — connexion et déconnexion", () => {
         expect(a.store.getTokenSync(BASE)).toBeNull();
     });
 
+    // A database that refuses the erasure keeps the refresh token, which a reload resumes: the
+    // sign-out said nothing. It now says so, and the revocation still kills the stored token.
+    it("🛑 un effacement refusé par la base se dit, et la révocation part quand même", async () => {
+        seedDevice();
+        const a = await tab();
+        await a.store.resolveSession(BASE);
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const realDelete = idb._db.delete.bind(idb._db);
+        idb._db.delete = () => {
+            throw new Error("refused");
+        };
+        const confirmed = await a.sessions.end(BASE, REVOKE, () => {});
+        idb._db.delete = realDelete;
+        expect(confirmed).toBe(true);
+        expect(server.revoked).toEqual(["rt-2"]);
+        expect(warn.mock.calls.flat().join(" ")).toMatch(/could not erase/);
+    });
+
+    // An unreadable database read as "no session": nothing was revoked, while this tab held the
+    // refresh token in memory. The memory's copy is revoked instead.
+    it("🛑 une base illisible n'empêche pas la révocation du jeton tenu en mémoire", async () => {
+        seedDevice();
+        const a = await tab();
+        await a.store.resolveSession(BASE);
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        idb._faults.requestFails = true;
+        const confirmed = await a.sessions.end(BASE, REVOKE, () => {});
+        idb._faults.requestFails = false;
+        expect(confirmed).toBe(true);
+        expect(server.revoked).toEqual(["rt-2"]);
+    });
+
     it("🛑 une révocation qui échoue laisse l'appareil déconnecté", async () => {
         seedDevice();
         const a = await tab();

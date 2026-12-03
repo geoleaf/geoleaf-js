@@ -80,6 +80,7 @@ const langStorageEn: StorageLangDict = {
     "storage.layers.originRefusedCell": "Origin not preparable",
     "storage.layers.cached": "Cached",
     "storage.layers.notCached": "Not downloaded",
+    "storage.quota.unknown": "Unknown",
     "storage.layers.tilesCached": "Tiles cached",
     "storage.layers.tilesNotCached": "Tiles not downloaded",
     "storage.layers.tileCacheDisabled": "Tile cache disabled",

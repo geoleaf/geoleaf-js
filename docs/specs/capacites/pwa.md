@@ -74,6 +74,10 @@ par le kernel.
 - **Elle ne demande rien à l'utilisateur quand une version neuve attend.** Elle n'a pas d'interface
   pour cela : la question est posée par le greffon [`offline-ui`](../plugins/CDC_offline-ui.md)
   (OU-20), ou par l'hôte. Sans l'un ni l'autre, la version neuve attend la fermeture des onglets.
+  ⚠️ **Un rechargement ne l'applique PAS** : mesuré le 02/12/2026 sous Chromium, deux rechargements
+  successifs laissent la page tenue par l'ancien worker et le neuf `waiting` ; c'est la fermeture de
+  toutes les pages de l'origine qui l'active, et la visite suivante est servie par lui. Sans
+  interface, un utilisateur qui garde un onglet ouvert reste donc sur l'ancienne version.
 - **Elle ne touche pas aux service workers qu'elle n'a pas enregistrés.** Ni au boot, ni au
   démontage : seul `sw-core.js` la regarde. La règle existe parce que ce bundle est monté dans des
   applications hôtes qui ont le leur.
@@ -224,13 +228,15 @@ fermeture en ligne fuirait à chaque `initApp()` (`install-prompt.ts` → `init`
 
 ### Stockage écrit
 
-| Clé                        | Portée                                              |
-| -------------------------- | --------------------------------------------------- |
-| `gl_pwa_install_dismissed` | Refus de la bannière Android — durable              |
-| `gl_pwa_ios_dismissed`     | Refus des instructions iOS — durable, clé distincte |
+| Clé                        | Portée                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `gl_pwa_install_dismissed` | Refus de la bannière Android — durable                                                   |
+| `gl_pwa_ios_dismissed`     | Refus des instructions iOS — durable, clé distincte                                      |
+| `gl-pwa-holders`           | Registre des contextes qui tiennent le worker (PW-02) — durable, retiré quand il se vide |
 
-Les deux lectures et écritures sont protégées : un `localStorage` indisponible (navigation privée)
-n'empêche jamais l'affichage, il empêche seulement la mémorisation du refus.
+Toutes les lectures et écritures sont protégées : un `localStorage` indisponible (navigation privée)
+n'empêche jamais l'affichage, il empêche seulement la mémorisation du refus — et, pour le registre,
+le laisse tel qu'il était.
 
 ⚠️ **Elle n'écrit aucune autre clé, mais elle change le RÉGIME de tout le stockage de l'origine.**
 `_requestPersistentStorage` (PW-17) appelle `navigator.storage.persist()`, qui fait sortir l'origine

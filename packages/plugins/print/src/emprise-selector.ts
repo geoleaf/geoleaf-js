@@ -92,6 +92,14 @@ export function createEmpriseSelector(
     const okBtn = _mkEl<HTMLButtonElement>("button", "gl-emprise-ok", overlay);
     okBtn.type = "button";
     okBtn.textContent = "OK";
+    // 🛑 A WAY OUT FOR A FINGER. Only Escape cancelled the selection, and a phone has none: the
+    // overlay held the map with nothing to leave it by. Shown from the first phase on.
+    const cancelLabel = getGeoLeaf()?.I18n?.getLabel?.("print.emprise.cancel") ?? "Cancel";
+    const cancelBtn = _mkEl<HTMLButtonElement>("button", "gl-emprise-cancel", overlay);
+    cancelBtn.type = "button";
+    cancelBtn.textContent = "✕";
+    cancelBtn.setAttribute("aria-label", cancelLabel);
+    cancelBtn.title = cancelLabel;
 
     // Hidden initially
     rectEl.style.display = "none";
@@ -245,6 +253,8 @@ export function createEmpriseSelector(
     type PressKind = "handle" | "ok" | "move" | "draw";
 
     function _pressAt(t: HTMLElement, cx: number, cy: number): PressKind {
+        // The cancel button, in every phase: the click must reach it, not start a draw.
+        if (t === cancelBtn || cancelBtn.contains(t)) return "ok";
         if (phase === "drawn") {
             for (const [id, h] of Object.entries(handles)) {
                 if (h === t || h.contains(t)) {
@@ -379,6 +389,7 @@ export function createEmpriseSelector(
     }
 
     okBtn.addEventListener("click", _validate);
+    cancelBtn.addEventListener("click", () => onCancel());
 
     // --- Public interface ---
     function activate() {

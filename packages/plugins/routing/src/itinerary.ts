@@ -392,11 +392,20 @@ async function startGuidance(): Promise<void> {
             // initial computation and a recompute an hour later.
             const provider = createProvider();
             if (!provider) return { ok: false, reason: "refused" };
-            return provider.route({
+            const outcome = await provider.route({
                 waypoints: [{ coordinates: from }, ...remaining],
                 profile: travelProfile(),
                 language: getActiveLang(),
             });
+            // 🛑 The guidance adopts the new route — and the map must show it: published through
+            // the core's seam like the first one. Without it the driver followed a line the map
+            // did not draw, under the one they had just left. Neither the panel nor the framing:
+            // the panel is closed, and the follow camera holds the view.
+            if (outcome.ok) {
+                lastRoute = outcome.route;
+                publishRoute(outcome.route);
+            }
+            return outcome;
         },
         decodeGeometry: (geometry) => decodePolyline(geometry, POLYLINE_PRECISION),
     });

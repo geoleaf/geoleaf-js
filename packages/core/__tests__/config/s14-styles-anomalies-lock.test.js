@@ -20,6 +20,7 @@ import { dirname, resolve } from "node:path";
 
 import {
     toCasingPaint,
+    toCasingLayout,
     normalizeToFlat,
 } from "../../src/adapters/maplibre/maplibre-style-converter.js";
 import { REFERENCE_STYLE, REFERENCE_STYLE_ALT } from "./_helpers/config-harness.js";
@@ -188,8 +189,12 @@ describe("ANO-068 — style.casing.{dashArray,lineCap,lineJoin} read by code AND
             2
         );
         expect(paint["line-dasharray"]).toEqual([2, 2]);
-        expect(paint["line-cap"]).toBe("round");
-        expect(paint["line-join"]).toBe("bevel");
+        // Layout properties in MapLibre: on the paint they were refused, and the casing not drawn.
+        expect(paint).not.toHaveProperty("line-cap");
+        expect(toCasingLayout({ enabled: true, lineCap: "round", lineJoin: "bevel" })).toEqual({
+            "line-cap": "round",
+            "line-join": "bevel",
+        });
     });
     it("schema: those casing keys are now ACCEPTED (B.5 — schéma aligné sur le code)", () => {
         expect(validate(doc({ style: { casing: { dashArray: "2 2" } } }))).toBe(true);

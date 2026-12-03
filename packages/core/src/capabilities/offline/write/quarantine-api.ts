@@ -395,7 +395,8 @@ export async function requeueQuarantined(id: string): Promise<QuarantineOutcome>
  * Announced ONCE for the whole gesture, with every entry it brought back; a gesture that brings
  * nothing back announces nothing.
  *
- * @param reason - Restrict to this motive. Omitted, every requeueable entry is taken.
+ * @param reason - Restrict to this motive. Omitted, every requeueable entry of the active profile
+ *   is taken; another profile's entries are left as they are.
  * @returns How many came back and how many were left, or the refusal when the engine
  *   is not wired. `skipped` counts what the rule refused — never a silent difference.
  *
@@ -412,10 +413,13 @@ export async function requeueAll(
     const outbox = _outbox();
     if (!outbox) return { ok: false, requeued: 0, skipped: 0, refused: "engineUnavailable" };
 
+    // ⚠️ The ACTIVE profile's entries only, as the queue's every other reader: requeued here, an
+    // entry captured under another profile would leave under this one, towards its target.
     const targets = (await outbox.list()).filter(
         (entry) =>
             entry.state === "quarantined" &&
             !!entry.quarantine &&
+            belongsToActiveProfile(entry) &&
             (reason ? entry.quarantine === reason : REQUEUEABLE.includes(entry.quarantine))
     );
 

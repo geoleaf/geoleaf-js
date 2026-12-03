@@ -507,6 +507,30 @@ describe("showLoginModal", () => {
             }
         });
 
+        it("🛑 a 429 reaches the host with its wait: `retryAfter` on login-failed", async () => {
+            // `AuthError` is not exported and never reaches the host: the countdown the window
+            // shows was the one place the wait lived. Decided 01/12/2026: the event carries it.
+            const { AuthError } = await import("../auth-client.js");
+            const seen: unknown[] = [];
+            const listener = (e: Event) => seen.push((e as CustomEvent).detail);
+            document.addEventListener("geoleaf:connector:login-failed", listener);
+            try {
+                await submitRefused(
+                    new AuthError("Too many attempts", { status: 429, retryAfter: 30 })
+                );
+                expect(seen).toEqual([
+                    {
+                        baseUrl: BASE_CONFIG.baseUrl,
+                        error: "Too many attempts",
+                        status: 429,
+                        retryAfter: 30,
+                    },
+                ]);
+            } finally {
+                document.removeEventListener("geoleaf:connector:login-failed", listener);
+            }
+        });
+
         it("dispatches it for a failure that never reached the server, without a status", async () => {
             const { AuthError } = await import("../auth-client.js");
             const seen: unknown[] = [];

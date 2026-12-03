@@ -13,16 +13,22 @@ import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
 
 /** The slice of `GeoLeaf.Geolocation` read here. */
 interface GeolocationSurface {
-    getState?: () => { active: boolean };
+    getState?: () => { active: boolean; watchId?: number | null };
 }
 
-let _requested = false;
 let _deniedNotified = false;
 
 /** True when the core's GPS watch is running. */
 export function isWatchActive(): boolean {
     const geo = getGeoLeaf()?.Geolocation as GeolocationSurface | undefined;
     return geo?.getState?.().active === true;
+}
+
+/** True when a watch was started and waits for its first fix — not `active` yet. */
+function _isWatchWaiting(): boolean {
+    const geo = getGeoLeaf()?.Geolocation as GeolocationSurface | undefined;
+    const id = geo?.getState?.().watchId;
+    return id !== undefined && id !== null;
 }
 
 /**
@@ -40,12 +46,16 @@ export function isWatchActive(): boolean {
  * no stored grant, they see a permission prompt at boot. That is the honest cost of `auto`, and
  * it is why the mode is not the default.
  *
- * @returns `true` when the watch is active or a request was issued, `false` when the control is
- *   absent from the DOM.
+ * 🛑 **The core's state decides, never a latch.** A watch waiting for its first fix has a
+ * `watchId` and is not `active` yet (`getState()`): clicking again would STOP it, the control
+ * toggles. A latch kept for the whole application did that job, and made a watch the user had
+ * stopped never asked for again — the share then emitted without GPS, and said nothing.
+ *
+ * @returns `true` when the watch is active, waiting, or was just asked for; `false` when the
+ *   control is absent from the DOM.
  */
 export function ensureWatch(): boolean {
-    if (isWatchActive()) return true;
-    if (_requested) return true;
+    if (isWatchActive() || _isWatchWaiting()) return true;
 
     if (typeof document === "undefined") return false;
     const link = document.querySelector<HTMLAnchorElement>(".geoleaf-ctrl-geolocation a");
@@ -57,22 +67,8 @@ export function ensureWatch(): boolean {
         return false;
     }
 
-    _requested = true;
     link.click();
     return true;
-}
-
-/**
- * Forgets that a watch was requested — called when the application is torn down.
- *
- * The request was a click on the geolocation control of the application that goes away; the
- * next one has a control of its own, and a watch that is not running. Left set, the latch made
- * {@link ensureWatch} answer « requested » for ever, and `auto` never asked again.
- *
- * The refusal notice is left alone: it is said once per session, not once per application.
- */
-export function resetWatchRequest(): void {
-    _requested = false;
 }
 
 /**

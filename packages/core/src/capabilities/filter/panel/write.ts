@@ -26,7 +26,7 @@
  * (`writePanelMatchStatus`).
  */
 
-import { getLabel } from "../../../utils/i18n/i18n.js";
+import { getActiveLang, getLabel } from "../../../utils/i18n/i18n.js";
 import { normalizeSubValues } from "../serialize.js";
 import { FilterPanelProximity } from "./proximity/proximity.js";
 import type {
@@ -190,13 +190,15 @@ export interface FilterMatchStats {
 }
 
 /**
- * Says in the panel when the last application of the filter kept no feature at all.
+ * Says in the panel what the last application of the filter kept.
  *
- * Writes the `ui.filter_panel.no_match` label into the panel's status line when features were
- * judged and none was kept, and empties it otherwise — including when nothing was judged
+ * Writes `ui.filter_panel.match_count` — « N of M features match » — when features were judged
+ * and some were kept, `ui.filter_panel.no_match` when none was, and empties it otherwise —
+ * including when nothing was judged
  * (`total === 0`: no layer loaded, or only vector-tile layers, which the filter does not reach),
- * since the filter is then not what leaves the map empty. Missing stats (the kernel seam is
- * absent) empty it too.
+ * since the filter is then not what leaves the map empty. Missing stats empty it too: the kernel
+ * seam is absent, or no filter is active — the callers pass `null` then, so a reset panel stays
+ * as silent as a panel just opened.
  *
  * Only the text changes: the status line is a live region rendered once with the panel, and a
  * region inserted or unhidden at the moment its text arrives is not reliably announced.
@@ -211,8 +213,22 @@ export function writePanelMatchStatus(
 ): void {
     const status = panel?.querySelector<HTMLElement>(".gl-filter-panel__status");
     if (!status) return;
-    const noMatch = stats != null && stats.total > 0 && stats.visible === 0;
-    status.textContent = noMatch ? getLabel("ui.filter_panel.no_match") : "";
+    if (stats == null || !(stats.total > 0)) {
+        status.textContent = "";
+        return;
+    }
+    if (stats.visible === 0) {
+        status.textContent = getLabel("ui.filter_panel.no_match");
+        return;
+    }
+    // Decided 02/12/2026: the panel says how many remain, not only when none does — a filter
+    // that acted (≈ 10 800 → ≈ 2 500 rendered) said nothing at all. Digits of the active language.
+    const lang = getActiveLang();
+    const total = stats.total.toLocaleString(lang);
+    status.textContent =
+        stats.visible === 1
+            ? getLabel("ui.filter_panel.match_count_one", total)
+            : getLabel("ui.filter_panel.match_count", stats.visible.toLocaleString(lang), total);
 }
 
 /** Clears every control of the panel back to its unconstrained state (reset). */

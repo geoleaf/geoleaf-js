@@ -49,14 +49,16 @@ const ARROW_ID = "gl-nav-position-arrow";
  * payloads. It is sanitised on the way in regardless — which is also why there is no wrapping
  * `<div>` here: the allow-list is SVG-only and would drop it silently, taking the shape with it.
  *
- * `currentColor` lets the stylesheet theme it; the tail circle keeps the arrow readable when it
- * sits over dark terrain.
+ * A chevron in `currentColor` on a WHITE disc, 44 px: what a driver recognises at a glance on any
+ * basemap, light, dark or aerial. The stylesheet sets the colour (`--gl-nav-position-color`, blue
+ * by default — the plugin's own, never the theme's accent, which a brown theme turned brown) and
+ * the shadow that lifts the disc off the map.
  */
 const ARROW_SVG =
-    '<svg viewBox="0 0 24 24" width="28" height="28" fill="none">' +
-    '<circle cx="12" cy="12" r="11" fill="currentColor" opacity="0.25" />' +
-    '<path d="M12 3 L19 20 L12 16 L5 20 Z" fill="currentColor" ' +
-    'stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" />' +
+    '<svg viewBox="0 0 44 44" width="44" height="44" fill="none">' +
+    '<circle cx="22" cy="22" r="19" fill="#ffffff" />' +
+    '<circle cx="22" cy="22" r="19" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" />' +
+    '<path d="M22 9 L32 31 L22 25 L12 31 Z" fill="currentColor" stroke-linejoin="round" />' +
     "</svg>";
 
 /** The slice of the map adapter this needs. `GeoLeafHost.Core.getMap()` is an untyped bag. */
@@ -119,6 +121,9 @@ export function createPositionArrow(): PositionArrow {
                     // at creation: it decides which formula the engine's update uses, and there
                     // is no seam to change it afterwards.
                     rotationAlignment: "map",
+                    // Laid flat on the ground when the camera tilts: a disc standing up in front
+                    // of a map at 60° shrank to a sliver (core ≥ 3.23.0; ignored before).
+                    pitchAlignment: "map",
                     rotation: heading ?? 0,
                 });
                 placed = true;

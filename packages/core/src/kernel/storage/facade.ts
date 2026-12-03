@@ -841,7 +841,8 @@ const Storage = {
      * (`geoleaf:offline:quarantine-exited`), and asks for one pass. Bringing nothing back
      * announces nothing.
      *
-     * @param reason - Restrict to this motive; omitted, every requeueable entry.
+     * @param reason - Restrict to this motive; omitted, every requeueable entry. Only the active
+     *   profile's entries are taken: another profile's stay set aside, uncounted.
      * @returns How many came back, how many the rule left, or the refusal.
      * @example
      * const out = await GeoLeaf?.Storage?.requeueAll?.("retryBudgetExhausted");

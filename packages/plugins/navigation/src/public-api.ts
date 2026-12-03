@@ -9,11 +9,12 @@
 import type { RouteResult } from "@geoleaf-plugins/routing";
 import { getPluginConfig, type PluginConfig } from "./config.js";
 import type { Position } from "./engine/snap.js";
-import type { GuidanceListener } from "./guidance-contract.js";
+import type { GuidanceListener, PositionFailureListener } from "./guidance-contract.js";
 import {
     isGuiding,
     startSession,
     stopSession,
+    onPositionFailure,
     onProgress,
     setVoiceEnabled,
     isVoiceEnabled,
@@ -54,6 +55,20 @@ export interface NavigationPublicApi {
      */
     onProgress(listener: GuidanceListener): () => void;
     /**
+     * Subscribes to the position watch's failures — refused, absent or silent sensor — and to
+     * their end. A host that draws its own interface says them; the plugin's own interface
+     * writes them in its status line.
+     *
+     * @param listener Called with the reason, then `null` when a fix comes back.
+     * @returns The unsubscribe function.
+     * @example
+     * GeoLeaf.Navigation.onPositionFailure((reason) => {
+     *     statusLine.textContent = reason ? `GPS: ${reason}` : "";
+     * });
+     * @since 1.1.0
+     */
+    onPositionFailure(listener: PositionFailureListener): () => void;
+    /**
      * Turns spoken announcements on or off for the running session.
      *
      * ⚠️ Session-scoped: `modules.navigation.voiceEnabled` is the STARTING state and each session
@@ -86,6 +101,7 @@ export function buildPublicApi(): NavigationPublicApi {
         start: (route, line, deps): void => startSession(route, line, deps),
         stop: (): void => stopSession(),
         onProgress: (listener): (() => void) => onProgress(listener),
+        onPositionFailure: (listener): (() => void) => onPositionFailure(listener),
         setVoiceEnabled: (on): void => setVoiceEnabled(on),
         isVoiceEnabled: (): boolean => isVoiceEnabled(),
         isVoiceAvailable: (): boolean => isVoiceAvailable(),

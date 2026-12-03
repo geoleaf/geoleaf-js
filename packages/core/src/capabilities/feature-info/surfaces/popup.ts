@@ -11,6 +11,7 @@
  * https://geoleaf.dev
  */
 import { buildPopupContent } from "../render/popup-content.js";
+import { buildSidePanelBody } from "../render/sidepanel-content.js";
 import type { RenderField } from "../render/dom.js";
 import { hasFields, resolveSurfaceFields, toRenderFields } from "../convert.js";
 import { openSidePanel } from "./sidepanel.js";
@@ -81,6 +82,24 @@ export function closePopup(): void {
 }
 
 /**
+ * Whether the side panel would show anything for THIS entity — not merely whether fields are
+ * declared: a panel whose fields are all empty on the entity opened an empty drawer. Built the
+ * way the panel builds it, so the two cannot disagree on what is empty.
+ */
+function _panelWouldShow(
+    fields: readonly RenderField[],
+    detail: GeoLeafFeatureClickDetail
+): boolean {
+    if (fields.length === 0) return false;
+    const body = buildSidePanelBody(fields, detail.properties, {
+        layerId: detail.layerId,
+        featureId: detail.featureId,
+        lngLat: detail.lngLat,
+    });
+    return body.childElementCount > 0;
+}
+
+/**
  * Handles a `geoleaf:feature:click` event and opens / replaces the popup.
  * `layout` — when given — fully overrides the auto-resolved layer binding
  * (no merge). No-op when MapLibre or the map is unavailable.
@@ -89,8 +108,12 @@ export function closePopup(): void {
  * opening — shown only when the value is exactly `true`.
  *
  * The "see more" link is rendered only when the side panel would show at least one
- * field — the layer's side-panel list, or the `layout` fields when overridden. A
- * declared but empty list gets no link.
+ * field for this entity — the layer's side-panel list, or the `layout` fields when
+ * overridden. A declared but empty list gets no link, nor a list whose fields are all
+ * empty on the entity.
+ *
+ * A layer that sends no field to the popup gets no popup: the click opens the side panel
+ * directly when it has something to show for this entity, and nothing otherwise.
  */
 export function handleClick(detail: GeoLeafFeatureClickDetail, layout?: SidePanelLayout): void {
     const mgl = getMaplibre();
@@ -108,13 +131,20 @@ export function handleClick(detail: GeoLeafFeatureClickDetail, layout?: SidePane
     if (layout) {
         fields = toRenderFields(layout.fields);
         // The side panel reuses the same override list (see `sidepanel.ts`).
-        hasSidepanel = fields.length > 0;
+        hasSidepanel = _panelWouldShow(fields, detail);
     } else {
         const resolved = resolveSurfaceFields(detail.layerId, "popup");
         if (!hasFields(resolved)) return;
         fields = resolved;
         const side = resolveSurfaceFields(detail.layerId, "sidepanel");
-        hasSidepanel = hasFields(side) && side.length > 0;
+        hasSidepanel = hasFields(side) && _panelWouldShow(side, detail);
+        // No field for the popup: it is not painted (FE-13). A popup holding nothing but "see
+        // more" was the panel's only door — the click opens the panel itself instead.
+        if (fields.length === 0) {
+            closePopup();
+            if (hasSidepanel) openSidePanel(detail);
+            return;
+        }
     }
 
     const node = buildPopupContent(

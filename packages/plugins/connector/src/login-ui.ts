@@ -133,7 +133,18 @@ export const MODAL_CLOSED = "Modal closed by user";
  * page without settling it: a promise alone would then be joined for ever, by callers handed a
  * window nobody can see.
  */
-let _open: { promise: Promise<void>; root: HTMLElement } | null = null;
+let _open: { promise: Promise<void>; root: HTMLElement; takeDown: () => void } | null = null;
+
+/**
+ * Takes down the window on screen, if any — its caller is rejected with {@link MODAL_CLOSED}, and
+ * `auth.ui.onDismiss` is NOT called: the user dismissed nothing.
+ *
+ * 🛑 For `configure()`'s teardown: a second call JOINED the first one's window, and the sign-in
+ * typed there went to the first configuration's endpoint.
+ */
+export function closeLoginModal(): void {
+    _open?.takeDown();
+}
 
 /**
  * Displays the login window and resolves when the user authenticates successfully.
@@ -158,6 +169,7 @@ export function showLoginModal(config: ConnectorConfig): Promise<void> {
     const host = _mountOf(options);
     const view = host ? _mounted(els, host) : _modal(els);
 
+    let takeDown: () => void = () => undefined;
     const promise = new Promise<void>((resolve, reject) => {
         configureLinks(els, config);
         // The session came back by another way — a sign-in in another tab, a renewal that
@@ -183,12 +195,16 @@ export function showLoginModal(config: ConnectorConfig): Promise<void> {
                 console.warn("[GeoLeaf Connector] auth.ui.onDismiss threw:", error);
             }
         };
+        takeDown = (): void => {
+            close();
+            reject(new Error(MODAL_CLOSED));
+        };
         wireSubmit(els, config, options, { cleanup: close, resolve });
         view.attach(dismiss);
         requestAnimationFrame(() => els.loginInput.focus());
     });
 
-    const entry = { promise, root: view.root };
+    const entry = { promise, root: view.root, takeDown };
     _open = entry;
     // Both branches are handled here, so this bookkeeping never surfaces a rejection of its
     // own; the caller still receives `promise` and its outcome.

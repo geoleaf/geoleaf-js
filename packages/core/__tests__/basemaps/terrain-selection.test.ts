@@ -323,4 +323,32 @@ describe("relief par sélection — un fond rafraîchi", () => {
         expect(listening("error"), "l'écouteur d'erreurs d'altitude a été doublé").toBe(1);
         expect(listening("style.load")).toBe(1);
     });
+
+    // 🛑 The refresh returned as soon as the basemap's source was there: a relief that went
+    // missing under a basemap still in place was never checked.
+    it("le fond est là, le relief a disparu : le relief revient, la caméra n'est pas reposée", () => {
+        register("relief", tiles(TILES_A, { terrain: selected() }));
+        setBaseLayer("relief");
+        engine.setTerrain(null);
+        engine.removeSource(TERRAIN_SOURCE);
+
+        refreshBasemap();
+
+        expect(isTerrainActive(), "le relief n'a pas été reposé").toBe(true);
+        expect(demUrl()).toBe(DEM);
+        expect(spy("jumpTo").mock.calls).toEqual([[{ pitch: 60, bearing: 30 }]]);
+    });
+
+    it("un fond vectoriel : son relief disparu revient aussi", () => {
+        register("v", { type: "maplibre", style: STYLE_A, terrain: selected() });
+        setBaseLayer("v");
+        engine.deliver(vectorStyle("v"));
+        engine.setTerrain(null);
+        engine.removeSource(TERRAIN_SOURCE);
+
+        refreshBasemap();
+
+        expect(isTerrainActive(), "le relief du fond vectoriel n'a pas été reposé").toBe(true);
+        expect(demUrl()).toBe(DEM);
+    });
 });

@@ -84,10 +84,19 @@ export interface LinePaint {
     "line-width"?: number | unknown[];
     "line-opacity"?: number | unknown[];
     "line-dasharray"?: number[];
-    "line-cap"?: string;
-    "line-join"?: string;
     "line-gap-width"?: number;
     [key: string]: unknown;
+}
+
+/**
+ * MapLibre LAYOUT properties of a line layer — `line-cap` and `line-join`.
+ *
+ * 🛑 Layout, not paint: written in the paint, MapLibre refused the layer and the line was not
+ * drawn. They used to live on {@link LinePaint}.
+ */
+export interface LineLayout {
+    "line-cap"?: string;
+    "line-join"?: string;
 }
 
 /** MapLibre paint properties for a circle layer. */
@@ -258,10 +267,50 @@ export function toLinePaint(style: FlatStyle): LinePaint {
     if (typeof style.opacity === "number") paint["line-opacity"] = style.opacity;
     const dash = parseDashArray(style.dashArray);
     if (dash) paint["line-dasharray"] = dash;
-    if (style.lineCap) paint["line-cap"] = style.lineCap;
-    if (style.lineJoin) paint["line-join"] = style.lineJoin;
     _applyNativePaintOverrides(paint as Record<string, unknown>, style);
     return paint;
+}
+
+/**
+ * The layout of a line layer: `lineCap` and `lineJoin`, which MapLibre reads from the LAYOUT.
+ *
+ * @param style - The flat style.
+ * @returns `line-cap` / `line-join`, only those the style declares.
+ */
+export function toLineLayout(style: FlatStyle): LineLayout {
+    return _capJoin(style.lineCap, style.lineJoin);
+}
+
+/**
+ * The layout of a casing line layer: its own `lineCap` and `lineJoin`.
+ *
+ * @param casing - The casing configuration.
+ * @returns `line-cap` / `line-join`, only those the casing declares.
+ */
+export function toCasingLayout(casing: CasingConfig): LineLayout {
+    return _capJoin(casing.lineCap, casing.lineJoin);
+}
+
+/**
+ * The layout a line or casing sub-layer reads from a flat style — `{}` for any other sub-layer.
+ *
+ * @param subType - The sub-layer type (`"line"`, `"casing"`, …).
+ * @param style - The flat style; the casing's own values come from `style.casing`.
+ * @returns `line-cap` / `line-join` for a line or an enabled casing, else `{}`.
+ */
+export function lineLayoutFor(subType: string, style: FlatStyle): LineLayout {
+    if (subType === "line") return toLineLayout(style);
+    const casing = style.casing as CasingConfig | undefined;
+    if (subType === "casing" && casing?.enabled) return toCasingLayout(casing);
+    return {};
+}
+
+/** `line-cap` / `line-join` from declared values — absent keys stay absent. */
+function _capJoin(cap: unknown, join: unknown): LineLayout {
+    const layout: LineLayout = {};
+    if (typeof cap === "string" && cap) layout["line-cap"] = cap;
+    if (typeof join === "string" && join) layout["line-join"] = join;
+    return layout;
 }
 
 /** Converts a flat GeoLeaf style to MapLibre circle paint properties. */
@@ -315,8 +364,6 @@ export function toCasingPaint(casing: CasingConfig, mainWeight: number): LinePai
     if (typeof casing.opacity === "number") paint["line-opacity"] = casing.opacity;
     const dash = parseDashArray(casing.dashArray);
     if (dash) paint["line-dasharray"] = dash;
-    if (casing.lineCap) paint["line-cap"] = casing.lineCap;
-    if (casing.lineJoin) paint["line-join"] = casing.lineJoin;
     return paint;
 }
 

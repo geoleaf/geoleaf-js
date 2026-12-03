@@ -39,7 +39,9 @@ import type { SyncStatus } from "../../../contracts/sync.contract.js";
 const OWED = new Set(["pending", "failed", "inFlight"]);
 
 /** The outbox module, or `null` while the engine is not wired. */
-function _outbox(): { list?(): Promise<{ state: string; profileId?: string }[]> } | null {
+function _outbox(): {
+    list?(): Promise<{ state: string; quarantine?: string; profileId?: string }[]>;
+} | null {
     return StorageContract.DB?._ensureModule?.("Outbox") ?? null;
 }
 
@@ -69,23 +71,55 @@ async function _lastSyncAt(): Promise<number | null> {
  * if (s && s.owed > 0 && !s.online) console.warn(`${s.owed} écriture(s) en attente de réseau`);
  */
 export async function readSyncStatus(): Promise<SyncStatus> {
+    return (await readSyncStatusForStrip()).status;
+}
+
+/**
+ * {@link readSyncStatus}, plus how many entries of the active profile were set aside for a dead
+ * session (`authRequired`) — from the SAME read of the queue.
+ *
+ * ⚠️ **The count is not in {@link SyncStatus}, on purpose**: that is a published shape, and the
+ * count serves the sync strip alone. After a 401 nothing is OWED any more — the capture is set
+ * aside — so the strip's "send" went grey on the one situation where pressing it, once signed
+ * back in, is the remedy: it requeues these, and the requeue asks for a pass.
+ *
+ * Never throws: a read that fails answers zeros, like {@link readSyncStatus}.
+ *
+ * @returns The four facts, and the entries awaiting a session.
+ * @example
+ * const { status, awaitingSession } = await readSyncStatusForStrip();
+ */
+export async function readSyncStatusForStrip(): Promise<{
+    status: SyncStatus;
+    awaitingSession: number;
+}> {
     const online = typeof navigator === "undefined" || navigator.onLine !== false;
     try {
         const entries = (await _outbox()?.list?.()) ?? [];
         let owed = 0;
         let quarantined = 0;
+        let awaitingSession = 0;
         for (const entry of entries) {
             // The bar says what can leave from HERE: another profile's capture waits for its
             // own profile, and counting it would show a debt no pass of this page will pay.
             if (!belongsToActiveProfile(entry)) continue;
             if (OWED.has(entry.state)) owed += 1;
-            else if (entry.state === "quarantined") quarantined += 1;
+            else if (entry.state === "quarantined") {
+                quarantined += 1;
+                if (entry.quarantine === "authRequired") awaitingSession += 1;
+            }
         }
-        return { online, owed, quarantined, lastSyncAt: await _lastSyncAt() };
+        return {
+            status: { online, owed, quarantined, lastSyncAt: await _lastSyncAt() },
+            awaitingSession,
+        };
     } catch (e) {
         // A status read that throws takes its caller with it; one that answers "nothing
         // known" is merely uninformative. Neither is good — only one of them loses the page.
         Log.warn("[Offline.SyncStatus] read failed:", e);
-        return { online, owed: 0, quarantined: 0, lastSyncAt: null };
+        return {
+            status: { online, owed: 0, quarantined: 0, lastSyncAt: null },
+            awaitingSession: 0,
+        };
     }
 }

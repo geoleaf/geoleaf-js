@@ -1,0 +1,28 @@
+/*!
+ * @geoleaf-plugins/position-share — Spanish dictionary
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * Spanish dictionary for `@geoleaf-plugins/position-share`.
+ *
+ * Flat, dotted keys merged into the host's i18n table at registration. A data module: every
+ * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
+ * to the same key set and the same placeholders.
+ */
+
+// Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
+// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// compile error rather than a silent fallback to French; keep it.
+const langTemplateEs = {
+    "position-share.toolbar.button": "Compartir",
+    "position-share.status.emitting": "Compartiendo mi posición",
+    "position-share.error.noGeolocation":
+        "Compartir su posición requiere la geolocalización, que esta aplicación no tiene.",
+    "position-share.error.modeOff": "El perfil desactiva el uso compartido de la posición.",
+    "position-share.error.noChannel":
+        "El canal en tiempo real no está conectado: no se puede compartir la posición.",
+} satisfies Record<string, string>;
+
+export default langTemplateEs;

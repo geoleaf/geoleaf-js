@@ -416,3 +416,33 @@ describe("GeoLeaf.Errors Module", () => {
         });
     });
 });
+
+// 🛑 A minifier renames classes: `name` read off `constructor.name` came out as "E" in the
+// shipped bundle. Each error class names itself literally; renaming the class must not move it.
+describe("error names survive a minified class name", () => {
+    const CLASSES = [
+        "GeoLeafError",
+        "ValidationError",
+        "SecurityError",
+        "ConfigError",
+        "NetworkError",
+        "InitializationError",
+        "MapError",
+        "DataError",
+        "POIError",
+        "RouteError",
+        "UIError",
+    ];
+    for (const key of CLASSES) {
+        test(`${key} keeps its name when its class is renamed`, () => {
+            const Cls = Errors[key];
+            const original = Object.getOwnPropertyDescriptor(Cls, "name");
+            Object.defineProperty(Cls, "name", { value: "E", configurable: true });
+            try {
+                expect(new Cls("x").name).toBe(key);
+            } finally {
+                Object.defineProperty(Cls, "name", original);
+            }
+        });
+    }
+});

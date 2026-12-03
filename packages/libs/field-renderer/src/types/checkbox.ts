@@ -15,7 +15,7 @@
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
 import { required as vRequired } from "../validators.js";
 import { _el } from "../helpers.js";
-import { _fieldWrap, _renderOptionGroup, type FieldOption } from "./field-base.js";
+import { _errorSlot, _fieldWrap, _renderOptionGroup, type FieldOption } from "./field-base.js";
 
 type CheckboxOption = FieldOption;
 
@@ -45,6 +45,9 @@ function _renderSingle(
 
     wrap.appendChild(input);
     wrap.appendChild(label);
+    // The slot the bridge writes a refusal into — `required` refused the form in silence
+    // without it. The option group already carries its own.
+    wrap.appendChild(_errorSlot());
     return wrap;
 }
 

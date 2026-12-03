@@ -16,7 +16,6 @@
  *
  * Registers (core only):
  *   - `_OfflineDetector` — detects online/offline state transitions
- *   - `_SWRegister` — Service Worker registration wrapper
  *   - `Storage` — the in-core offline façade (S14 Phase B), self-mounted at import
  *
  * The heavy offline **engine** (IndexedDB / cache / download / sync) is the
@@ -35,9 +34,9 @@ import { Storage } from "../api/geoleaf.storage.js";
 import { wireEvictionNotice } from "../kernel/storage/eviction-notice.js";
 
 /**
- * B8 — storage services kept in the core: `_OfflineDetector`, `_SWRegister`,
- * and the `Storage` namespace stub (enriched by the Storage plugin at load
- * time). Re-callable; bound to the `shared` module lifecycle.
+ * B8 — storage services kept in the core: `_OfflineDetector` and the `Storage`
+ * façade, whose engine the `offline` capability injects once loaded
+ * (`Storage.wireModules()`). Re-callable; bound to the `shared` module lifecycle.
  *
  * Registered under the `"shared"` id. A build that does not import this file
  * leaves `SharedModule.init()` with no registered setup, and it no-ops cleanly.

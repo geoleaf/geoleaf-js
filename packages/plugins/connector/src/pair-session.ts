@@ -281,11 +281,49 @@ function _adopt(
  */
 function armPairChannel(baseUrl: string): void {
     disarmPairChannel();
+    _watchLeaving();
     if (typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel(CHANNEL_NAME);
     channel.onmessage = (event: MessageEvent) => _receive(baseUrl, event.data);
     _armed = channel;
     (globalThis as ChannelHost).__GEOLEAF_CONNECTOR_PAIR_CHANNEL__ = channel;
+}
+
+/**
+ * `true` once the page is leaving (`pagehide`), `false` again if it comes back from the back-forward
+ * cache (`pageshow`, `persisted`).
+ *
+ * 🛑 **A page that leaves concludes nothing.** Under WebKit, a renewal in flight is aborted when the
+ * page unloads, and the leaving page still runs its handler: it read the abort as a lost answer,
+ * ended the session — erased from the database — and announced it to nobody, while the next page
+ * found no session and said nothing. Left alone, the trace stays, and the next page ends the
+ * session with its motive, as it does under Chromium.
+ */
+let _leaving = false;
+let _leavingWatched = false;
+
+/**
+ * How long a lost answer waits before it is concluded — measured under WebKit: the abort of the
+ * request in flight can reach the page BEFORE `pagehide`. A page that is leaving never runs this
+ * timer, so nothing is concluded; a page that stays concludes this much later.
+ */
+const LEAVING_GRACE_MS = 100;
+
+/** Whether the page is leaving, asked after {@link LEAVING_GRACE_MS}. */
+function _isLeaving(): Promise<boolean> {
+    return new Promise((resolve) => setTimeout(() => resolve(_leaving), LEAVING_GRACE_MS));
+}
+
+/** Listens for the page leaving and coming back — once per copy of the plugin. */
+function _watchLeaving(): void {
+    if (_leavingWatched || typeof globalThis.addEventListener !== "function") return;
+    _leavingWatched = true;
+    globalThis.addEventListener("pagehide", () => {
+        _leaving = true;
+    });
+    globalThis.addEventListener("pageshow", (event) => {
+        if ((event as PageTransitionEvent).persisted) _leaving = false;
+    });
 }
 
 /** Closes what {@link armPairChannel} opened — this copy's, and the one the page published. */
@@ -444,8 +482,13 @@ async function _present(
         const mark = await TokenStore.markPresented(baseUrl, presented, at);
         if (mark === "gone") return SUPERSEDED;
         if (mark !== "marked") return UNAVAILABLE;
+    } else if (_maybeInFlight(at)) {
+        // 🛑 Without the device lock, a trace this young may be ANOTHER TAB's renewal still in
+        // flight — within the tolerance too: presenting the token now would be the double
+        // presentation the contract forbids. Waited for, never replayed.
+        return UNAVAILABLE;
     } else if (!_replayable(at, options)) {
-        return _maybeInFlight(at) ? UNAVAILABLE : _end(baseUrl, record, RESPONSE_LOST);
+        return _end(baseUrl, record, RESPONSE_LOST);
     }
 
     const send = () => PairAuthClient.refresh(options.refreshUrl, presented, options.readRefusal);
@@ -471,6 +514,8 @@ async function _present(
             if (first) await TokenStore.unmarkPresented(baseUrl, presented);
             return UNAVAILABLE;
         case "lost":
+            // The page is leaving: the answer was lost with it — see `_leaving`.
+            if (await _isLeaving()) return UNAVAILABLE;
             return _replayable(at, options) ? UNAVAILABLE : _end(baseUrl, record, RESPONSE_LOST);
         case "refused":
             return _end(baseUrl, record, {
@@ -502,7 +547,9 @@ async function _renewUnderLock(
     // Rule 2 — the tab that held the lock before may have renewed: its pair is in memory now.
     const shared = _sharedSince(baseUrl, generation);
     if (shared) return { verdict: "renewed", token: shared };
-    const record = await TokenStore.readPairRecord(baseUrl);
+    const record = await TokenStore.readPairRecordOrUnreadable(baseUrl);
+    // A database that cannot be read says nothing of the session: kept, and not renewed now.
+    if (record === "unreadable") return UNAVAILABLE;
     if (!record) {
         // Ended by another tab while this one could not hear it — frozen, or without a channel.
         if (_held.has(baseUrl)) {
@@ -574,14 +621,26 @@ function endPair(
     // Before the lock: what another tab shares while this one waits for it is not taken.
     leaveSession(baseUrl);
     return _withDeviceLock(baseUrl, async () => {
-        const record = await TokenStore.readPairRecord(baseUrl);
-        await TokenStore.clear(baseUrl);
+        const read = await TokenStore.readPairRecordOrUnreadable(baseUrl);
+        const record = read === "unreadable" ? null : read;
+        // An unreadable database is not an empty one: this tab may still hold the refresh token,
+        // and that copy is revoked instead. Read before `clear`, which empties memory.
+        const presented =
+            record?.refreshToken ??
+            (read === "unreadable" ? TokenStore.heldRefreshToken(baseUrl) : undefined);
+        if (!(await TokenStore.clear(baseUrl))) {
+            console.warn(
+                "[GeoLeaf Connector] Sign-out could not erase the session from this device's " +
+                    "database: a reload would resume it" +
+                    (revokeUrl && presented ? ", unless the revocation below succeeds." : ".")
+            );
+        }
         if (record?.sessionId !== undefined) _held.set(baseUrl, record.sessionId);
         _close(baseUrl);
         _post({ type: "signed-out", baseUrl, ..._named(record?.sessionId) });
         onErased();
-        if (!revokeUrl || !record) return false;
-        return PairAuthClient.revoke(revokeUrl, record.refreshToken);
+        if (!revokeUrl || !presented) return false;
+        return PairAuthClient.revoke(revokeUrl, presented);
     });
 }
 

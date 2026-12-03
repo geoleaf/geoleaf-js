@@ -189,16 +189,10 @@ const CacheDownloader = {
             const allCachedUrls = [...Array.from(cachedUrls), ...successfulUrls];
             summary.cached = allCachedUrls;
 
-            // Guarded like `cache/storage.ts` does: the engine is also reachable from
-            // DOM-less hosts, where an unguarded dispatch threw AFTER every resource
-            // had been downloaded and turned a completed run into a rejected one.
-            if (typeof document !== "undefined") {
-                document.dispatchEvent(
-                    new CustomEvent("geoleaf:cache:completed", {
-                        detail: summary,
-                    })
-                );
-            }
+            // 🛑 `geoleaf:cache:completed` is NOT emitted here any more: the resources are only
+            // half of the gesture. `CacheManager.cacheProfile` emits it once the entities are
+            // pulled and the manifest written — emitted here, a stop pressed during the entities
+            // produced `completed` then `cancelled`.
 
             Log.info(
                 `[CacheDownloader] ✓ Complete: ${summary.successful} ok, ${summary.failed} failed`

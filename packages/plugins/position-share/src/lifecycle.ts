@@ -16,7 +16,7 @@ import { getNativeMap } from "@geoleaf/host-runtime";
 
 import { getPluginConfig } from "./config.js";
 import { startEmission, stopEmission } from "./emitter.js";
-import { ensureWatch, isWatchActive, notifyDeniedOnce, resetWatchRequest } from "./gps-watch.js";
+import { ensureWatch, isWatchActive, notifyDeniedOnce } from "./gps-watch.js";
 import { initReceive, stopReceive } from "./receive.js";
 
 /** How long to wait before concluding that a permission prompt was refused. */
@@ -115,6 +115,5 @@ export function destroyLifecycle(): void {
     }
     stopEmission();
     stopReceive();
-    resetWatchRequest();
     _ran = false;
 }

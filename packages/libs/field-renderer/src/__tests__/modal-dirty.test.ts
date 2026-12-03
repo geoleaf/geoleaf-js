@@ -88,3 +88,53 @@ describe("isDirty — un formulaire jamais touché n'est pas sale", () => {
         expect(confirmMock).toHaveBeenCalledTimes(1);
     });
 });
+
+// 🛑 A field addressed by a dotted path wrote into the caller's nested object — which the seed
+// shared too: the edit was invisible to `isDirty()`, and the caller's object was mutated.
+describe("champ imbriqué — la saisie est vue, l'objet de l'appelant intact", () => {
+    it("demande confirmation, et ne touche pas `initialValues`", async () => {
+        const initialValues = { properties: { nom: "Câble 7" } };
+        const modal = createResponsiveModal({ confirmCancelOnDirty: true });
+        modal.open({
+            title: "Fiche",
+            schema: [{ id: "properties.nom", type: "text", label: "Nom" }],
+            initialValues,
+            onSave: vi.fn(),
+        });
+        const panel = document.querySelector<HTMLElement>(".gl-form-modal-panel");
+        const input = panel!.querySelector<HTMLInputElement>("input");
+        input!.value = "Câble 8";
+        input!.dispatchEvent(new Event("input", { bubbles: true }));
+
+        panel!.querySelector<HTMLButtonElement>(".gl-form-modal__btn-cancel")!.click();
+        await Promise.resolve();
+
+        expect(confirmMock).toHaveBeenCalledTimes(1);
+        expect(initialValues.properties.nom).toBe("Câble 7");
+    });
+});
+
+// 🛑 The modal read the language off `GeoLeaf.I18n.lang`, a member that does not exist, and fell
+// back to French: hours and reviews came out in French under any language.
+describe("langue — celle de l'hôte", () => {
+    it("les horaires sont rendus dans la langue active de l'hôte", async () => {
+        const { hoursComponent } = await import("../types/hours.js");
+        ComponentRegistry.register(hoursComponent);
+        const g = globalThis as { GeoLeaf?: unknown };
+        const prev = g.GeoLeaf;
+        g.GeoLeaf = { I18n: { getActiveLang: () => "en" } };
+        try {
+            createResponsiveModal({}).open({
+                title: "Fiche",
+                schema: [{ id: "h", type: "hours", label: "Horaires" }],
+                initialValues: {},
+                onSave: vi.fn(),
+            });
+            const text = document.querySelector(".gl-form-modal-panel")!.textContent ?? "";
+            expect(text).toContain("Closed");
+            expect(text).not.toContain("Fermé");
+        } finally {
+            g.GeoLeaf = prev;
+        }
+    });
+});

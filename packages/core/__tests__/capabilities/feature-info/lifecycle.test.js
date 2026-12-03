@@ -126,6 +126,19 @@ describe("FeatureInfoLifecycle", () => {
         dispatchFeatureClick();
         expect(document.querySelectorAll(".gl-poi-popup").length).toBe(0);
     });
+    // 🛑 Turned off while a tooltip was on screen: the next hover — its `leave` — was ignored
+    // like any other event, and the tooltip stayed stuck over the map.
+    it("turned off while a tooltip is shown: the next hover takes it down", () => {
+        FeatureInfoLifecycle.init();
+        dispatchFeatureHover("move");
+        expect(document.querySelector(".gl-fi-tooltip")?.style.display).not.toBe("none");
+        configGet.mockImplementation((k) =>
+            k === "modules.feature-info" ? { enabled: false } : undefined
+        );
+        dispatchFeatureHover("leave");
+        const tt = document.querySelector(".gl-fi-tooltip");
+        expect(!tt || tt.style.display === "none").toBe(true);
+    });
     it("respects capability disabled state (enabled: false)", () => {
         configGet.mockImplementation((k) =>
             k === "modules.feature-info" ? { enabled: false } : undefined

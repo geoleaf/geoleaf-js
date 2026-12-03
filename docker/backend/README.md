@@ -104,7 +104,8 @@ qui porte `time_field`, donc la garantie 1 du contrat. D'où deux variables
 node scripts/run-backend-contract.cjs
 ```
 
-Elle monte le banc en deux temps, fabrique le bootstrap, reconstruit la variante repointée et
+Elle monte le banc en deux temps, signe un jeton qu'elle passe aux specs par l'environnement
+(`GEOLEAF_BENCH_TOKEN`, sans toucher à `apps/geoleaf-app/connector.local.js`), reconstruit la variante repointée et
 joue `e2e/30-sync-cycle.spec.js` et `e2e/31-delta-contract.spec.js`. `ci:local -- --e2e` la
 lance aussi. Côté `ci.yml`, l'étape porte **la même condition que l'E2E** — donc rien ne monte
 sur un push d'atelier.

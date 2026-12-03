@@ -15,7 +15,12 @@ import { buildPublicApi } from "./public-api.js";
 // entry because that is what `exports["."].types` points at. Declarations are erased at
 // build, so this costs no byte — and it is also what makes the dependency on
 // `@geoleaf-plugins/routing` REAL rather than declared: the contract types against its model.
-export type { GuidanceRuntime, GuidanceListener } from "./guidance-contract.js";
+export type {
+    GuidanceRuntime,
+    GuidanceListener,
+    PositionFailure,
+    PositionFailureListener,
+} from "./guidance-contract.js";
 
 // Same reasoning for reaching the namespace: `getGeoLeaf()` replaces the
 // `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
@@ -28,6 +33,10 @@ import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
 
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
+import langEs from "./lang/lang-es.js";
+import langDe from "./lang/lang-de.js";
+import langIt from "./lang/lang-it.js";
+import langPt from "./lang/lang-pt.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
@@ -36,6 +45,10 @@ const _VERSION = "__GEOLEAF_VERSION__";
 getGeoLeaf()?.I18n?.registerDict?.("navigation", {
     fr: langFr,
     en: langEn,
+    es: langEs,
+    de: langDe,
+    it: langIt,
+    pt: langPt,
 });
 
 /** The API this plugin mounts as `GeoLeaf.Navigation`. */

@@ -104,9 +104,12 @@ describe("GeoLeaf.Filter — serialisation contract", () => {
             "Aucune entité ne correspond aux filtres"
         );
 
+        // Decided 02/12/2026: the count is said whenever something remains — singular here.
         applyToSources.mockReturnValueOnce({ filtered: 3, total: 4, visible: 1 });
         buildPublicApi().applyFilter({ fields: [{ id: "searchText", kind: "text", text: "x" }] });
-        expect(p.querySelector(".gl-filter-panel__status").textContent).toBe("");
+        expect(p.querySelector(".gl-filter-panel__status").textContent).toBe(
+            "1 entité sur 4 correspond aux filtres"
+        );
     });
 
     it("hasActiveFilters() reflects the panel", () => {

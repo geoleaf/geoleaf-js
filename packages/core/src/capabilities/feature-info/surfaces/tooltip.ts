@@ -89,9 +89,33 @@ function showTooltip(
         el.innerHTML = text;
     }
 
-    el.style.left = `${point.x}px`;
     el.style.top = `${point.y}px`;
     el.style.display = "";
+    el.style.left = `${_clampedCentre(el, point.x)}px`;
+}
+
+/** Room kept between the tooltip and the map's edge, in pixels. */
+const EDGE_MARGIN_PX = 4;
+
+/**
+ * The tooltip's horizontal centre, moved in so its box stays inside the map's container.
+ *
+ * 🛑 It is centred on the pointer (`translate(-50%)`): near an edge, half of it ran off the
+ * screen — "ur Nord" for "Secteur Nord" at a phone's left edge. Measured once shown, since the
+ * width depends on the text; nothing to do when the container or the box has no width yet.
+ *
+ * @param el - The tooltip, displayed.
+ * @param x - The pointer's x, in the container's pixels.
+ * @returns The x to place the tooltip's centre at.
+ */
+function _clampedCentre(el: HTMLElement, x: number): number {
+    const width = el.parentElement?.clientWidth ?? 0;
+    const half = el.getBoundingClientRect().width / 2;
+    if (!(width > 0) || !(half > 0)) return x;
+    const min = half + EDGE_MARGIN_PX;
+    const max = width - half - EDGE_MARGIN_PX;
+    if (min > max) return width / 2;
+    return Math.min(Math.max(x, min), max);
 }
 
 /** Hides the tooltip. Only acts when `zIndex` matches the currently active layer. */
@@ -123,6 +147,15 @@ export function handleHover(detail: {
     const text = buildTooltipText(fields, detail.properties);
     const icon = resolveTitleIcon(detail.layerId, detail.properties, "tooltip");
     showTooltip(text, icon, detail.point, detail.zIndex);
+}
+
+/**
+ * Hides the tooltip whatever layer shows it. For a capability turned off while a tooltip is on
+ * screen: the `leave` that would have hidden it is no longer handled.
+ */
+export function clearTooltip(): void {
+    _activeZIndex = -Infinity;
+    if (_el) _el.style.display = "none";
 }
 
 /** Removes the tooltip element from the DOM. Called on plugin destroy / reset. */

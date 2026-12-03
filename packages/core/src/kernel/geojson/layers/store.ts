@@ -11,6 +11,7 @@
  */
 
 import { GeoJSONShared } from "../shared.js";
+import { LayerManagerVisibility } from "./visibility.js";
 import { getLog } from "../../../utils/general/di-accessors.js";
 import { getGeoLeaf } from "../../../utils/general/geoleaf-global.js";
 import type { GeoJSONAdapter, GeoJSONLayerDef, GeoJSONLayerEntry } from "../core-types.js";
@@ -43,8 +44,6 @@ interface LayerManagerStoreShape {
     getAllLayers(): LayerSummary[];
     detectLayerType(layer: unknown): string;
     removeLayer(layerId: string): void;
-    /** Provided by the visibility slice at runtime (merged onto the same object at boot). */
-    hideLayer(layerId: string): void;
 }
 
 const LayerManager = {} as LayerManagerStoreShape;
@@ -148,9 +147,10 @@ LayerManager.removeLayer = function (layerId: string) {
         return;
     }
 
-    // Remove from the map
+    // Remove from the map. Through the visibility slice itself: the slices are merged onto ONE
+    // object at boot, but each function closes over its own slice, and this one has no hideLayer.
     if (layerData.visible) {
-        LayerManager.hideLayer(layerId);
+        LayerManagerVisibility.hideLayer(layerId);
     }
 
     // Destroy engine objects via adapter

@@ -358,6 +358,14 @@ self.addEventListener("fetch", (event) => {
  * @returns {Promise<Response>}
  */
 async function routeRequest(request, url) {
+    // 🛑 A PULLED PAGE leaves untouched and UNBOUNDED. The offline pull asks for its pages with
+    // `cache: "no-store"`: the device must hold what the server holds now, never a copy — and a
+    // server may take more than {@link fetchBounded}'s 10 s on a page of thousands of entities.
+    // Bounded here, every such page failed under the worker while it loaded without it. The
+    // pull is stopped by its caller's signal instead. The shell, the tiles and what is fetched
+    // for display keep their bound (decided 01/12/2026).
+    if (request.cache === "no-store") return fetch(request);
+
     const origins = await loadDataOrigins();
 
     if (origins.length > 0) {

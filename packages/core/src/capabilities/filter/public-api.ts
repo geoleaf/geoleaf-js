@@ -69,10 +69,9 @@ export function buildPublicApi(): FilterPublicApi {
             const config = getFilterConfig();
             const panel = _panel();
             writePanelControls(panel, state, config);
-            const stats = applyActiveFilterToSources(
-                expandActiveFilter(deserializeActiveFilter(state, config))
-            );
-            writePanelMatchStatus(panel, stats);
+            const active = expandActiveFilter(deserializeActiveFilter(state, config));
+            const stats = applyActiveFilterToSources(active);
+            writePanelMatchStatus(panel, active.length > 0 ? stats : null);
             dispatchGeoLeafEvent("geoleaf:filters:applied", { reason: "filter" });
         },
 

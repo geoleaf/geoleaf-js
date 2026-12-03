@@ -310,6 +310,41 @@ describe("geojson/loader/profile", () => {
         globalThis.GeoLeaf = undefined;
     });
 
+    it("🛑 the rank is read ON the layer of a bundled profile, and never invented", async () => {
+        // The projection read `config.zIndex` only, with 0 by default: the Layers panel got 0
+        // for every layer of a bundled profile — where the rank lives on the layer — and the
+        // populate path overwrote the real rank with it at each theme switch.
+        globalThis.GeoLeaf = { _allLayerConfigs: null };
+        setupProfileDeps({
+            getConfig: () => undefined,
+            getLoader: () => undefined,
+            getLayerManager: () => undefined,
+            getAllLayerConfigs: () => undefined,
+            setAllLayerConfigs: () => {},
+            getFeatureValidator: () => undefined,
+            getLayerConfig: () => undefined,
+            getVectorTiles: () => undefined,
+            getUtils: () => undefined,
+            getNotifications: () => undefined,
+            getCore: () => undefined,
+            getPopupTooltip: () => undefined,
+            getLabels: () => undefined,
+            getWorkerManager: () => undefined,
+            getDataConverter: () => undefined,
+            getNormalizer: () => undefined,
+        });
+        const result = await LoaderProfile.loadAllLayersConfigsForLayerManager({
+            layers: [
+                { id: "porte", zIndex: 97 },
+                { id: "imbrique", config: { zIndex: 40 } },
+                { id: "aucun" },
+            ],
+        });
+        expect(result.map((r) => r.zIndex)).toEqual([97, 40, undefined]);
+        expect("zIndex" in result[2]).toBe(false);
+        globalThis.GeoLeaf = undefined;
+    });
+
     it("loadFromActiveProfile handles _loadSingleLayer rejection gracefully", async () => {
         globalThis.GeoLeaf = {
             Config: {

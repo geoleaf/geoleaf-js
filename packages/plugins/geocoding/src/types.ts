@@ -34,9 +34,9 @@ export interface GeocodingConfig {
      * - A name added with `GeoLeaf.Geocoding.registerProvider`.
      *
      * A list is asked in order and its results kept in that order; off-network, the
-     * providers needing the network are skipped. An unknown single value falls back on
-     * `"addok"` with a warning, and will be refused from the next minor version; an
-     * unknown name inside a list is refused at once.
+     * providers needing the network are skipped. An unknown name — a typo, an `http://`
+     * URL — is refused with a warning, alone or inside a list: nothing is asked for it
+     * (1.3.0; until 1.2.x a single one fell back on `"addok"`).
      */
     provider?: "addok" | "nominatim" | "photon" | "layers" | string | readonly string[];
     /** Debounce delay in milliseconds. Default 300. */

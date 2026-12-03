@@ -8,19 +8,20 @@
 /**
  *
  * @description
- * UMD/ESM bridge — B6 + B7 + B9 — Labels, Legend, Layer Manager, Themes, and UI.
+ * UMD/ESM bridge — B6 + B7 + B9 — Layer Manager, theme engine, and UI kernel.
  *
- * This runtime initialization module registers all UI-related services on
+ * This runtime initialization module registers the UI kernel services on
  * `globalThis.GeoLeaf`. It is imported as a side-effect by `globals.ts`.
  *
  * Registers:
- *   - **B6** — Labels (`LabelButtonManager`, `LabelRenderer`, `Labels`),
- *     Legend (`LegendControl`, `LegendGenerator`, `LegendRenderer`),
- *     Layer Manager (`BasemapSelector`, `LMControl`, `LMRenderer`,
- *     `StyleSelector`)
- *   - **B7** — Theme engine (`ThemeCache`, `ThemeLoader`, `ThemeApplier*`)
- *   - **B9** — UI components (`Branding`, `CoordinatesDisplay`, `NotificationSystem`),
- *     filter panel sub-modules, mobile/desktop toolbar
+ *   - **B6** — Layer Manager (`_LayerManagerControl`, `_LayerManagerStyleSelector`);
+ *     labels and legend are assigned by their capability installers
+ *   - **B7** — Theme engine: `ThemeCache`, and `Config.clearThemesCache` (the loader's cache);
+ *     the theme-applier modules are grafted by side-effect imports
+ *   - **B9** — UI primitives (`_UIComponents`, `_UIEventDelegation`, `_UITheme`), the
+ *     `UI.notify` / `UI.Notifications` adapters over the toast renderer, and the
+ *     mobile/desktop toolbar entry points. Branding, coordinates, notifications and the
+ *     other UI capabilities are assigned by their own `install.ts`
  *
  * Lifecycle extraction: the imperative body is extracted into the
  * re-callable {@link setupUIKernel} and registered under the `ui` id. It runs once at

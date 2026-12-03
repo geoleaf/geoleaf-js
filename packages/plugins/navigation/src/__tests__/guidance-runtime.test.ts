@@ -209,19 +209,39 @@ describe("GuidanceMachine — cinq états, et la règle de reprise", () => {
         ).toBe("arrived");
     });
 
-    it("🛑 la suspension retombe en `idle` et OUBLIE — jamais de restauration d'état", () => {
+    it("🛑 la suspension retombe en `idle` et OUBLIE la progression — jamais de restauration d'état", () => {
         // The validated spec's resume rule, and the bug class it prevents:
         // "guidance resumes three kilometres back". The application may have
         // slept twenty minutes; restoring would announce a long-past maneuver,
         // with confidence.
         const m = new GuidanceMachine(cfg);
         m.start();
-        m.accept({ ...onRoute, legDistanceRemaining: 10 });
-        expect(m.state).toBe("waypoint-reached");
+        m.accept({ ...onRoute, legDistanceRemaining: 500 });
+        expect(m.state).toBe("navigating");
         expect(m.suspend()).toBe("idle");
-        // And the forgetting is REAL: the same waypoint can be re-announced after re-projection.
-        expect(m.accept({ ...onRoute, legDistanceRemaining: 10 })).toBe("waypoint-reached");
     });
+
+    it.each(["waypoint-reached", "arrived"] as const)(
+        "🛑 une ATTENTE survit à la suspension : `%s` attend un geste, pas un relevé",
+        (held) => {
+            // A hold announces no manoeuvre: it waits for the person (« Continuer »,
+            // « Terminer ») or, for a stop, for the vehicle to drive away — which the runtime
+            // still sees at the next fix. Dropped to `idle`, the screen going dark at a stop
+            // released it, and the next leg was no longer held; an arrival became `navigating`.
+            const m = new GuidanceMachine(cfg);
+            m.start();
+            m.accept({
+                ...onRoute,
+                legDistanceRemaining: 10,
+                isFinalLeg: held === "arrived",
+            });
+            expect(m.state).toBe(held);
+            expect(m.suspend()).toBe(held);
+            expect(
+                m.accept({ ...onRoute, legDistanceRemaining: 10, isFinalLeg: held === "arrived" })
+            ).toBe(held);
+        }
+    );
 
     it("il n'existe AUCUN `resume` — et c'est ce qui rend la règle inviolable", () => {
         // A `resume()` would be the shortcut the rule forbids. This test pins

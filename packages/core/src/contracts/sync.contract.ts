@@ -132,6 +132,10 @@ export type QuarantineReason =
      * The replay budget ran out — the entry failed `MAX_REPLAY_ATTEMPTS` times without the
      * server ever answering in a way replay could act on.
      *
+     * ⚠️ **Only an answer of the server spends the budget, since 02/12/2026.** A network
+     * error or a timeout defers the entry and never brings it here: off the network, every
+     * capture fired a pass, and a field capture was set aside in ten minutes.
+     *
      * ⚠️ **ADDED on 05/08/2026, and it was missing for a precise reason.** The three
      * motives above all name a CAUSE observed on the server or layer side. An exhausted
      * budget is not one: the server may never have answered. Reusing `rejectedByServer`

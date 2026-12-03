@@ -56,7 +56,7 @@ import {
 } from "./fetch-interceptor.js";
 import { installMapLibreBridge } from "./maplibre-bridge.js";
 import { AuthClient } from "./auth-client.js";
-import { MODAL_CLOSED, showLoginModal } from "./login-ui.js";
+import { closeLoginModal, MODAL_CLOSED, showLoginModal } from "./login-ui.js";
 import { armSessionResume, concernsSession, disarmSessionResume } from "./session-resume.js";
 import { readSession, registerSessionReader } from "./session-reader.js";
 import type { ConnectorSession } from "./session-reader.js";
@@ -440,6 +440,8 @@ function _teardown(): void {
     disarmSessionResume();
     uninstallCredentialButton();
     uninstallFetchInterceptor();
+    // Its window too: left on screen, the next call joined it and signed in to the wrong server.
+    closeLoginModal();
     _currentInstance?.destroy();
     _currentInstance = null;
     _currentConfig = null;
@@ -520,7 +522,9 @@ export async function getSession(): Promise<ConnectorSession | null> {
  * Under `contract: "pair"` the session is erased in every tab of the device, then the refresh
  * token is revoked at `auth.revokeEndpoint` when one is set. The erasure comes first and does
  * not depend on the server's answer: a revocation that fails or times out (15 seconds) still
- * leaves the device signed out.
+ * leaves the device signed out. A database that refuses the erasure keeps the token a reload
+ * would resume: that is said in the console, and under `"pair"` the revocation still goes — with
+ * the tab's own copy of the refresh token when the database cannot even be read.
  *
  * 🛑 **THERE WAS NO WAY TO END A SESSION.** The public surface carried `configure` and
  * `openLoginModal` only; `TokenStore.clear` had a single caller — the 401 path — and the
@@ -565,7 +569,12 @@ export async function logout(): Promise<void> {
         await _erased(PairSessions.end(config.baseUrl, config.auth?.revokeEndpoint, announce));
         return;
     }
-    await TokenStore.clear(config.baseUrl);
+    if (!(await TokenStore.clear(config.baseUrl))) {
+        console.warn(
+            "[GeoLeaf Connector] Sign-out could not erase the token from this device's database: " +
+                "a reload would resume the session until the token expires."
+        );
+    }
     announce();
 }
 
@@ -577,8 +586,8 @@ async function _erased(revocation: Promise<boolean>): Promise<void> {
     try {
         await revocation;
     } catch {
-        // `PairSessions.end` erases before it revokes, and the revocation never throws:
-        // nothing reaches here but a failed erasure of the database, which `clear` absorbs.
+        // `PairSessions.end` erases before it revokes, and neither throws: a database that
+        // refuses the erasure is said in the console there, not thrown.
     }
 }
 

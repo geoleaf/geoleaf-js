@@ -55,6 +55,10 @@ import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
 
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
+import langEs from "./lang/lang-es.js";
+import langDe from "./lang/lang-de.js";
+import langIt from "./lang/lang-it.js";
+import langPt from "./lang/lang-pt.js";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
@@ -63,6 +67,10 @@ const _VERSION = "__GEOLEAF_VERSION__";
 getGeoLeaf()?.I18n?.registerDict?.("routing", {
     fr: langFr,
     en: langEn,
+    es: langEs,
+    de: langDe,
+    it: langIt,
+    pt: langPt,
 });
 
 /** The API this plugin mounts as `GeoLeaf.Routing`. */

@@ -23,7 +23,9 @@ and what the application can watch and act on. What the server receives and must
   and loaded only when both `modules.pwa.enabled` (root configuration) and
   `modules.offline.enabled` (the profile's `config/plugins/offline.json`) are `true`. Without it,
   `GeoLeaf.Storage` is mounted but holds no queue: `canQueueWrites()` answers `false`, and
-  `applyEdit()` waits three seconds for the engine, then refuses with `engineUnavailable`.
+  `applyEdit()` refuses at once with `engineUnavailable`. When both are on but the engine is not
+  wired yet — it loads after boot — `applyEdit()` waits for it, three seconds at most, before the
+  same refusal.
 - **A capture tool.** `@geoleaf-plugins/editor` draws and edits geometries and their attribute
   form, and routes each save to the queue. An application can also write through
   `GeoLeaf.Storage.applyEdit()` itself.
@@ -116,14 +118,14 @@ casing: `Point`, `LineString`, `Polygon`. A lowercase value matches nothing.
 
 ### `offline` — reading the layer from the device
 
-| Key                      | Meaning                                                                                                                                                                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                | The layer is read from the device's store instead of the network. An empty store falls back to the network, so it is safe to declare before the first pull                                                                              |
-| `maxFeatures`            | **Required** once `enabled` is `true`: the most entities a pull brings down. A pull that reaches it stops and says so. Without the key the loader's own cap of 10,000 would apply, and a larger layer would be cut short without a word |
-| `source`                 | Where the layer is **pulled** from: an OGC API Features `url`, and a `collectionId` — the layer id by default. It is the pull source, not the display source: `data` still says how the layer is shown until its first pull             |
-| `source.versionProperty` | The property holding each entity's freshness marker, `updated_at` by default. An update or a delete sends the marker back as a filter when the device holds one — how a [conflict](#conflicts) is detected                              |
-| `source.delta`           | The server serves changes and deletions, so a pull after a complete one asks only for what changed — §1.3 of the [server contract](SERVER_CONTRACT.md)                                                                                  |
-| `maxAgeMs`               | After this age, `getSyncReport()` reports a layer declaring a `source` as stale. No default                                                                                                                                             |
+| Key                      | Meaning                                                                                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`                | The layer is read from the device's store instead of the network. A layer no pull has reached yet is read from the network, so it is safe to declare before the first pull; once a pull has completed, an empty store shows an empty layer |
+| `maxFeatures`            | **Required** once `enabled` is `true`: the most entities a pull brings down. A pull that reaches it stops and says so. Without the key the loader's own cap of 10,000 would apply, and a larger layer would be cut short without a word    |
+| `source`                 | Where the layer is **pulled** from: an OGC API Features `url`, and a `collectionId` — the layer id by default. It is the pull source, not the display source: `data` still says how the layer is shown until its first pull                |
+| `source.versionProperty` | The property holding each entity's freshness marker, `updated_at` by default. An update or a delete sends the marker back as a filter when the device holds one — how a [conflict](#conflicts) is detected                                 |
+| `source.delta`           | The server serves changes and deletions, so a pull after a complete one asks only for what changed — §1.3 of the [server contract](SERVER_CONTRACT.md)                                                                                     |
+| `maxAgeMs`               | After this age, `getSyncReport()` reports a layer declaring a `source` as stale. No default                                                                                                                                                |
 
 ### `write` — where the edits go
 
@@ -173,7 +175,8 @@ calls on save:
 3. **`geoleaf:offline:outbox-queued`** is dispatched on `document`.
 
 It never throws. A refusal comes back in `refused`: `layerUnknown`, `layerNotEditable`,
-`deleteNotPermitted`, `malformedEdit`, `geometryRequired` or `engineUnavailable`.
+`deleteNotPermitted`, `malformedEdit`, `geometryRequired` or `engineUnavailable` — no engine, or a
+local store that failed under the write (a full quota, a closed connection).
 
 ```ts
 const storage = GeoLeaf?.Storage;
@@ -217,7 +220,8 @@ call to `pushOutbox()`.
 An entry is attempted **four times in all**. After a failure it waits — 30 seconds after the
 first, 2 minutes after the second, 8 minutes after the third — and a pass walks past an entry whose
 wait is not over. The fourth failure sets it aside: a server away for about ten minutes does not
-set the queue aside. Some answers set an entry aside at once: how each answer is read is §2.2 of
+set the queue aside. Only an answer of the server counts: a network error or a timeout defers the
+entry, 30 seconds later, and never sets it aside. Some answers set an entry aside at once: how each answer is read is §2.2 of
 the [server contract](SERVER_CONTRACT.md).
 
 **A 401 stops the queue.** The entry is set aside as `authRequired`, the pass ends there —
@@ -247,15 +251,15 @@ the first, then reads a queue the first has settled.
 An entry the queue cannot send as it is gets **set aside** — kept, counted, never dropped — with
 one motive:
 
-| Motive                   | Cause                                                                                                                       | Way out                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `retryBudgetExhausted`   | four failures: a network error, a timeout, or a server unavailable (408, 429, 500, 502–504)                                 | requeue                                 |
-| `rejectedByServer`       | four refusals — a 403 or another 4xx — or a create answered 409, or acknowledged with `[]`, whose row the server then lacks | discard                                 |
-| `authRequired`           | a 401                                                                                                                       | requeue, once the session is back       |
-| `deletedOnServer`        | the entity no longer exists on the server                                                                                   | discard                                 |
-| `notImplementedByServer` | the server answered 501                                                                                                     | requeue, once the server implements it  |
-| `layerNoLongerWritable`  | the layer has no `write` target, or it is disabled                                                                          | requeue, once `write.enabled` is `true` |
-| `dialectNotSupported`    | the layer declares `write.dialect: "rest"`                                                                                  | requeue, once it declares `collection`  |
+| Motive                   | Cause                                                                                                                                               | Way out                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `retryBudgetExhausted`   | four answers spent, the last a server unavailable (408, 429, 500, 502–504)                                                                          | requeue                                 |
+| `rejectedByServer`       | four answers spent, the last a refusal — a 403 or another 4xx, or a create answered 409, or acknowledged with `[]`, whose row the server then lacks | discard                                 |
+| `authRequired`           | a 401                                                                                                                                               | requeue, once the session is back       |
+| `deletedOnServer`        | the entity no longer exists on the server                                                                                                           | discard                                 |
+| `notImplementedByServer` | the server answered 501                                                                                                                             | requeue, once the server implements it  |
+| `layerNoLongerWritable`  | the layer has no `write` target, or it is disabled                                                                                                  | requeue, once `write.enabled` is `true` |
+| `dialectNotSupported`    | the layer declares `write.dialect: "rest"`                                                                                                          | requeue, once it declares `collection`  |
 
 - `GeoLeaf.Storage.requeueableReasons()` returns the motives a requeue can lift.
   `requeueQuarantined(entryId)` puts one entry back in the queue, `requeueAll(motive?)` every

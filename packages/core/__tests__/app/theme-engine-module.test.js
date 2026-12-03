@@ -15,8 +15,12 @@ vi.mock("../../src/utils/general/geoleaf-global.js", () => ({
 }));
 
 const mockLoadThemesConfig = vi.fn();
+const mockClearCache = vi.fn();
 vi.mock("../../src/kernel/themes/theme-loader.js", () => ({
-    ThemeLoader: { loadThemesConfig: (id) => mockLoadThemesConfig(id) },
+    ThemeLoader: {
+        loadThemesConfig: (id) => mockLoadThemesConfig(id),
+        clearCache: (id) => mockClearCache(id),
+    },
 }));
 
 const mockApplyTheme = vi.fn(() => Promise.resolve());
@@ -114,5 +118,12 @@ describe("ThemeEngineModule (S8/F2 — default-theme apply)", () => {
         const mod = new ThemeEngineModule();
         expect(typeof mod.destroy).toBe("function");
         expect(() => mod.destroy()).not.toThrow();
+    });
+
+    it("🛑 destroy() empties the whole themes cache: the next mount reads the themes again", () => {
+        mockClearCache.mockClear();
+        new ThemeEngineModule().destroy();
+        expect(mockClearCache).toHaveBeenCalledTimes(1);
+        expect(mockClearCache).toHaveBeenCalledWith(undefined);
     });
 });

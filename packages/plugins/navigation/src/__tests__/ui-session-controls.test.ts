@@ -15,6 +15,7 @@ const LABELS = {
     arrived: "Arrivé",
     stopReached: "Étape atteinte",
     reroute: (reason: string) => `refus:${reason}`,
+    position: (reason: string) => `position:${reason}`,
 };
 
 describe("createSessionControls", () => {

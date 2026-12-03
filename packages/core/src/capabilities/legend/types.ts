@@ -133,6 +133,8 @@ export interface LegendControlLike {
  */
 export interface RenderGenHolder {
     _renderGen?: number;
+    /** The pending late-sprite retry, cleared by a newer render and by `remove()`. */
+    _spriteRetryTimer?: ReturnType<typeof setTimeout> | null;
 }
 
 // ─── Module config (`modules.legend`) ───────────────────────────────────────

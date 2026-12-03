@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "write-auth-mark",
+    "scope": ["packages/core/src/capabilities/offline/write/write-auth-mark.ts"],
+    "verdicts": {
+        "packages/core/src/capabilities/offline/write/write-auth-mark.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La marque `geoleafWriteAuth` d'une requête d'écriture — ce que la couche a déclaré sous `write.auth`",
+            "confidence": "haute",
+            "rationale": "Deux auteurs posent la marque, le drain (`push-engine.ts`) et la relecture d'un conflit (`conflict-store.ts`), et le premier importe le second : la marque ne peut vivre dans aucun des deux sans cycle. La relecture partait sans elle, et le connector y posait le jeton d'une couche `auth: \"none\"`. Rangé sous `write/` avec ses deux lecteurs ; le nom suit la garde `write-auth-mark.guard.test.ts`, qui tient le littéral égal à celui du connector."
+        }
+    }
+}

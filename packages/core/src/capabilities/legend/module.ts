@@ -19,7 +19,7 @@
  * The `app:ready` handler runs after `ui.init()` regardless (UI precedes every
  * geojson-gated module), so the panel DOM is present when the legend mounts.
  *
- * Registered in `boot.ts` when `modules.legend.enabled` (opt-out via
+ * Registered by the capability's `install.ts`, gated on `modules.legend.enabled` (opt-out via
  * CapabilityRegistry, S10 F2). Declares a mobile toolbar icon (legend toggle)
  * driven by the `modules.legend.enabled` profileKey.
  */

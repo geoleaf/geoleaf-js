@@ -8,11 +8,11 @@
  *    layers the map holds (`GeoLeaf.Layers.search`) before the address service, and does not
  *    ask the address service at all while the browser says it is offline — a request that
  *    can only fail costs the user its timeout.
- * 2. **An unknown name is NAMED.** A single `provider` string nobody registered still falls
- *    back on the default service, as it always did (GC-11) — but it now says so, names the
- *    value and the known ones, and announces that the next minor will refuse it. Inside the
- *    new list form, which no profile written before it can hold, an unknown name is refused
- *    at once: no fallback, no request.
+ * 2. **An unknown name is REFUSED, and named.** Since 1.3.0, a `provider` nobody registered —
+ *    a typo, an `http://` URL — asks nothing, alone as inside a list: no fallback, no request,
+ *    and a warning that names the value and the known ones. Until 1.2.x a single string fell
+ *    back on the default service, which sent the user's input to a service the profile never
+ *    named; 1.1.0 announced the refusal.
  * 3. **A feature found locally is focused, not merely flown to**: `GeoLeaf.Layers.focus`
  *    frames AND selects it.
  */
@@ -130,27 +130,31 @@ describe("a list — local first, and no network off-network", () => {
     });
 });
 
-describe("an unknown name is named", () => {
-    it("a single string keeps its fallback, and says so — naming the value and the refusal to come", () => {
-        expect(createProvider({ provider: "nominatum" })).toBeInstanceOf(AddokProvider);
+describe("an unknown name is refused, and named", () => {
+    it("a single string asks nothing — no fallback, no request — and says why", async () => {
+        const provider = createProvider({ provider: "nominatum" });
+        expect(provider).not.toBeInstanceOf(AddokProvider);
+        expect(await provider.search("x", 5)).toEqual([]);
+        expect(fetchMock).not.toHaveBeenCalled();
         const [message] = warn.mock.calls.at(-1) ?? [];
         expect(String(message)).toContain('"nominatum"');
         expect(String(message)).toContain("nominatim");
-        expect(String(message)).toMatch(/refus/i);
+        expect(String(message)).toMatch(/refused/i);
     });
 
-    it("an insecure URL is named the same way", () => {
-        expect(createProvider({ provider: "http://insecure.example" })).toBeInstanceOf(
-            AddokProvider
-        );
+    it("an insecure URL is refused the same way", async () => {
+        const provider = createProvider({ provider: "http://insecure.example" });
+        expect(await provider.search("x", 5)).toEqual([]);
+        expect(fetchMock).not.toHaveBeenCalled();
         expect(String(warn.mock.calls.at(-1)?.[0])).toContain('"http://insecure.example"');
     });
 
     it("inside a list, it is refused at once: no fallback, no request", async () => {
-        const results = await createProvider({ provider: ["layers", "nominatum"] }).search("x", 5);
+        // Another typo than above: a value is named once, whichever form carries it.
+        const results = await createProvider({ provider: ["layers", "nominatym"] }).search("x", 5);
         expect(results.map((r) => r.label)).toEqual(["PT-4472"]);
         expect(fetchMock).not.toHaveBeenCalled();
-        expect(String(warn.mock.calls.at(-1)?.[0])).toContain('"nominatum"');
+        expect(String(warn.mock.calls.at(-1)?.[0])).toContain('"nominatym"');
     });
 });
 

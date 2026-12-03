@@ -728,6 +728,19 @@ describe("MaplibreAdapter — Markers", () => {
             expect(globalThis.maplibregl.Marker).toHaveBeenCalledTimes(1);
         });
 
+        it("🛑 relays pitchAlignment at creation — a marker lies flat on a tilted map only so", () => {
+            // The guidance's position marker must lie on the map when the camera tilts; MapLibre
+            // decides it at creation, and this option was dropped on the way.
+            adapter.createMarker(
+                "m-pitch",
+                { lat: 45, lng: -73 },
+                { pitchAlignment: "map", rotationAlignment: "map" }
+            );
+            expect(globalThis.maplibregl.Marker).toHaveBeenCalledWith(
+                expect.objectContaining({ pitchAlignment: "map", rotationAlignment: "map" })
+            );
+        });
+
         it("passes draggable option", () => {
             adapter.createMarker("m3", { lat: 45, lng: -73 }, { draggable: true });
             expect(globalThis.maplibregl.Marker).toHaveBeenCalledWith(

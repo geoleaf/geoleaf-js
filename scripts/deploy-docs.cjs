@@ -192,6 +192,11 @@ function stripMarkdown(text) {
 /** Resolve the section key from a ### heading line. */
 function resolveSectionKey(heading, entry) {
     const sec = heading.toLowerCase();
+    // Before `breaking`, which keeps no bullet: a breaking security fix must still be listed.
+    if (sec.startsWith("security")) {
+        entry.breaking ||= sec.includes("breaking");
+        return "security";
+    }
     if (sec.includes("breaking")) {
         entry.breaking = true;
         return "breaking";
@@ -204,15 +209,16 @@ function resolveSectionKey(heading, entry) {
 
 /** Push a bullet text into the correct array of a version entry. */
 function pushBullet(entry, sectionKey, text) {
-    if (sectionKey === "added") entry.ajouts.push(text);
+    if (sectionKey === "security") entry.security.push(text);
+    else if (sectionKey === "added") entry.ajouts.push(text);
     else if (sectionKey === "fixed") entry.correctifs.push(text);
     else if (sectionKey === "removed") entry.suppressions.push(text);
 }
 
-/** Build a human-readable title from the first Added bullet. */
-function buildTitle(version, ajouts) {
-    if (!ajouts.length) return `GeoLeaf v${version}`;
-    const firstBullet = ajouts[0].replace(/^[^:—–]+[:\-–]\s*/, "").substring(0, 60);
+/** Build a human-readable title from the leading bullet, or the bare version without one. */
+function buildTitle(version, bullet) {
+    if (!bullet) return `GeoLeaf v${version}`;
+    const firstBullet = bullet.replace(/^[^:—–]+[:\-–]\s*/, "").substring(0, 60);
     return `GeoLeaf v${version} — ${firstBullet}`;
 }
 
@@ -235,7 +241,8 @@ function processLine(line, current, currentSection) {
  *
  * Only a `## [x.y.z] - YYYY-MM-DD` heading opens a version — the core's. Any other `## `
  * heading closes the current one, so `[Unreleased]` and a section dated under a plugin's own
- * name are left out of the notes.
+ * name are left out of the notes. `### Security` is listed first in `correctifs` and titles
+ * the release; `### Changed` has no place in the schema and is left out.
  *
  * @param {string} changelogPath Path to the changelog.
  * @param {number} [maxVersions=5] How many versions to return, newest first.
@@ -257,6 +264,7 @@ function parseChangelog(changelogPath, maxVersions = 5) {
                 date: versionMatch[2],
                 title: "",
                 breaking: false,
+                security: [],
                 ajouts: [],
                 correctifs: [],
                 suppressions: [],
@@ -278,8 +286,13 @@ function parseChangelog(changelogPath, maxVersions = 5) {
     }
     if (current && versions.length < maxVersions) versions.push(current);
 
-    for (const v of versions) v.title = buildTitle(v.version, v.ajouts);
-    return versions;
+    // The schema has no security list: those bullets lead `correctifs`, wherever the section
+    // sits in the release, and the first one names it.
+    return versions.map(({ security, ...v }) => ({
+        ...v,
+        title: buildTitle(v.version, security[0] ?? v.ajouts[0]),
+        correctifs: [...security, ...v.correctifs],
+    }));
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────

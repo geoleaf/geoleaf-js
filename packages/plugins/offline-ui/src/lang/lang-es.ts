@@ -84,6 +84,7 @@ const langStorageEs: StorageLangDict = {
     "storage.layers.originRefusedCell": "Origen no preparable",
     "storage.layers.cached": "En caché",
     "storage.layers.notCached": "No descargado",
+    "storage.quota.unknown": "Desconocido",
     "storage.layers.tilesCached": "Teselas en caché",
     "storage.layers.tilesNotCached": "Teselas no descargadas",
     "storage.layers.tileCacheDisabled": "Caché de teselas desactivada",

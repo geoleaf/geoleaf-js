@@ -7,6 +7,7 @@
  * https://geoleaf.dev
  */
 import type { NavState, RouteFailure } from "@geoleaf-plugins/routing";
+import type { PositionFailure } from "../guidance-contract.js";
 
 /**
  * ## 🛑 Why this file exists
@@ -37,6 +38,8 @@ interface ControlLabels {
     readonly stopReached: string;
     /** The sentence for a refused recomputation. */
     reroute(reason: RouteFailure): string;
+    /** The sentence for a position that does not come — refused, absent or silent sensor. */
+    position(reason: PositionFailure): string;
 }
 
 /** What the buttons do. */
@@ -53,6 +56,11 @@ export interface SessionControls {
     readonly element: HTMLElement;
     /** Redraws for a state. Cheap enough to call on every fix. */
     update(state: NavState, failure: RouteFailure | undefined): void;
+    /**
+     * Says why no position comes, or clears it (`null`). A fix redraws through `update` anyway:
+     * a failure lasts only until one arrives.
+     */
+    showPositionFailure(reason: PositionFailure | null): void;
     /** Removes the element. Idempotent. */
     destroy(): void;
 }
@@ -114,6 +122,11 @@ export function createSessionControls(
             if (state === "arrived") text = labels.arrived;
             else if (state === "waypoint-reached") text = labels.stopReached;
             else if (state === "rerouting" && failure) text = labels.reroute(failure);
+            if (status.textContent !== text) status.textContent = text;
+        },
+
+        showPositionFailure(reason) {
+            const text = reason ? labels.position(reason) : "";
             if (status.textContent !== text) status.textContent = text;
         },
 

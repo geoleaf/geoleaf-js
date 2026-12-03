@@ -13,12 +13,11 @@
  * work at runtime.
  *
  * Config gate: `modules.route.enabled`. `enableWhenAbsent: true` (opt-OUT at the
- * boot gate) is MANDATORY: the boot gate runs on the PRE-MERGE `baseCfg` (before
- * `loadActiveProfileResources`), so `modules.route.enabled` is `undefined` there —
- * an opt-in (`false`) gate would read `undefined`, NEVER register the module, and
- * leave the capability silently inert (the documented boot-gate-timing pitfall,
- * same reason `legend` / `filter` / `theme-selector` are opt-out). The real opt-in
- * decision is enforced late in `RouteLifecycle` (`config.enabled` on the merged
+ * boot gate) is kept: the module is registered, and its gate is evaluated at the
+ * module's `init()` on the MERGED config (`presets/apply-preset.ts` → `gatedModule`).
+ * It used to run on the pre-merge `baseCfg`, where an opt-in gate read `undefined` and
+ * never registered the module — that reason is gone, the opt-out stays. The opt-in
+ * decision is still enforced late in `RouteLifecycle` (`config.enabled` on the merged
  * config): the module is always mounted but does nothing unless a profile sets
  * `modules.route.enabled: true`, so the visible default stays "no endpoints".
  */

@@ -20,9 +20,16 @@
     background: var(--gl-color-bg-surface, #ffffff);
     border-bottom: 1px solid var(--gl-color-border-soft, #e5e7eb);
     box-shadow: var(--gl-shadow-soft, 0 1px 2px rgba(0, 0, 0, 0.06));
-    /* Above the map, and out of its gesture surface. */
-    position: relative;
-    z-index: 2;
+    /* 🛑 OVER the map, never in its flow (decided 02/12/2026): in flow, the strip pushed the
+       map down by its own height (21 to 27 px measured) the moment it appeared, under the
+       user's finger. It covers the top of the map instead, and publishes its height in
+       `--gl-map-top-inset`, which the surfaces anchored to the top add to their `top`.
+       z 3: above the engine's control corners (z 2), which come later in the document. */
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
     /* A field device holds this in one hand: the strip never wraps to two rows. Its FACTS
        scroll sideways on a narrow screen; its two buttons do not — see below. */
     white-space: nowrap;
@@ -34,6 +41,51 @@
 
 .gl-sync-banner::-webkit-scrollbar {
     display: none;
+}
+
+/* A host whose container is not positioned (an embedding without the app shell) would carry
+   an absolute strip off to the page's top: there, the strip stays in flow. */
+.gl-sync-banner[data-flow="inline"] {
+    position: relative;
+}
+
+/* 🛑 A PHONE READS THE FACTS ON TWO ROWS RATHER THAN CUT. The sideways scroll has no visible
+   bar, so at a Pixel 7's width "jamais synchronisé" was cut to "jamais sy" with nothing saying
+   the rest was there. Below 600 px the facts wrap; each keeps its own words together, and
+   the two buttons stay at the end of the last row. Over the map, the taller strip moves
+   nothing: its height is published like any other. */
+@media (max-width: 599px) {
+    .gl-sync-banner {
+        flex-wrap: wrap;
+        /* 2 px and not 4: the forced break below is an empty row of its own, so the buttons
+           sit two gaps under the facts — 4 px, as before the break. */
+        row-gap: 2px;
+        white-space: normal;
+        overflow-x: visible;
+    }
+
+    .gl-sync-banner > span {
+        white-space: nowrap;
+    }
+
+    /* 🛑 THE TWO BUTTONS GO TOGETHER, ON A ROW OF THEIR OWN. Here the strip no longer scrolls,
+       so `sticky` has no scrollport but the page: whenever the action still fitted on the row
+       of the facts, its inset dragged it 54 px off the viewport's edge, over the last fact,
+       and the close button wrapped alone. Which engine it struck depended on the font's width
+       only (seen under WebKit at a Pixel 7's width). Static, after a forced break — and
+       qualified by the strip: the buttons' own rules come later in this file. */
+    .gl-sync-banner .gl-sync-banner__action,
+    .gl-sync-banner .gl-sync-banner__close {
+        position: static;
+        order: 2;
+    }
+
+    .gl-sync-banner::after {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+        height: 0;
+    }
 }
 
 /* 🛑 HIDDEN, NOT UNMOUNTED — the listeners keep running, so the strip returns on the very

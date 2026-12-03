@@ -13,6 +13,7 @@
 import { getLog } from "../../utils/general/di-accessors.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { loadAndValidateStyle } from "../../utils/loaders/style-loader-core.js";
+import { layerGeometry } from "../config/layer-geometry.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
 import type { GeoJSONLoaderLog } from "./loader/loader-types.js";
 
@@ -154,7 +155,8 @@ LayerConfigManager.resolveDataFilePath = function (
 /**
  * Infers the geometry type of a layer from its definition or its GeoJSON features.
  *
- * @param {Object} def - Layer definition (may contain a `geometryType` field).
+ * @param {Object} def - Layer definition: its `geometryType`, or the `geometry` alias, read through
+ *   `layerGeometry` like every other reader of a layer's geometry.
  * @param {Object} geojsonData - GeoJSON data.
  * @returns {string} Geometry type: `'point'`, `'line'`, `'polygon'`, or `'unknown'`.
  */
@@ -162,7 +164,8 @@ LayerConfigManager.inferGeometryType = function (
     def: LayerDefLike | null,
     geojsonData: FeatureCollectionLike | null
 ) {
-    if (def && typeof def.geometryType === "string") return def.geometryType;
+    const declared = layerGeometry(def);
+    if (declared) return declared;
     const features = geojsonData && Array.isArray(geojsonData.features) ? geojsonData.features : [];
     const first = features.find((f) => f && f.geometry && f.geometry.type);
     if (!first) return "unknown";

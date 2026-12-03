@@ -336,6 +336,34 @@ describe("RouteLifecycle", () => {
         expect(added.map((a) => a.id)).toContain(endpointsLayerId("routes"));
     });
 
+    it("🛑 decorates a layer whose features reach the store AFTER an await, not in the microtask", async () => {
+        // The loader awaits the style between adding the layer and storing its features: the
+        // microtask found nothing, and a layer loaded after boot lost its endpoints.
+        vi.useFakeTimers();
+        try {
+            layersGetFeatures.mockReturnValue([]);
+            const added = installAdapter([], {});
+            RouteLifecycle.init();
+            document.dispatchEvent(
+                new CustomEvent("geoleaf:layer:added", {
+                    detail: { layerId: "routes", sourceId: "s", geometryTypes: ["LineString"] },
+                })
+            );
+            await vi.advanceTimersByTimeAsync(0);
+            expect(added).toHaveLength(0);
+            layersGetFeatures.mockReturnValue([
+                line("r1", [
+                    [0, 0],
+                    [2, 2],
+                ]),
+            ]);
+            await vi.advanceTimersByTimeAsync(500);
+            expect(added.map((a) => a.id)).toContain(endpointsLayerId("routes"));
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("sweeps existing layers on geoleaf:map:ready", () => {
         layersGetFeatures.mockReturnValue([
             line("r1", [

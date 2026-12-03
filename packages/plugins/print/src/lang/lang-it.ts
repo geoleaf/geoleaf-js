@@ -9,6 +9,7 @@ const langPrintIt = {
     "print.emprise.hint": "Fai clic e trascina per definire l'area di stampa",
     "print.emprise.hint.touch": "Trascina il dito per definire l'area di stampa",
     "print.emprise.hint.adjust": "Regola i punti di controllo e fai clic su OK",
+    "print.emprise.cancel": "Annulla la selezione dell'area",
     "print.modal.title": "Stampa / Esportazione",
     "print.modal.field.title": "Titolo",
     "print.modal.field.description": "Descrizione",

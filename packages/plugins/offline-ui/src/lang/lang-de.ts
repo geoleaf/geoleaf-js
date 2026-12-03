@@ -83,6 +83,7 @@ const langStorageDe: StorageLangDict = {
     "storage.layers.originRefusedCell": "Ursprung nicht vorbereitbar",
     "storage.layers.cached": "Im Cache",
     "storage.layers.notCached": "Nicht heruntergeladen",
+    "storage.quota.unknown": "Unbekannt",
     "storage.layers.tilesCached": "Kacheln im Cache",
     "storage.layers.tilesNotCached": "Kacheln nicht heruntergeladen",
     "storage.layers.tileCacheDisabled": "Kachel-Cache deaktiviert",

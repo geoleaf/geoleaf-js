@@ -4,7 +4,7 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: b90eefa3c
+verifie_contre: 5c21c526a
 date: 27 novembre 2026
 ---
 
@@ -492,9 +492,11 @@ posée dans le conteneur de la carte par `openIsochrone()` (`src/isochrone-api.t
 quand aucune carte n'est montée. La carte reste visible et manipulable.
 
 - **Le formulaire** : les modes et les durées du profil, « Placer le point », « Ma position » — le
-  chemin sans pointeur —, et « Annuler » pendant un calcul, qui interrompt la requête par
-  `cancelComputation()` (`src/controller.ts`). Pendant un calcul ou une recherche de position, les
-  deux boutons de calcul sont inactifs.
+  chemin sans pointeur —, et « Annuler », qui interrompt la requête par `cancelComputation()`
+  (`src/controller.ts`). Pendant un calcul ou une recherche de position, les deux boutons de calcul
+  sont inactifs et « Annuler » est affiché ; pendant une recherche de position, il l'abandonne comme
+  Échap ou la fermeture — une position arrivée ensuite ne calcule rien (1.0.5 : il ne faisait rien,
+  aucun calcul ne tournant encore).
 - 🛑 **« Ma position » lit le GPS du cœur, jamais `navigator.geolocation`** : par
   `requestUserPosition()` de `@geoleaf/host-runtime`, qui rend la position tenue si la veille du
   cœur en a une, et sinon allume le GPS en cliquant le contrôle du cœur — seul chemin de demande

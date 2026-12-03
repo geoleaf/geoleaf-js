@@ -106,16 +106,20 @@ liaisons — `offline.source`, `write.endpoint`,
 ## Le voile `#gl-loader` — surface de chargement, et d'échec
 
 `index.html` déclare `<div id="gl-loader"></div>`, et `packages/core/src/css/geoleaf-loader.css` le
-dessine plein écran. Deux chemins du core le touchent, et eux seuls :
+dessine plein écran. Trois chemins du core le touchent, et eux seuls :
 
 - **la révélation** (`packages/core/src/app/init-reveal.ts`) le masque quand l'application est
   prête ;
+- **l'abandon du démarrage** (`packages/core/src/app/boot-core.ts`) le masque aussi : un hook
+  `beforeBoot` qui rejette, ou une carte détruite par l'hôte pendant le démarrage, émet
+  `geoleaf:boot:aborted` et rend la page à l'hôte (`hideBootVeil`). Chaque démarrage remet en place
+  le voile que le core avait masqué (`showBootVeil`) ;
 - **l'échec du démarrage** (`packages/core/src/app/boot-failure-screen.ts`) le transforme en écran
   d'échec — Recharger, un diagnostic à copier ou télécharger, et « Continuer quand même » quand des
   ressources déclarées du profil manquent, ou qu'un module hors de la chaîne d'interface a échoué,
   alors qu'une carte peut s'afficher.
 
-🛑 **Ne jamais renommer l'id.** Il est écrit dans ces deux fichiers et dans la feuille de style ; un
+🛑 **Ne jamais renommer l'id.** Il est écrit dans `init-reveal.ts`, dans `boot-failure-screen.ts` et dans la feuille de style ; un
 id renommé ne casse rien au build — le spinner tourne, et un démarrage en échec redevient muet.
 
 Une application qui dessine sa propre interface d'échec annule `geoleaf:boot:failed` — et, pour
@@ -208,19 +212,39 @@ du bloc d'enregistrement d'`init.js` : chaque entrée doit nommer **ce qui la ch
 l'écouteur n'existerait jamais et l'avertissement ne partirait pas — une régression silencieuse
 qui ne coûte pas du temps mais des **données de terrain non synchronisées**.
 
-Tout le reste est paresseux, en quatre familles de déclencheur :
+`routing` reste **eager** lui aussi, pour une garde et non pour la performance : son point d'entrée
+est un widget `action` de feature-info dont la visibilité ne lit que `GeoLeaf.plugins.isLoaded()`.
+Paresseux, il masquerait son propre point d'entrée, et rien ne déclencherait jamais le chargement
+qui le révèle (commentaire de sa balise dans `index.html`).
 
-| Famille             | Plugins                                                                           | Ce qui les charge                                              |
-| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| API pure            | `cog`, `file-import`, `websocket`                                                 | `plugins.load(id)` explicite par le consommateur               |
-| Couche déclarative  | `flatgeobuf`                                                                      | la couture `ensurePluginLoaded` du core                        |
-| Créneau de barre    | `geocoding`, `table`, `print`, `measure`, `isochrone`, `editor`, `position-share` | `registerLazyForAction`, qui déclare le bouton AVANT le bundle |
-| Dépendant du profil | `realtime-layer`, `connector`, `geocoding`                                        | le hook `beforeBoot`                                           |
+Tout le reste est paresseux, en cinq familles de déclencheur ; un plugin peut relever de deux :
 
-**`beforeBoot` est le seul point du cycle** qui court après le chargement du config de profil et
-avant la création de la carte — donc avant `geoleaf:profile:loaded`, `geoleaf:map:ready` et
-`geoleaf:app:ready`, les trois signaux auxquels ces plugins s'abonnent **à l'import**. Les
-charger plus tard n'aurait servi à rien : l'écouteur serait posé après l'événement.
+| Famille             | Plugins                                                                   | Ce qui les charge                                                       |
+| ------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| API pure            | `cog`, `file-import`, `websocket`                                         | `plugins.load(id)` explicite par le consommateur                        |
+| Couche déclarative  | `flatgeobuf`                                                              | la couture `ensurePluginLoaded` du core                                 |
+| Créneau de barre    | `table`, `print`, `measure`, `isochrone`, `editor`, `position-share`      | `registerLazyForAction`, qui déclare le bouton AVANT le bundle          |
+| Dépendant du profil | `realtime-layer`, `connector`, `geocoding`, `websocket`, `position-share` | le hook `beforeBoot`                                                    |
+| Volet de `routing`  | `navigation`                                                              | le bouton « Démarrer le guidage » du volet d'itinéraire ; aucun créneau |
+
+`geocoding` n'a **pas de créneau**, et ce n'est pas un oubli : son contrôle se monte sur
+`geoleaf:map:ready`, il ne fonctionne donc que préchargé. `beforeBoot` le charge quand le profil
+pose `geocoding.enabled: true`, et le plugin déclare alors son propre créneau. `websocket` est
+préchargé pour une couche `realtime` de `source: "websocket"` ou un `position-share` de
+`transport: "websocket"` ; `position-share` l'est en mode `auto` (`enabled: true`), dont
+l'émission attend `geoleaf:app:ready` — un bundle chargé au premier clic ne l'entendrait jamais.
+
+`navigation` n'a pas de créneau non plus : le guidage n'a rien à suivre tant qu'aucun itinéraire
+n'existe. `routing` teste sa disponibilité par `isLazyAvailable`, **jamais** `isLoaded`, puisque le
+seul geste qui le chargerait est précisément ce bouton.
+
+**`beforeBoot` est le seul point du cycle** qui court après le chargement et la fusion du profil
+et avant la création de la carte. Il court donc **après** `geoleaf:profile:loaded`, émis pendant le
+chargement du profil, et **avant** `geoleaf:map:ready` et `geoleaf:app:ready`, les signaux auxquels
+ces plugins s'abonnent **à l'import**. Les charger plus tard n'aurait servi à rien : l'écouteur
+serait posé après l'événement. `connector` écoute aussi `geoleaf:profile:loaded`, qu'il manque
+préchargé ainsi : il lit le drapeau, déjà fusionné, dès son import, et `geoleaf:map:ready` sert
+encore de filet.
 
 ⚠️ **La détection des besoins du profil est un PARCOURS DE L'OBJET, pas une lecture de chemin.**
 Un drapeau écrit `ui.showCredentialButton` dans une source de profil vit à

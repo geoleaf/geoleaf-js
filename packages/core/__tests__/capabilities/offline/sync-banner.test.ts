@@ -16,7 +16,7 @@
  * "nothing permanent in the CORE's chrome".
  */
 
-import { describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 
 // ⚠️ The modules under test are loaded DYNAMICALLY: their types are unknown at write time.
 // `any` is the honest form here — pretending to type an import whose evaluation ORDER is the
@@ -28,7 +28,7 @@ describe("bandeau de synchronisation", () => {
     let unmountSyncBanner: any;
     let LAST_SYNC_PREFERENCE: string;
 
-    let entries: { state: string }[];
+    let entries: { state: string; quarantine?: string }[];
     let prefs: Record<string, unknown>;
 
     const settle = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -106,6 +106,40 @@ describe("bandeau de synchronisation", () => {
         // there would be a standing risk for a strip a `querySelector` can find.
         expect(main.firstElementChild).toBe(banner());
         expect(banner()!.getAttribute("role")).toBe("status");
+    });
+
+    // 🛑 In flow, the strip pushed the map down by its height when it appeared (21 to 27 px
+    // measured). Decided 02/12/2026: it covers the top of the map. Over a positioned host only:
+    // elsewhere an absolute strip would anchor to an ancestor the host does not control.
+    test("en surimpression dans un hôte positionné, dans le flux sinon", async () => {
+        const main = document.querySelector<HTMLElement>(".gl-main")!;
+        main.style.position = "relative";
+        mountSyncBanner();
+        expect(banner()!.dataset["flow"]).toBeUndefined();
+        unmountSyncBanner();
+        main.style.position = "static";
+        mountSyncBanner();
+        expect(banner()!.dataset["flow"]).toBe("inline");
+    });
+
+    test("la feuille pose le bandeau en absolu, et le laisse passer à la ligne au téléphone", async () => {
+        const { readFileSync } = await import("node:fs");
+        const { resolve } = await import("node:path");
+        const css = readFileSync(
+            resolve(
+                import.meta.dirname,
+                "../../../src/capabilities/offline/ui/css/sync-banner.css"
+            ),
+            "utf8"
+        );
+        const root = css.slice(
+            css.indexOf(".gl-sync-banner {"),
+            css.indexOf("}", css.indexOf(".gl-sync-banner {"))
+        );
+        expect(root).toMatch(/position:\s*absolute/);
+        // 🛑 At a Pixel 7's width the facts were cut ("jamais sy") by an invisible sideways scroll.
+        const narrow = css.slice(css.indexOf("@media (max-width: 599px)"));
+        expect(narrow).toMatch(/flex-wrap:\s*wrap/);
     });
 
     test("🛑 dit ce qui est DÛ, y compris les entrées `failed` et `inFlight`", async () => {
@@ -186,6 +220,33 @@ describe("bandeau de synchronisation", () => {
         expect(banner()!.dataset["network"]).toBe("offline");
         expect(text("net")).toBe("Hors ligne");
         // A button that does nothing when pressed teaches the user to stop pressing it.
+        expect(action()!.disabled).toBe(true);
+    });
+
+    test("🛑 après un 401, « Synchroniser » reste offert, et l'appui remet la saisie en file", async () => {
+        // A 401 sets the capture aside as `authRequired`: nothing is OWED any more, and the
+        // button went grey — on the one situation where pressing it after signing back in is
+        // the whole remedy.
+        entries = [{ state: "quarantined", quarantine: "authRequired" }];
+        const requeueAll = vi.fn(async () => ({ ok: true, requeued: 1, skipped: 0 }));
+        const requestDrain = vi.fn();
+        (globalThis as Record<string, unknown>).GeoLeaf = {
+            Storage: { requeueAll, _requestOutboxDrain: requestDrain },
+        };
+        mountSyncBanner();
+        await repaint();
+
+        expect(action()!.disabled).toBe(false);
+        action()!.click();
+        await settle();
+        expect(requeueAll).toHaveBeenCalledWith("authRequired");
+        delete (globalThis as Record<string, unknown>).GeoLeaf;
+    });
+
+    test("une quarantaine d'un autre motif n'allume pas le bouton : un drain ne la rejoue pas", async () => {
+        entries = [{ state: "quarantined", quarantine: "rejectedByServer" }];
+        mountSyncBanner();
+        await repaint();
         expect(action()!.disabled).toBe(true);
     });
 

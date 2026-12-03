@@ -107,6 +107,21 @@ interface QuotaError extends Error {
     originalError?: unknown;
 }
 
+/**
+ * Announces a preparation that went to its end — `geoleaf:cache:completed`.
+ *
+ * 🛑 **Emitted HERE, once the entities are pulled and the manifest written**, and no longer by
+ * the resource downloader: the resources are only half of the gesture, and a stop pressed during
+ * the entities used to produce `completed` then `cancelled`. Guarded on `document`, like every
+ * emitter of this engine: it also runs where there is none.
+ *
+ * @param result - What the preparation resolves with, carried as the event's `detail`.
+ */
+function _announceCompleted(result: CacheResult): void {
+    if (typeof document === "undefined") return;
+    document.dispatchEvent(new CustomEvent("geoleaf:cache:completed", { detail: result }));
+}
+
 const CacheManager = {
     // Profile cache is enabled by default so that a missing/late init() call (plugin
     // registered after core boot) cannot silently disable offline caching. A profile may
@@ -217,9 +232,14 @@ const CacheManager = {
             // the manifest, so a download that pulled entities is recorded as one
             // gesture rather than two.
             await this._pullEntities(profileId, options.selection, controller.signal, result);
+            // A stop pressed DURING the entities: the pull kept what it wrote, but the zone is
+            // not prepared — no manifest, and no `completed`. The result still says what each
+            // layer's pull did (`_pullEntities` marked it `cancelled`).
+            if (controller.signal.aborted) return result;
 
             result.preparation = trace;
             await this._saveManifest(profileId, result);
+            _announceCompleted(result);
 
             // Cap the persistent cache after the download settles (off the critical
             // offline read path) — evicts least-recently-cached tiles/layers if over budget.

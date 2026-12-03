@@ -238,6 +238,12 @@ export function bootFromProfile(): void {
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
 function _startEntry(layerId: string, config: RealtimeConfig): void {
+    // A layer that declares its key gets a JSON decoder of its own: the shared one cannot know
+    // which property each layer names.
+    if (config.decoder === "json" && config.idField) {
+        _wire(layerId, config, new JsonDecoder({ idField: config.idField }));
+        return;
+    }
     const cached = _decoderRegistry.get(config.decoder);
     if (cached) {
         _wire(layerId, config, cached);

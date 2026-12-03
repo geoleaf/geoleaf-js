@@ -82,6 +82,7 @@ const langStorageFr = {
     "storage.layers.originRefusedCell": "Origine non préparable",
     "storage.layers.cached": "En cache",
     "storage.layers.notCached": "Non téléchargé",
+    "storage.quota.unknown": "Inconnu",
     "storage.layers.tilesCached": "Tuiles en cache",
     "storage.layers.tilesNotCached": "Tuiles non téléchargées",
     "storage.layers.tileCacheDisabled": "Cache de tuiles désactivé",

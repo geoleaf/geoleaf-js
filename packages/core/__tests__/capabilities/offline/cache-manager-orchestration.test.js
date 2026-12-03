@@ -531,6 +531,58 @@ describe("cacheProfile — le rapatriement des entités déclarées (R9)", () =>
             expect(saveManifest).not.toHaveBeenCalled();
         });
 
+        test("🛑 pendant la phase des entités, le manifeste reste celui d'avant", async () => {
+            // The pull keeps what it wrote and removes nothing when stopped — but the manifest
+            // was written anyway, recording a zone the person had just stopped preparing.
+            const pull = heldPull();
+            const run = CacheManager.cacheProfile("tourism");
+            await pull.inside;
+
+            CacheManager.cancelDownload();
+            pull.release();
+            const result = await run;
+
+            expect(saveManifest).not.toHaveBeenCalled();
+            expect(result.cancelled).toBe(true);
+        });
+
+        test("🛑 `geoleaf:cache:completed` part à la FIN du geste, entités et manifeste compris", async () => {
+            // The downloader emitted it when the RESOURCES were in: a stop pressed during the
+            // entities then produced `completed` followed by `cancelled`, and a reader of
+            // `completed` read a zone that was not ready.
+            const order = [];
+            const onCompleted = () => order.push("completed");
+            document.addEventListener("geoleaf:cache:completed", onCompleted);
+            saveManifest.mockImplementation(async () => order.push("manifest"));
+            pullLayer.mockImplementation(async (layerId) => {
+                order.push("pull");
+                return { layerId, written: 0, capped: false, aborted: false, refused: null };
+            });
+            try {
+                await CacheManager.cacheProfile("tourism");
+            } finally {
+                document.removeEventListener("geoleaf:cache:completed", onCompleted);
+            }
+
+            expect(order).toEqual(["pull", "manifest", "completed"]);
+        });
+
+        test("un geste arrêté pendant les entités n'émet pas `geoleaf:cache:completed`", async () => {
+            const completed = vi.fn();
+            document.addEventListener("geoleaf:cache:completed", completed);
+            const pull = heldPull();
+            const run = CacheManager.cacheProfile("tourism");
+            await pull.inside;
+            CacheManager.cancelDownload();
+            pull.release();
+            try {
+                await run;
+            } finally {
+                document.removeEventListener("geoleaf:cache:completed", completed);
+            }
+            expect(completed).not.toHaveBeenCalled();
+        });
+
         test("🛑 le résultat dit que le geste a été arrêté", async () => {
             stoppedDuringResources();
 

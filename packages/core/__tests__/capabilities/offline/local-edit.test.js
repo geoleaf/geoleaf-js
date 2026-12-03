@@ -467,4 +467,41 @@ describe("4.4 — écriture optimiste", () => {
         });
         expect(report.refused).toBe("engineUnavailable");
     });
+
+    test("🛑 une création sous un identifiant NU fourni par l'hôte n'a pas d'identité serveur", async () => {
+        // The host may name its capture itself. A create is, by definition, a row the server
+        // has not seen: taking its key for the server identity sent the next update to
+        // `?id=eq.host-42`, a row that does not exist.
+        await applyEdit({
+            layerId: "sites",
+            kind: "create",
+            localId: "host-42",
+            feature: feature("nommée par l'hôte"),
+        });
+        const [record] = await readAll("features");
+        expect(record.localId).toBe("host-42");
+        expect(record.serverId).toBeNull();
+    });
+
+    test("🛑 une base qui lève refuse l'édition : `applyEdit` ne lève jamais", async () => {
+        // A full quota, a closed connection, a private window: IndexedDB fails under the
+        // write. The contract says the call never throws — the caller reads `refused`.
+        StorageContract.init({
+            get DB() {
+                return {
+                    applyLocalEdit: () =>
+                        Promise.reject(new DOMException("quota", "QuotaExceededError")),
+                };
+            },
+            isAvailable: () => true,
+        });
+        const report = await applyEdit({
+            layerId: "sites",
+            kind: "update",
+            localId: "srv:1",
+            feature: feature("z"),
+        });
+        expect(report.refused).toBe("engineUnavailable");
+        expect(report.queued).toBe(false);
+    });
 });

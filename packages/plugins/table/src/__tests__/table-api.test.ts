@@ -208,14 +208,16 @@ describe("modules/table/table-api", () => {
 
         TableModule.show();
         expect(deskTab.classList.contains("gl-table-tab-active")).toBe(true);
-        expect(deskTab.getAttribute("aria-selected")).toBe("true");
+        // 🛑 aria-pressed, not aria-selected: the strip's button is no tab — axe, critical.
+        expect(deskTab.getAttribute("aria-pressed")).toBe("true");
+        expect(deskTab.hasAttribute("aria-selected")).toBe(false);
         expect(pill.classList.contains("gl-map-toolbar__btn--active")).toBe(true);
         expect(pill.getAttribute("aria-expanded")).toBe("true");
         expect(document.body.classList.contains("gl-table-open")).toBe(true);
 
         TableModule.hide();
         expect(deskTab.classList.contains("gl-table-tab-active")).toBe(false);
-        expect(deskTab.getAttribute("aria-selected")).toBe("false");
+        expect(deskTab.getAttribute("aria-pressed")).toBe("false");
         expect(pill.classList.contains("gl-map-toolbar__btn--active")).toBe(false);
         expect(pill.getAttribute("aria-expanded")).toBe("false");
         expect(document.body.classList.contains("gl-table-open")).toBe(false);
@@ -569,5 +571,42 @@ describe("modules/table/table-api", () => {
         TableModule._featureIdMap.clear();
         TableModule.highlightSelection(true);
         expect(TableModule._highlightLayers.length).toBe(0);
+    });
+
+    // 🛑 The drawer covered the bottom of the left toolbar: it publishes its real height, which the
+    // toolbar takes off its band — the drawer is resizable, a fixed percentage would lie.
+    describe("le tiroir publie sa hauteur", () => {
+        it("open: the body carries --gl-table-panel-height; closed: it is gone", () => {
+            const container = document.createElement("div");
+            Object.defineProperty(container, "offsetHeight", { value: 270, configurable: true });
+            TableModule._container = container;
+            TableModule._map = {
+                on: () => {},
+                off: () => {},
+                getCanvas: () => document.createElement("canvas"),
+            } as never;
+            TableModule.show();
+            expect(document.body.style.getPropertyValue("--gl-table-panel-height")).toBe("270px");
+            TableModule.hide();
+            expect(document.body.style.getPropertyValue("--gl-table-panel-height")).toBe("");
+        });
+
+        it("the sheet takes the published height off the toolbar's band", async () => {
+            const { readFileSync } = await import("node:fs");
+            const { resolve } = await import("node:path");
+            const css = readFileSync(
+                resolve(import.meta.dirname, "../css/geoleaf-table.css"),
+                "utf8"
+            );
+            expect(css).toMatch(
+                /body\.gl-table-open \.gl-map-toolbar-wrapper\s*\{[^}]*bottom:\s*calc\(var\(--gl-table-panel-height/
+            );
+            // Headers wrap rather than being cut ("Magnitu", "Profond" at a phone's width).
+            const th = css.slice(
+                css.indexOf(".gl-table-panel__th {"),
+                css.indexOf("}", css.indexOf(".gl-table-panel__th {"))
+            );
+            expect(th).toMatch(/white-space:\s*normal/);
+        });
     });
 });

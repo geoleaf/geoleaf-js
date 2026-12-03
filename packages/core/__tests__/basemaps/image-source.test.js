@@ -122,6 +122,18 @@ describe("buildImageSourceSpec", () => {
 // ─── applyImageBasemap ────────────────────────────────────────────────────────
 
 describe("applyImageBasemap", () => {
+    // 🛑 The declared credit was never set: the attribution control said nothing for an image.
+    // It goes on the LIVE source: the style spec has no `attribution` for an image source, and
+    // the engine refuses the whole source over the unknown key (measured in Chromium).
+    it("sets the declared credit on the live image source, never in its spec", () => {
+        const live = {};
+        const map = { ...makeMockMap(), getSource: vi.fn(() => live) };
+        applyImageBasemap(map, VALID_DEF);
+        const [, sourceSpec] = map.addSource.mock.calls[0];
+        expect(Object.keys(sourceSpec).sort()).toEqual(["coordinates", "type", "url"]);
+        expect(live.attribution).toBe("© Test");
+    });
+
     it("calls addSource and addLayer on the map", () => {
         const map = makeMockMap();
         applyImageBasemap(map, VALID_DEF);

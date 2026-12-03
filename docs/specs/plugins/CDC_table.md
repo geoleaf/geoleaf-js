@@ -4,7 +4,7 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 13bfe26b1
+verifie_contre: a8bbc1ae9
 date: 30 novembre 2026
 ---
 
@@ -41,9 +41,11 @@ date: 30 novembre 2026
 ### Ce que le plugin fait
 
 Il affiche les entités d'une couche dans un **tiroir bas redimensionnable**, trié et défilable, et
-maintient une **sélection bidirectionnelle** avec la carte : sélectionner des lignes met les entités
-en surbrillance, permet de zoomer dessus, et de les exporter. Il remplace un onglet qui était
-autrefois interne au core.
+tient une **sélection qui part de la table** : cocher des lignes permet de zoomer sur leurs entités,
+de les mettre en surbrillance par le bouton « Surbrillance », et de les exporter. ⚠️ **Elle ne va pas
+de la carte vers la table** — un clic sur une entité ne coche aucune ligne — **et la surbrillance ne
+s'allume pas d'elle-même** : ce sont les boutons qui agissent (décidé le 01/12/2026, après la recette finale).
+Il remplace un onglet qui était autrefois interne au core.
 
 ### Ce qu'il ne fait pas
 
@@ -167,7 +169,7 @@ doit donc en garder l'apparence. C'est le seul créneau du lot à porter cette v
 | TB-03 | Colonnes déclarées ou déduites                           | `columns` du binding de couche                                 | Libellé, largeur, triabilité et type par colonne. ⚠️ **Sans `columns`, la table ne rend RIEN** — `renderer.ts` journalise l'absence puis vide le conteneur. La déduction depuis les propriétés n'existe que sur le chemin d'**export**                                                                                                                                                                                                                                                                                                                                                                                     | `renderer.ts`, `table-layer.ts`                                                          |
 | TB-04 | Tri initial déclaré                                      | `defaultSort`                                                  | Champ et sens appliqués à l'ouverture                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `sort.ts`                                                                                |
 | TB-05 | Défilement **virtuel**                                   | Couche volumineuse                                             | Seules les lignes visibles sont dans le DOM — et la fenêtre est une **vue du modèle** : sa hauteur et ses intercalaires suivent l'ensemble que la recherche laisse visible, pas l'effectif de la couche. Le nombre de lignes retenues est borné — voir §Configuration                                                                                                                                                                                                                                                                                                                                                      | `table-renderer-virtual-scroll.ts`, `view-model.ts`                                      |
-| TB-06 | Sélection bidirectionnelle                               | Clic sur une ligne, ou appel programmatique                    | La sélection est un état partagé : la table la reflète, la carte la surligne. **Tout se décide sur le MODÈLE, jamais sur les lignes rendues** — « tout sélectionner » prend l'ensemble visible entier (sous recherche : son résultat), la sélection par plage part d'une **ancre**, le dernier clic unitaire, et la case d'en-tête compare la sélection à l'effectif visible                                                                                                                                                                                                                                               | `selection-actions.ts`, `table-selection.ts`, `view-model.ts`                            |
+| TB-06 | Sélection tenue par la table                             | Clic sur une ligne, ou appel programmatique                    | La sélection est un état de la table, qu'elle reflète ; la carte la surligne quand la surbrillance est allumée (TB-08). Un clic sur la carte ne coche aucune ligne. **Tout se décide sur le MODÈLE, jamais sur les lignes rendues** — « tout sélectionner » prend l'ensemble visible entier (sous recherche : son résultat), la sélection par plage part d'une **ancre**, le dernier clic unitaire, et la case d'en-tête compare la sélection à l'effectif visible                                                                                                                                                         | `selection-actions.ts`, `table-selection.ts`, `view-model.ts`                            |
 | TB-07 | Zoom sur la sélection                                    | Action de sélection                                            | La carte se cadre sur les entités sélectionnées                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `table-selection.ts` (calcul), `panel.ts` (bouton)                                       |
 | TB-08 | Surbrillance commutable                                  | Action de surbrillance                                         | Un état, pas un geste : elle s'active et se désactive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `table-highlight.ts`                                                                     |
 | TB-09 | Export de la sélection **ou** de la couche               | Deux actions distinctes                                        | Deux chemins séparés, deux événements distincts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `export.ts`                                                                              |
@@ -254,7 +256,7 @@ réintroduire ce que le seuil règle déjà.
 
 Lu par le seam `GeoLeaf.GeoJSON`. Le schéma de référence est `profiles/schemas/layer-config.schema.json`, et il **ne recouvre pas ce que le plugin lit** — il ferme le bloc (`additionalProperties: false`) dans les deux sens :
 
-- `columns[].type` est **lu par `renderer.ts`** (il pilote `formatValue` et l'alignement des nombres) et **refusé par le schéma**, qui n'admet que `field`, `label`, `sortable`, `width` ;
+- `columns[].type` est **lu par `renderer.ts`** (il pilote `formatValue` et l'alignement des nombres) et **admis par le schéma depuis le 02/12/2026** (`string`, `number`, `date`) : il le refusait, et aucun profil ne pouvait demander un nombre ou une date formatés ;
 - `searchFields` **est lu** — il était admis par le schéma et lu par personne, pendant que le guide d'intégration promettait que « seules ces propriétés sont interrogées ». Deux formes circulent dans les docs publiées de ce dépôt, `["properties.nom"]` et `["nom"]` ; **les deux sont acceptées**, un chemin non résolu étant réessayé sous `properties.` — sans quoi il aurait fallu rendre l'une des deux docs fausse ;
 - le libellé du sélecteur ne vient pas d'ici mais de `layer.label`, puis de `layer.config.title` — **hors du bloc `table`**.
 
@@ -370,7 +372,7 @@ précédent inverse existait déjà — les neuf `geoleaf:editor:*` sont typés.
 
 ### Écoutés
 
-**Six abonnements, sur DEUX bus distincts** — et c'est la distinction qui compte : un abonnement
+**Les abonnements tiennent sur DEUX bus distincts** — et c'est la distinction qui compte : un abonnement
 posé sur le mauvais bus est indiscernable d'un abonnement absent. La liste se re-dérive :
 
 ```bash

@@ -167,15 +167,18 @@ export async function idbPut(record: TokenRecord): Promise<void> {
 }
 
 /**
- * Erases the record of `baseUrl`. A database that refuses is not reported.
+ * Erases the record of `baseUrl`. Never throws: a database that refuses is reported by the
+ * result, for the caller to say so — a record left in place is a session a reload resumes.
  *
  * @param baseUrl - The API the session authenticates against.
+ * @returns `true` once erased, `false` when the database refused or could not be opened.
  */
-export async function idbDelete(baseUrl: string): Promise<void> {
+export async function idbDelete(baseUrl: string): Promise<boolean> {
     try {
         await _idbRequest("readwrite", (store) => store.delete(baseUrl));
+        return true;
     } catch {
-        // ignore
+        return false;
     }
 }
 
@@ -188,7 +191,32 @@ export async function idbDelete(baseUrl: string): Promise<void> {
  * @returns The record, or `null` when no `"pair"` session is stored.
  */
 export async function readPairRecord(baseUrl: string): Promise<PairRecord | null> {
-    const record = await idbGet(baseUrl);
+    const read = await readPairRecordOrUnreadable(baseUrl);
+    return read === "unreadable" ? null : read;
+}
+
+/**
+ * {@link readPairRecord}, telling a database that cannot be read from one that holds no session.
+ *
+ * 🛑 **« Unreadable » is not « signed out ».** A renewal that read a failing database as an empty
+ * one concluded that another tab had ended the session: it emitted `signed-out` — which means
+ * closed on purpose — and dropped the session this tab held in memory.
+ *
+ * @param baseUrl - The API the session authenticates against.
+ * @returns The record, `null` when no `"pair"` session is stored, or `"unreadable"`.
+ */
+export async function readPairRecordOrUnreadable(
+    baseUrl: string
+): Promise<PairRecord | null | "unreadable"> {
+    let record: TokenRecord | undefined;
+    try {
+        record = await _idbRequest(
+            "readonly",
+            (store) => store.get(baseUrl) as IDBRequest<TokenRecord | undefined>
+        );
+    } catch {
+        return "unreadable";
+    }
     if (!record?.refreshToken) return null;
     return {
         refreshToken: record.refreshToken,

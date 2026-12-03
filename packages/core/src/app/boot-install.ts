@@ -225,12 +225,8 @@ export function installBoot(preset: PresetManifest): BootInstallation {
     GeoLeaf.boot = function (options?: BootOptions) {
         // From the boot call on — never at import: loading the bundle attaches nothing to the page.
         captureGlobalErrors();
-        if (options?.beforeBoot) {
-            GeoLeaf._beforeBootCallback = options.beforeBoot;
-        }
-        if (options?.onPerformanceMetrics) {
-            GeoLeaf._perfCallback = options.onPerformanceMetrics;
-        }
+        // `beforeBoot` and `onPerformanceMetrics` are handed over by the lifecycle when the boot
+        // really starts — never here: a refused call must not replace the living application's.
         // Loaded-plugin report — silent when core only. There is a single report:
         // every plugin is reported the same way, none is singled out.
         asFn(member(GeoLeaf.plugins, "reportPlugins"))?.call(GeoLeaf.plugins);

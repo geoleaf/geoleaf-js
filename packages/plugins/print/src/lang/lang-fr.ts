@@ -10,6 +10,7 @@ const langPrintFr = {
     "print.emprise.hint": "Cliquez-glissez pour définir la zone d'impression",
     "print.emprise.hint.touch": "Faites glisser le doigt pour définir la zone d'impression",
     "print.emprise.hint.adjust": "Ajustez les poignées puis cliquez OK",
+    "print.emprise.cancel": "Annuler la sélection de la zone",
     "print.modal.title": "Impression / Export",
     "print.modal.field.title": "Titre",
     "print.modal.field.description": "Description",

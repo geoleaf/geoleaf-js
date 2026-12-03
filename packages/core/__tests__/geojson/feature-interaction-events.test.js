@@ -70,6 +70,18 @@ describe("bindFeatureInteractionEvents — garde de non-interactivité", () => {
     });
 });
 
+describe("🛑 une couche retirée puis recréée", () => {
+    test("un second branchement du même `layerId` détache le premier — un geste, un événement", () => {
+        // The first binding was detached only when the MAP went: a layer removed and created
+        // again under the same id kept its first listener, and every gesture emitted twice.
+        const map = fakeMap({ layers: ["a-fill"] });
+        bindFeatureInteractionEvents("L", {}, map, ["a-fill"]);
+        const firstClick = map._h["click:a-fill"];
+        bindFeatureInteractionEvents("L", {}, map, ["a-fill"]);
+        expect(map.off).toHaveBeenCalledWith("click", ["a-fill"], firstClick);
+    });
+});
+
 describe("clic → geoleaf:feature:click", () => {
     /** Wires and returns the captured click handler. */
     function bindClick(over = {}) {

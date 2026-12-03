@@ -76,7 +76,7 @@ That is all the UI needs — the pill appears and works on its own. You can also
 
 - **`"layers"`** searches the layers whose configuration declares `searchable: { fields: [...] }`, on each feature's id and those fields — with no network, so it answers off-network for a layer read from the device store. Selecting one of its results frames the feature and selects it (`GeoLeaf.Layers.focus`). Requires `@geoleaf/core` 3.10.0; an older core answers nothing.
 - **A list** — `"provider": ["layers", "nominatim"]` — is asked in order, its results kept in that order within `resultLimit`. While the browser is offline, the providers that need the network are not asked at all.
-- ⚠️ **An unknown single `provider`**, or a custom URL that does not start with `https://`, **falls back to Addok** — which sends the search to that service — and, since 1.1.0, **a warning names it: this value will be refused from the next minor version.** Inside a list, an unknown name is refused already: nothing is asked for it.
+- ⚠️ **An unknown `provider`**, or a custom URL that does not start with `https://`, **is refused** — alone or inside a list, nothing is asked for it — and a warning names it with the known ones. Until 1.2.x a single one fell back to Addok, which sent the search to that service (1.3.0).
 - **Nominatim** is the only provider that honours `countrycodes`; it enforces a max of **1 request/second** (the plugin sends an identifying `User-Agent`).
 - **Addok** has no strict `bbox` filter — the box centroid is used as a proximity bias.
 - A custom endpoint is called with `?q=<query>&limit=<n>` and must return a GeoJSON `FeatureCollection`.

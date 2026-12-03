@@ -258,6 +258,16 @@ export interface GeoLeafMarkerOptions {
      * precisely when someone is looking at it. `"viewport"` pins the icon to the screen.
      */
     rotationAlignment?: "map" | "viewport" | "auto";
+    /**
+     * What the marker is aligned against when the map is TILTED.
+     *
+     * `"map"` lays the icon flat on the ground, foreshortened with it — a position marker that
+     * reads as a thing ON the map rather than a sticker on the screen. `"viewport"` keeps it
+     * facing the screen. Decided at creation, like {@link GeoLeafMarkerOptions.rotationAlignment}.
+     *
+     * @since 3.23.0
+     */
+    pitchAlignment?: "map" | "viewport" | "auto";
     /** Forward-compatibility escape hatch for engine-specific options. */
     [key: string]: unknown;
 }

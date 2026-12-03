@@ -19,6 +19,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 const { bootWithPreset } = await import("../../src/app/boot-core.ts");
 const { CapabilityRegistry } = await import("../../src/kernel/api/capability-registry.ts");
 const { NetworkError } = await import("../../src/utils/errors/errors.ts");
+const { getLabel } = await import("../../src/utils/i18n/i18n.ts");
 const { markProfileLoadFatal, recordProfileFailure } =
     await import("../../src/kernel/config/profile-load-report.ts");
 
@@ -266,6 +267,49 @@ describe("the default failure screen", () => {
 
         expect(veil.classList.contains("gl-loader--error")).toBe(false);
         expect(veil.childElementCount).toBe(0);
+    });
+
+    /** The sentence the screen shows. */
+    const said = (veil: HTMLElement) =>
+        veil.querySelector("#gl-boot-failure-message")?.textContent ?? null;
+
+    // 🛑 A refused profile (401, 403) said "missing or invalid": the user was sent looking for a
+    // profile that exists, when what failed was their access to it.
+    it("a profile answered 403 says access refused, not missing", async () => {
+        const veil = mountVeil();
+        const { ctx } = makeCtx({
+            loadProfile: () => Promise.reject(new NetworkError("HTTP 403 for p", { status: 403 })),
+        });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(said(veil)).toBe(getLabel("boot.failure.reason.access_denied"));
+    });
+
+    // 🛑 Offline, a profile the device never prepared failed like a broken one: the user could not
+    // tell that the network, not the profile, was missing.
+    it("offline, a profile with no answer says the device is offline and the profile unprepared", async () => {
+        const veil = mountVeil();
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        const { ctx } = makeCtx({
+            loadProfile: () => Promise.reject(new TypeError("Failed to fetch")),
+        });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(said(veil)).toBe(getLabel("boot.failure.reason.offline_profile"));
+    });
+
+    it("online, the same failure keeps the profile sentence", async () => {
+        const veil = mountVeil();
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+        const { ctx } = makeCtx({
+            loadProfile: () => Promise.reject(new TypeError("Failed to fetch")),
+        });
+
+        await bootWithPreset(PRESET, ctx);
+
+        expect(said(veil)).toBe(getLabel("boot.failure.reason.profile"));
     });
 
     it("is never created without a veil — the host receives the event alone", async () => {

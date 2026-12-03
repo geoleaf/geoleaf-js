@@ -4,7 +4,7 @@ title: taxonomy — le symbole du point, piloté par la donnée
 capability_id: taxonomy
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6d71b248b
+verifie_contre: 2585953ab
 date: 29 septembre 2026
 ---
 
@@ -169,6 +169,11 @@ règles de style  >  sous-catégorie  >  catégorie  >  défaut propre de la cou
 Une couche qui colore ses points par `mag` ou par `fclass` continue de le faire ; la taxonomie ne
 colore que **ce que la couche n'a pas dit**.
 
+⚠️ **`marker: false` sur une catégorie n'éteint pas une sous-catégorie qui déclare son propre
+marqueur (3.23.0).** L'opacité 0 et le contour 0 que force une catégorie nue se transmettaient à
+ses sous-catégories, marqueur propre compris ; elles reprennent désormais la valeur de la couche
+pour ces deux clés (`marker-paint.ts`, `bareOnly`).
+
 ⚠️ **Et elle s'abstient quand elle ne peut pas garantir cela** : face à une expression MapLibre
 qu'elle n'a pas construite (injectée par `expressionPaint`), elle laisse la clé entièrement
 tranquille plutôt que de tenter de la démonter.
@@ -279,9 +284,12 @@ Position dans `presets/manifest.full.ts` : dans le lot des capacités d'API simp
 d'insertion est observable par introspection ; la position n'a **aucun effet d'exécution** pour une
 capacité sans module.
 
-### Six familles de consommateurs, toutes par le namespace
+### Six familles de consommateurs, par le namespace
 
-Personne n'importe cette capacité : tout le monde la lit tardivement sur `GeoLeaf.Taxonomy`.
+La configuration de la capacité se lit tardivement sur `GeoLeaf.Taxonomy`. Une seule exception
+d'import, sans état : la légende importe deux correspondances pures du résolveur,
+`resolveCategoryKey` et `resolveCategoryEntry` (`legend-generator.ts` → `taxonomy/resolver.js`),
+qui reçoivent les catégories en argument.
 
 | Consommateur                                                                                                                      | Ce qu'il demande                                |
 | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |

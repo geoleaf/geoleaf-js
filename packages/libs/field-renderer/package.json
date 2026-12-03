@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf/field-renderer",
-    "version": "1.4.6",
+    "version": "1.4.7",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf Field Renderer — Generic field catalog (23 components, bi-mode read/edit), responsive modal, focus-trap, validators",

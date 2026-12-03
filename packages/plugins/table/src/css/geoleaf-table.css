@@ -296,7 +296,10 @@
     padding: 0.75rem 1rem;
     border-bottom: 2px solid var(--gl-color-border-strong);
     z-index: 10;
-    white-space: nowrap;
+    /* Wraps rather than being cut: in a 15 % column of a phone, "Magnitude" and "Profondeur (km)"
+       read "Magnitu" and "Profond". A single long word breaks at the column's edge. */
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .gl-table-panel__th--checkbox {
@@ -550,6 +553,13 @@ body.gl-theme-dark .gl-table-panel {
    instead of a fixed pixel guess, and drops the dead token. */
 body.gl-table-open .gl-notifications--bottom-center {
     bottom: calc(40% + 20px);
+}
+
+/* The left toolbar stops above the drawer, which covered its bottom: the drawer publishes its
+   real height (`--gl-table-panel-height`, set on open and while it is resized). This sheet is
+   adopted outside the cascade layers, so it outranks the kernel's layered `bottom`. */
+body.gl-table-open .gl-map-toolbar-wrapper {
+    bottom: calc(var(--gl-table-panel-height, 40%) + 12px);
 }
 
 /* Shift bottom-right map controls (legend) up when the table is visible. */

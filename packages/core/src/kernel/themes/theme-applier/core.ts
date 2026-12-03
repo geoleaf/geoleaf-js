@@ -87,6 +87,7 @@ export interface ThemeApplierModule {
     _schedulePendingCheck(): void;
     _checkPendingLayerConfigs(): void;
     _loadLayerFromProfile(layerId: string): Promise<unknown>;
+    _isDeclaredUnthemeable(layerId: string): boolean;
     _resolveDataFilePath(layerConfig: ProfileLayerConfig): string | null;
     _getProfilesBasePath(activeProfile: ActiveProfile): string;
     _normalizeBasePath(path: string): string;
@@ -127,6 +128,8 @@ export interface ProfileLayerConfig {
     type?: string;
     dataFile?: string;
     _layerDirectory?: string;
+    /** `false` puts the layer out of the themes' reach, loaded or not. */
+    themeable?: boolean;
     /**
      * A payload carried by the layer instead of an address — see
      * `LayerDefinition.inlineData` in `contracts/layer-data.contract.ts`. When a theme

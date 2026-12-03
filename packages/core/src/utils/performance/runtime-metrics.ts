@@ -24,7 +24,7 @@ const _g: PerfGlobalHost = (
 const GeoLeaf: GeoLeafGlobal = _g.GeoLeaf || {};
 
 interface RuntimeMetrics {
-    /** Time from navigation start to map ready (first layer displayed), in ms */
+    /** Time from navigation start to the reveal mark `geoleaf:initApp:ready` (veil lifted), in ms */
     timeToMapReadyMs: number | null;
     /** Time from navigation start to app ready (interactive), in ms */
     timeToAppReadyMs: number | null;

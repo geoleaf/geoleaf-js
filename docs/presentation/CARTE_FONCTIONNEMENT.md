@@ -118,8 +118,8 @@ ESM** — pas par une convention externe. Il n'existe pas de `globals.poi.ts` : 
 décrit un état révolu.
 
 La frontière entre les deux phases est la seule chose à retenir : **la phase A ne touche pas le
-réseau et ne passe pas par les registres** — les façades sont un _prérequis_ des registres, pas
-leur produit.
+réseau et n'initialise aucun module** — elle ne fait qu'inscrire les modules noyau au registre ;
+les façades sont un _prérequis_ des registres, pas leur produit.
 
 ```mermaid
 sequenceDiagram
@@ -142,10 +142,10 @@ sequenceDiagram
     E->>G: import side-effect
     G->>G: globals.core — log, errors, sécurité (PREMIER)
     G->>G: globals.config — helpers, validateurs, config, map
-    G->>G: globals.geojson — geojson, route
-    G->>G: globals.ui — labels, légende, couches, thèmes
+    G->>G: globals.geojson — couches GeoJSON et leurs chargeurs
+    G->>G: globals.ui — gestionnaire de couches, moteur de thèmes, primitives d'UI
     G->>G: globals.storage — APRÈS l'UI, décision ADR-05
-    G->>G: globals.api — 30 façades + PluginRegistry (DERNIER)
+    G->>G: globals.api — façades du noyau + PluginRegistry (DERNIER)
     E->>I: installBoot, exactement UNE fois par bundle
     I->>R: enregistre les 6 modules noyau
     Note over I,R: 6 modules, pas 8 : Security et API retirés,<br/>leurs sous-systèmes sont des façades pures
@@ -163,17 +163,21 @@ sequenceDiagram
     N->>R: l'hôte charge ici ses plugins lazy
     Note over N,B: jeter dans ce hook interrompt le boot :<br/>c'est la gate d'authentification
     B->>R: registry.init — tri topologique, init awaité
+    Note over B,R: la carte créée, l'adaptateur émet geoleaf:map:ready<br/>sur le load du moteur — AVANT le thème
     R->>J: init
     J->>J: attend le RÉSEAU — les couches du thème, par lots
     R->>T: applique le thème, par lots
     T-->>B: événement geoleaf:theme:applied
     B->>B: revealApp — retire le voile, resize, fitBounds
-    Note over N,B: puis geoleaf:map:ready et geoleaf:app:ready.<br/>Un échec est SIGNALÉ, jamais un spinner muet.
+    Note over N,B: puis geoleaf:app:ready.<br/>Un échec est SIGNALÉ, jamais un spinner muet.
 ```
 
-**Le fait qui coûte cher à ignorer** : la révélation de l'application est conditionnée à
-`geoleaf:theme:applied`. Un thème qui n'arrive jamais laisse le voile en place — c'est
-`app/init-reveal.ts` qui le retire, et lui seul.
+**Le fait qui coûte cher à ignorer** : pour un profil à thème, la révélation de l'application
+attend `geoleaf:theme:applied`. Un thème qui n'arrive pas ne laisse pas le voile en place : un
+minuteur de secours de 5 s révèle quand même (`app/init-reveal.ts`). Un profil sans thème par
+défaut n'attend pas cet événement : il est révélé dès que `registry.init()` a rendu la main. Le
+voile est retiré par la révélation, et aussi par l'abandon du démarrage (hook `beforeBoot` qui
+rejette, carte détruite par l'hôte) ; un démarrage en échec le garde, changé en écran d'échec.
 
 ---
 
@@ -217,11 +221,13 @@ sequenceDiagram
     LE-->>TR: événement outbox-queued
     LE-->>U: bandeau de synchro — la saisie est tenue
 
-    Note over DB,PE: QUATRE déclencheurs de drain, aucun redondant
+    Note over DB,PE: CINQ déclencheurs automatiques, aucun redondant
+    ED->>TR: write — l'éditeur demande un drain sitôt l'entrée en file
     TR->>TR: storageReady — une file laissée par la session d'avant
     TR->>TR: window online — l'événement NATIF, pas celui de GeoLeaf
     TR->>TR: visibilitychange — l'appareil se réveille
     TR->>TR: tick périodique — le BACKOFF, que rien ne relançait
+    Note over TR,PE: plus les gestes manuels : « envoyer » du bandeau,<br/>de la fenêtre hors-ligne, et la remise en file
     TR->>PE: drain
 
     PE->>ED: itère les hooks d'avant-drain, UNE passe, en ordre
@@ -240,7 +246,8 @@ sequenceDiagram
         Note over PE,SV: LE CAS SESSION MORTE
         SV-->>PE: 401 — un 403 est un refus, pas une session morte
         PE->>PE: haltedBy authRequired — le drain S'ARRÊTE
-        PE-->>TR: les quatre déclencheurs s'éteignent
+        PE-->>TR: write, online, réveil et tick s'éteignent
+        Note over TR,PE: passent encore : storageReady, la passe d'ouverture<br/>d'une page neuve, et les gestes manuels
         Note over TR,PE: le core ne peut PAS voir une session revenir,<br/>et il le DIT. Sans cet arrêt, une session morte<br/>mettait une saisie à l'écart PAR MINUTE.
         CX->>CX: voit l'authentification revenir
         CX->>DB: requeueAll authRequired

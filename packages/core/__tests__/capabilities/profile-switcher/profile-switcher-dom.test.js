@@ -147,6 +147,23 @@ describe("switchToProfile()", () => {
         expect(assigned).toMatch(/[?&]t=\d+/);
     });
 
+    // 🛑 The reload kept the address's view — the OLD profile's permalink — and the new profile
+    // booted on it, clamped into its own extent: La Réunion opened half under the theme bar,
+    // never framed. A view belongs to its profile; the switch leaves it behind.
+    it("drops the old profile's permalink view from the address", () => {
+        Object.defineProperty(window.location, "href", {
+            get: () => "https://example.test/?a=1#gl_lat=-40&gl_lng=-63&gl_zoom=4&gl_theme=x",
+            set: (v) => {
+                assigned = v;
+            },
+            configurable: true,
+        });
+        switchToProfile("france-rail");
+        expect(assigned).toContain("profile=france-rail");
+        expect(assigned).not.toContain("#");
+        expect(assigned).not.toContain("gl_lat");
+    });
+
     it("refuses a forged profile id without touching storage or navigating", () => {
         // The id reaches a fetch path — a forged one must never get through.
         switchToProfile("../../etc/passwd");

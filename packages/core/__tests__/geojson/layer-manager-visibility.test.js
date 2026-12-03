@@ -20,9 +20,12 @@ vi.mock("../../src/utils/general/scale-utils.js", () => ({
 }));
 import { isScaleInRange } from "../../src/utils/general/scale-utils.js";
 import { LayerManagerVisibility } from "../../src/kernel/geojson/layers/visibility.js";
+import { runLifecycleTeardowns } from "../../src/kernel/shared/lifecycle.js";
 
 describe("geojson/layers/visibility", () => {
     beforeEach(() => {
+        // The labels remembered at a hide are module state, forgotten with the application.
+        runLifecycleTeardowns();
         state.layers = new Map();
         isScaleInRange.mockClear();
         if (typeof globalThis !== "undefined") globalThis.GeoLeaf = undefined;
@@ -200,7 +203,7 @@ describe("geojson/layers/visibility", () => {
         const syncImmediate = vi.fn();
         globalThis.GeoLeaf = {
             _LayerVisibilityManager: { setVisibility, VisibilitySource: { USER: "user" } },
-            Labels: { disableLabels },
+            Labels: { disableLabels, areLabelsEnabled: () => false },
             _LabelButtonManager: { syncImmediate },
         };
         LayerManagerVisibility.hideLayer("lyr1");
@@ -380,6 +383,41 @@ describe("geojson/layers/visibility", () => {
         globalThis.GeoLeaf = undefined;
         state.layers.clear();
     });
+
+    it.each([
+        ["éteintes à la main", true, false],
+        ["allumées à la main", false, true],
+    ])(
+        "🛑 masquer puis réafficher rend les étiquettes %s — pas le défaut du style",
+        (_l, byDefault, byHand) => {
+            // Hiding disabled them, and showing re-applied `visibleByDefault`: labels the user
+            // had turned off came back, and labels turned on by hand were lost.
+            let enabled = byHand;
+            const Labels = {
+                hasLabelConfig: () => true,
+                areLabelsEnabled: () => enabled,
+                enableLabels: vi.fn(() => (enabled = true)),
+                disableLabels: vi.fn(() => (enabled = false)),
+                refreshLabels: vi.fn(),
+            };
+            state.layers.set("lyr1", {
+                id: "lyr1",
+                currentStyle: { label: { visibleByDefault: byDefault } },
+            });
+            globalThis.GeoLeaf = {
+                _LayerVisibilityManager: {
+                    setVisibility: vi.fn(() => true),
+                    VisibilitySource: { USER: "user" },
+                },
+                Labels,
+            };
+            LayerManagerVisibility.hideLayer("lyr1");
+            LayerManagerVisibility.showLayer("lyr1");
+            expect(enabled).toBe(byHand);
+            globalThis.GeoLeaf = undefined;
+            state.layers.clear();
+        }
+    );
 
     it("showLayer calls refreshLabels when Labels enabled but visibleByDefault false", () => {
         const refreshLabels = vi.fn();

@@ -903,6 +903,60 @@ try {
         }
     );
 
+    // Same parser: `### Security` had no key, so a release made only of one was published with
+    // every list empty and a bare title. Security goes first in `correctifs` even when written
+    // last, and names the release; a Security-less release keeps the title of its first Added.
+    assertThat("deploy-docs : `### Security` paraît en tête des correctifs et au titre", () => {
+        delete require.cache[require.resolve("./deploy-docs.cjs")];
+        const { parseChangelog } = require("./deploy-docs.cjs");
+        const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "geoleaf-probe-news-sec-"));
+        try {
+            const file = path.join(scratch, "CHANGELOG.md");
+            fs.writeFileSync(
+                file,
+                [
+                    "## [3.0.3] - 2026-01-04",
+                    "### Security — BREAKING",
+                    "- sealed hole",
+                    "## [3.0.2] - 2026-01-03",
+                    "### Added",
+                    "- new member",
+                    "### Fixed",
+                    "- plain fix",
+                    "### Security",
+                    "- first hole",
+                    "- second hole",
+                    "## [3.0.1] - 2026-01-02",
+                    "### Added",
+                    "- sole member",
+                    "### Fixed",
+                    "- other fix",
+                    "## [3.0.0] - 2026-01-01",
+                    "### Fixed",
+                    "- last fix",
+                ].join("\n")
+            );
+            const got = parseChangelog(file).map(
+                (n) => `${n.title} / ${n.breaking} / ${n.ajouts} / ${n.correctifs}`
+            );
+            const want = [
+                "GeoLeaf v3.0.3 — sealed hole / true /  / sealed hole",
+                "GeoLeaf v3.0.2 — first hole / false / new member / first hole,second hole,plain fix",
+                "GeoLeaf v3.0.1 — sole member / false / sole member / other fix",
+                "GeoLeaf v3.0.0 / false /  / last fix",
+            ];
+            const failures = want
+                .map((w, i) => (got[i] === w ? "" : `« ${got[i]} » au lieu de « ${w} »`))
+                .filter(Boolean);
+            return {
+                ok: failures.length === 0,
+                detail: failures.length ? failures.join(" · ") : "ordre, titre et breaking tenus",
+            };
+        } finally {
+            fs.rmSync(scratch, { recursive: true, force: true });
+        }
+    });
+
     // Does the "every ci:local script is tracked" gate still resolve a
     // graph?
     //

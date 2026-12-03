@@ -30,7 +30,7 @@
  * creation), which does need the adapter and the merged config.
  *
  * @see globals for the orchestrator and import order
- * @see docs/architecture/BOOT_SEQUENCE.md
+ * @see docs/specs/CDC_kernel.md — the boot sequence
  */
 
 // B1 : log, errors, constants, security

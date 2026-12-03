@@ -13,6 +13,9 @@
     align-items: center;
     justify-content: center;
     background: var(--gl-color-bg-page, #1a1a2e);
+    /* The veil sits outside the application's root: without this, the failure screen drawn in
+       it took the page default font — a serif. The token is on `:root`. */
+    font-family: var(--gl-font-family, system-ui, sans-serif);
 }
 
 #gl-loader::after {
@@ -29,6 +32,12 @@
     to {
         transform: rotate(360deg);
     }
+}
+
+/* The failure screen outranks the notifications (+1): a toast raised during the boot — "theme
+   applied" — was drawn over the screen saying the application failed. Still in the signal band. */
+#gl-loader.gl-loader--error {
+    z-index: calc(var(--gl-z-signal) + 2);
 }
 
 #gl-loader.gl-loader--fade {

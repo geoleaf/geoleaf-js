@@ -27,9 +27,10 @@ import {
     toCasingPaint,
     styleRulesToPaint,
     collectHatchPatterns,
+    lineLayoutFor,
     type CasingConfig,
 } from "./maplibre-style-converter.js";
-import { setPaintAt, withGeometryGuard } from "./maplibre-primitives.js";
+import { setLayoutAt, setPaintAt, withGeometryGuard } from "./maplibre-primitives.js";
 import { registerHatchPattern } from "./maplibre-hatch-patterns.js";
 import { validateFillExtrusionStyle } from "./maplibre-extrusion-validator.js";
 import { geometryKindToGeoJSONTypes } from "../../kernel/config/layer-geometry.js";
@@ -158,6 +159,13 @@ function _resolveMergedFlat(style?: VectorTileStyleInput): Record<string, unknow
     return { ...defaultFlat, ...resolvedFlat };
 }
 
+/** The sub-layer type a VT sub-layer id ends with — `"casing"`, `"line"`, or `""`. */
+function _subTypeOf(subId: string): string {
+    if (subId.endsWith("-casing")) return "casing";
+    if (subId.endsWith("-line")) return "line";
+    return "";
+}
+
 /**
  * Resolves the MapLibre paint object for a VT sub-layer from its id suffix, or null
  * when the sub-layer should be skipped (disabled casing / unknown suffix).
@@ -228,6 +236,8 @@ function _addVtSubLayer(ctx: VtBuildCtx, subType: SubLayerType, mlType: string):
     // polygons, and an unconfined fill tries to fill the lines. Same guard as the GeoJSON
     // sub-layers; a filter set later composes with it (`MaplibreAdapter.setLayerFilter`).
     const guard = ctx.confine ? withGeometryGuard(subType, null) : null;
+    // `line-cap` / `line-join` are LAYOUT: on the paint, MapLibre refused the layer.
+    const layout = lineLayoutFor(subType, mergedFlat);
     map.addLayer(
         {
             id: subId,
@@ -235,6 +245,7 @@ function _addVtSubLayer(ctx: VtBuildCtx, subType: SubLayerType, mlType: string):
             source: sourceId,
             "source-layer": sourceLayer,
             paint,
+            ...(Object.keys(layout).length > 0 && { layout }),
             ...(guard && { filter: guard }),
             ...vtZoom,
         } as MaplibreLayerSpec,
@@ -379,5 +390,6 @@ export function updateVectorTileLayerStyle(
         for (const [prop, value] of Object.entries(paint)) {
             setPaintAt(map, subId, prop, value);
         }
+        setLayoutAt(map, subId, lineLayoutFor(_subTypeOf(subId), mergedFlat));
     }
 }

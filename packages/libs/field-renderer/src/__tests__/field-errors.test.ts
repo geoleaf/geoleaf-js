@@ -17,6 +17,7 @@ import { createFieldRendererBridge } from "../field-renderer-bridge.js";
 import { createResponsiveModal } from "../ui/responsive-modal.js";
 import { ComponentRegistry } from "../registry.js";
 import { textComponent } from "../types/text.js";
+import { checkboxComponent } from "../types/checkbox.js";
 import type { FieldConfig } from "../contract.js";
 
 const SCHEMA: FieldConfig[] = [
@@ -147,5 +148,23 @@ describe("« Enregistrer » ne reste plus muet", () => {
         await Promise.resolve();
 
         expect(onSave).toHaveBeenCalledTimes(1);
+    });
+});
+
+// 🛑 A required single checkbox refused the form and said nothing: it had no error slot, so the
+// bridge had nowhere to write the message `getErrors()` held.
+describe("case à cocher obligatoire — le refus est dit", () => {
+    it("la case seule porte un emplacement d'erreur, peint à la validation", () => {
+        ComponentRegistry.register(checkboxComponent);
+        const bridge = createFieldRendererBridge(
+            [{ id: "c", type: "checkbox", label: "J'accepte", required: true }],
+            {},
+            { lang: "fr" }
+        );
+        expect(bridge.validate()).toBe(false);
+        const slot = slotOf(bridge.el, "c");
+        expect(slot.hidden).toBe(false);
+        expect(slot.textContent).not.toBe("");
+        expect(controlOf(bridge.el, "c").getAttribute("aria-invalid")).toBe("true");
     });
 });

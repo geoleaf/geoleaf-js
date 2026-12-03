@@ -92,6 +92,9 @@ const lang_fr: Record<string, string> = {
     "measure.aria.gpsTool": "Outil mesure GPS",
     "measure.aria.annotationTooltipTool": "Outil étiquette tooltip",
     "measure.aria.clearBtn": "Effacer toutes les mesures",
+    "measure.confirm.clearMessage": "Effacer toutes les mesures ? Cette action est définitive.",
+    "measure.confirm.clearOk": "Effacer",
+    "measure.confirm.cancel": "Annuler",
     "measure.aria.exportBtn": "Exporter les mesures en GeoJSON",
     "measure.aria.deleteAnnotation": "Supprimer l'annotation",
 };

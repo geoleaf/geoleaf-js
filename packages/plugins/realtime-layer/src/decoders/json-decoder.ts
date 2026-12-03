@@ -30,9 +30,12 @@ interface RawFeature {
 type JsonPayload =
     { type: "FeatureCollection"; features: RawFeature[] } | RawFeature[] | RawFeature | string;
 
-/** Derive a stable string id from a feature (`id` → `properties.id` → `properties._id`). */
-function _deriveId(feature: RawFeature): string {
-    const raw = feature.id ?? feature.properties?.["id"] ?? feature.properties?.["_id"];
+/** Derive a stable string id from a feature: the declared `idField`, then `id` → `properties.id` → `properties._id`. */
+function _deriveId(feature: RawFeature, idField?: string): string {
+    // 🛑 The layer's declared `idField` is THE key (RT-18) — ahead of `id`. Ignored, entities
+    // without `id` all decoded to "" and merged into one on the map.
+    const declared = idField ? feature.properties?.[idField] : undefined;
+    const raw = declared ?? feature.id ?? feature.properties?.["id"] ?? feature.properties?.["_id"];
     if (raw === null || raw === undefined) return "";
     if (typeof raw === "object") return JSON.stringify(raw);
     return String(raw);
@@ -45,6 +48,16 @@ function _deriveId(feature: RawFeature): string {
  * deliver. A snapshot replaces the layer's features; a delta patches the ones it names.
  */
 export class JsonDecoder implements IDecoder {
+    readonly #idField: string | undefined;
+
+    /**
+     * @param options - `idField`: the property that identifies an entity, as the layer declares
+     *   it (`realtime.idField`). Absent, `id`, then `properties.id`, then `properties._id`.
+     */
+    constructor(options: { idField?: string } = {}) {
+        this.#idField = options.idField;
+    }
+
     decode(data: unknown): DecodedUpdate[] {
         const parsed = this._parse(data);
         return this._toUpdates(parsed);
@@ -89,7 +102,7 @@ export class JsonDecoder implements IDecoder {
 
     private _featureToUpdate(feature: RawFeature): DecodedUpdate {
         return {
-            id: _deriveId(feature),
+            id: _deriveId(feature, this.#idField),
             properties: feature.properties ?? {},
             ...(feature.geometry != null && { geometry: feature.geometry }),
             action: "upsert",

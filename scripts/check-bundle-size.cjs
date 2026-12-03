@@ -332,7 +332,12 @@ const PLUGIN_BUDGETS_GZ_KB = {
     //
     // `ceil(×1.15)` and `ceil(×1.30)` render 13 and 15: above the ~7 KB where the
     // rounding rule collides, hence no manual raise.
-    routing: { boot: { warn: 13, fail: 15 }, total: { warn: 13, fail: 15 } }, // 11.05
+    //
+    // 🛑 **RE-ANCHORED 11.05 → 17.2 on 2026-12-02, decided by Mattieu** — the four dictionaries
+    // es, de, it, pt (the plugin spoke French under those languages). Loaded with the entry, as
+    // isochrone's are: a deferred dictionary leaves the labels built at boot in French. The
+    // ratchet bit; `ceil(×1.15)` and `ceil(×1.30)` render 20 and 23.
+    routing: { boot: { warn: 20, fail: 23 }, total: { warn: 20, fail: 23 } }, // 17.2
     // isochrone — no npm dependency, no lazy chunk: the entry is the whole plugin (engine
     // adapter, stack, window, six dictionaries). Anchored on its first measure, on a purged
     // `dist/`; until this key existed it was weighed against the default 40/60, where it could
@@ -408,13 +413,18 @@ const PLUGIN_BUDGETS_GZ_KB = {
     //
     // 📌 The other fourteen were checked against the same formula in the same pass and none
     // needed moving: they are already at, or tighter than, what it prescribes.
-    navigation: { boot: { warn: 13, fail: 14 }, total: { warn: 13, fail: 14 } }, // 10.52
+    //
+    // 🛑 RE-ANCHORED 10.52 → 14.2 on 2026-12-02, decided by Mattieu: its four dictionaries
+    // es, de, it, pt, loaded with the entry like routing's. `ceil(×1.15)`, `ceil(×1.30)`: 17, 19.
+    navigation: { boot: { warn: 17, fail: 19 }, total: { warn: 17, fail: 19 } }, // 14.2
     // position-share: zero npm deps — two transports, the loop, and a ten-line haversine
     // rather than a deep import into the core (PCB-01). ⚠️ Anchored the day it landed, and it
     // had to be: the default is 40/60, so a plugin measured at 4.4 sat 13× under its own
     // threshold — the budget would have passed whatever happened to it, which is the "green if
     // forgotten" case this table exists to close.
-    "position-share": { boot: { warn: 5, fail: 6 }, total: { warn: 5, fail: 6 } }, // 4.4
+    // Re-anchored 4.4 → 5.1 on 2026-12-02 (its four dictionaries, decided by Mattieu): the warn
+    // fired. `ceil(×1.15)` and `ceil(×1.30)` render 6 and 7.
+    "position-share": { boot: { warn: 6, fail: 7 }, total: { warn: 6, fail: 7 } }, // 5.1
 };
 // Plugins to scan — derived from package.json#workspaces, not typed
 // out. The BUDGETS above stay hand-written on purpose: they are data (a measured

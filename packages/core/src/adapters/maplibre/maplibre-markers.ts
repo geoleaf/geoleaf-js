@@ -96,6 +96,8 @@ export function buildMarker(
     // passing "map" here is what makes the engine re-derive `rotation − bearing` every frame.
     if (typeof options?.rotation === "number") markerOpts.rotation = options.rotation;
     if (options?.rotationAlignment) markerOpts.rotationAlignment = options.rotationAlignment;
+    // Same rule: the tilt alignment is decided at creation, and nothing can change it afterwards.
+    if (options?.pitchAlignment) markerOpts.pitchAlignment = options.pitchAlignment;
 
     const marker = new maplibregl.Marker(markerOpts);
     marker.setLngLat(toMapLibreLngLat(position)).addTo(map);

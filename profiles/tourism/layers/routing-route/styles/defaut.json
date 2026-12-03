@@ -6,7 +6,7 @@
         "font": {
             "sizePt": 8
         },
-        "color": "#7c2d92",
+        "color": "#0b57d0",
         "opacity": 1,
         "buffer": {
             "enabled": true,
@@ -19,13 +19,13 @@
         "_comment": "⚠️ Ce style porte DEUX familles de clés, et c'est délibéré : la couche est MIXTE. Le plugin y publie une LineString (le tracé) ET un Point par étape, dans la même source. `color` / `weight` / `casing` peignent le tracé ; `fillColor` / `fillOpacity` / `radius` peignent les étapes. Sans ces trois dernières, aucune propriété n'était émise et MapLibre appliquait ses propres défauts — un disque NOIR de rayon 5 — là où il fallait une pastille.",
         "casing": {
             "enabled": true,
-            "color": "#581c87",
+            "color": "#0b57d0",
             "opacity": 1,
-            "widthPx": 1
+            "widthPx": 1.5
         },
-        "color": "#9333ea",
-        "opacity": 0.9,
-        "weight": 4,
+        "color": "#1a73e8",
+        "opacity": 1,
+        "weight": 6,
         "fillColor": "#ffffff",
         "fillOpacity": 1,
         "radius": 6

@@ -35,8 +35,9 @@ type ErrorClassConstructor = new (message: string, context?: ErrorContext) => Ge
  *
  * Beyond `message`, an instance holds a free-form `context` bag and an ISO-8601 `timestamp`
  * set at construction, so a caught error can be logged or serialised without the catch site
- * having to reconstruct where it came from. `name` is taken from the concrete constructor,
- * which is what makes the subclasses distinguishable after a `JSON.stringify`.
+ * having to reconstruct where it came from. `name` is the class's own name, written literally by
+ * each class of this module — a minified bundle keeps it —, which is what makes the subclasses
+ * distinguishable after a `JSON.stringify`.
  *
  * ⚠️ `code` is declared here but **only set by the subclasses** — an instance of this base
  * class has `code === undefined`. Use {@link getErrorCode}, which falls back to
@@ -63,7 +64,10 @@ export class GeoLeafError extends Error {
 
     constructor(message: string, context: ErrorContext = {}) {
         super(message);
-        this.name = this.constructor.name;
+        // LITERAL for the classes of this module (each subclass overrides it below): a minifier
+        // renames classes, and `constructor.name` came out as "E" in the shipped bundle. An
+        // integrator's own subclass keeps its class name — its code is not minified with ours.
+        this.name = new.target === GeoLeafError ? "GeoLeafError" : new.target.name;
         this.context = context;
         this.timestamp = new Date().toISOString();
         if (Error.captureStackTrace) {
@@ -117,6 +121,7 @@ export class GeoLeafError extends Error {
  * ```
  */
 export class ValidationError extends GeoLeafError {
+    override name = "ValidationError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -149,6 +154,7 @@ export class ValidationError extends GeoLeafError {
  * ```
  */
 export class SecurityError extends GeoLeafError {
+    override name = "SecurityError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -180,6 +186,7 @@ export class SecurityError extends GeoLeafError {
  * ```
  */
 export class ConfigError extends GeoLeafError {
+    override name = "ConfigError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -203,6 +210,7 @@ export class ConfigError extends GeoLeafError {
  * ```
  */
 export class NetworkError extends GeoLeafError {
+    override name = "NetworkError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -226,6 +234,7 @@ export class NetworkError extends GeoLeafError {
  * ```
  */
 export class InitializationError extends GeoLeafError {
+    override name = "InitializationError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -247,6 +256,7 @@ export class InitializationError extends GeoLeafError {
  * ```
  */
 export class MapError extends GeoLeafError {
+    override name = "MapError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -270,6 +280,7 @@ export class MapError extends GeoLeafError {
  * ```
  */
 export class DataError extends GeoLeafError {
+    override name = "DataError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -292,6 +303,7 @@ export class DataError extends GeoLeafError {
  * ```
  */
 export class POIError extends GeoLeafError {
+    override name = "POIError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -313,6 +325,7 @@ export class POIError extends GeoLeafError {
  * ```
  */
 export class RouteError extends GeoLeafError {
+    override name = "RouteError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);
@@ -335,6 +348,7 @@ export class RouteError extends GeoLeafError {
  * ```
  */
 export class UIError extends GeoLeafError {
+    override name = "UIError";
     declare code: string;
     constructor(message: string, context: ErrorContext = {}) {
         super(message, context);

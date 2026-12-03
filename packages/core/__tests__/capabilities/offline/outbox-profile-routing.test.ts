@@ -69,6 +69,7 @@ let IndexedDB: Db;
 let applyEdit: (input: Record<string, unknown>) => Promise<unknown>;
 let pushOutbox: () => Promise<{ pushed: number; failed: number }>;
 let requeueQuarantined: (id: string) => Promise<{ ok: boolean; refused?: string }>;
+let requeueAll: (reason?: string) => Promise<{ ok: boolean; requeued: number; skipped: number }>;
 let readSyncStatus: () => Promise<{ owed: number; quarantined: number }>;
 let active: Profile;
 let fetchSpy: ReturnType<typeof vi.fn>;
@@ -136,9 +137,10 @@ describe("la file d'écriture route chaque entrée vers SON profil", () => {
             (await import("../../../src/capabilities/offline/write/sync-status.js")) as unknown as {
                 readSyncStatus: typeof readSyncStatus;
             });
-        ({ requeueQuarantined } =
+        ({ requeueQuarantined, requeueAll } =
             (await import("../../../src/capabilities/offline/write/quarantine-api.js")) as unknown as {
                 requeueQuarantined: typeof requeueQuarantined;
+                requeueAll: typeof requeueAll;
             });
         (StorageContract as unknown as { init(m: unknown): void }).init({
             get DB() {
@@ -252,6 +254,27 @@ describe("la file d'écriture route chaque entrée vers SON profil", () => {
         expect(outcome).toMatchObject({ ok: false, refused: "causeStillPresent" });
         activate(PROFILE_A);
         expect(await requeueQuarantined(row!.id)).toMatchObject({ ok: true });
+    });
+
+    it("🛑 la relance groupée ne relance que les entrées du profil actif", async () => {
+        await capture("Saisi sous A");
+        activate(PROFILE_B);
+        await capture("Saisi sous B");
+        const outbox = IndexedDB._ensureModule("Outbox") as {
+            updateState(id: string, state: string, patch: unknown): Promise<void>;
+        };
+        for (const row of await readOutbox()) {
+            await outbox.updateState(row.id, "quarantined", { quarantine: "retryBudgetExhausted" });
+        }
+
+        const outcome = await requeueAll();
+
+        expect(outcome).toMatchObject({ ok: true, requeued: 1 });
+        const states = (await readOutbox()).map((r) => [r.profileId, r.state]).sort();
+        expect(states).toEqual([
+            [PROFILE_A.id, "quarantined"],
+            [PROFILE_B.id, "pending"],
+        ]);
     });
 
     it("une entrée d'avant le champ (sans profileId) garde le comportement d'avant", async () => {

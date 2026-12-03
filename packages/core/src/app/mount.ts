@@ -80,7 +80,7 @@ export type MountFailureReason =
  * the class, which is not exported from the package entry.
  */
 export class GeoLeafMountError extends GeoLeafError {
-    /** Set explicitly: the base class reads `constructor.name`, which a minifier renames. */
+    /** Set explicitly: the base class names a subclass it does not know by its class name, which a minifier renames. */
     override name = "GeoLeafMountError";
 
     /** Why the boot did not reach `geoleaf:app:ready` — see {@link MountFailureReason}. */
@@ -419,6 +419,9 @@ class MountLifecycle implements MountController {
                 app.startApp(options).then(undefined, onBootError);
                 return;
             }
+            // Handed over HERE, when the boot really starts: a boot queued behind an unmount
+            // would otherwise lose them to the teardown, which forgets the previous boot's.
+            this._applyCallbacks(options);
             this._start(_newSession(options, null));
         };
         if (this._pending > 0) void this._enqueue(startBoot);

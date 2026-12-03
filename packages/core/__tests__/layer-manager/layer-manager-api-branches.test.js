@@ -155,6 +155,34 @@ describe("layer-manager-api — branch coverage", () => {
         expect(LayerManager._options.sections[0].id).toBe("geojson-default");
     });
 
+    it("🛑 _registerGeoJsonLayer keeps the section sorted by descending zIndex", () => {
+        // Each batch of layers was sorted before registration, but the section only appended:
+        // batches, and a layer created later, landed out of order in the Layers panel.
+        LayerManager._options.sections = [];
+        LayerManager._control = { updateSections: vi.fn() };
+        LayerManager._registerGeoJsonLayer("bas", { layerManagerId: "s", zIndex: 40 });
+        LayerManager._registerGeoJsonLayer("haut", { layerManagerId: "s", zIndex: 97 });
+        LayerManager._registerGeoJsonLayer("milieu", { layerManagerId: "s", zIndex: 75 });
+        LayerManager._registerGeoJsonLayer("sans", { layerManagerId: "s" });
+        expect(LayerManager._options.sections[0].items.map((i) => i.id)).toEqual([
+            "haut",
+            "milieu",
+            "bas",
+            "sans",
+        ]);
+    });
+
+    it("🛑 a later registration that knows the zIndex updates the entry and re-sorts", () => {
+        // A layer listed from the profile before its config file was read entered at rank 0;
+        // registered again once loaded, with its real rank, it was left where it was.
+        LayerManager._options.sections = [];
+        LayerManager._control = { updateSections: vi.fn() };
+        LayerManager._registerGeoJsonLayer("a", { layerManagerId: "s", zIndex: 50 });
+        LayerManager._registerGeoJsonLayer("tard", { layerManagerId: "s" });
+        LayerManager._registerGeoJsonLayer("tard", { layerManagerId: "s", zIndex: 97 });
+        expect(LayerManager._options.sections[0].items.map((i) => i.id)).toEqual(["tard", "a"]);
+    });
+
     it("_registerGeoJsonLayer uses layerManagerId option", () => {
         LayerManager._options.sections = [];
         LayerManager._control = { updateSections: vi.fn() };

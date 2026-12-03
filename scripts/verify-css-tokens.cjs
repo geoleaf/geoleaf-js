@@ -63,6 +63,10 @@ const RUNTIME_SET = {
     // `PEEK_CLEARANCE_VAR` on the map's host), hence invisible to a literal grep.
     "--gl-sheet-peek-height": "packages/core/src/kernel/ui/mobile/mobile-toolbar-sheet.ts:289",
     "--gl-sheet-peek-clearance": "packages/core/src/kernel/ui/mobile/mobile-toolbar-sheet.ts:294",
+    // The table drawer's real height, on open and while it is resized: the left toolbar
+    // takes it off its band.
+    "--gl-table-panel-height":
+        "packages/plugins/table/src/table-api.ts:107, packages/plugins/table/src/panel-resize.ts:63",
     "--gl-measure-top": "packages/plugins/measure/src/floating-menu.ts:206",
     "--gl-measure-left": "packages/plugins/measure/src/floating-menu.ts:207",
     "--gl-measure-max-h": "packages/plugins/measure/src/floating-menu.ts:337",
@@ -113,6 +117,9 @@ const HOST_HOOKS = {
     // than common ones sets these; otherwise the panel reads the core's `--gl-z-panel` scale.
     "--gl-z-table-panel": "packages/core/docs/CHANGELOG.md",
     "--gl-z-table-panel-overlay": "packages/core/docs/CHANGELOG.md",
+    // The guidance's position marker: the plugin's own colour, blue by default, never the theme's
+    // accent. A host that wants its brand colour on it sets this one.
+    "--gl-nav-position-color": "packages/plugins/navigation/README.md",
 };
 
 const PKG = path.join(ROOT, "packages");

@@ -80,6 +80,12 @@
 /* --------------------------------------------------------------------------
    Bande d'onglets verticale - toujours visible
    -------------------------------------------------------------------------- */
+/* The tablist inside the strip lays its tabs out as the strip's own children: the strip's
+   column, gap and separator margin keep working unchanged. */
+.gl-rp-tabs__list {
+    display: contents;
+}
+
 .gl-rp-tabs {
     display: flex;
     flex-direction: column;
@@ -399,5 +405,14 @@
     body.gl-right-panel-open:has(#gl-right-panel.gl-has-active) .maplibregl-ctrl-bottom-right,
     body.gl-right-panel-open:has(#gl-right-panel.gl-has-active) .maplibregl-ctrl-top-right {
         right: 356px !important;
+    }
+
+    /* The feature side panel (`gl-poi-sidepanel-open`, posted on the body by feature-info) sits
+       left of the strip and covered the credit: the corners move by its width too. HERE and not
+       in the capability's sheet: an `!important` of this earlier layer outranks one of a later
+       layer, whatever its specificity — measured, the capability's rule did not move them. */
+    body.gl-right-panel-open.gl-poi-sidepanel-open .maplibregl-ctrl-bottom-right,
+    body.gl-right-panel-open.gl-poi-sidepanel-open .maplibregl-ctrl-top-right {
+        right: calc(var(--gl-sidepanel-width, 360px) + 39px) !important;
     }
 }

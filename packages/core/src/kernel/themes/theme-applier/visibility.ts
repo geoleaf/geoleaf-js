@@ -155,6 +155,11 @@ TA._applyLayerConfig = function (layerConfig: ThemeLayerConfig) {
     if (layerData && !_isThemeable(layerData)) {
         return Promise.resolve();
     }
+    // Not loaded yet: the profile's declaration decides. Loading it here would hand it to the
+    // theme (its visibility and style), which is what `themeable: false` refuses.
+    if (!layerData && TA._isDeclaredUnthemeable?.(layerId)) {
+        return Promise.resolve();
+    }
 
     // R-perf S1 (refinement) — full per-layer cost: captures the pre-load gap
     // (ThemeCache.get lookup, def normalisation) + load + post-load style apply,

@@ -58,6 +58,11 @@ const langTemplateFr = {
     // concatenation: the two swap order between languages.
     "navigation.voice.ahead": "Dans {0}, {1}",
     "navigation.maneuver.unknown": "Poursuivez",
+    "navigation.position.unsupported":
+        "Cet appareil ne donne pas sa position : le guidage ne peut pas vous suivre.",
+    "navigation.position.denied": "Localisation refusée — autorisez-la pour être guidé.",
+    "navigation.position.unavailable": "Position introuvable pour l'instant — en attente du GPS.",
+    "navigation.position.timeout": "Aucune position reçue — en attente du GPS.",
     "navigation.reroute.network":
         "Hors trajet — recalcul indisponible sans réseau. Le guidage continue sur l'itinéraire préparé.",
     "navigation.reroute.timeout":

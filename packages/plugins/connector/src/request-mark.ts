@@ -24,7 +24,7 @@
  * as `write.auth`.
  *
  * ⚠️ **Written twice, and held equal by a guard.** The core sets it
- * (`capabilities/offline/write/push-engine.ts`) and this plugin never imports the core: the core
+ * (`capabilities/offline/write/write-auth-mark.ts`) and this plugin never imports the core: the core
  * guard `write-auth-mark.guard.test.ts` fails the day the two names differ.
  */
 const WRITE_AUTH_MARK = "geoleafWriteAuth";

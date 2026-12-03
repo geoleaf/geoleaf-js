@@ -233,6 +233,28 @@
         transition: all 0.28s ease;
     }
 
+    /* 🛑 THE TOOL STRIP AND THE CREDIT STAY IN VIEW. Measured at 1440 px: the panel (z above the
+       strip) covered the right-hand tab strip, and the credit ran under it. The map is NOT
+       shifted (the rule above loses the cascade), so the engine's right corners are moved by
+       the panel's width. `!important` for the reason `geoleaf-desktop-panel.css` gives: the
+       engine's sheet is unlayered, and only a layered `!important` outranks it. */
+    @media (min-width: 769px) {
+        body.gl-poi-sidepanel-open .maplibregl-ctrl-bottom-right,
+        body.gl-poi-sidepanel-open .maplibregl-ctrl-top-right {
+            right: calc(var(--gl-sidepanel-width) + 4px) !important;
+        }
+    }
+
+    @media (min-width: 1440px) {
+        /* Left of the 35 px tab strip, which keeps its tools reachable. */
+        body.gl-right-panel-open .gl-poi-sidepanel {
+            right: 35px;
+        }
+        /* The corners at this width are set by `geoleaf-desktop-panel.css`: an `!important` of
+           an EARLIER layer outranks ours, so the rule that moves them for this panel lives
+           there, in the kernel's layer. */
+    }
+
     /* ==========================================================================
    Mobile : side panel full-width en overlay (pas de push de la carte)
    ========================================================================== */

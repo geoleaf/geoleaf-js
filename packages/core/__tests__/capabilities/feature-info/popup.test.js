@@ -261,6 +261,31 @@ describe("handleClick()", () => {
         handleClick(DETAIL);
         expect(document.querySelector(".gl-poi-popup__link")).toBeNull();
     });
+    // 🛑 FE-21 is about the panel THIS entity would show: its only field empty here, the link
+    // opened an empty drawer.
+    it('"Voir plus" is absent when the panel\'s fields are all empty on this entity', () => {
+        stubGeoLeaf({ ...DEFAULT_POPUP, sidepanel: [{ field: "missing" }] });
+        handleClick(DETAIL);
+        expect(popup()).not.toBeNull();
+        expect(document.querySelector(".gl-poi-popup__link")).toBeNull();
+    });
+    // 🛑 No field for the popup, some for the panel: the click opened a popup holding nothing but
+    // "See more". Decided 02/12/2026: the click opens the panel itself, and no popup.
+    it("no popup field but a panel to show: the click opens the panel, no popup", () => {
+        stubGeoLeaf({ popup: [], sidepanel: [{ field: "name" }] });
+        handleClick(DETAIL);
+        expect(popup()).toBeNull();
+        expect(FakePopup.instances.length).toBe(0);
+        expect(document.querySelector(".gl-poi-sidepanel")?.textContent).toContain(
+            "Col du Tourmalet"
+        );
+    });
+    it("no popup field and nothing for the panel on this entity: nothing opens", () => {
+        stubGeoLeaf({ popup: [], sidepanel: [{ field: "missing" }] });
+        handleClick(DETAIL);
+        expect(popup()).toBeNull();
+        expect(document.querySelector(".gl-poi-sidepanel.open")).toBeNull();
+    });
     it('"Voir plus" is absent when a layout override carries no field', () => {
         handleClick(DETAIL, { fields: [] });
         expect(document.querySelector(".gl-poi-popup__link")).toBeNull();

@@ -38,6 +38,22 @@ describe("openModal / createModal", () => {
         expect(exportLogic.initializeCacheContent).toHaveBeenCalled();
     });
 
+    test("🛑 la fenêtre se dit fenêtre modale, et porte le nom de son titre", () => {
+        // Neither `role="dialog"`, nor `aria-modal`, nor a name: a screen reader announced a
+        // group of controls, with nothing to say it was a window nor which one.
+        ModalManager.openModal();
+
+        const dialog = document.querySelector("#gl-cache-modal [role='dialog']");
+        expect(dialog).toBeTruthy();
+        expect(dialog.getAttribute("aria-modal")).toBe("true");
+        const titleId = dialog.getAttribute("aria-labelledby");
+        expect(titleId).toBeTruthy();
+        const title = document.getElementById(titleId);
+        expect(title?.classList.contains("gl-cache-modal__title")).toBe(true);
+        expect(dialog.contains(title)).toBe(true);
+        expect(title.querySelector("[aria-hidden='true']")?.textContent).toBe("💾");
+    });
+
     test("réutilise le modal existant au second appel (pas de doublon)", () => {
         ModalManager.openModal();
         ModalManager.openModal();

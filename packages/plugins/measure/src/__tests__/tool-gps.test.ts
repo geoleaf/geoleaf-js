@@ -587,6 +587,31 @@ describe("deactivateGps", () => {
         uninstallGeolocButtonMock(ctrl);
     });
 
+    // The core's watch runs from its start (`watchId`) but reads `active` only from its first fix.
+    // A watch still searching read as off: starting clicked it — switching it off — and stopping
+    // left on a watch this tool had switched on.
+    it("does NOT click a watch still searching for its first fix", () => {
+        const { link, ctrl } = installGeolocButtonMock();
+        const clickSpy = vi.spyOn(link, "click");
+        (globalThis as any).GeoLeaf.geoState.watchId = 7;
+        activateGps(map);
+        expect(clickSpy).not.toHaveBeenCalled();
+        deactivateGps();
+        expect(clickSpy).not.toHaveBeenCalled();
+        uninstallGeolocButtonMock(ctrl);
+    });
+
+    it("switches off the watch it switched on, even before its first fix", () => {
+        const { link, ctrl } = installGeolocButtonMock();
+        const clickSpy = vi.spyOn(link, "click");
+        activateGps(map);
+        expect(clickSpy).toHaveBeenCalledTimes(1);
+        (globalThis as any).GeoLeaf.geoState.watchId = 7; // started, still searching
+        deactivateGps();
+        expect(clickSpy).toHaveBeenCalledTimes(2);
+        uninstallGeolocButtonMock(ctrl);
+    });
+
     it("does NOT deactivate geoloc control if geoloc was already active before tool", () => {
         const gl = installMockGeoLeaf({ geolocActive: true });
         const localMap = gl._nativeMap;

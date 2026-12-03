@@ -13,7 +13,7 @@ import {
     enterExclusiveMode,
     exitExclusiveMode,
     isCapabilityOn,
-    isGeolocationActive,
+    isGeolocationWatching,
     warnCapabilityMissing,
 } from "@geoleaf/host-runtime";
 import type { MeasureConfig, MeasureMap, MeasureMapMouseEvent } from "../types.js";
@@ -68,8 +68,10 @@ function _getGeolocLink(): HTMLAnchorElement | null {
 }
 
 /**
- * Whether the core's watch is on — read through `@geoleaf/host-runtime`, which declares its state
- * once.
+ * Whether the core's watch runs — with a fix, or still searching for its first one — read
+ * through `@geoleaf/host-runtime`, which declares its state once. The click on the control
+ * toggles on that very question: a watch still searching read as off, so starting a measurement
+ * then switched it off, and stopping left on a watch this tool had switched on.
  *
  * 🛑 Until 15/10/2026 this read `GeoLeaf.UI._geolocationActive`, a field the core has never had: it
  * was always `false`, so the tool always clicked the control — and the click TOGGLES the watch. A
@@ -78,7 +80,7 @@ function _getGeolocLink(): HTMLAnchorElement | null {
  * green.
  */
 function _isGeolocActive(): boolean {
-    return isGeolocationActive();
+    return isGeolocationWatching();
 }
 
 // ---------------------------------------------------------------------------

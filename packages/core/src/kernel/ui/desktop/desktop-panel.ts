@@ -114,6 +114,24 @@ function _injectMobileThemeToggle(): void {
     _mobileThemeToggle = btn;
 }
 
+/**
+ * Puts the theme toggle in the mobile toolbar, now or as soon as the toolbar appears.
+ *
+ * 🛑 AT EVERY WIDTH, NOT ONLY WITH THE DESKTOP PANEL. It used to run in `activatePanel()`, which
+ * runs above the desktop breakpoint only — where the mobile toolbar is hidden: a phone never got
+ * the button, and nothing on it offered the dark theme. ONE block with its observer: gating just
+ * the injection would leave the observer armed for nothing.
+ */
+function _armMobileThemeToggle(): void {
+    if (!_showThemeToggle || _mobileThemeToggle || _themeObserver) return;
+    _tryInjectMobile();
+    if (_mobileThemeToggle) return;
+    _themeObserver = new MutationObserver(() => {
+        _tryInjectMobile();
+    });
+    _themeObserver.observe(document.body, { childList: true, subtree: true });
+}
+
 function _tryInjectMobile(): void {
     if (_mobileThemeToggle) return;
     _injectMobileThemeToggle();
@@ -200,8 +218,14 @@ function buildTabsDom(
 ): void {
     const tabs = document.createElement("div");
     tabs.className = "gl-rp-tabs";
-    tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", getLabel("aria.panel.nav"));
+    // 🛑 THE STRIP IS NOT THE TABLIST. It also holds action buttons (table, print, share, theme,
+    // language…), and a `tablist` may only own tabs — axe flagged it critical. The tabs live in
+    // their own list, laid out as if they were the strip's children (`display: contents`).
+    const list = document.createElement("div");
+    list.className = "gl-rp-tabs__list";
+    list.setAttribute("role", "tablist");
+    list.setAttribute("aria-label", getLabel("aria.panel.nav"));
+    tabs.appendChild(list);
     const allDefs = [
         { id: "filters", label: titles.filters, visible: show.filters, icon: ICON_FILTERS },
         { id: "layers", label: titles.layers, visible: show.layers, icon: ICON_LAYERS },
@@ -209,7 +233,7 @@ function buildTabsDom(
     ];
     const defs = allDefs.filter((d) => d.visible);
     for (const [i, def] of defs.entries()) {
-        tabs.appendChild(makeTabButton(panel, def.id, def.label, i === 0, def.icon));
+        list.appendChild(makeTabButton(panel, def.id, def.label, i === 0, def.icon));
     }
     // Registered panes come after the built-ins and before the theme separator, which
     // carries `margin-top: auto` and pushes the icon stack to the bottom of the strip.
@@ -217,7 +241,7 @@ function buildTabsDom(
     // blank square — the registry is a public seam, and a third party's pane must not
     // vanish because this strip changed its own shape.
     for (const pane of listPanelPanes()) {
-        tabs.appendChild(makeTabButton(panel, pane.id, getLabel(pane.labelKey), false, pane.icon));
+        list.appendChild(makeTabButton(panel, pane.id, getLabel(pane.labelKey), false, pane.icon));
     }
     // B3: arrow key navigation (roving focus, no auto-select)
     tabs.addEventListener("keydown", (e: KeyboardEvent) => {
@@ -323,7 +347,9 @@ function _closeAllTabs(panel: HTMLElement): void {
         panel
             .querySelector<HTMLElement>(".gl-rp-tab.gl-is-active")
             ?.getAttribute("data-gl-rp-tab") ?? null;
-    const allTabs = Array.from(panel.querySelectorAll<HTMLElement>(".gl-rp-tab"));
+    // `[role='tab']`, not `.gl-rp-tab`: a registry button shares the class and is no tab —
+    // `aria-selected` on it is an attribute its role does not allow.
+    const allTabs = Array.from(panel.querySelectorAll<HTMLElement>("[role='tab']"));
     allTabs.forEach((t) => {
         t.classList.remove("gl-is-active");
         t.setAttribute("aria-selected", "false");
@@ -496,16 +522,6 @@ function activatePanel(): void {
     for (const pane of listPanelPanes()) {
         adoptPane(pane);
     }
-    // ONE block: gating just the injection would leave the observer armed for nothing.
-    if (_showThemeToggle) {
-        _tryInjectMobile();
-        if (!_mobileThemeToggle) {
-            _themeObserver = new MutationObserver(() => {
-                _tryInjectMobile();
-            });
-            _themeObserver.observe(document.body, { childList: true, subtree: true });
-        }
-    }
     document.body.classList.add("gl-right-panel-open");
 }
 
@@ -543,7 +559,7 @@ function deactivatePanel(): void {
     }
     _restoreEntries = [];
     if (_panel) {
-        _panel.querySelectorAll<HTMLElement>(".gl-rp-tab").forEach((t) => {
+        _panel.querySelectorAll<HTMLElement>("[role='tab']").forEach((t) => {
             t.classList.remove("gl-is-active");
             t.setAttribute("aria-selected", "false");
         });
@@ -555,10 +571,6 @@ function deactivatePanel(): void {
         filterTab?.classList.remove("has-filters");
     }
     document.removeEventListener("geoleaf:filters:applied", _refreshFilterTabIndicator);
-    if (_themeObserver) {
-        _themeObserver.disconnect();
-        _themeObserver = null;
-    }
     document.body.classList.remove("gl-right-panel-open");
 }
 
@@ -609,12 +621,14 @@ export function initDesktopPanel(options: DesktopPanelOptions): void {
  * Moves the filter panel, the layer manager and the legend into their tabs of the side panel.
  *
  * Any of the three built after this call is adopted as soon as it appears, so the call need not
- * follow `Legend.init()` or `LayerManager.init()`. A no-op before `initDesktopPanel()` and below
- * the desktop breakpoint, whose crossing activates the panel on its own.
+ * follow `Legend.init()` or `LayerManager.init()`. Below the desktop breakpoint the panel stays
+ * closed — its crossing activates it on its own — but the mobile toolbar still receives the theme
+ * toggle, at every width. A no-op before `initDesktopPanel()`.
  */
 
 export function activateDesktopPanel(): void {
     if (!_mql) return;
+    _armMobileThemeToggle();
     if (_mql.matches) {
         activatePanel();
     }
@@ -692,6 +706,8 @@ export function destroyDesktopPanel(): void {
     _panel = null;
     _isActive = false;
     _restoreEntries = [];
+    _themeObserver?.disconnect();
+    _themeObserver = null;
     // The node lives OUTSIDE the panel removed here, and the gate never evicts.
     _mobileThemeToggle?.remove();
     _mobileThemeToggle = null;
@@ -731,11 +747,10 @@ function syncRegisteredPanes(): void {
     for (const pane of listPanelPanes()) {
         if (_panel.querySelector("[data-gl-rp-tab='" + pane.id + "']")) continue;
         const btn = makeTabButton(_panel, pane.id, getLabel(pane.labelKey), false, pane.icon);
-        // Before the separator, which carries `margin-top: auto`: appending past it would
-        // drop the tab into the bottom icon stack, among buttons of a different shape.
-        const separator = tabs.querySelector(".gl-rp-theme-separator");
-        if (separator) tabs.insertBefore(btn, separator);
-        else tabs.appendChild(btn);
+        // In the tablist, which sits before the separator and its `margin-top: auto`: a tab
+        // appended past it would drop into the bottom icon stack, and out of the tablist.
+        const list = tabs.querySelector<HTMLElement>(".gl-rp-tabs__list") ?? tabs;
+        list.appendChild(btn);
         content.appendChild(makePane(pane.id));
         if (_isActive) adoptPane(pane);
     }

@@ -310,13 +310,13 @@ describe("the desktop panel hosts registered panes", () => {
         mountOwnedPanel("gl-late-panel");
         registerPanelPane({ id: "late", labelKey: "late.label", selector: ".gl-late-panel" });
 
+        // By document position: the tab lives in the strip's tablist, itself before the separator.
         const tabs = document.querySelector(".gl-rp-tabs");
-        const children = [...(tabs?.children ?? [])];
-        const tabIndex = children.findIndex((c) => c.getAttribute("data-gl-rp-tab") === "late");
-        const sepIndex = children.findIndex((c) => c.classList.contains("gl-rp-theme-separator"));
-        expect(tabIndex).toBeGreaterThanOrEqual(0);
-        expect(sepIndex).toBeGreaterThanOrEqual(0);
-        expect(tabIndex).toBeLessThan(sepIndex);
+        const tab = tabs?.querySelector("[data-gl-rp-tab='late']");
+        const sep = tabs?.querySelector(".gl-rp-theme-separator");
+        expect(tab).toBeTruthy();
+        expect(sep).toBeTruthy();
+        expect(tab!.compareDocumentPosition(sep!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("opens through `openPane`, and reports it like any other tab", () => {

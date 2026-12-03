@@ -206,7 +206,8 @@ const REASON_MAX_CHARS = 300;
  *
  * The window shows the server's motive as the server wrote it; a host that wants its own
  * wording, or its own next step (asking for a second factor), reads `status`, `code` and
- * `problem` here — or `serverMessage`, what its `auth.readRefusal` read. Distinct from
+ * `problem` here — or `serverMessage`, what its `auth.readRefusal` read; and `retryAfter`, the
+ * seconds a `429` asks to wait. Distinct from
  * `:auth-error`, which says an established session died.
  */
 function _announceFailure(baseUrl: string, err: AuthError): void {
@@ -219,6 +220,8 @@ function _announceFailure(baseUrl: string, err: AuthError): void {
                 ...(err.problem && { problem: err.problem }),
                 ...(err.code !== undefined && { code: err.code }),
                 ...(err.serverMessage !== undefined && { serverMessage: err.serverMessage }),
+                // The wait of a `429`: `AuthError` never reaches the host, the event does.
+                ...(err.retryAfter !== undefined && { retryAfter: err.retryAfter }),
             },
         })
     );

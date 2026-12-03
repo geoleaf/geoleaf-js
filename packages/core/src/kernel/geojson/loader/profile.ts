@@ -641,6 +641,7 @@ Loader.loadAllLayersConfigsForLayerManager = async function (
         geometry?: string;
         geometryType?: string;
         showInLayerManager?: boolean;
+        zIndex?: number;
         config?: {
             zIndex?: number;
             themes?: unknown;
@@ -669,7 +670,11 @@ Loader.loadAllLayersConfigsForLayerManager = async function (
             label: layer.label,
             layerManagerId: layer.layerManagerId || "geojson-default",
             configFile: layer.configFile,
-            zIndex: (layer.config && layer.config.zIndex) || 0,
+            // On the layer in a bundled profile, like the geometry below; an invented 0
+            // overwrote the real rank in the Layers panel at every theme switch.
+            ...(typeof (layer.zIndex ?? layer.config?.zIndex) === "number" && {
+                zIndex: layer.zIndex ?? layer.config?.zIndex,
+            }),
             themes: (layer.config && layer.config.themes) || null,
             // Carry the geometry through so the legend resolves the right symbol
             // (line / polygon) instead of falling back to a point/circle. At runtime

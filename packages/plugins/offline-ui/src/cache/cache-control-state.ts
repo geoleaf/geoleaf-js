@@ -69,7 +69,11 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
             if (self._clearBtn) self._clearBtn.disabled = true;
         }
 
-        if (quotaEl) {
+        // A quota of zero bytes is not a reading: the core's reader returns zeros when the
+        // browser cannot estimate its storage (WebKit without `navigator.storage.estimate`).
+        if (quotaEl && !(quota.quota > 0)) {
+            quotaEl.textContent = t("storage.quota.unknown");
+        } else if (quotaEl) {
             const percentage = new Intl.NumberFormat(getActiveLang() || undefined, {
                 maximumFractionDigits: 1,
             }).format(quota.percentage);
@@ -79,10 +83,11 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
         if (Log) Log.error(`[CacheControl] Failed to update status: ${(error as Error).message}`);
     }
 
-    // The pre-departure check is re-read HERE, and not on `geoleaf:cache:completed`: that event
-    // leaves the downloader when the resources are in, before `cacheProfile` pulls the entities
-    // and writes their state — a layer just downloaded read as never downloaded. This update
-    // runs once `cacheProfile` has resolved, and after every other change of the cache.
+    // The pre-departure check is re-read HERE, and not on `geoleaf:cache:completed`: until core
+    // 3.23.0 that event left the downloader when the resources were in, before `cacheProfile`
+    // pulled the entities and wrote their state — a layer just downloaded read as never
+    // downloaded. The core now emits it at the end, but this plugin also runs on older cores.
+    // This update runs once `cacheProfile` has resolved, and after every other change.
     await self._refreshPreflight?.();
 }
 

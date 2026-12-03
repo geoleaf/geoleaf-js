@@ -7,7 +7,11 @@
  * https://geoleaf.dev
  */
 import { getNativeMap, tLabel } from "@geoleaf/host-runtime";
-import type { GuidanceView, GuidanceViewListener } from "../guidance-contract.js";
+import type {
+    GuidanceView,
+    GuidanceViewListener,
+    PositionFailureListener,
+} from "../guidance-contract.js";
 import { createManeuverBanner, type ManeuverBanner } from "./maneuver-banner.js";
 import { maneuverLabel, formatApproachDistance } from "./maneuver-labels.js";
 import { createFollowCamera, type CameraOptions } from "./camera.js";
@@ -67,6 +71,13 @@ export interface ViewSource {
      * @returns The unsubscribe function.
      */
     onView(listener: GuidanceViewListener): () => void;
+    /**
+     * Subscribes to the position watch's failures, and to their end.
+     *
+     * @param listener Called with the reason, then `null` when a fix comes back.
+     * @returns The unsubscribe function.
+     */
+    onPositionFailure(listener: PositionFailureListener): () => void;
     /** Releases a hold at an intermediate stop. */
     continueToNextLeg(): void;
 }
@@ -119,6 +130,7 @@ export function attachSessionView(
             arrived: tLabel("navigation.session.arrived", ""),
             stopReached: tLabel("navigation.session.stopReached", ""),
             reroute: (reason) => tLabel(`navigation.reroute.${reason}`, ""),
+            position: (reason) => tLabel(`navigation.position.${reason}`, ""),
         },
         {
             onStop,
@@ -160,6 +172,10 @@ export function attachSessionView(
         arrow.update(view.position, view.heading);
         announcer.update(step, view.distanceToManeuver);
     });
+    // 🛑 Refused, absent or silent: the guidance runs and draws nothing — the status line says why.
+    const unsubscribeFailure = source.onPositionFailure((reason) =>
+        controls.showPositionFailure(reason)
+    );
 
     let detached = false;
     return {
@@ -187,6 +203,7 @@ export function attachSessionView(
             // stops drawing but keeps listening holds the banner, the camera and the closure
             // over them alive for every remaining fix of the page's life.
             unsubscribe();
+            unsubscribeFailure();
             banner.destroy();
             controls.destroy();
             arrow.destroy();

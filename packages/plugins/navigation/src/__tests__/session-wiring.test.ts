@@ -68,7 +68,7 @@ vi.mock("../platform/wake-lock.js", () => ({
     },
 }));
 
-const { startSession, stopSession, isGuiding } = await import("../session.js");
+const { startSession, stopSession, isGuiding, onPositionFailure } = await import("../session.js");
 
 /** What the doubled runtime received and recorded. */
 interface FakeRuntime {
@@ -112,6 +112,7 @@ describe("le verrou d'écran — pris avec la session, rendu avec elle", () => {
             onProgress: vi.fn(() => vi.fn()),
             continueToNextLeg: vi.fn(),
             onView: vi.fn(() => vi.fn()),
+            onPositionFailure: vi.fn(() => vi.fn()),
         }));
     });
 
@@ -142,6 +143,31 @@ describe("le verrou d'écran — pris avec la session, rendu avec elle", () => {
         startSession(ROUTE, [], DEPS);
         expect(lockMock.release).toHaveBeenCalled();
         expect(createLockMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("🛑 un hôte abonné AVANT le démarrage reçoit les défaillances de position de la session", () => {
+        // A host that draws its own interface reads `onProgress`; the position failure it must
+        // say (refused, absent, silent sensor) comes through the same façade, carried over to
+        // the runtime of each session as progress listeners are.
+        const seen: (string | null)[] = [];
+        createRuntimeMock.mockImplementation(() => ({
+            state: "navigating",
+            start: vi.fn(),
+            stop: vi.fn(),
+            onProgress: vi.fn(() => vi.fn()),
+            continueToNextLeg: vi.fn(),
+            onView: vi.fn(() => vi.fn()),
+            onPositionFailure: vi.fn((_l: (r: string | null) => void) => vi.fn()),
+        }));
+        const off = onPositionFailure((r) => seen.push(r));
+        startSession(ROUTE, [], DEPS);
+        const runtime = createRuntimeMock.mock.results.at(-1)!.value as {
+            onPositionFailure: { mock: { calls: [(r: string | null) => void][] } };
+        };
+        for (const [l] of runtime.onPositionFailure.mock.calls) l("denied");
+        expect(seen).toContain("denied");
+        off();
+        stopSession();
     });
 
     it("un arrêt sans démarrage ne jette pas", () => {
@@ -197,6 +223,7 @@ describe("startSession — l'interface est posée, et c'est vérifiable dans le 
             },
             onProgress: () => () => {},
             continueToNextLeg: () => {},
+            onPositionFailure: () => () => {},
             onView: (l: GuidanceViewListener) => {
                 fake.viewListener = l;
                 return () => {
@@ -229,6 +256,7 @@ describe("startSession — l'interface est posée, et c'est vérifiable dans le 
             onProgress: () => () => {},
             continueToNextLeg: () => {},
             onView: () => () => {},
+            onPositionFailure: () => () => {},
         }));
         startSession(ROUTE, [], DEPS);
         expect(bannerAtStart).not.toBeNull();

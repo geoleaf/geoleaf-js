@@ -93,6 +93,76 @@ describe("legend/legend-control", () => {
             expect(control._container.style.display).toBe("none");
         });
 
+        // 🛑 Hosted in the right-hand panel, the legend is forced `display: block !important` by
+        // its own sheet: a plain inline `none` lost, and hideLegend() hid nothing.
+        it("hide wins over the panel's !important rule, and show gives the display back", () => {
+            const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
+            const control = LegendControl.create({});
+            control.addTo(mockAdapter);
+            control.hide();
+            expect(control._container.style.getPropertyPriority("display")).toBe("important");
+            control.show();
+            expect(control._container.style.display).toBe("block");
+            expect(control._container.style.getPropertyPriority("display")).toBe("");
+        });
+
+        // 🛑 The late-sprite retry replayed the content it was scheduled with, never checking that
+        // a newer render had replaced it, and was never cancelled with the control.
+        describe("sprite arrivé en retard", () => {
+            const A = { layerId: "a", label: "A" };
+            const B = { layerId: "b", label: "B" };
+            const sprite = () => {
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("data-geoleaf-sprite", "profile");
+                document.body.appendChild(svg);
+                return svg;
+            };
+            const flush = async () => {
+                for (let i = 0; i < 30; i++) await Promise.resolve();
+            };
+            beforeEach(() => {
+                vi.useFakeTimers();
+                // No sprite at the start: the case is a sprite that arrives AFTER the render.
+                document.querySelectorAll("svg[data-geoleaf-sprite]").forEach((n) => n.remove());
+            });
+            afterEach(() => {
+                vi.useRealTimers();
+                document
+                    .querySelectorAll('svg[data-geoleaf-sprite="profile"]')
+                    .forEach((n) => n.remove());
+            });
+
+            it("un rendu plus récent n'est pas remplacé par l'ancien contenu", async () => {
+                const control = LegendControl.create({});
+                control.addTo({ addControl: vi.fn(() => ({ remove: vi.fn() })) });
+                control.updateMultiLayerContent([A]);
+                await flush();
+                control.updateMultiLayerContent([B]);
+                await flush();
+                mockRenderAccordion.mockClear();
+                const svg = sprite();
+                await vi.advanceTimersByTimeAsync(1000);
+                await flush();
+                const rendered = mockRenderAccordion.mock.calls.map(([, d]) => d.layerId);
+                expect(rendered).not.toContain("a");
+                expect(rendered).toContain("b");
+                svg.remove();
+            });
+
+            it("le contrôle retiré, le nouvel essai ne rend rien", async () => {
+                const control = LegendControl.create({});
+                control.addTo({ addControl: vi.fn(() => ({ remove: vi.fn() })) });
+                control.updateMultiLayerContent([A]);
+                await flush();
+                control.remove();
+                mockRenderAccordion.mockClear();
+                sprite();
+                await vi.advanceTimersByTimeAsync(1000);
+                await flush();
+                expect(mockRenderAccordion).not.toHaveBeenCalled();
+            });
+        });
+
         it("updateMultiLayerContent clears body and calls renderAccordion per entry", async () => {
             const mockAdapter = { addControl: vi.fn(() => ({ remove: vi.fn() })) };
             const control = LegendControl.create({});

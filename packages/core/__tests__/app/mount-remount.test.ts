@@ -244,6 +244,29 @@ describe("GeoLeaf.mount() — the application, mounted again and again", () => {
         expect(registryInit).toHaveBeenCalledTimes(3);
     });
 
+    it("🛑 boot({ beforeBoot }) right after an unconfirmed unmount: the gate runs before the map", async () => {
+        const handle = lifecycle.mount(MAP_ID, { watchdogMs: 0 });
+        await handle.ready;
+        void handle.unmount();
+
+        // What `GeoLeaf.boot()` does on the page: the gate is handed over with the options, and
+        // the boot waits its turn behind the unmount still running.
+        const gate = vi.fn(() => {
+            journal.push("gate");
+            expect(Core.listMaps()).toEqual([]);
+        });
+        const gl = (globalThis as unknown as { GeoLeaf: Record<string, unknown> }).GeoLeaf;
+        gl["_beforeBootCallback"] = gate;
+        lifecycle.boot({ watchdogMs: 0, beforeBoot: gate });
+
+        // The map of the application unmounted is still listed until its teardown ends: wait
+        // for the second boot's registry instead.
+        await vi.waitFor(() => expect(registryInit).toHaveBeenCalledTimes(2));
+        await vi.waitFor(() => expect(Core.listMaps()).toEqual([MAP_ID]));
+        expect(gate).toHaveBeenCalledTimes(1);
+        expect(journal.indexOf("gate")).toBeLessThan(journal.lastIndexOf("init:core-map"));
+    });
+
     it("🛑 unmounted during its configuration: no map is ever built, and ready says why", async () => {
         const signals = countSignals();
         let release: () => void = () => undefined;

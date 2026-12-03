@@ -9,7 +9,7 @@
  */
 import { getFeatureInfoConfig } from "./config.js";
 import { handleClick, destroyPopup } from "./surfaces/popup.js";
-import { handleHover, destroyTooltip } from "./surfaces/tooltip.js";
+import { handleHover, destroyTooltip, clearTooltip } from "./surfaces/tooltip.js";
 import { destroySidePanel } from "./surfaces/sidepanel.js";
 import type { GeoLeafFeatureClickDetail, GeoLeafFeatureHoverDetail } from "./types.js";
 
@@ -23,7 +23,12 @@ function onFeatureClick(e: Event): void {
 
 function onFeatureHover(e: Event): void {
     const config = getFeatureInfoConfig();
-    if (!config.enabled) return;
+    if (!config.enabled) {
+        // Turned off mid-session: no tooltip is shown any more, including the one already on
+        // screen — its `leave` would otherwise be ignored here, and it would stay stuck.
+        clearTooltip();
+        return;
+    }
     const detail = (e as CustomEvent<GeoLeafFeatureHoverDetail>).detail;
     if (!detail || typeof detail.layerId !== "string") return;
     handleHover(detail);

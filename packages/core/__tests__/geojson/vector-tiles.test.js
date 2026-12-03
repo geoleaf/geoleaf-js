@@ -44,6 +44,14 @@ describe("geojson/vector-tiles", () => {
                 })
             ).toBe(false);
         });
+        it("🛑 returns false when `enabled` is ABSENT, even with an absolute url", () => {
+            // The spec: removing `enabled` hands the layer back to GeoJSON. Only `false` did.
+            expect(
+                VectorTiles.shouldUseVectorTiles({
+                    vectorTiles: { tilesUrl: "https://tiles.example.com/{z}/{x}/{y}.pbf" },
+                })
+            ).toBe(false);
+        });
         it("returns false when enabled but no url provided", () => {
             expect(VectorTiles.shouldUseVectorTiles({ vectorTiles: { enabled: true } })).toBe(
                 false
@@ -213,6 +221,24 @@ describe("geojson/vector-tiles — branches T18", () => {
                 "l1",
                 ["l1-fill"],
                 expect.objectContaining({ resolvedStyle: { color: "#f00" } })
+            );
+        });
+
+        it("🛑 a FLAT style — what the style selector hands over — is the resolved style", () => {
+            // The style selector unwraps the style file into a flat paint (`{ color, … }`, plus
+            // `styleRules`): neither `defaultStyle` nor `style`, so no `resolvedStyle` was sent,
+            // and a style change dropped the layer back to its base defaults.
+            _sharedState.layers.set("l1", {
+                isVectorTile: true,
+                vtLayerName: "myLayer",
+                layer: null,
+                _maplibreSubLayerIds: ["l1-line"],
+            });
+            VectorTiles.updateLayerStyle("l1", { color: "#0a0", weight: 3 });
+            expect(adapterMock.updateVectorTileLayerStyle).toHaveBeenCalledWith(
+                "l1",
+                ["l1-line"],
+                expect.objectContaining({ resolvedStyle: { color: "#0a0", weight: 3 } })
             );
         });
 

@@ -4,14 +4,16 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 13bfe26b1
-date: 30 novembre 2026
+verifie_contre: 3a8365ec1
+date: 02 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvre** — routing 1.1.3, `1e589acd7` : un itinéraire recalculé pendant le guidage est publié sur la carte (§Le passage au guidage) ; et le style conseillé de la couche (§Publication). `747eabd08` ne traduit qu'un commentaire de test. Relu et inchangé : le reste.
 
 > ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal d'`entry.ts` (routing 1.1.2). Relu : inchangé.
 
@@ -25,11 +27,10 @@ date: 30 novembre 2026
 >    `packages/`, `scripts/`, `profiles/`, `docs/`, `apps/` ou `e2e/` est relatif à la **racine du
 >    dépôt**.
 
-> ⚠️ **Cette fiche décrit un paquet qui vient de naître.** Son squelette existe, il passe le
-> contrat de plugin et il monte son namespace ; **le calcul d'itinéraire, lui, n'est pas écrit.**
-> Ce qui suit est donc en partie une spécification et non un compte rendu — les sections qui
-> décrivent du code non encore livré le disent à leur place, plutôt que de laisser le lecteur le
-> déduire.
+> ⚠️ **Cette fiche a d'abord décrit un paquet qui venait de naître**, dont le calcul d'itinéraire
+> n'était pas écrit. Calcul, normalisation des deux moteurs, panneau et passage au guidage sont
+> livrés depuis (à partir du 21/08/2026) ; les sections datent ce qu'elles décrivent, et celles
+> qui décrivent du code non encore livré le disent à leur place.
 
 ---
 
@@ -49,8 +50,9 @@ date: 30 novembre 2026
 - **Aucun rendu propre.** Il ne crée ni source ni couche MapLibre : un pipeline de rendu parallèle
   est précisément la dette que la capacité `route` du cœur a dissoute.
 - **Aucun fournisseur embarqué.** Il n'héberge pas de moteur de routage ; il en appelle un.
-- **Aucun secret.** Les instances visées sont publiques ; un endpoint qui ne commence pas par
-  `https://` est refusé, comme le fait déjà `geocoding`.
+- **Aucun secret dans le profil.** Une clé d'instance protégée ne passe que par `configure()`, à
+  l'exécution (voir « API publique ») ; un endpoint qui ne commence pas par `https://` est refusé,
+  comme le fait déjà `geocoding`.
 
 🛑 **Pourquoi DEUX paquets et non un seul.** Le calcul a de la valeur seul — un opérateur qui veut
 « l'itinéraire jusqu'à ce point » n'a pas besoin d'être guidé. Le guidage, lui, n'a aucune valeur
@@ -171,7 +173,7 @@ différences :
 | ②   | Valhalla encode sa polyline en **1e6**, OSRM en **1e5** | décodé au mauvais facteur, l'itinéraire lit **latitude −208** — pas un mauvais lieu, un lieu impossible |
 | ③   | L'instance publique d'OSRM n'émet **aucun narratif**    | un runtime de guidage **muet** sur un des deux moteurs, découvert dans un navigateur                    |
 
-### Ce qu'un fournisseur répond quand il ne répond pas — cinq raisons, jamais une
+### Ce qu'un fournisseur répond quand il ne répond pas — six raisons, jamais une
 
 `IRouteProvider.route()` rend un **`RouteOutcome`**, pas un `RouteResult | null`.
 
@@ -186,6 +188,7 @@ causes qui appellent cinq phrases différentes :
 | `http`      | le moteur a répondu et refusé (429 quota, 400…) | rien — mais le message ne doit pas le suggérer |
 | `malformed` | réponse illisible par l'adaptateur              | rien — c'est un défaut d'un des deux côtés     |
 | `no-route`  | **réponse ordinaire** : il n'y a pas de route   | changer de points                              |
+| `refused`   | configuration refusée avant tout envoi          | rien — c'est la configuration à corriger       |
 
 🛑 **`no-route` est le cas qui rend le regroupement inacceptable.** Deux points sur des îles
 différentes n'ont pas d'itinéraire, et le rendre par « une erreur est survenue » est un mensonge
@@ -216,7 +219,7 @@ Le plugin lit **`modules.routing`**, et cette branche est la seule (INV-CONFIG).
 | `provider`     | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre                                                                                                             |
 | `endpoint`     | `string`             | `""`              | base URL du moteur ; vide = défaut du fournisseur                                                                                                        |
 | `timeoutMs`    | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                  |
-| `maxWaypoints` | `number`             | `10`              | plafond d'étapes ; au-delà, l'ajout est **refusé avec la limite nommée**                                                                                 |
+| `maxWaypoints` | `number`             | `10`              | plafond d'étapes ; au-delà, l'ajout est **refusé** (raison `cap-reached`, limite portée par `limit`)                                                     |
 | `profile`      | `string`             | `"car"`           | mode de déplacement — `car`, `foot` ou `bike`. Un jeton inconnu **retombe** sur `car`, il n'est jamais transmis au moteur                                |
 | `layerId`      | `string`             | `"routing-route"` | couche du profil où la géométrie est publiée                                                                                                             |
 | `labelField`   | `string \| string[]` | `"name"`          | propriété(s) du POI portant son libellé — **aussi nommée(s) dans `payloadFields`** ; la première présente et non vide gagne                              |
@@ -449,7 +452,7 @@ lieu plausible et faux — le pire des trois résultats.
 ### Ce que le mode « clic sur la carte » garantit, et ce n'est pas l'entrée
 
 Quatre sorties : un second appui, la touche Échap, la fermeture du panneau, et le clic abouti
-lui-même. **Un gestionnaire qui survit à son mode transforme chaque clic ultérieur en étape que
+lui-même — plus le démontage de l'application (`destroyPanel`). **Un gestionnaire qui survit à son mode transforme chaque clic ultérieur en étape que
 personne n'a demandée**, et l'utilisateur n'a aucune idée de ce qu'il a fait pour la mériter.
 
 ⚠️ Le curseur est **restauré à ce qu'il était** et non vidé : une autre couche peut le posséder, et
@@ -552,8 +555,9 @@ l'épingle : après un déplacement, la destination est toujours la dernière.
 
 ⚠️ **Chaque opération refuse avec une RAISON**, jamais avec un booléen. Un ajout au-delà du
 plafond, un déplacement vers nulle part, une suppression d'un index absent — chacun a un message
-juste, et `false` les regrouperait en « ça n'a pas marché ». Le refus de plafond porte **la limite**,
-sans quoi le message ne peut pas dire combien.
+juste, et `false` les regrouperait en « ça n'a pas marché ». Le refus de plafond porte **la limite**
+(`limit`), pour qu'un appelant puisse dire combien ; le message du panneau, lui, annonce le plafond
+atteint sans le chiffrer (`routing.error.capReached`).
 
 ⚠️ **Un déplacement qui n'aboutit nulle part est REFUSÉ** (`no-op`) et non répondu par une liste
 inchangée : un appelant qui redessine sur `ok` repeindrait à chaque glisser terminé sur place.
@@ -575,6 +579,12 @@ l'utilisateur, la destination cesse d'être tenue, et l'ajout reprend en fin de 
 aucune couche ajoutée, aucun style touché. **Un second pipeline de rendu à côté de celui du cœur
 est très exactement la dette que la capacité `route` a dissoute**, et la refaire pousser dans un
 plugin la remettrait là où elle est plus difficile à voir.
+
+**Style conseillé pour la couche** (décidé le 02/12/2026, appliqué au profil de démonstration) : un
+trait bleu `#1a73e8`, épaisseur 6 à 7, sur un liseré `#0b57d0`, opacité pleine — ce qu'un conducteur
+reconnaît comme « mon itinéraire » sur tout fond de carte. Le style reste celui du profil : le
+plugin ne le pose pas. Le trait violet fin de 4 px d'avant se perdait sous la pastille de position
+et sur un fond sombre.
 
 **Une seule couche, les rôles sur les features** — `route`, `origin`, `via` (portant son index),
 `destination`. Une sous-couche par rôle doublerait les sources MapLibre par itinéraire, ce qui est
@@ -638,15 +648,21 @@ rapporte ce qu'une tentative de recalcul a répondu, et cette tentative appartie
 Ajouté le 21/08/2026. Le panneau porte un bouton
 « Démarrer le guidage » qui charge `@geoleaf-plugins/navigation` puis lui remet l'itinéraire.
 
+🛑 **Un itinéraire recalculé pendant le guidage est publié sur la carte (1.1.3)**, par la même
+couture que le premier (`publishRoute`, dans le `recompute` remis au guidage) — sans le panneau,
+fermé, ni le cadrage, que tient la caméra du guidage. Jusqu'à la 1.1.3, le guidage suivait le
+tracé neuf sous l'ancien, celui que le conducteur venait de quitter.
+
 🛑 **Le bouton n'existe que si le guidage est joignable, et le garde est l'ABSENCE du handler** :
 le contrôleur ne fournit `onStartGuidance` que lorsque le plugin est là, que
 `modules.navigation.enabled` n'est pas `false` et que la capacité `geolocation` est embarquée — le
 guidage suit le GPS. Sinon le panneau ne crée rien du tout. Un bouton désactivé dirait « ça existe, mais pas pour vous », ce qui est faux pour un
 intégrateur qui ne l'a pas installé.
 
-⚠️ **La disponibilité se teste par `isLazyAvailable`, JAMAIS par `isLoaded`.** `navigation` est
-paresseux : il n'entre au registre qu'après son chargement, et le seul geste qui le chargerait est
-ce bouton. C'est le piège que **D2** décrit pour ce paquet-ci, rencontré depuis l'autre côté.
+⚠️ **La disponibilité se teste par `isLazyAvailable`, JAMAIS par `isLoaded` seul** (`isLoaded`
+n'admet en plus qu'un `navigation` déjà chargé). `navigation` est paresseux : il n'entre au registre
+qu'après son chargement, et le seul geste qui le chargerait est ce bouton. C'est le piège que la
+section « Chargement » ci-dessus décrit pour ce paquet-ci, rencontré depuis l'autre côté.
 
 ⚠️ **Aucune valeur n'est importée de `navigation`** — le chargement passe par
 `GeoLeaf.plugins.load()` et l'appel par `GeoLeaf.Navigation`, c'est-à-dire par le namespace, à

@@ -104,7 +104,7 @@ function getSupportedFormats(): string[]; // e.g. [".gpx", ".kml", ".kmz", ".csv
 
 ### `registerConverter(ext, converter)`
 
-Registers a custom converter for an extension (e.g. `.shp`). The extension is normalised to lowercase and replaces any existing handler.
+Registers a custom converter for an extension (e.g. `.shp`). The extension is normalised to lowercase and replaces any existing handler. Text formats receive the file as text; a converter registered for `.kmz` receives its bytes (`ArrayBuffer`) and replaces the built-in decompression. The built-in KMZ path converts the KML inside with whatever is registered for `.kml`. A converter that throws or rejects never makes `convert()` throw: its message comes back as a warning.
 
 ```typescript
 interface IFileConverter {

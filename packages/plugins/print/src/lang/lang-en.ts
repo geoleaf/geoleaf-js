@@ -9,6 +9,7 @@ const langPrintEn = {
     "print.emprise.hint": "Click and drag to define the print area",
     "print.emprise.hint.touch": "Drag your finger to set the print area",
     "print.emprise.hint.adjust": "Adjust handles then click OK",
+    "print.emprise.cancel": "Cancel the area selection",
     "print.modal.title": "Print / Export",
     "print.modal.field.title": "Title",
     "print.modal.field.description": "Description",

@@ -259,6 +259,15 @@ describe("4.1 — rapatriement borné vers le store `features`", () => {
     });
 
     // ── ⑥ a refusal is SAID ──────────────────────────────────────────────────────────────
+    test("🛑 chaque page est demandée en `no-store` : le worker la laisse passer sans borne", async () => {
+        // Under the service worker, every pull page of more than 10 s failed: it bounds what it
+        // forwards. The mark is the request's cache mode — no header, so no CORS preflight.
+        serveFeatures([ogcFeature(1)]);
+        await pullLayer("sites_rosario");
+        expect(fetchSpy).toHaveBeenCalled();
+        for (const call of fetchSpy.mock.calls) expect(call[1]?.cache).toBe("no-store");
+    });
+
     test("une couche sans `offline.source` refuse en nommant son motif, sans requête", async () => {
         serveFeatures([ogcFeature(1)]);
         const report = await pullLayer("villes_principales");

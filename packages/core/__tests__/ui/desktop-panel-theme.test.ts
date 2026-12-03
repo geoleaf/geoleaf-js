@@ -119,11 +119,12 @@ describe("ui.showPanelThemeToggle — the gate", () => {
         activateDesktopPanel();
         registerPanelPane({ id: "late", labelKey: "late.label", selector: ".gl-late-panel" });
 
-        const tabIndex = indexOf("[data-gl-rp-tab='late']");
-        const sepIndex = indexOf(SEPARATOR);
-        expect(tabIndex).toBeGreaterThanOrEqual(0);
-        expect(sepIndex).toBeGreaterThanOrEqual(0);
-        expect(tabIndex).toBeLessThan(sepIndex);
+        // By document position: the tab lives in the strip's tablist, itself before the separator.
+        const tab = tabs().querySelector("[data-gl-rp-tab='late']");
+        const sep = tabs().querySelector(SEPARATOR);
+        expect(tab).not.toBeNull();
+        expect(sep).not.toBeNull();
+        expect(tab!.compareDocumentPosition(sep!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("5 — an injector anchoring on the toggle falls back to appendChild without throwing", () => {
@@ -238,6 +239,33 @@ describe("ui.showPanelThemeToggle — the gate", () => {
         const withoutToggle = spy.mock.calls.length;
 
         expect(withoutToggle).toBe(withToggle - 1);
+    });
+
+    // 🛑 THE PHONE NEVER GOT ITS BUTTON. The mobile copy was injected by `activatePanel()`, which
+    // runs only ABOVE the desktop breakpoint — where the mobile toolbar is hidden. At a phone's
+    // width nothing offered the dark theme (recette D19, Chromium and WebKit).
+    it("9a — at a phone's width, the mobile toolbar gets its theme toggle", () => {
+        mqMatches = false;
+        const toolbar = document.createElement("div");
+        toolbar.className = "gl-map-toolbar__scroll";
+        document.body.appendChild(toolbar);
+
+        mountPanel();
+        activateDesktopPanel();
+
+        expect(toolbar.querySelector('[data-variant="mobile"]')).not.toBeNull();
+    });
+
+    it("9a bis — at a phone's width, a toolbar built later still gets it", async () => {
+        mqMatches = false;
+        mountPanel();
+        activateDesktopPanel();
+        const toolbar = document.createElement("div");
+        toolbar.className = "gl-map-toolbar__scroll";
+        document.body.appendChild(toolbar);
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(toolbar.querySelector('[data-variant="mobile"]')).not.toBeNull();
     });
 
     it("9b — with the gate off, no mobile button is injected into an existing toolbar", () => {
@@ -361,5 +389,34 @@ describe("la bande rend des ICÔNES — et le repli texte reste ouvert", () => {
         expect(tab?.textContent).toBe("plain.label");
         // And the accessible name is posted in both forms.
         expect(tab?.getAttribute("aria-label")).toBe("plain.label");
+    });
+});
+
+// 🛑 axe, critical, both themes: the strip was a `tablist` holding buttons that are not tabs
+// (`aria-required-children`), and `aria-selected` was posted on every `.gl-rp-tab` — the table
+// button included, which is no tab (`aria-allowed-attr`). The tabs sit in their own tablist; the
+// strip's action buttons stay outside it.
+describe("la colonne d'onglets — une tablist qui ne contient que des onglets", () => {
+    it("every child of the tablist is a tab, and every tab is in it", () => {
+        mountPanel();
+        activateDesktopPanel();
+        const lists = [...document.querySelectorAll('[role="tablist"]')];
+        expect(lists).toHaveLength(1);
+        for (const child of lists[0]!.children) expect(child.getAttribute("role")).toBe("tab");
+        for (const tab of document.querySelectorAll('[role="tab"]')) {
+            expect(tab.closest('[role="tablist"]')).toBe(lists[0]);
+        }
+        expect(tabs().querySelector(TOGGLE)!.closest('[role="tablist"]')).toBeNull();
+    });
+
+    it("aria-selected is posted on tabs only", () => {
+        mountPanel();
+        activateDesktopPanel();
+        const extra = document.createElement("button");
+        extra.className = "gl-rp-tab gl-rp-registry-tab-btn";
+        tabs().appendChild(extra);
+        (document.querySelector('[role="tab"]') as HTMLElement).click();
+        (document.querySelector('[role="tab"]') as HTMLElement).click();
+        expect(extra.hasAttribute("aria-selected")).toBe(false);
     });
 });

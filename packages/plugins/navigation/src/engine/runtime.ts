@@ -19,6 +19,8 @@ import type {
     GuidanceRuntime,
     GuidanceListener,
     GuidanceView,
+    PositionFailure,
+    PositionFailureListener,
     GuidanceViewListener,
 } from "../guidance-contract.js";
 import { buildTrack, haversine, snapToTrack, type Position, type RouteTrack } from "./snap.js";
@@ -167,6 +169,34 @@ interface Deps {
     readonly machine: GuidanceMachine;
     emit(progress: NavProgress): void;
     emitView(view: GuidanceView): void;
+    /** Announces the position watch's failure, or its end (`null`). Only on a change. */
+    positionFailure(reason: PositionFailure | null): void;
+}
+
+/**
+ * The position watch's failures, announced on a change only: a sensor that keeps refusing reports
+ * at every attempt, and a status line rewritten each time would be read out again and again.
+ *
+ * @returns What announces a reason (or `null`, its end), and what subscribes to it.
+ */
+function positionFailureChannel(): {
+    announce(reason: PositionFailure | null): void;
+    subscribe(listener: PositionFailureListener): () => void;
+} {
+    const listeners = new Set<PositionFailureListener>();
+    const fan = fanOut(listeners);
+    let current: PositionFailure | null = null;
+    return {
+        announce(reason) {
+            if (reason === current) return;
+            current = reason;
+            fan(reason);
+        },
+        subscribe(listener) {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+    };
 }
 
 /**
@@ -255,6 +285,10 @@ async function attemptRecompute(
     session.recomputing = true;
     try {
         const outcome = await deps.options.recompute(from, remainingWaypoints(route, legIndex));
+        // 🛑 Stopped — or restarted on another route — while the answer flew: what it brings is
+        // about a guidance that is over. Adopted, it called `machine.start()` after `stop()`, and
+        // guidance ran again with nothing on screen to stop it.
+        if (session.route !== route) return;
         if (outcome.ok) {
             adopt(
                 session,
@@ -346,6 +380,8 @@ function continueToNextLeg(session: Session, deps: Deps): void {
 function processFix(session: Session, deps: Deps, fix: GeoFix): void {
     const { route, track } = session;
     if (!route || !track) return;
+    // A fix is the end of any failure of the watch.
+    deps.positionFailure(null);
 
     const elapsed =
         session.lastTimestamp === null ? null : (fix.timestamp - session.lastTimestamp) / 1000;
@@ -437,6 +473,7 @@ export function createGuidanceRuntime(options: GuidanceOptions): GuidanceRuntime
     const doc = options.doc ?? globalThis.document;
     const listeners = new Set<GuidanceListener>();
     const viewListeners = new Set<GuidanceViewListener>();
+    const failure = positionFailureChannel();
 
     const session: Session = {
         route: null,
@@ -462,6 +499,7 @@ export function createGuidanceRuntime(options: GuidanceOptions): GuidanceRuntime
         machine: new GuidanceMachine({ arrivalRadiusMetres: cfg.arrivalRadiusMetres }),
         emit: fanOut(listeners),
         emitView: fanOut(viewListeners),
+        positionFailure: failure.announce,
     };
 
     let stopWatch: (() => void) | null = null;
@@ -508,7 +546,10 @@ export function createGuidanceRuntime(options: GuidanceOptions): GuidanceRuntime
             stopNetwork = onNetworkReturn(onBackOnline);
             stopWatch = startGeoWatch({
                 onFix: (fix) => processFix(session, deps, fix),
-                onFailure: () => {
+                onFailure: (reason) => {
+                    // 🛑 SAID, and not only sampled: the zeros below are indistinguishable from
+                    // a fix, and the reason the platform gave reached no screen.
+                    deps.positionFailure(reason);
                     // A refused or unavailable sensor is reported through the samples, not
                     // thrown: the interface must be able to say "waiting for a position"
                     // rather than lose the panel it was drawing.
@@ -541,6 +582,7 @@ export function createGuidanceRuntime(options: GuidanceOptions): GuidanceRuntime
             session.lastFailure = null;
             session.heldAt = null;
             session.nextLeg = 0;
+            deps.positionFailure(null);
         },
 
         continueToNextLeg(): void {
@@ -556,6 +598,8 @@ export function createGuidanceRuntime(options: GuidanceOptions): GuidanceRuntime
             viewListeners.add(listener);
             return () => viewListeners.delete(listener);
         },
+
+        onPositionFailure: failure.subscribe,
     };
 }
 

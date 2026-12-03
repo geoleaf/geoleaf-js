@@ -48,6 +48,11 @@ interface MarkerRole {
      * the layer had asked for none.
      */
     specDefault: unknown;
+    /**
+     * `true` for a value a BARE category (`marker: false`) forces: a sub-category declaring its own
+     * marker resets it to the layer's own value, instead of inheriting the bare one.
+     */
+    readonly bareOnly?: true;
 }
 
 /**
@@ -75,13 +80,20 @@ const MARKER_ROLES: readonly MarkerRole[] = [
         // and let a declared `strokeWidth: 0` through untouched.
         pick: (cat) => (cat.marker === false ? 0 : cat.marker?.strokeWidth),
         specDefault: 0,
+        bareOnly: true,
     },
     {
         key: "circle-opacity",
         pick: (cat) => (cat.marker === false ? 0 : undefined),
         specDefault: 1,
+        bareOnly: true,
     },
 ];
+
+/** True when a category or sub-category declares a marker of its own — an object, not `false`. */
+function isMarkerObject(marker: unknown): boolean {
+    return typeof marker === "object" && marker !== null;
+}
 
 /** Case-folded MapLibre getter for a feature field — mirrors `resolveCategoryKey`. */
 function fieldGetter(field: string): StyleExpression {
@@ -117,7 +129,7 @@ function buildRoleMatch(
 
         const own = role.pick(cat);
         const subExpr = subCategoryField
-            ? buildSubMatch(cat, role, subCategoryField, own ?? fallback)
+            ? buildSubMatch(cat, role, subCategoryField, own ?? fallback, fallback)
             : null;
 
         // A category with nothing of its own AND no sub-category branch contributes
@@ -143,12 +155,15 @@ function buildRoleMatch(
  * @param subCategoryField - Feature property holding the sub-category key.
  * @param inherited - What the feature gets when no sub-category matches: the
  *   category's own value, or the layer default when it has none.
+ * @param layerDefault - The layer's own value: what a sub-category that declares its own marker
+ *   gets for a role a bare category forced (see {@link MarkerRole.bareOnly}).
  */
 function buildSubMatch(
     cat: TaxonomyCategory,
     role: MarkerRole,
     subCategoryField: string,
-    inherited: unknown
+    inherited: unknown,
+    layerDefault: unknown
 ): StyleExpression | null {
     const subs = cat.subcategories;
     if (!subs) return null;
@@ -162,6 +177,11 @@ function buildSubMatch(
         seen.add(label);
         const own = role.pick(sub);
         if (own !== undefined) branches.push([label, own]);
+        // 🛑 Cascade: sub-category > category. Its own disc under a bare category inherited the
+        // forced opacity 0 and border 0 — `marker: false` turned the sub-category off too.
+        else if (role.bareOnly && cat.marker === false && isMarkerObject(sub.marker)) {
+            branches.push([label, layerDefault]);
+        }
     }
 
     if (branches.length === 0) return null;

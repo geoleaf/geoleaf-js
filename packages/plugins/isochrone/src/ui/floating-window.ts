@@ -343,7 +343,15 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
         });
     });
 
+    // « Cancel » is offered while a position is sought too: it abandons it, as Escape does —
+    // there is no computation yet, and the fix would start the one the user just cancelled.
     cancel.addEventListener("click", () => {
+        if (locatingNow) {
+            stopLocating();
+            say(label("isochrone.status.cancelled"));
+            locate.focus();
+            return;
+        }
         cancelComputation();
         pick.focus();
     });

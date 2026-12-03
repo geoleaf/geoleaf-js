@@ -12,7 +12,8 @@
  *
  * This runtime initialization module is imported **last** by `globals.ts`.
  * It assembles the complete `GeoLeaf` public API by:
- *   - Assigning all domain facades (`Core`, `Route`, `UI`, …)
+ *   - Assigning the kernel domain facades (`Core`, `Layers`, `UI`, …); the capability
+ *     facades are assigned by their installers
  *   - Wiring the APIController sub-managers (`FactoryManager`, `ModuleManager`, …)
  *   - Registering `PluginRegistry` and `BootInfo`
  *   - Defining top-level shorthand methods (`init`, `loadConfig`, `setTheme`,
@@ -47,7 +48,7 @@ import { LayerManager } from "../api/geoleaf.layer-manager.js";
 // Taxonomy, FeatureInfo, Cluster: mounted by their capability installers
 // (capabilities/<cap>/install.ts) — not from here.
 import { Layers } from "../api/geoleaf.layers.js";
-// Storage facade lives in the Storage plugin (Phase 7 — package separation)
+// Storage façade: in-core, assigned by globals.storage (B8) — not from here.
 import { UI } from "../api/geoleaf.ui.js";
 import { Validators } from "../api/geoleaf.validators.js";
 import { BootInfo } from "../kernel/api/boot-info.js";
@@ -55,7 +56,8 @@ import { PluginRegistry } from "../kernel/api/plugin-registry.js";
 import { Events } from "../api/geoleaf.events.js";
 import { Introspection } from "../api/geoleaf.introspection.js";
 import { Capabilities } from "../api/geoleaf.capabilities.js";
-// geoleaf.api.js is imported last in bundle-entry.js (requires _APIController to be set up first)
+// api/geoleaf.api.js is not imported here: the entry reaches it through kernel-exports.ts,
+// after this globals chain has run (it re-exports the namespace these assignments fill).
 import { ensureGeoLeaf } from "../utils/general/geoleaf-global.js";
 
 /** Map factory surface read by the top-level `getMap` / `getAllMaps` shortcuts. */

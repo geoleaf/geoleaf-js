@@ -80,7 +80,7 @@ type EditRefusal =
     | "layerNotEditable"
     /** The layer does not grant `edition.delete`. */
     | "deleteNotPermitted"
-    /** The storage engine is not wired. */
+    /** The storage engine is not wired, or the local store failed under the write. */
     | "engineUnavailable"
     /** A create without an entity, or a modification without an identity. */
     | "malformedEdit"
@@ -204,6 +204,39 @@ export function canHoldWrites(layerId: string): boolean {
 }
 
 /**
+ * Writes the edit to the local store, and answers `null` when the store fails.
+ *
+ * 🛑 `applyEdit` NEVER THROWS, and the store can: a full quota, a closed connection, a private
+ * window. The edit is then refused as when no engine is wired — the caller keeps its capture and
+ * reads `refused`; a rejection would have left it with nothing to read.
+ *
+ * @param db - The store; its `applyLocalEdit` is called on it, never detached.
+ * @param input - The edit as submitted.
+ * @param localId - The identity the edit resolved to.
+ * @returns The store's tally, or `null` when it answered none or failed.
+ */
+async function _writeLocally(
+    db: EditWriter,
+    input: EditInput,
+    localId: string
+): Promise<LocalEditTally | null> {
+    try {
+        return (
+            (await db.applyLocalEdit?.({
+                layerId: input.layerId,
+                localId,
+                kind: input.kind,
+                ...(input.feature !== undefined ? { feature: input.feature } : {}),
+                ...(input.baseVersion !== undefined ? { baseVersion: input.baseVersion } : {}),
+            })) ?? null
+        );
+    } catch (error) {
+        Log.warn(`[Offline.Edit] "${input.layerId}" — the local store failed:`, String(error));
+        return null;
+    }
+}
+
+/**
  * Applies an edit locally and enqueues it — the edit plugins' entry point.
  *
  * Does not throw: every outcome is a report. A refusal **names itself**, because an
@@ -273,14 +306,7 @@ export async function applyEdit(input: EditInput): Promise<EditReport> {
     const db: EditWriter | null = StorageContract.DB;
     if (!db?.applyLocalEdit) return { ...nothing, refused: "engineUnavailable" };
 
-    const tally = await db.applyLocalEdit({
-        layerId: input.layerId,
-        localId,
-        kind: input.kind,
-        ...(input.feature !== undefined ? { feature: input.feature } : {}),
-        ...(input.baseVersion !== undefined ? { baseVersion: input.baseVersion } : {}),
-    });
-
+    const tally = await _writeLocally(db, input, localId);
     if (!tally) return { ...nothing, refused: "engineUnavailable" };
 
     // The key the store resolved the identity to — see `db/local-edit.ts#resolveEntity`.

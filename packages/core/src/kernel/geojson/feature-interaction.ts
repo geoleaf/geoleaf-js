@@ -81,6 +81,15 @@ const _clickableByMap = new WeakMap<object, Set<string>>();
 const _rebinders = new Map<string, (subLayerIds: string[]) => void>();
 
 /**
+ * The detach of each layer's binding, by layer id.
+ *
+ * 🛑 A layer removed and created again under the same id kept its first binding — detached only
+ * when the MAP went — and every gesture on it emitted twice. A new binding detaches the previous
+ * one of its layer first.
+ */
+const _detachers = new Map<string, () => void>();
+
+/**
  * True when the feature drawn ON TOP at the clicked point, among every sub-layer a click is
  * bound on, belongs to another layer than the one asking.
  *
@@ -150,6 +159,7 @@ export function bindFeatureInteractionEvents(
     nativeMap: GeoJSONNativeMap,
     subLayerIds: string[]
 ): void {
+    _detachers.get(layerId)?.();
     if (def.interactiveShape === false) return;
     const zIndex = typeof def.zIndex === "number" ? def.zIndex : 0;
 
@@ -232,10 +242,13 @@ export function bindFeatureInteractionEvents(
     attach(subLayerIds);
     // Registered even when nothing could be bound yet: the sub-layer may come with a write.
     _rebinders.set(layerId, attach);
-    trackMapCleanup(nativeMap, () => {
+    const release = (): void => {
         detach();
         if (_rebinders.get(layerId) === attach) _rebinders.delete(layerId);
-    });
+        if (_detachers.get(layerId) === release) _detachers.delete(layerId);
+    };
+    _detachers.set(layerId, release);
+    trackMapCleanup(nativeMap, release);
 }
 
 /**

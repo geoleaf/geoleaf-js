@@ -170,6 +170,11 @@ function _actions(): BootFailureScreenActions {
     };
 }
 
+/** True when the browser says the device is offline — `false` where it cannot say. */
+function _deviceOffline(): boolean {
+    return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
 /** Logs, dispatches `geoleaf:boot:failed`, and draws the screen unless a host cancelled. */
 function _signal(partial: Omit<BootFailedDetail, "timestamp">, drawScreen: boolean): void {
     const detail: BootFailedDetail = { ...partial, timestamp: Date.now() };
@@ -184,6 +189,8 @@ function _signal(partial: Omit<BootFailedDetail, "timestamp">, drawScreen: boole
         kind: "failure",
         reason: detail.reason,
         resources: [...culprit, ..._failureLines()],
+        ...(detail.status !== undefined && { status: detail.status }),
+        offline: _deviceOffline(),
     };
     renderBootFailureScreen(model, _actions());
 }
@@ -272,7 +279,13 @@ export function failBoot(input: {
         },
         !revealed
     );
-    if (revealed) notifyPrimitive.notify(bootFailureMessage(input.reason), "warning");
+    if (revealed) {
+        const context = {
+            offline: _deviceOffline(),
+            ...(input.status !== undefined && { status: input.status }),
+        };
+        notifyPrimitive.notify(bootFailureMessage(input.reason, context), "warning");
+    }
 }
 
 /**

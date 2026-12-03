@@ -33,7 +33,7 @@ GeoLeaf V2 est structuré autour d'un **core MIT** et de **plugins MIT optionnel
 - **PluginRegistry** (`kernel/api/plugin-registry.ts`) — registre léger de plugins et modules lazy chargés à runtime. Surface publique via `GeoLeaf.plugins.*`.
 - **ModuleRegistry** (`app/module-registry.ts`) — orchestrateur de cycle de vie des modules internes via graphe de dépendances (tri topologique). Surface publique via `GeoLeaf.registry`.
 
-Les plugins enrichissent des namespaces existants (`GeoLeaf.Storage`, `GeoLeaf.POI.AddForm`, etc.) via le PluginRegistry.
+Un plugin monte lui-même son namespace (`GeoLeaf.Connector`, `GeoLeaf.Editor`, etc.) ou enrichit un namespace du core (`offline-ui` branche son interface sur la façade `GeoLeaf.Storage`), et se déclare au PluginRegistry par `register()`.
 
 ---
 
@@ -77,8 +77,8 @@ flowchart TD
 sequenceDiagram
     participant U as User Agent
     participant C as Core Bundle
-    participant S as Storage Plugin
-    participant P as AddPOI Plugin
+    participant S as Connector Plugin
+    participant P as Editor Plugin
     participant PR as PluginRegistry
     participant MR as ModuleRegistry
     participant B as GeoLeaf.boot()
@@ -92,15 +92,16 @@ sequenceDiagram
     P->>PR: register('editor')
     U->>B: call GeoLeaf.boot()
     B->>B: plugins.reportPlugins()
-    B->>C: GeoLeaf.loadConfig(geoleaf.config.json)
-    B->>MR: register(CoreMap, Config, Shared, GeoJSON, UI, ThemeEngine) — les 6 modules noyau
-    B->>MR: init(null, cfgAdapter) — tri topologique
-    B->>C: Config.loadActiveProfileResources()
     B->>C: _app.startApp() → bootWithPreset(preset, ctx)
-    B->>C: GeoLeaf.init() → MaplibreAdapter → MapLibre GL JS
-    B->>S: init storage (si chargé + cfg.storage)
-    B->>P: enable add-form capabilities (si chargé + cfg.ui.showAddPoi)
-    B->>B: dispatch geoleaf:app:ready
+    B->>C: GeoLeaf.loadConfig(geoleaf.config.json)
+    B->>MR: Pass 1 + Pass 2 — déclarations et modules de capacité du preset
+    B->>C: Config.loadActiveProfileResources()
+    B->>B: hook beforeBoot de l'hôte (s'il en passe un)
+    B->>MR: init(adapter, effectiveCfg, options) — tri topologique
+    MR->>C: CoreMapModule.init() → GeoLeaf.init() → MaplibreAdapter → MapLibre GL JS
+    MR->>C: SharedModule.init() → capacités pwa puis offline (si modules.pwa ET modules.offline)
+    B->>B: révélation → dispatch geoleaf:app:ready
+    Note over S,P: les plugins s'abonnent eux-mêmes aux événements du boot<br/>(geoleaf:map:ready, geoleaf:app:ready) — le boot ne les appelle pas
 ```
 
 ---
@@ -125,7 +126,7 @@ interface PluginEntry {
 }
 
 // _lazyResolvers : Map<name, () => Promise<void>>
-// Peuplé par bundle-esm-entry.ts au démarrage
+// Peuplé par l'hôte (apps/geoleaf-app/init.js, par exemple) via registerLazy(), avant GeoLeaf.boot()
 ```
 
 ### Méthodes publiques
@@ -140,7 +141,7 @@ PluginRegistry.register(name: string, metadata?: {
     healthCheck?: () => boolean;
 }): void;
 
-// Enregistrement lazy (appelé par bundle-esm-entry.ts)
+// Enregistrement lazy (appelé par l'hôte, avant GeoLeaf.boot())
 PluginRegistry.registerLazy(name: string, resolver: () => Promise<void>): void;
 
 // Requête d'état
@@ -184,7 +185,11 @@ init(adapter, config)
     │     └── Si cycle → DFS pour trouver le chemin → GeoLeafError "A → B → A"
     │
     └── Pour chaque module dans l'ordre résolu :
-            await module.init(adapter, config)
+            ├── arrêt si options.shouldContinue() rend false
+            ├── saut si un module dont il dépend a échoué
+            └── await module.init(adapter, config)
+                  └── s'il jette : options.onModuleError décide — "continue" isole
+                      le module et saute ses dépendants, sinon init() rejette
 ```
 
 ### Teardown
@@ -247,23 +252,24 @@ GeoLeaf.createMap(targetId, options); // → IMapAdapter (multi-carte)
 
 ### Offline UI
 
-- IndexedDB, cache offline, synchronisation
-- Service Worker (capacité `pwa`)
-- Namespace principal : `GeoLeaf.Storage`
+- L'interface du hors-ligne (fenêtre de cache, alertes de quota et d'éviction), branchée sur la
+  façade `GeoLeaf.Storage`
+- IndexedDB, cache offline et synchronisation ne sont pas à elle : c'est la capacité in-core
+  `offline` ; le Service Worker est la capacité `pwa`
 
-### AddPOI
+### Editor
 
-- Formulaire POI, placement, upload image, validation
-- Namespace principal : `GeoLeaf.POI.AddForm`
+- Formulaire de saisie, placement, upload image, validation
+- Namespace principal : `GeoLeaf.Editor` (le formulaire : `GeoLeaf.Editor.AddForm`)
 
 ---
 
 ## 8. Règles d'intégration
 
 1. **Toujours charger le core en premier** (`geoleaf.esm.js`).
-2. **Charger les plugins avant `GeoLeaf.boot()`** — le PluginRegistry doit les connaître avant `startApp()`.
+2. **Charger les plugins eager avant `GeoLeaf.boot()`, et déclarer les paresseux (`registerLazy`) avant lui** — un plugin qui s'abonne à un événement du boot à son import doit être chargé avant cet événement (`beforeBoot` est le dernier point pour le faire selon le profil).
 3. **Enregistrer les modules tiers avant `GeoLeaf.boot()`** via `GeoLeaf.registry.register()`.
-4. **Activer les options plugin côté profil** (`storage`, `showAddPoi`).
+4. **Activer les options côté profil** (`modules.offline.enabled` et `modules.pwa.enabled` pour le hors-ligne, `modules.editor.showAddPoi` pour l'ajout de point).
 5. **Ne jamais supposer la présence d'un plugin** sans vérification runtime via `GeoLeaf.plugins.isLoaded()`.
 6. **Ne jamais importer `@geoleaf-plugins/*` depuis `packages/core/src/`** (règle no-plugin-in-core — frontière d'architecture ; vérifiée en CI, en pre-commit et dans `ci:local`).
 

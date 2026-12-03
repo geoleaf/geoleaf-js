@@ -802,7 +802,10 @@ export async function pullLayer(
             start === null ? undefined : `${start}/..`,
             // The rule judged `offline.source.url` once; a cursor is the server's word, and
             // a declared server could continue the pull on an origin that is not.
-            (cursor) => !sourceOriginRefused(layerId, cursor)
+            (cursor) => !sourceOriginRefused(layerId, cursor),
+            // What the server holds NOW, never a copy — and the mark the service worker reads to
+            // let a slow page through without its 10 s bound.
+            "no-store"
         );
     } catch (error) {
         await recordFailure(ctx, error);

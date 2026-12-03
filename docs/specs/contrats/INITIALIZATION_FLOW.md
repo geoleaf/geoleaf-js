@@ -199,20 +199,21 @@ sequenceDiagram
 
 ## Tableau des étapes critiques
 
-| #         | Étape                         | Fichier source                                              | Point de synchronisation                           | Erreurs courantes                      |
-| --------- | ----------------------------- | ----------------------------------------------------------- | -------------------------------------------------- | -------------------------------------- |
-| **1**     | Chargement bundle core        | `bundle-esm-entry.ts` → `geoleaf.esm.js`                    | Imports Rollup (B1→B11)                            | Script 404, ordre incorrect            |
-| **1.5**   | Plugins + enregistrement      | `geoleaf-*.plugin.js`                                       | `PluginRegistry.register()`                        | Plugin 404, namespace conflit          |
-| **2**     | `GeoLeaf.boot()`              | `app/boot.ts`                                               | `startApp()`                                       | GeoLeaf non défini                     |
-| **3**     | Config globale                | `kernel/config/geoleaf-config/`                             | `GeoLeaf.loadConfig()` Promise                     | JSON invalide, CORS                    |
-| **4**     | ModuleRegistry.init()         | `app/module-registry.ts`                                    | Tri topologique + init ordre                       | Dépendance circulaire, module manquant |
-| **5**     | Profil actif                  | `kernel/config/profile.ts`                                  | `loadActiveProfileResources()`                     | profile.json 404, mapping manquant     |
-| **6.2**   | Carte MapLibre                | `packages/core/src/api/geoleaf.core.ts` + `MaplibreAdapter` | `GeoLeaf.init()` synchrone                         | mapId invalide, MapLibre non chargé    |
-| ~~**7**~~ | ~~Modules secondaires~~       | —                                                           | **PHASE SUPPRIMÉE (S5)** — voir le bandeau en tête | —                                      |
-| **7.5**   | Storage + SW                  | `geoleaf-storage.plugin.js`                                 | `Storage.init()` Promise                           | IndexedDB indisponible, SW 404         |
-| **8**     | UI                            | `packages/core/src/api/geoleaf.ui.ts`                       | `UI.init()` synchrone                              | Conteneurs DOM absents                 |
-| **9**     | Couches (POI, GeoJSON, Route) | `geoleaf.poi.ts`, `geoleaf.geojson.ts`                      | `init()` + Promises parallèles                     | GeoJSON malformé, coords invalides     |
-| **11**    | Reveal + events               | `app/init-reveal.ts`                                        | `geoleaf:theme:applied`                            | Bounds vides, timeout 5s de secours    |
+| #         | Étape                       | Fichier source                                                                                             | Point de synchronisation                                                     | Erreurs courantes                                   |
+| --------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
+| **1**     | Chargement bundle core      | `bundle-esm-entry.ts` → `geoleaf.esm.js`                                                                   | Imports Rollup (B1→B11)                                                      | Script 404, ordre incorrect                         |
+| **1.5**   | Plugins + enregistrement    | `geoleaf-*.plugin.js`                                                                                      | `PluginRegistry.register()`                                                  | Plugin 404, namespace conflit                       |
+| **2**     | `GeoLeaf.boot()`            | `app/boot-install.ts` → `app/boot-core.ts`                                                                 | `_app.startApp()` → `bootWithPreset()`                                       | GeoLeaf non défini                                  |
+| **3**     | Config globale              | `kernel/config/geoleaf-config/`                                                                            | `GeoLeaf.loadConfig()` Promise                                               | JSON invalide, CORS                                 |
+| **4**     | Profil actif                | `kernel/config/profile.ts`                                                                                 | `loadActiveProfileResources()`                                               | profile.json 404, mapping manquant                  |
+| **4.5**   | Hook `beforeBoot` de l'hôte | `app/boot-core.ts`                                                                                         | hook awaité, watchdog suspendu                                               | un rejet abandonne le boot (`geoleaf:boot:aborted`) |
+| **5**     | ModuleRegistry.init()       | `app/module-registry.ts`                                                                                   | Tri topologique, chaque `init()` awaité                                      | Dépendance circulaire, module manquant              |
+| **6.2**   | Carte MapLibre              | `app/boot-modules/core-map-lifecycle.ts` + `MaplibreAdapter`                                               | `GeoLeaf.init()`, appelé par `CoreMapModule.init()`                          | mapId invalide, MapLibre non chargé                 |
+| ~~**7**~~ | ~~Modules secondaires~~     | —                                                                                                          | **PHASE SUPPRIMÉE (S5)** — voir le bandeau en tête                           | —                                                   |
+| **7.5**   | Storage + SW                | façade in-core (`globals/globals.storage.ts`) ; capacités `offline` et `pwa`, conduites par `SharedModule` | `Storage.init()` → `geoleaf:storage:initialized`                             | IndexedDB indisponible, SW 404                      |
+| **8**     | Couches GeoJSON             | `app/boot-modules/geojson.module.ts`                                                                       | `GeoJSONModule.init()` → `GeoJSON.loadFromActiveProfile()`                   | GeoJSON malformé, coords invalides                  |
+| **9**     | UI                          | `app/boot-modules/ui.module.ts`                                                                            | `UIModule.init()`, qui arme la révélation                                    | Conteneurs DOM absents                              |
+| **11**    | Reveal + events             | `app/init-reveal.ts`                                                                                       | `geoleaf:theme:applied` ; sans thème par défaut, la fin de `registry.init()` | Bounds vides, timeout 5s de secours                 |
 
 ---
 
@@ -223,33 +224,33 @@ sequenceDiagram
 ```javascript
 // Chaîne principale
 GeoLeaf.boot();
-// → startApp()
+// → _app.startApp()  →  bootWithPreset(preset, ctx)
 // → GeoLeaf.loadConfig()
 // → Config.loadActiveProfileResources()
+// → hook beforeBoot (de l'hôte, s'il en passe un)
 // → _registry.init()
-// → _app.startApp()  →  bootWithPreset(preset, ctx)
 ```
 
 ### Événements DOM
 
-| Événement                     | Émetteur           | Quand                                     | Utilisation                                |
-| ----------------------------- | ------------------ | ----------------------------------------- | ------------------------------------------ |
-| `geoleaf:plugin:loaded`       | PluginRegistry     | Plugin enregistré via `register()`        | Détection plugins                          |
-| `geoleaf:config:loaded`       | Config             | Config + profil chargés                   | Init carte                                 |
-| `geoleaf:profile:loaded`      | Profile            | Profil actif chargé                       | Toast notification                         |
-| `geoleaf:theme:applying`      | ThemeApplier       | Début chargement thème                    | Toast loading                              |
-| `geoleaf:theme:applied`       | ThemeApplier       | Toutes les couches visibles chargées      | Reveal, gestionnaire de couches, permalien |
-| `geoleaf:map:ready`           | app/init-reveal.ts | Carte + couches prêtes                    | Analytics, hooks                           |
-| `geoleaf:app:ready`           | app/init-reveal.ts | Application entièrement initialisée       | Boot toast, metrics                        |
-| `geoleaf:poi:click`           | —                  | 🛑 Déclaré, **jamais émis**               | S'y abonner ne déclenche rien              |
-| `geoleaf:basemap:change`      | Baselayers         | Changement fond de plan                   | Analytics                                  |
-| `geoleaf:storage:initialized` | Storage            | Storage initialisé                        | Cache ready                                |
-| `geoleaf:offline`             | OfflineDetector    | Connexion perdue                          | Mode offline                               |
-| `geoleaf:online`              | OfflineDetector    | Connexion rétablie                        | Synchronisation                            |
-| `geoleaf:sw:updated`          | sw-register        | Un worker neuf s'est activé               | Journal, métriques                         |
-| `geoleaf:sw:update-waiting`   | sw-register        | Une version neuve est installée et attend | Bandeau « Recharger »                      |
-| `geoleaf:map:move`            | MaplibreAdapter    | Fin de déplacement carte                  | Permalink sync                             |
-| `geoleaf:map:zoom`            | MaplibreAdapter    | Fin de zoom carte                         | Permalink sync                             |
+| Événement                     | Émetteur           | Quand                                                         | Utilisation                                |
+| ----------------------------- | ------------------ | ------------------------------------------------------------- | ------------------------------------------ |
+| `geoleaf:plugin:loaded`       | PluginRegistry     | Plugin enregistré via `register()`                            | Détection plugins                          |
+| `geoleaf:config:loaded`       | Config             | Config de base chargée, AVANT le profil                       | Init carte                                 |
+| `geoleaf:profile:loaded`      | Profile            | Profil actif chargé                                           | Toast notification                         |
+| `geoleaf:theme:applying`      | ThemeApplier       | Début chargement thème                                        | Toast loading                              |
+| `geoleaf:theme:applied`       | ThemeApplier       | Toutes les couches visibles chargées                          | Reveal, gestionnaire de couches, permalien |
+| `geoleaf:map:ready`           | MaplibreAdapter    | `load` du moteur, avant le thème ; repli muet à la révélation | Analytics, hooks                           |
+| `geoleaf:app:ready`           | app/init-reveal.ts | Application entièrement initialisée                           | Boot toast, metrics                        |
+| `geoleaf:poi:click`           | —                  | 🛑 Déclaré, **jamais émis**                                   | S'y abonner ne déclenche rien              |
+| `geoleaf:basemap:change`      | Baselayers         | Changement fond de plan                                       | Analytics                                  |
+| `geoleaf:storage:initialized` | Storage            | Storage initialisé                                            | Cache ready                                |
+| `geoleaf:offline`             | OfflineDetector    | Connexion perdue                                              | Mode offline                               |
+| `geoleaf:online`              | OfflineDetector    | Connexion rétablie                                            | Synchronisation                            |
+| `geoleaf:sw:updated`          | sw-register        | Un worker neuf s'est activé                                   | Journal, métriques                         |
+| `geoleaf:sw:update-waiting`   | sw-register        | Une version neuve est installée et attend                     | Bandeau « Recharger »                      |
+| `geoleaf:map:move`            | MaplibreAdapter    | Fin de déplacement carte                                      | Permalink sync                             |
+| `geoleaf:map:zoom`            | MaplibreAdapter    | Fin de zoom carte                                             | Permalink sync                             |
 
 ---
 
@@ -271,7 +272,7 @@ _registry.register(new ThemeEngineModule()); // id: 'theme-engine', dependencies
 // (`presets/apply-preset.ts`, `moduleRegistry.register(gatedModule(...))`)
 
 // Initialisation — tri topologique (Kahn BFS)
-await _registry.init(null, cfgAdapter);
+await _registry.init(adapter, effectiveCfg, { onModuleError, shouldContinue });
 
 // Accès après init
 const geojson = _registry.get<GeoJSONModule>("geojson");
@@ -302,18 +303,22 @@ GeoLeaf.registry.register(new MyCustomModule());
 ```
 
 ⚠️ **« Avant » n'est pas indicatif, et depuis le 07/08/2026 le kernel le DIT** (socle-init 7.2).
-Un `register()` postérieur à `init()` est toujours accepté et le module est bien stocké — mais
-**deux choses n'auront pas lieu**, et elles étaient l'une et l'autre silencieuses :
+Un `register()` postérieur à `init()` est toujours accepté et le module est bien stocké — mais,
+pour l'application en cours, **deux choses n'auront pas lieu**, et elles étaient l'une et
+l'autre silencieuses :
 
 1. son `init()` n'est pas appelé — la boucle d'init a tourné une fois, sur un ordre topologique
-   calculé avant que ce module n'existe ;
-2. **son créneau UI n'est jamais rendu non plus.** `_appendRegistryIcons()` parcourt
-   `registry.getAll()` **une seule fois**, depuis `createToolbarDom()`, qui a un appelant unique
-   et n'est jamais rejoué. Un `mobileIcon` déclaré là est stocké et jamais dessiné.
+   calculé avant que ce module n'existe ; il l'est à partir du montage suivant. Son `destroy()`,
+   lui, est bien appelé au démontage ;
+2. **son créneau UI n'est pas rendu avant le montage suivant.** `_appendRegistryIcons()`
+   parcourt `registry.getAll()` **une fois par boot**, depuis `createToolbarDom()`, et rien ne le
+   rejoue entre deux. Un `mobileIcon` déclaré là est stocké, et dessiné au prochain boot
+   seulement.
 
 C'est le point 2 qui faisait chercher un problème d'ORDRE là où il n'y en avait pas : le module
 **est** enregistré, l'introspection le confirme, et rien n'apparaît. `ModuleRegistry.register()`
-émet désormais un `Log.warn` nommant le module, les deux conséquences, et la voie supportée —
+émet désormais, pour un module qui porte un créneau UI, un `Log.warn` nommant le module, les
+deux conséquences, et la voie supportée —
 `GeoLeaf.plugins.registerLazyForAction()`, qui déclare le créneau **avant** le boot et charge le
 bundle à la demande.
 
@@ -326,23 +331,27 @@ entière reste à relire contre le code.
 
 ## Mécanisme de reveal
 
-L'application est révélée (`#gl-loader` supprimé) uniquement lorsque toutes les couches visibles sont chargées :
+L'application est révélée (`#gl-loader` masqué) quand le thème de départ est appliqué ; un profil
+sans thème par défaut l'est quand `registry.init()` a rendu la main, et un minuteur de 5 s révèle
+dans tous les cas où rien de cela n'est arrivé :
 
 ```
 GeoLeaf.boot()
     └── _app.startApp() → bootWithPreset()
-            ├── GeoLeaf.init() → carte MapLibre créée
-            ├── BaseLayers.init() → thème par défaut appliqué
-            │       └── → dispatch geoleaf:theme:applying
-            ├──... (POI, Route, GeoJSON, UI panels)
-            ├── [attend geoleaf:theme:applied]
-            │       ↓ (ou timeout 5s de secours)
-            └── revealApp()
-                    ├── #gl-loader → gl-loader--fade → display:none
-                    ├── nativeMap.resize() (recalcul container)
-                    ├── map.fitBounds(startBounds)
-                    ├── dispatch geoleaf:map:ready
-                    └── dispatch geoleaf:app:ready
+            ├── loadConfig → loadActiveProfileResources → hook beforeBoot
+            └── _registry.init()
+                    ├── CoreMapModule.init() → GeoLeaf.init() → carte MapLibre créée
+                    │       └── (load du moteur) → dispatch geoleaf:map:ready
+                    ├── GeoJSONModule.init() → couches du profil chargées
+                    ├── UIModule.init() → setupReveal() arme la révélation + minuteur 5 s
+                    ├── ThemeEngineModule.init() → thème par défaut appliqué
+                    │       └── → dispatch geoleaf:theme:applying, puis geoleaf:theme:applied
+                    └── [revealApp() sur theme:applied ; sans thème, à la sortie de registry.init()]
+                            ├── #gl-loader → gl-loader--fade → display:none
+                            ├── nativeMap.resize() (recalcul container)
+                            ├── map.fitBounds(startBounds)
+                            ├── geoleaf:map:ready — muet, déjà émis pour cette carte
+                            └── dispatch geoleaf:app:ready
 ```
 
 ---
@@ -352,7 +361,7 @@ GeoLeaf.boot()
 ### Mode layers-only (V2, recommandé)
 
 ```json
-// profile.json — config.data.useLegacyProfileData = false (défaut)
+// profile.json — couches déclarées dans `layers`
 {
     "layers": [
         {
@@ -366,7 +375,7 @@ GeoLeaf.boot()
 }
 ```
 
-**Flux :** Config → Profile → GeoJSON.loadFromProfile() → MapLibre
+**Flux :** Config → Profile → `GeoJSONModule.init()` → `GeoJSON.loadFromActiveProfile()` → MapLibre
 
 ### Le mode « legacy » n'existe plus
 
@@ -382,7 +391,7 @@ GeoLeaf émet des marques `performance.mark()` utilisables via les DevTools :
 
 ```javascript
 // Marques émises automatiquement
-performance.mark("geoleaf:initApp:start"); // début de _app.initApp()
+performance.mark("geoleaf:initApp:start"); // début de bootWithPreset()
 performance.mark("geoleaf:initApp:ready"); // application révélée
 performance.measure("geoleaf:startup-total", "geoleaf:initApp:start", "geoleaf:initApp:ready");
 
@@ -390,14 +399,15 @@ performance.measure("geoleaf:startup-total", "geoleaf:initApp:start", "geoleaf:i
 GeoLeaf.boot({
     onPerformanceMetrics: (metrics) => {
         console.log(metrics.startupTotalMs); // durée totale démarrage
-        console.log(metrics.timeToMapReadyMs); // temps jusqu'à geoleaf:map:ready
+        console.log(metrics.timeToMapReadyMs); // temps jusqu'à la marque geoleaf:initApp:ready (la révélation)
         console.log(metrics.timeToAppReadyMs); // temps jusqu'à geoleaf:app:ready
     },
 });
 ```
 
 🛑 **La marque `geoleaf:initApp:ready` et la mesure `geoleaf:startup-total` sont posées AVANT
-`geoleaf:map:ready` et `geoleaf:app:ready`** (`app/init-reveal.ts`). Le lecteur des métriques
+`geoleaf:app:ready`** (`app/init-reveal.ts`), et avant l'émission de repli de `geoleaf:map:ready`
+— que l'adaptateur a d'ordinaire déjà émis au `load` du moteur. Le lecteur des métriques
 (`utils/performance/runtime-metrics.ts`) répond à `geoleaf:app:ready` de façon synchrone et lit la
 DERNIÈRE mesure présente : posées après les événements, elles rendaient `null` au premier démarrage
 de la page, puis les chiffres du démarrage précédent à chaque remontage (corrigé en core 3.19.1,

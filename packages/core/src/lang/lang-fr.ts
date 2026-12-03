@@ -53,6 +53,9 @@ const lang_fr: LangDict = {
     "boot.failure.reason.config":
         "La configuration de l\u2019application est introuvable ou invalide.",
     "boot.failure.reason.profile": "Le profil de donn\u00e9es est introuvable ou invalide.",
+    "boot.failure.reason.access_denied": "Accès au profil de données refusé.",
+    "boot.failure.reason.offline_profile":
+        "L'appareil est hors ligne, et ce profil de données n'a pas été préparé pour le hors-ligne.",
     "boot.failure.reason.webgl":
         "Ce navigateur ne peut pas afficher la carte\u202f: WebGL2 est indisponible (acc\u00e9l\u00e9ration graphique d\u00e9sactiv\u00e9e ou non prise en charge).",
     "boot.failure.reason.engine":
@@ -239,13 +242,15 @@ const lang_fr: LangDict = {
     "ui.filter_panel.no_tags": "Aucun tag disponible sur les couches visibles",
     "ui.filter_panel.expand": "D\u00e9plier",
     "ui.filter_panel.no_match": "Aucune entit\u00e9 ne correspond aux filtres",
+    "ui.filter_panel.match_count": "{0} entités sur {1} correspondent aux filtres",
+    "ui.filter_panel.match_count_one": "1 entité sur {0} correspond aux filtres",
     "ui.filter_panel.loading": "Chargement...",
 
     // ── UI texts / Notifications ─────────────────────────────────────────────
     "ui.notification.close_char": "\u00d7",
 
     // ── UI texts / Branding ──────────────────────────────────────────────────
-    "ui.branding.default_text": "Propuls\u00e9 par \u00a9 GeoLeaf with MapLibre",
+    "ui.branding.default_text": "Propuls\u00e9 par \u00a9 GeoLeaf avec MapLibre",
     "ui.branding.not_configured": "\u26a0 Branding non configur\u00e9",
 
     // ── UI texts / Cache ─────────────────────────────────────────────────────

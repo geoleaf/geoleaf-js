@@ -24,6 +24,7 @@ type Logger = ReturnType<typeof getLog>;
 
 /** Layer config payload registered into the host LayerManager module. */
 interface LayerManagerRegisterPayload {
+    zIndex?: number;
     layerManagerId: string;
     label?: string;
     themes?: unknown;
@@ -43,7 +44,7 @@ interface LayerManagerModule {
 interface SectionItem {
     id: string;
     label?: string;
-    zIndex: number;
+    zIndex?: number;
     themes: unknown;
     styles: unknown;
     labels: unknown;
@@ -183,6 +184,7 @@ LayerManager.registerWithLayerManager = function () {
             LMgr._registerGeoJsonLayer(item.id, {
                 layerManagerId: section.id,
                 label: item.label ?? item.id,
+                ...(typeof item.zIndex === "number" && { zIndex: item.zIndex }),
                 themes: item.themes,
                 styles: item.styles,
                 labels: item.labels,
@@ -318,7 +320,9 @@ function _buildPopulateConfigSectionMap(
             label: config.label ?? config.id,
             themes: config.themes || null,
             isActive: isActive,
-            zIndex: config.zIndex || 0,
+            // Only a DECLARED rank: an invented 0 was handed to the panel at every theme switch
+            // and overwrote the real rank the layer's own registration had brought.
+            ...(typeof config.zIndex === "number" && { zIndex: config.zIndex }),
             styles: config.styles || null,
             labels: config.labels || null,
         });
@@ -342,6 +346,8 @@ function _registerPopulateSectionMap(
             LMgr._registerGeoJsonLayer(item.id, {
                 layerManagerId: section.id,
                 label: item.label ?? item.id,
+                // The panel keeps each section sorted by it — on this path too.
+                ...(typeof item.zIndex === "number" && { zIndex: item.zIndex }),
                 themes: item.themes,
                 checked: item.isActive ?? false,
                 styles: item.styles,

@@ -1,0 +1,65 @@
+/*!
+ * @geoleaf-plugins/navigation — Portuguese dictionary
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * Portuguese dictionary for `@geoleaf-plugins/navigation`.
+ *
+ * Flat, dotted keys merged into the host's i18n table at registration. A data module: every
+ * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
+ * to the same key set and the same placeholders.
+ */
+
+// Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
+// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// compile error rather than a silent fallback to French; keep it.
+const langTemplatePt = {
+    "navigation.maneuver.depart": "Partida",
+    "navigation.maneuver.arrive": "Chegada",
+    "navigation.maneuver.stop": "Paragem",
+    "navigation.maneuver.continue": "Siga em frente",
+    "navigation.maneuver.turn.left": "Vire à esquerda",
+    "navigation.maneuver.turn.right": "Vire à direita",
+    "navigation.maneuver.turn.slight-left": "Ligeiramente à esquerda",
+    "navigation.maneuver.turn.slight-right": "Ligeiramente à direita",
+    "navigation.maneuver.turn.sharp-left": "Vire acentuadamente à esquerda",
+    "navigation.maneuver.turn.sharp-right": "Vire acentuadamente à direita",
+    "navigation.maneuver.uturn": "Faça inversão de marcha",
+    "navigation.maneuver.merge": "Entre na via",
+    "navigation.maneuver.fork.left": "Mantenha-se à esquerda na bifurcação",
+    "navigation.maneuver.fork.right": "Mantenha-se à direita na bifurcação",
+    "navigation.maneuver.roundabout": "Entre na rotunda",
+    "navigation.session.stop": "Parar a navegação",
+    "navigation.session.finish": "Terminar",
+    "navigation.session.continue": "Continuar",
+    "navigation.session.arrived": "Chegou.",
+    "navigation.session.stopReached": "Paragem alcançada.",
+    "navigation.notice.road":
+        "O código da estrada e as condições reais prevalecem sobre a rota sugerida.",
+    "navigation.notice.background":
+        "⚠️ A navegação para se sair da aplicação ou bloquear o ecrã: mantenha esta página em primeiro plano.",
+    "navigation.notice.dismiss": "Entendido",
+    "navigation.unit.metres": "m",
+    "navigation.unit.kilometres": "km",
+    "navigation.voice.unit.metres": "metros",
+    "navigation.voice.unit.kilometres": "quilómetros",
+    "navigation.voice.ahead": "Daqui a {0}, {1}",
+    "navigation.maneuver.unknown": "Continue",
+    "navigation.position.unsupported":
+        "Este dispositivo não dá nenhuma posição: a navegação não o pode seguir.",
+    "navigation.position.denied": "Localização recusada: autorize-a para ser guiado.",
+    "navigation.position.unavailable": "Posição não encontrada por agora: a aguardar o GPS.",
+    "navigation.position.timeout": "Nenhuma posição recebida: a aguardar o GPS.",
+    "navigation.reroute.network":
+        "Fora da rota: não é possível recalcular sem rede. A navegação continua na rota preparada.",
+    "navigation.reroute.timeout":
+        "Fora da rota: o serviço de rotas não respondeu a tempo. Nova tentativa automática.",
+    "navigation.reroute.no-route": "Fora da rota: não há rota a partir da sua posição.",
+    "navigation.reroute.refused": "Fora da rota: novo cálculo recusado pelo serviço.",
+    "navigation.reroute.http": "Fora da rota: o serviço de rotas devolveu um erro.",
+    "navigation.reroute.malformed": "Fora da rota: resposta ilegível do serviço.",
+} satisfies Record<string, string>;
+
+export default langTemplatePt;

@@ -42,16 +42,24 @@ function makeRoute(tag = "a") {
 /** Drives the position watch: returns the function the platform would call. */
 function stubGeo() {
     let emit: ((p: GeolocationPosition) => void) | null = null;
+    let fail: ((e: { code: number }) => void) | null = null;
     const clearWatch = vi.fn();
     vi.stubGlobal("navigator", {
         geolocation: {
-            watchPosition: (f: (p: GeolocationPosition) => void) => ((emit = f), 42),
+            watchPosition: (
+                f: (p: GeolocationPosition) => void,
+                e: (err: { code: number }) => void
+            ) => ((emit = f), (fail = e), 42),
             clearWatch,
         },
     });
     let clock = 1_755_800_000_000;
     return {
         clearWatch,
+        /** Fails the watch with a platform error code (1 denied, 2 unavailable, 3 timeout). */
+        error(code: number) {
+            fail!({ code });
+        },
         /**
          * Emits an ARBITRARY fix, spaced 10 s from the previous one.
          *
@@ -344,6 +352,67 @@ describe("le recalcul", () => {
         driveOffRoute((i) => geo.fix(i));
         expect(recompute).toHaveBeenCalledTimes(1);
         resolve({ ok: false, reason: "network" });
+    });
+});
+
+describe("🛑 dire pourquoi la POSITION ne vient pas", () => {
+    let geo: ReturnType<typeof stubGeo>;
+    beforeEach(() => (geo = stubGeo()));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("annonce la raison du capteur, et la lève au premier relevé qui revient", () => {
+        // `onFailure` emitted a sample of zeros, indistinguishable from a real one, and the
+        // reason the platform gave went nowhere: refused, absent or silent, the screen said
+        // nothing.
+        const rt = createGuidanceRuntime({
+            config: CONFIG,
+            recompute: vi.fn(),
+            decodeGeometry: () => traceLine,
+            doc: stubDoc().doc,
+        });
+        const seen: (string | null)[] = [];
+        rt.onPositionFailure((reason) => seen.push(reason));
+        rt.start(makeRoute(), traceLine);
+
+        geo.error(1);
+        geo.error(1);
+        geo.error(3);
+        geo.fix(0);
+        geo.fix(1);
+
+        expect(seen).toEqual(["denied", "timeout", null]);
+    });
+});
+
+describe("🛑 `stop()` pendant un recalcul", () => {
+    let geo: ReturnType<typeof stubGeo>;
+    beforeEach(() => (geo = stubGeo()));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("le recalcul qui aboutit après l'arrêt ne relance pas le guidage", async () => {
+        // `stop()` is idempotent and final (CDC); the answer of a recompute in flight landed
+        // after it, adopted its route and called `machine.start()`: guidance ran again, with
+        // nothing on screen to stop it.
+        let resolve!: (v: unknown) => void;
+        const recompute = vi.fn().mockReturnValue(new Promise((r) => (resolve = r)));
+        const decodeGeometry = vi.fn().mockReturnValue(traceLine);
+        const rt = createGuidanceRuntime({
+            config: CONFIG,
+            recompute,
+            decodeGeometry,
+            doc: stubDoc().doc,
+        });
+        rt.start(makeRoute(), traceLine);
+        for (let i = 0; i <= 25; i++) geo.fix(i);
+        expect(recompute).toHaveBeenCalledTimes(1);
+
+        rt.stop();
+        resolve({ ok: true, route: makeRoute("b") });
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(rt.state).toBe("idle");
+        expect(decodeGeometry).not.toHaveBeenCalledWith("geom-b");
     });
 });
 

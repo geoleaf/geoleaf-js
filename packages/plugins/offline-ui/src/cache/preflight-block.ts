@@ -47,8 +47,9 @@ import type { PreflightReport } from "@geoleaf/core/contracts/sync.contract.js";
 /**
  * Document events after which the check is re-read.
  *
- * 🛑 **`geoleaf:cache:completed` is NOT among them, and was.** The downloader emits it when the
- * RESOURCES are in — before `cacheProfile` pulls the entities and writes their state — so the
+ * 🛑 **`geoleaf:cache:completed` is NOT among them, and was.** Until core 3.23.0 the downloader
+ * emitted it when the RESOURCES were in — before `cacheProfile` pulled the entities and wrote
+ * their state; the core now emits it at the end, but this plugin also runs on older cores — so the
  * check re-read there showed a layer just downloaded as never downloaded, and nothing re-read
  * it afterwards (measured on the shipped bundle, `e2e/61`). The end of a download is caught by
  * the control's own status update instead (`self._refreshPreflight`, called by `updateStatus`

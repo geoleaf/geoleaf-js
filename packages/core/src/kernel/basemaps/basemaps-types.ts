@@ -107,12 +107,15 @@ export interface StyleLandmarks {
 }
 
 /**
- * A MapLibre source handle as returned by `map.getSource()`. The hillshade
- * builder reads the optional `tiles` array to decide whether the existing
- * `terrain-dem` source can be reused for the hillshade layer.
+ * A MapLibre source handle as returned by `map.getSource()`.
  */
 export interface NativeSourceView {
     tiles?: string[];
+    /**
+     * The credit the engine's attribution control shows for this source. Written on a live
+     * `image` source, whose specification cannot carry it (`image-source.ts`).
+     */
+    attribution?: string;
     /**
      * The specification the source was added with. The terrain module compares it to the one a
      * basemap asks for: `tiles` above is only set once the engine has loaded the source.

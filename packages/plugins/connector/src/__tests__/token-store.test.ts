@@ -406,6 +406,57 @@ describe("TokenStore", () => {
         });
     });
 
+    describe("un refus déjà connu se rend tel quel", () => {
+        it("🛑 le second lecteur reçoit le statut et le code du refus, pas un refus nu", async () => {
+            // The refusal is remembered so that every reader of a dead session does not ask
+            // again — but only its token was remembered: the next reader got a bare refusal, and
+            // `auth-error` lost `status` and `code`.
+            await TokenStore.save(BASE_URL, TOKEN, EXPIRES_PAST);
+            TokenStore._setRefreshFn(async () => ({
+                verdict: "refused",
+                presented: TOKEN,
+                cause: "refused",
+                status: 401,
+                code: "token_revoked",
+            }));
+
+            const first = await TokenStore.forceRefresh(BASE_URL, { bypassPause: true });
+            const second = await TokenStore.forceRefresh(BASE_URL, { bypassPause: true });
+
+            expect(first).toMatchObject({ status: 401, code: "token_revoked" });
+            expect(second).toEqual(first);
+        });
+    });
+
+    describe("deux onglets — le refus d'un jeton périmé ici n'efface pas le jeton neuf d'à côté", () => {
+        it("🛑 seul le jeton refusé est effacé : la base porte celui que l'autre onglet a renouvelé", async () => {
+            // This tab still holds the old token in memory; the other tab renewed it and
+            // stored the new one in the shared database. A refusal of the old token here
+            // compared against MEMORY, found it, and erased the database — the other tab's
+            // fresh session with it.
+            await TokenStore.save(BASE_URL, TOKEN, EXPIRES_FAR);
+            idbMock._db.set(BASE_URL, {
+                baseUrl: BASE_URL,
+                token: "fresh.token.sig",
+                expiresAt: EXPIRES_FAR,
+            });
+            const events: Event[] = [];
+            const listener = (e: Event): void => void events.push(e);
+            document.addEventListener("geoleaf:connector:auth-error", listener);
+
+            const ended = await TokenStore.declareSessionDead(
+                BASE_URL,
+                { presented: TOKEN },
+                "refused"
+            );
+
+            document.removeEventListener("geoleaf:connector:auth-error", listener);
+            expect(ended).toBe(false);
+            expect(idbMock._db.get(BASE_URL)?.token).toBe("fresh.token.sig");
+            expect(events).toHaveLength(0);
+        });
+    });
+
     // ─── The pause after a renewal that did not conclude ─────────────────────
 
     describe("pause après « indisponible »", () => {

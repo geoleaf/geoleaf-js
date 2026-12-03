@@ -283,3 +283,17 @@ describe("destroy — the overlay leaves the map container", () => {
         expect(escapeReachesSelector()).toBe(false);
     });
 });
+
+// 🛑 On a phone the selection had no way out: only Escape cancelled it, and a finger has no
+// Escape. A cancel button is offered from the first phase on.
+describe("une sortie au doigt", () => {
+    it("offers a cancel button as soon as the overlay opens, and it cancels", () => {
+        setup();
+        const cancel = document.querySelector<HTMLButtonElement>(".gl-emprise-cancel");
+        expect(cancel).not.toBeNull();
+        expect(cancel!.style.display).not.toBe("none");
+        expect(cancel!.getAttribute("aria-label")).toBeTruthy();
+        cancel!.click();
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+});

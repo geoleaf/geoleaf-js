@@ -80,7 +80,14 @@ function writeAt(values: Record<string, unknown>, id: string, v: unknown): void 
     let cur: Record<string, unknown> = values;
     for (const seg of segs) {
         const next = cur[seg];
-        if (!next || typeof next !== "object") cur[seg] = {};
+        // COPIED on the way down, never written in place: the bridge's values are a SHALLOW
+        // copy of the caller's, so a nested level is still the caller's object — and the seed
+        // the modal compares against for `isDirty()`. Written in place, the edit mutated the
+        // caller and was invisible to the dirty check.
+        if (Array.isArray(next)) cur[seg] = [...(next as unknown[])];
+        else if (next && typeof next === "object")
+            cur[seg] = { ...(next as Record<string, unknown>) };
+        else cur[seg] = {};
         cur = cur[seg] as Record<string, unknown>;
     }
     cur[last] = v;

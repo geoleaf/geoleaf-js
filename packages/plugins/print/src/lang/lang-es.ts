@@ -9,6 +9,7 @@ const langPrintEs = {
     "print.emprise.hint": "Haz clic y arrastra para definir el área de impresión",
     "print.emprise.hint.touch": "Deslice el dedo para definir la zona de impresión",
     "print.emprise.hint.adjust": "Ajusta los tiradores y haz clic en Aceptar",
+    "print.emprise.cancel": "Cancelar la selección de la zona",
     "print.modal.title": "Impresión / Exportación",
     "print.modal.field.title": "Título",
     "print.modal.field.description": "Descripción",

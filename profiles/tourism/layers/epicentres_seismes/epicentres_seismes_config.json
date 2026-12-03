@@ -44,19 +44,22 @@
                 "field": "properties.mag",
                 "label": "Magnitude",
                 "sortable": true,
-                "width": "15%"
+                "width": "15%",
+                "type": "number"
             },
             {
                 "field": "properties.depth",
                 "label": "Profondeur (km)",
                 "sortable": true,
-                "width": "15%"
+                "width": "15%",
+                "type": "number"
             },
             {
                 "field": "properties.time",
                 "label": "Date",
                 "sortable": true,
-                "width": "30%"
+                "width": "30%",
+                "type": "date"
             }
         ],
         "searchFields": ["properties.place"],

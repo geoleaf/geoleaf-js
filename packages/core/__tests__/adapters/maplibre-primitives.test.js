@@ -454,6 +454,32 @@ describe("addSubLayers", () => {
         expect(map.addLayer).toHaveBeenCalledTimes(3);
     });
 
+    it("🛑 lineCap / lineJoin reach the LAYOUT of the line and casing sub-layers", () => {
+        // On the paint MapLibre refused them, and neither line was drawn.
+        addSubLayers(
+            map,
+            "roads",
+            "src-roads",
+            new Set(["LineString"]),
+            {
+                color: "#000",
+                weight: 3,
+                lineCap: "round",
+                lineJoin: "bevel",
+                casing: { enabled: true, color: "#fff", lineCap: "square" },
+            },
+            { visibility: "visible" },
+            undefined
+        );
+        const defs = map.addLayer.mock.calls.map((c) => c[0]);
+        const line = defs.find((d) => d.id.endsWith("-line"));
+        const casing = defs.find((d) => d.id.endsWith("-casing"));
+        expect(line.layout).toMatchObject({ "line-cap": "round", "line-join": "bevel" });
+        expect(line.paint).not.toHaveProperty("line-cap");
+        expect(casing.layout).toMatchObject({ "line-cap": "square" });
+        expect(casing.paint).not.toHaveProperty("line-cap");
+    });
+
     it("uses correct sub-layer IDs via toSubLayerId", () => {
         const geomTypes = new Set(["Point"]);
         addSubLayers(

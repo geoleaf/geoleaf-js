@@ -34,6 +34,9 @@ const lang_es: LangDict = {
     "boot.failure.reason.config":
         "La configuración de la aplicación no se encuentra o no es válida.",
     "boot.failure.reason.profile": "El perfil de datos no se encuentra o no es válido.",
+    "boot.failure.reason.access_denied": "Se ha denegado el acceso al perfil de datos.",
+    "boot.failure.reason.offline_profile":
+        "El dispositivo no tiene conexión y este perfil de datos no se ha preparado para usarse sin conexión.",
     "boot.failure.reason.webgl":
         "Este navegador no puede mostrar el mapa: WebGL2 no está disponible (aceleración gráfica desactivada o no compatible).",
     "boot.failure.reason.engine":
@@ -170,9 +173,11 @@ const lang_es: LangDict = {
     "ui.filter_panel.no_tags": "No hay etiquetas disponibles en las capas visibles",
     "ui.filter_panel.expand": "Desplegar",
     "ui.filter_panel.no_match": "Ninguna entidad coincide con los filtros",
+    "ui.filter_panel.match_count": "{0} de {1} entidades coinciden con los filtros",
+    "ui.filter_panel.match_count_one": "1 de {0} entidades coincide con los filtros",
     "ui.filter_panel.loading": "Cargando...",
     "ui.notification.close_char": "\u00d7",
-    "ui.branding.default_text": "Desarrollado por \u00a9 GeoLeaf with MapLibre",
+    "ui.branding.default_text": "Desarrollado por \u00a9 GeoLeaf con MapLibre",
     "ui.branding.not_configured": "\u26a0 Branding no configurado",
     // \u2500\u2500 UI texts / Cache \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     // See the note in `lang-fr.ts`: `{0}` is positional (`getLabel`), not `{count}`.

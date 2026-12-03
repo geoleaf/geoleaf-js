@@ -82,7 +82,8 @@ export function resolveOptionsWithData(config: FilterConfig): OptionsByField {
 
 /**
  * Reads the panel DOM, expands taxonomy selections, applies the filter to every
- * source, says in the panel when no feature was kept (`writePanelMatchStatus`) and
+ * source, says in the panel how many features the active filter kept — nothing when no filter
+ * is active (`writePanelMatchStatus`) — and
  * notifies listeners (`geoleaf:filters:applied`, with the reason of the pass). Single entry
  * point for Apply / control changes / reset, and for the pass an active filter replays when a
  * layer is written; the permalink restore goes through `GeoLeaf.Filter.applyFilter`, which
@@ -99,7 +100,9 @@ export function applyFilterFromPanel(
     reason: GeoLeafFiltersAppliedDetail["reason"] = "filter"
 ): void {
     const active = expandActiveFilter(readActiveFilter(panelEl, config));
-    writePanelMatchStatus(panelEl, applyActiveFilterToSources(active));
+    const stats = applyActiveFilterToSources(active);
+    // No active filter (a reset, an empty panel): nothing to report, as on opening.
+    writePanelMatchStatus(panelEl, active.length > 0 ? stats : null);
     dispatchGeoLeafEvent("geoleaf:filters:applied", { reason });
 }
 

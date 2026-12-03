@@ -14,7 +14,9 @@
 /* Wrapper de positionnement — contient la pill + les boutons nav externes */
 .gl-map-toolbar-wrapper {
     position: absolute;
-    top: 8px;
+    /* Under the top band (`--gl-map-top-inset`): the sync strip covers the top of the map and
+       this bar, at a higher z, painted over its last row at a phone's width. */
+    top: calc(8px + var(--gl-map-top-inset, 0px));
     /* Dégage la zone scale + branding + marge de confort — et la suit quand le crédit déplié ou
        l'en-tête de la feuille réduite la relèvent (`--gl-attrib-clearance`,
        `--gl-sheet-peek-clearance`, posés sur l'hôte de la carte ; le plus grand l'emporte) : à
@@ -25,10 +27,14 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    /* `safe`: a bar taller than its band is aligned to the top instead of overflowing on both
+       sides — centred, it overflowed ABOVE `top`, over the sync strip at a phone's height. */
+    justify-content: safe center;
     gap: 0.4rem;
     pointer-events: none; /* ne bloque pas les clics carte */
-    max-height: calc(100% - 96px); /* évite le débordement vertical sur petits écrans */
+    max-height: calc(
+        100% - 96px - var(--gl-map-top-inset, 0px)
+    ); /* évite le débordement vertical sur petits écrans */
 }
 
 .gl-map-toolbar-wrapper > * {

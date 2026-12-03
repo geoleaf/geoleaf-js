@@ -406,6 +406,21 @@ describe("updateStatus", () => {
         expect(self._clearBtn.disabled).toBe(true);
     });
 
+    // A browser that cannot estimate its storage (no `navigator.storage.estimate`, as measured
+    // under WebKit) gets zeros from the core's reader: the view said « 0 o / 0 o (0 %) », a
+    // full-looking quota that was only an unknown one. A quota of zero bytes is never a reading.
+    test("quota inconnu (zéro octet accordé) : « Unknown », jamais 0 o / 0 o", async () => {
+        withCacheManager({
+            getCacheStatus: vi.fn().mockResolvedValue({ resourcesCount: 0, size: 0 }),
+            getStorageQuota: vi.fn().mockResolvedValue({ usage: 0, quota: 0, percentage: 0 }),
+        });
+        const self = mount(makeSelf());
+
+        await updateStatus(self);
+
+        expect(document.getElementById("gl-cache-quota").textContent).toBe("Unknown");
+    });
+
     test("un statut null est traité comme « rien en cache »", async () => {
         withCacheManager({
             getCacheStatus: vi.fn().mockResolvedValue(null),

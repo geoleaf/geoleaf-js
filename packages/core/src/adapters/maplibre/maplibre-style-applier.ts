@@ -15,6 +15,7 @@ import {
     toCasingPaint,
     styleRulesToPaint,
     collectHatchPatterns,
+    lineLayoutFor,
     type CasingConfig,
 } from "./maplibre-style-converter.js";
 import {
@@ -23,6 +24,7 @@ import {
     toLinePaint,
     toCirclePaint,
     setPaintAt,
+    setLayoutAt,
 } from "./maplibre-primitives.js";
 import { applyPendingBadgePaint, applyPendingLineBadgePaint } from "./maplibre-sync-badge.js";
 import { applyCircleSelectionPaint, applyLineSelectionPaint } from "./maplibre-selection-paint.js";
@@ -148,5 +150,7 @@ export function applyLayerStyle(
         for (const [prop, value] of Object.entries(paint)) {
             setPaintAt(map, subId, prop, value);
         }
+        // `line-cap` / `line-join` are layout: a restyle that changes them writes them there.
+        setLayoutAt(map, subId, lineLayoutFor(subType, flat));
     }
 }

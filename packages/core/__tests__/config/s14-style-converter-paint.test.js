@@ -21,6 +21,7 @@ import {
     toCirclePaint,
     toFillExtrusionPaint,
     toCasingPaint,
+    toLineLayout,
     collectHatchPatterns,
 } from "../../src/adapters/maplibre/maplibre-style-converter.js";
 import { REFERENCE_STYLE, REFERENCE_STYLE_ALT, clone } from "./_helpers/config-harness.js";
@@ -89,8 +90,18 @@ describe("config B6 — line leaves → line paint (toLinePaint, fixture alt.jso
     it("opacity → line-opacity", () => expect(paint["line-opacity"]).toBe(1));
     it("dashArray → line-dasharray (parsed)", () =>
         expect(paint["line-dasharray"]).toEqual([4, 2]));
-    it("lineCap → line-cap", () => expect(paint["line-cap"]).toBe("round"));
-    it("lineJoin → line-join", () => expect(paint["line-join"]).toBe("miter"));
+    // 🛑 `line-cap` and `line-join` are LAYOUT properties in MapLibre. These two cases pinned them
+    // on the paint, where the engine refuses them — and the line was not drawn.
+    it("🛑 lineCap / lineJoin are NOT paint", () => {
+        expect(paint).not.toHaveProperty("line-cap");
+        expect(paint).not.toHaveProperty("line-join");
+    });
+    it("🛑 lineCap → layout line-cap, lineJoin → layout line-join", () => {
+        expect(toLineLayout(normalizeToFlat(SURFACE))).toEqual({
+            "line-cap": "round",
+            "line-join": "miter",
+        });
+    });
 
     // ANO-062 RESOLVED — lineColor/lineOpacity/lineWidth removed from the
     // schema and migrated to color/opacity/weight (aligned on tourism). The

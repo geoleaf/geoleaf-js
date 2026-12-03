@@ -21,7 +21,7 @@
  * Changing the literal of `WRITE_AUTH_MARK` in the connector's `request-mark.ts` must
  * turn WAM-02 red; renaming the constant must turn WAM-01 red.
  *
- * @see packages/core/src/capabilities/offline/write/push-engine.ts — `WRITE_AUTH_MARK`
+ * @see packages/core/src/capabilities/offline/write/write-auth-mark.ts — `WRITE_AUTH_MARK`
  * @see packages/plugins/connector/src/request-mark.ts — `WRITE_AUTH_MARK`
  */
 import { describe, expect, it } from "vitest";
@@ -39,7 +39,7 @@ const packages = createRequire(import.meta.url)(path.join(REPO, "scripts/lib/pac
 
 const DRAIN = path.join(
     packages.requireByDirName("core").absDir,
-    "src/capabilities/offline/write/push-engine.ts"
+    "src/capabilities/offline/write/write-auth-mark.ts"
 );
 const INTERCEPTOR = path.join(packages.requireByDirName("connector").absDir, "src/request-mark.ts");
 

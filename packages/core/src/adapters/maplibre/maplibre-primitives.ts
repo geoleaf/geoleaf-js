@@ -43,6 +43,24 @@ export function setPaintAt(map: MaplibreMap, layerId: string, prop: string, valu
     (map.setPaintProperty as (id: string, p: string, v: unknown) => void)(layerId, prop, value);
 }
 
+/**
+ * Writes every LAYOUT property of `layout` onto a live layer — `line-cap` and `line-join` of a
+ * restyled line, which the paint cannot carry.
+ *
+ * @param map - The MapLibre map.
+ * @param layerId - The sub-layer.
+ * @param layout - The layout properties to write.
+ */
+export function setLayoutAt(map: MaplibreMap, layerId: string, layout: LineLayout): void {
+    for (const [prop, value] of Object.entries(layout)) {
+        (map.setLayoutProperty as (id: string, p: string, v: unknown) => void)(
+            layerId,
+            prop,
+            value
+        );
+    }
+}
+
 // ─── Coordinate helpers ───────────────────────────────────────────────────────
 
 /** Converts a GeoLeafLatLng to a MapLibre [lng, lat] tuple. */
@@ -112,9 +130,12 @@ import {
     toLinePaint,
     toCirclePaint,
     toCasingPaint,
+    toCasingLayout,
+    toLineLayout,
     collectHatchPatterns,
     styleRulesToPaint,
     type CasingConfig,
+    type LineLayout,
 } from "./maplibre-style-converter.js";
 import { applyPendingBadgePaint, applyPendingLineBadgePaint } from "./maplibre-sync-badge.js";
 import { applyCircleSelectionPaint, applyLineSelectionPaint } from "./maplibre-selection-paint.js";
@@ -458,7 +479,7 @@ function _addLineSubLayers(ctx: SubLayerCtx): SubLayerType[] {
             source: sourceId,
             filter: geometryGuard("casing"),
             paint: toCasingPaint(casing, mainWeight),
-            layout: { ...layoutBase },
+            layout: { ...layoutBase, ...toCasingLayout(casing) },
             ...zoomProps,
         } as MaplibreLayerSpec);
         if (placedCasing) created.push("casing");
@@ -479,7 +500,7 @@ function _addLineSubLayers(ctx: SubLayerCtx): SubLayerType[] {
         source: sourceId,
         filter: geometryGuard("line"),
         paint: linePaint,
-        layout: { ...layoutBase },
+        layout: { ...layoutBase, ...toLineLayout(flat) },
         ...zoomProps,
     } as MaplibreLayerSpec);
     if (placedLine) created.push("line");

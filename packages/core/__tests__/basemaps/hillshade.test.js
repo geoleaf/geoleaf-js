@@ -195,31 +195,29 @@ describe("applyHillshadeBasemap — new DEM source", () => {
     });
 });
 
-// ─── applyHillshadeBasemap — terrain-dem reuse ───────────────────────────────
+// ─── applyHillshadeBasemap — its own elevation source ────────────────────────
 
-describe("applyHillshadeBasemap — reuse terrain-dem source", () => {
-    it("reuses terrain-dem source when it covers the same demUrl", () => {
+// 🛑 Decided and measured (CDC_kernel, « Source d'altitude ») : the shading never shares the
+// terrain's source — a shared source drapes the terrain on doubled tiles and costs a zoom level.
+describe("applyHillshadeBasemap — never the terrain's source", () => {
+    it("adds its own source even when terrain-dem covers the same demUrl", () => {
         const map = makeMockMap({ hasTerrain: true, terrainUrl: DEM_URL });
-        const sourceId = applyHillshadeBasemap(map, VALID_DEF);
-
-        // Should NOT add a new source — terrain-dem is reused
-        expect(map.addSource).not.toHaveBeenCalled();
-        expect(sourceId).toBe("terrain-dem");
-
-        // Layer should reference terrain-dem
-        const [layerSpec] = map.addLayer.mock.calls[0];
-        expect(layerSpec.source).toBe("terrain-dem");
-    });
-
-    it("adds a new source when terrain-dem has a different URL", () => {
-        const map = makeMockMap({
-            hasTerrain: true,
-            terrainUrl: "https://other-tiles.example.com/{z}/{x}/{y}.png",
-        });
         const sourceId = applyHillshadeBasemap(map, VALID_DEF);
 
         expect(map.addSource).toHaveBeenCalledOnce();
         expect(sourceId).toBe("__geoleaf_basemap__");
+        const [layerSpec] = map.addLayer.mock.calls[0];
+        expect(layerSpec.source).toBe("__geoleaf_basemap__");
+    });
+
+    it("sets the declared credit on its source, and only the declared one", () => {
+        const map = makeMockMap();
+        applyHillshadeBasemap(map, { ...VALID_DEF, attribution: "© Relief" });
+        expect(map.addSource.mock.calls[0][1].attribution).toBe("© Relief");
+
+        const bare = makeMockMap();
+        applyHillshadeBasemap(bare, VALID_DEF);
+        expect(bare.addSource.mock.calls[0][1]).not.toHaveProperty("attribution");
     });
 });
 

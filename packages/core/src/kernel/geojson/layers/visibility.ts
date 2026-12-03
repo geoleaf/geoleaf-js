@@ -11,6 +11,7 @@
  */
 
 import { GeoJSONShared } from "../shared.js";
+import { registerLifecycleTeardown } from "../../shared/lifecycle.js";
 import { resolveLayerLabelConfig } from "../layer-labels.js";
 import { getLog } from "../../../utils/general/di-accessors.js";
 import { getGeoLeaf } from "../../../utils/general/geoleaf-global.js";
@@ -69,6 +70,11 @@ interface LayerManagerVisibilityShape {
     _loadLayerLegend?(layerId: string, layerData: GeoJSONLayerEntry): void;
 }
 
+/** Whether each hidden layer's labels were on when it was hidden — restored when it is shown. */
+const _labelsBeforeHide = new Map<string, boolean>();
+// Forgotten with the application: a layer of the next mount starts from its style's default.
+registerLifecycleTeardown(() => _labelsBeforeHide.clear());
+
 const LayerManager = {} as LayerManagerVisibilityShape;
 
 /**
@@ -119,7 +125,14 @@ LayerManager.showLayer = function (layerId: string) {
 
         // Handle labels at activation time
         const Labels = GeoLeaf?.Labels as LabelsLike | undefined;
-        if (Labels && Labels.hasLabelConfig(layerId)) {
+        const before = _labelsBeforeHide.get(layerId);
+        _labelsBeforeHide.delete(layerId);
+        if (Labels && Labels.hasLabelConfig(layerId) && before !== undefined) {
+            // 🛑 Shown again after a hide: the labels come back as the user left them, on or off.
+            // Re-applying `visibleByDefault` here brought back labels turned off by hand, and lost
+            // those turned on by hand.
+            if (before) Labels.enableLabels(layerId, {}, true);
+        } else if (Labels && Labels.hasLabelConfig(layerId)) {
             // Check whether visibleByDefault is true for those labels
             const visibleByDefault = resolveLayerLabelConfig(layerData)?.visibleByDefault === true;
 
@@ -177,6 +190,8 @@ LayerManager.hideLayer = function (layerId: string) {
         // Hide the labels and update the button
         const Labels = GeoLeaf?.Labels as LabelsLike | undefined;
         if (Labels) {
+            // Remembered BEFORE they go: the next show restores this, not the style's default.
+            _labelsBeforeHide.set(layerId, Labels.areLabelsEnabled(layerId));
             Labels.disableLabels(layerId);
         }
         const LabelButtonManager = GeoLeaf?._LabelButtonManager as

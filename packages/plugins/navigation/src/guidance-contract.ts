@@ -75,6 +75,28 @@ export interface GuidanceView {
 /** A view sample handed to whatever draws the session. */
 export type GuidanceViewListener = (view: GuidanceView) => void;
 
+/**
+ * Why the position watch cannot deliver — the platform's answer, named.
+ *
+ * - `unsupported` — the browser exposes no geolocation (an insecure origin, a stripped host);
+ * - `denied` — the user or a policy refused it: an answer, not an error;
+ * - `unavailable` — permission is there, no fix can be acquired (indoors, no signal);
+ * - `timeout` — no fix arrived in time: the sensor is silent, retrying later may work.
+ *
+ * @since 1.1.0
+ */
+export type PositionFailure = "unsupported" | "denied" | "unavailable" | "timeout";
+
+/**
+ * Hears why no position comes: the reason, then `null` at the first fix that comes back.
+ *
+ * A failure is not a view sample: it carries no position, and a sample with an invented one would
+ * move the camera and the arrow to it.
+ *
+ * @since 1.1.0
+ */
+export type PositionFailureListener = (reason: PositionFailure | null) => void;
+
 /** What drives a route into turn-by-turn guidance. */
 export interface GuidanceRuntime {
     /** Where the runtime currently is. */
@@ -107,4 +129,12 @@ export interface GuidanceRuntime {
      * function.
      */
     onView(listener: GuidanceViewListener): () => void;
+    /**
+     * Subscribes to the position watch's failures — refused, absent or silent sensor — and to
+     * their end. A reason is announced once while it lasts; `null` when a fix comes back.
+     * Returns the unsubscribe function.
+     *
+     * @since 1.1.0
+     */
+    onPositionFailure(listener: PositionFailureListener): () => void;
 }

@@ -268,11 +268,13 @@ describe("4.5 — push et réconciliation d'identité", () => {
         expect(rows[0].quarantine).toBeUndefined();
     });
 
-    test("🛑 un réseau MUET épuisé ne se nomme pas comme un refus serveur", async () => {
+    test("🛑 un serveur INDISPONIBLE jusqu'au bout ne se nomme pas comme un refus serveur", async () => {
         // The reason's counter-proof: without it, `rejectedByServer` could be
         // written in both cases and the test above would still pass. Two causes, two names.
+        // ⚠️ It was a MUTE NETWORK until 02/12/2026: a mute network no longer spends the
+        // budget (next case), so the cap is reached by a server that answers, unavailable.
         await applyEdit({ layerId: "sites", kind: "create", feature: feature("Muette") });
-        fetchSpy.mockRejectedValue(new Error("network down"));
+        serve(() => ({ status: 503, body: {} }));
 
         for (let i = 0; i < 4; i += 1) {
             await rewind();
@@ -282,6 +284,28 @@ describe("4.5 — push et réconciliation d'identité", () => {
         const rows = await readAll("outbox");
         expect(rows[0].state).toBe("quarantined");
         expect(rows[0].quarantine).toBe("retryBudgetExhausted");
+    });
+
+    test("🛑 un réseau MUET n'entame pas le budget : la saisie n'est jamais mise à l'écart", async () => {
+        // Off the network, every capture fires a pass: four failures in ten minutes set a
+        // field capture aside while the operator was still walking. Only an answer of the
+        // server spends the budget (decided 01/12/2026); the entry is still deferred.
+        await applyEdit({ layerId: "sites", kind: "create", feature: feature("hors réseau") });
+        serve(() => {
+            throw new TypeError("Failed to fetch");
+        });
+
+        for (let i = 0; i < 6; i += 1) {
+            await rewind();
+            await pushOutbox();
+        }
+
+        const [row] = await readAll("outbox");
+        expect(row.state).toBe("failed");
+        expect(row.quarantine).toBeUndefined();
+        expect(row.attempts ?? 0).toBe(0);
+        expect(row.nextAttemptAt).toBeGreaterThan(Date.now());
+        expect(fetchSpy).toHaveBeenCalledTimes(6);
     });
 
     test("🛑 une entrée en quarantaine N'EST PLUS rejouée", async () => {
@@ -400,19 +424,15 @@ describe("4.5 — push et réconciliation d'identité", () => {
         // fabricated at every quarantine". A mute network has no status — a
         // `0` would say "the server answered 0", which is false and
         // indistinguishable from a measurement.
-        await applyEdit({ layerId: "sites", kind: "create", feature: feature("Muette") });
-        serve(() => {
-            throw new Error("réseau muet");
-        });
+        // ⚠️ A mute network at the cap was this case until 02/12/2026; a mute network no
+        // longer reaches the cap, so the quarantine without an answer is the immediate one.
+        await applyEdit({ layerId: "orphan", kind: "create", feature: feature("Orpheline") });
 
-        for (let i = 0; i < 4; i += 1) {
-            await rewind();
-            await pushOutbox();
-        }
+        await pushOutbox();
 
         const rows = await readAll("outbox");
         expect(rows[0].state).toBe("quarantined");
-        expect(rows[0].quarantine).toBe("retryBudgetExhausted");
+        expect(rows[0].quarantine).toBe("layerNoLongerWritable");
         expect(rows[0].quarantineStatus).toBeUndefined();
     });
 

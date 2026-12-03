@@ -13,6 +13,8 @@ import {
     toLinePaint,
     toCirclePaint,
     toCasingPaint,
+    toLineLayout,
+    toCasingLayout,
     conditionToExpression,
     styleRulesToPaint,
     collectHatchPatterns,
@@ -159,10 +161,13 @@ describe("toLinePaint", () => {
         const result = toLinePaint({ dashArray: "5, 10" });
         expect(result["line-dasharray"]).toEqual([5, 10]);
     });
-    it("maps lineCap and lineJoin", () => {
+    it("leaves lineCap and lineJoin to the LAYOUT — MapLibre refuses them on the paint", () => {
         const result = toLinePaint({ lineCap: "round", lineJoin: "miter" });
-        expect(result["line-cap"]).toBe("round");
-        expect(result["line-join"]).toBe("miter");
+        expect(result).not.toHaveProperty("line-cap");
+        expect(toLineLayout({ lineCap: "round", lineJoin: "miter" })).toEqual({
+            "line-cap": "round",
+            "line-join": "miter",
+        });
     });
     it("falls back to the feature default colour, never to MapLibre black", () => {
         expect(toLinePaint({})).toEqual({ "line-color": DEFAULT_FEATURE_COLOR });
@@ -229,8 +234,8 @@ describe("toCasingPaint", () => {
         const result = toCasingPaint(casing, 3);
         expect(result["line-opacity"]).toBe(0.5);
         expect(result["line-dasharray"]).toEqual([4, 8]);
-        expect(result["line-cap"]).toBe("butt");
-        expect(result["line-join"]).toBe("round");
+        expect(result).not.toHaveProperty("line-cap");
+        expect(toCasingLayout(casing)).toEqual({ "line-cap": "butt", "line-join": "round" });
     });
 });
 describe("conditionToExpression", () => {

@@ -139,9 +139,15 @@ const ModalManager = {
         });
         modal.appendChild(overlay);
 
-        // Content container
+        // Content container — the dialog itself, named by its title: without the role, the
+        // modality and the name, a screen reader announced a group of controls.
         const content = $create("div", {
             className: "gl-cache-modal__content",
+            attributes: {
+                role: "dialog",
+                "aria-modal": "true",
+                "aria-labelledby": "gl-cache-modal-title",
+            },
         });
 
         // Header
@@ -150,11 +156,14 @@ const ModalManager = {
         });
 
         const title = $create("h2", {
+            id: "gl-cache-modal-title",
             className: "gl-cache-modal__title",
         });
+        // Decorative: hidden from assistive technology, so the window's name is its text alone.
         const iconSpan = $create("span", {
             style: { marginRight: "8px" },
             textContent: "💾",
+            attributes: { "aria-hidden": "true" },
         });
         title.appendChild(iconSpan);
         title.appendChild(document.createTextNode(t("storage.modal.title")));

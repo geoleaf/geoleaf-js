@@ -127,6 +127,27 @@ describe("une réponse perdue", () => {
         });
     });
 
+    it("🛑 une page qui part ne conclut rien : la trace reste, la page suivante dira la fin", async () => {
+        // Under WebKit, a renewal in flight is aborted when the page unloads, and the leaving
+        // page still ran its handler: it ended the session — erased from the database — and
+        // announced it to nobody. The next page found no session, and said nothing.
+        seedDevice();
+        const { store } = await tab();
+        server.fates.push("lose");
+        window.dispatchEvent(new Event("pagehide"));
+
+        expect(await store.resolveSession(BASE)).toEqual({ token: null, verdict: "unavailable" });
+
+        expect(died).toEqual([]);
+        expect(idb._db.get(BASE)?.presentedAt).toBeTypeOf("number");
+        const next = await tab();
+        expect(await next.store.forceRefresh(BASE, { bypassPause: true })).toMatchObject({
+            verdict: "refused",
+            cause: "responseLost",
+        });
+        expect(died).toEqual([expect.objectContaining({ cause: "responseLost" })]);
+    });
+
     it("🛑 un délai dépassé de même — le serveur a pu consommer le jeton", async () => {
         vi.useFakeTimers();
         seedDevice();
@@ -177,6 +198,28 @@ describe("une réponse perdue", () => {
         expect(server.renewals).toBe(0);
         expect(idb._db.get(BASE)?.refreshToken).toBe("rt-1");
         expect(died).toEqual([]);
+    });
+});
+
+describe("une base illisible n'est pas une session fermée", () => {
+    it("🛑 base illisible pendant un renouvellement : ni signed-out, ni session perdue", async () => {
+        // `idbGet` answers `null` for « no session » and for « cannot read » alike: the renewal
+        // read the second as a sign-out by another tab, emitted `signed-out` and dropped the
+        // session it held in memory. `signed-out` means closed on purpose.
+        seedDevice();
+        const { store } = await tab();
+        expect((await store.resolveSession(BASE)).token).toBeTruthy();
+        const held = store.getTokenSync(BASE);
+        expect(held).not.toBeNull();
+
+        idb._faults.requestFails = true;
+        const outcome = await store.forceRefresh(BASE, { bypassPause: true });
+        idb._faults.requestFails = false;
+
+        expect(outcome).toMatchObject({ verdict: "unavailable" });
+        expect(signedOut).toBe(0);
+        expect(died).toEqual([]);
+        expect(store.getTokenSync(BASE)).toBe(held);
     });
 });
 
@@ -302,6 +345,23 @@ describe("la tolérance de rejeu déclarée — auth.reuseInterval", () => {
             cause: "responseLost",
         });
         expect(server.renewals).toBe(2);
+    });
+
+    it("🛑 sans navigator.locks, la trace d'un autre onglet en vol n'est pas représentée", async () => {
+        // Without the device lock, a fresh trace may be another tab's renewal still in flight.
+        // Within the tolerance, this tab presented the same token again — the double
+        // presentation the contract forbids (« never present the same token »).
+        install(undefined);
+        serve({ graceMs: 10_000 });
+        seedDevice();
+        idb._db.set(BASE, { ...idb._db.get(BASE)!, presentedAt: Date.now() });
+        const { store } = await tab(REUSE);
+
+        expect(await store.forceRefresh(BASE, { bypassPause: true })).toEqual({
+            verdict: "unavailable",
+        });
+        expect(server.renewals).toBe(0);
+        expect(died).toEqual([]);
     });
 
     it("🛑 une horloge reculée vaut intervalle dépassé", async () => {

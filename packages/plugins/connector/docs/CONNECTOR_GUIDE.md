@@ -9,22 +9,23 @@ title: "GeoLeaf — Authentification HTTP avec @geoleaf-plugins/connector"
 (`npm view @geoleaf-plugins/connector version`) et ne sont pas recopiées ici.
 
 > ℹ️ **Ce guide a vécu dans `packages/core/docs/` jusqu'au 10/08/2026.** Il documente un plugin :
-> il est désormais livré par le paquet de ce plugin, et il a emporté avec lui l'unique exemption
-> de la règle `SYNC-02` (« aucune référence à un plugin dans les docs du core »). La règle, elle,
-> n'a pas bougé — elle a été vue rougir après le déménagement pour s'en assurer.
+> il vit désormais dans le dossier de ce plugin (le tarball npm, lui, n'emporte que son README), et
+> il a emporté avec lui l'unique exemption de la règle `SYNC-02` (« aucune référence à un plugin
+> dans les docs du core »). La règle, elle, n'a pas bougé — elle a été vue rougir après le
+> déménagement pour s'en assurer.
 
 ---
 
 ## Vue d'ensemble
 
-`@geoleaf-plugins/connector` est un plugin MIT qui ajoute une couche d'authentification transparente à GeoLeaf. Il intercepte toutes les requêtes `fetch` (GeoJSON, WFS, REST) et injecte automatiquement un header `Authorization: Bearer <token>`.
+`@geoleaf-plugins/connector` est un plugin MIT qui ajoute une couche d'authentification transparente à GeoLeaf. Il intercepte les requêtes `fetch` adressées sous `baseUrl` (GeoJSON, WFS, REST, tout format) et y injecte automatiquement un header `Authorization: Bearer <token>`.
 
 **Cas d'usage principal :** protéger vos données cartographiques derrière une authentification sans modifier le code de chargement des couches.
 
 **Fonctionnalités :**
 
-- Monkey-patch `window.fetch` — toutes les requêtes vers `baseUrl` reçoivent le header
-- JWT : détection d'expiration + refresh automatique ; une panne du point de renouvellement garde la session, seul un refus l'efface
+- Monkey-patch `window.fetch` — les requêtes sous `baseUrl` reçoivent le header, sauf les routes d'authentification et les écritures d'une couche déclarée `write.auth: "none"`
+- Échéance lue dans la réponse du serveur (`expiresIn`, le jeton n'est pas décodé) + renouvellement automatique avant l'échéance et sur un `401` ; une panne du point de renouvellement garde la session, seul un refus l'efface
 - Persistance du token en IndexedDB (survit au rechargement de page)
 - Modal de connexion accessible (aucune dépendance CSS externe)
 - Intercept MapLibre `transformRequest` pour les tuiles vectorielles (MVT) que la carte affiche ; les archives PMTiles passent par `window.fetch`, que la bibliothèque `pmtiles` emploie — comme les tuiles et les glyphes que la préparation hors ligne télécharge
@@ -210,13 +211,13 @@ await GeoLeaf.Connector.configure({
 
 ```typescript
 await GeoLeaf.Connector.configure({
-    baseUrl: "https://api.example.com", // Toutes les requêtes vers ce domaine seront interceptées
+    baseUrl: "https://api.example.com", // Les requêtes sous ce préfixe (même origine, même chemin) reçoivent le jeton
     getToken: () => "JWT_TOKEN", // Fonction synchrone ou async retournant le token
     // — OU —
     auth: {
         endpoint: "https://api.example.com/auth/login", // Endpoint login (POST)
         contract: "token", // défaut — ou "pair" (S7)
-        ui: true, // true → modal si absent | false → silencieux | objet → voir ci-dessous
+        ui: true, // true → modal si absent | false → pas de fenêtre : ConfigError si absent | objet → voir ci-dessous
         requireSession: true, // défaut — false : démarrer déconnecté
         readRefusal: ({ status, contentType, body }) => ({ code, message }), // facultatif
     },
@@ -231,7 +232,7 @@ n'ouvre rien et ne rejette rien. Tout le reste est en place, bouton d'identifica
 
 **Lire le refus de votre serveur.** Un refus `application/problem+json` est lu par le plugin. Pour
 une autre forme, `readRefusal` reçoit `{ status, contentType, body }` et rend `{ code?, message? }` :
-le code atteint l'hôte (`login-failed`, `auth-error`, `AuthError.code`), le message s'affiche sous
+le code atteint l'hôte (`login-failed`, `auth-error`), le message s'affiche sous
 celui de la fenêtre, **en texte** et coupé à 300 caractères. Une fonction qui jette, ou qui rend
 autre chose que des chaînes non vides, ne change rien.
 
@@ -277,8 +278,9 @@ await GeoLeaf.Connector.logout();
 ```
 
 Sous `contract: "pair"`, la session est effacée dans tous les onglets, puis le jeton de
-renouvellement est révoqué à `auth.revokeEndpoint` s'il est déclaré : l'effacement n'attend pas le
-serveur, et une révocation en échec laisse l'appareil déconnecté. Sous le contrat par défaut,
+renouvellement est révoqué à `auth.revokeEndpoint` s'il est déclaré : l'effacement n'attend pas la
+révocation — seulement un renouvellement déjà en vol, dont le jeton neuf est alors celui révoqué —,
+et une révocation en échec laisse l'appareil déconnecté. Sous le contrat par défaut,
 aucune route du serveur n'est appelée. Dans les deux cas, rien d'autre n'est effacé : les saisies en attente
 d'envoi, les photos et les données préparées pour le hors-ligne restent sur l'appareil. En mode
 `getToken`, l'appel ne fait rien — l'application hôte détient le jeton et termine sa session
@@ -345,17 +347,17 @@ et le jeton est attaché comme avant.
 
 ## Événements DOM
 
-| Événement                                     | Détail                                                         | Déclenché quand                                                                            |
-| --------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                  | Login modal réussi                                                                         |
-| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                  | Renouvellement réussi, dans un autre onglet aussi sous `"pair"`                            |
-| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                    | Session terminée (voir « Pourquoi une session finit »)                                     |
-| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage? }` | Une connexion depuis la fenêtre a été refusée, ou n'a pas pu aboutir                       |
-| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                  | `logout()` a terminé la session                                                            |
-| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                  | Un autre onglet a ouvert une session que celui-ci ne prend pas (`sharedSession: "notify"`) |
-| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                   | Clic sur le bouton d'identification                                                        |
-| `geoleaf:connector:signup-requested`          | `{ url }`                                                      | Clic sur « Créer un compte » — annulable                                                   |
-| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                      | Clic sur « Mot de passe oublié » — annulable                                               |
+| Événement                                     | Détail                                                                      | Déclenché quand                                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                               | Login modal réussi                                                                         |
+| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                               | Renouvellement réussi, dans un autre onglet aussi sous `"pair"`                            |
+| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                                 | Session terminée (voir « Pourquoi une session finit »)                                     |
+| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | Une connexion depuis la fenêtre a été refusée, ou n'a pas pu aboutir                       |
+| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` a terminé la session                                                            |
+| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Un autre onglet a ouvert une session que celui-ci ne prend pas (`sharedSession: "notify"`) |
+| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Clic sur le bouton d'identification                                                        |
+| `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | Clic sur « Créer un compte » — annulable                                                   |
+| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                                   | Clic sur « Mot de passe oublié » — annulable                                               |
 
 ```js
 document.addEventListener("geoleaf:connector:authenticated", (e) => {
@@ -386,8 +388,8 @@ Une session refusée **au démarrage** est effacée et annoncée de la même fa�
 ## Sécurité
 
 - Le token n'est **jamais** transmis en query string — uniquement via header `Authorization`
-- Les mots de passe sont effacés de la mémoire après utilisation (OWASP A02)
-- `baseUrl` et `auth.endpoint` doivent utiliser HTTPS (erreur levée sinon) : le premier reçoit le jeton, le second le mot de passe. `http://` n'est toléré, avec un avertissement, que si l'URL elle-même VISE un hôte de développement — `localhost`, `*.localhost`, boucle locale, ou un nom en `.test`, réservé aux tests (RFC 6761). La page ne compte pas : une page servie sur `localhost` ne peut pas envoyer un secret en `http://` vers un hôte distant ni vers une adresse de réseau local. `auth.signupUrl` et `auth.forgotPasswordUrl` suivent la même règle
+- Le champ du mot de passe est vidé dès le départ de la requête, et le plugin abandonne sa propre référence au mot de passe en fin d'échange (OWASP A02) : une chaîne JavaScript ne s'efface pas de la mémoire, ce geste en borne seulement la détention
+- `baseUrl` et `auth.endpoint` doivent utiliser HTTPS (erreur levée sinon) : le premier reçoit le jeton, le second le mot de passe. `http://` n'est toléré, avec un avertissement, que si l'URL elle-même VISE un hôte de développement — `localhost`, `*.localhost`, boucle locale, ou un nom en `.test`, réservé aux tests (RFC 6761). La page ne compte pas : une page servie sur `localhost` ne peut pas envoyer un secret en `http://` vers un hôte distant ni vers une adresse de réseau local (une URL relative, elle, vise l'hôte de la page). `auth.signupUrl` et `auth.forgotPasswordUrl` suivent la même règle, comme `auth.refreshEndpoint`, `auth.revokeEndpoint` et `auth.probeEndpoint` sous `"pair"`
 - Sanitisation XSS de la modal : `textContent` uniquement — aucun `innerHTML` avec données utilisateur
 - Tuiles vectorielles (MVT) : jeton via `map.setTransformRequest()` (MapLibre bridge) à l'affichage, via `window.fetch` quand la préparation hors ligne les télécharge — la même identité dans les deux cas ; archives PMTiles : via `window.fetch`, que la bibliothèque `pmtiles` emploie
 
@@ -398,14 +400,15 @@ Une session refusée **au démarrage** est effacée et annoncée de la même fa�
 ```js
 GeoLeaf.plugins.isLoaded("connector"); // → true / false
 GeoLeaf.plugins.getInfo("connector");
-// → { name: "connector", version: "3.0.0", loaded: true, label: "Connector (Auth + Fetch intercept)" }
+// → { name: "connector", version: "<version du paquet>", loaded: true, label: "Connector (Auth + Fetch intercept)",
+//     requires: [], optional: ["offline-ui", "editor"], loadedAt, healthCheck }
 ```
 
 ---
 
 ## Documentation complète
 
-Pour les options avancées, le détail de l'architecture interne, les tests et le build :
+Pour les options avancées, le contrat serveur, les événements et la sécurité :
 
 → `packages/plugins/connector/README.md`
 
@@ -413,7 +416,8 @@ Pour les options avancées, le détail de l'architecture interne, les tests et l
 
 ## Voir aussi
 
-- [`README.md`](../README.md) du plugin — options avancées, architecture interne, tests et build
+- [`README.md`](../README.md) du plugin — options avancées, contrat serveur, événements et sécurité
+- [`src/README.md`](../src/README.md) — interactions entre les modules du plugin
 
 Les trois guides ci-dessous sont livrés par **`@geoleaf/core`**, dans son répertoire `docs/`. Ils
 ne sont pas atteignables en relatif depuis ce paquet-ci : chaque tarball npm est une racine à lui

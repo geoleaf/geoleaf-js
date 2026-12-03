@@ -154,6 +154,10 @@ describe("3.8 — aucun `fetch` non borné ne revient dans le périmètre", () =
                 // `syncProfile` — DEAD path (no `registration.sync.register`
                 // in the repo), hand-bounded by a local AbortController, since removed.
                 "response = await fetch(item.operation.endpoint, {",
+                // A PULLED page (`cache: "no-store"`): decided 01/12/2026, the worker no longer
+                // bounds the data an offline pull fetches — a page of thousands of entities may
+                // take more than 10 s. The pull is stopped by its caller's signal, in the page.
+                'if (request.cache === "no-store") return fetch(request);',
             ],
         ],
     ];

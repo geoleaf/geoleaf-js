@@ -34,6 +34,9 @@ const lang_it: LangDict = {
         "Il componente «{0}» non è riuscito ad avviarsi: alcune funzioni non sono disponibili.",
     "boot.failure.reason.config": "La configurazione dell’applicazione è assente o non valida.",
     "boot.failure.reason.profile": "Il profilo dati è assente o non valido.",
+    "boot.failure.reason.access_denied": "L'accesso al profilo dati è stato negato.",
+    "boot.failure.reason.offline_profile":
+        "Il dispositivo è offline e questo profilo dati non è stato preparato per l'uso offline.",
     "boot.failure.reason.webgl":
         "Questo browser non può visualizzare la mappa: WebGL2 non è disponibile (accelerazione grafica disattivata o non supportata).",
     "boot.failure.reason.engine":
@@ -170,9 +173,11 @@ const lang_it: LangDict = {
     "ui.filter_panel.no_tags": "Nessun tag disponibile sui livelli visibili",
     "ui.filter_panel.expand": "Espandi",
     "ui.filter_panel.no_match": "Nessuna entit\u00e0 corrisponde ai filtri",
+    "ui.filter_panel.match_count": "{0} di {1} entità corrispondono ai filtri",
+    "ui.filter_panel.match_count_one": "1 di {0} entità corrisponde ai filtri",
     "ui.filter_panel.loading": "Caricamento...",
     "ui.notification.close_char": "\u00d7",
-    "ui.branding.default_text": "Sviluppato da \u00a9 GeoLeaf with MapLibre",
+    "ui.branding.default_text": "Sviluppato da \u00a9 GeoLeaf con MapLibre",
     "ui.branding.not_configured": "\u26a0 Branding non configurato",
     // \u2500\u2500 UI texts / Cache \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     // See the note in `lang-fr.ts`: `{0}` is positional (`getLabel`), not `{count}`.

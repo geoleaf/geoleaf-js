@@ -94,6 +94,35 @@ describe("ce qu'un configure() inachevé laisse derrière lui", () => {
         expect(sent.find((r) => r.url === `${B}/auth/refresh`)?.patched).toBe(false);
     });
 
+    it("🛑 pendant la fenêtre du premier, le second ouvre la sienne — vers SON serveur", async () => {
+        // The first call's window stayed on screen, and the second JOINED it: the sign-in typed
+        // there went to A's endpoint, for a page that had just configured B.
+        const first = api.configure(configFor(A, { ui: true }));
+        first.catch(() => undefined);
+        await vi.waitFor(() => expect(document.querySelector(".gc-overlay")).not.toBeNull());
+        const firstWindow = document.querySelector(".gc-overlay");
+
+        const second = api.configure(configFor(B, { ui: true }));
+        second.catch(() => undefined);
+        await vi.waitFor(() => {
+            const shown = document.querySelectorAll(".gc-overlay");
+            expect(shown).toHaveLength(1);
+            expect(shown[0]).not.toBe(firstWindow);
+        });
+        expect(firstWindow?.isConnected).toBe(false);
+
+        answers.set(`${B}/auth`, () => json({ token: "b.x.y", expiresIn: 3600 }));
+        document.querySelector<HTMLInputElement>(
+            ".gc-overlay input[type='text'], .gc-overlay input:not([type='password'])"
+        )!.value = "u";
+        document.querySelector<HTMLInputElement>(".gc-overlay input[type='password']")!.value = "p";
+        document
+            .querySelector<HTMLFormElement>(".gc-overlay form")!
+            .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        await vi.waitFor(() => expect(sent.some((r) => r.url.startsWith(`${B}/auth`))).toBe(true));
+        expect(sent.some((r) => r.url.startsWith(`${A}/auth`))).toBe(false);
+    });
+
     it("fetch n'est jamais emballé deux fois : un 401 n'est renouvelé qu'une", async () => {
         await api.configure(configFor(A)).catch(() => undefined);
         await store.save(A, "tok.x.y", Date.now() + HOUR);

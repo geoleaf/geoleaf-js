@@ -84,7 +84,8 @@ import type { IGeoLeafConfig } from "../contracts/config.contract.js";
 
 /**
  * Collaborators `bootWithPreset` needs, injected rather than read off globals.
- * `boot.ts` assembles this bag once, at module-eval.
+ * `boot-install.ts#installBoot()` creates these collaborators once, at module-eval, and its
+ * `_app.startApp` hands them over on every boot.
  */
 interface BootContext {
     /** The global `GeoLeaf` namespace (already populated by the B1→B11 chain). */
@@ -492,9 +493,10 @@ async function _beforeBootStep(
  * else it is isolated — `geoleaf:module:failed`, the modules that depend on it skipped, and the
  * reveal held on a screen that names it.
  *
- * The reveal — and `geoleaf:app:ready` — always follows the last module's `init()`: a themed
+ * The reveal — and `geoleaf:app:ready` — normally follows the last module's `init()`: a themed
  * profile reveals when `theme-engine` has applied its theme; a profile without any theme is
- * revealed here, once `registry.init()` has returned.
+ * revealed here, once `registry.init()` has returned. A safety timer armed by the reveal
+ * (`init-reveal.ts`, 5 s) reveals anyway when neither has happened by then.
  *
  * Returns early — before any signal — when the namespace is unusable, when
  * `GeoLeaf.loadConfig` is missing, or on a second boot call while an application is mounted —

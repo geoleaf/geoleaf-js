@@ -133,6 +133,7 @@ function _updateMultiLayerLegendContent(
     const gh = instance as LegendControlInstance & RenderGenHolder;
     gh._renderGen = (gh._renderGen ?? 0) + 1;
     const gen = gh._renderGen;
+    _clearSpriteRetry(gh);
     DOMSecurity.clearElementFast(instance._bodyEl);
     if (!LegendRenderer || typeof LegendRenderer.renderAccordion !== "function") {
         if (Log) Log.error("[Legend] Renderer.renderAccordion not available");
@@ -146,14 +147,24 @@ function _updateMultiLayerLegendContent(
                 LegendRenderer.renderAccordion(instance._bodyEl, accordionData)
             );
         if (!spriteLoaded) {
-            setTimeout(function () {
-                if (isProfileSpriteReady() && Log) {
-                    Log.info("[Legend] Sprite loaded late - Re-rendering accordions");
-                    instance.updateMultiLayerContent(legendsArray);
-                }
+            // One retry in flight, for THIS render only: a newer render or the control's removal
+            // clears it — it used to replay the content it was scheduled with over a newer one,
+            // and to render into a removed control. It no longer waits on the logger either.
+            gh._spriteRetryTimer = setTimeout(function () {
+                gh._spriteRetryTimer = null;
+                if (gh._renderGen !== gen || !instance._container) return;
+                if (!isProfileSpriteReady()) return;
+                Log?.info("[Legend] Sprite loaded late - Re-rendering accordions");
+                instance.updateMultiLayerContent(legendsArray);
             }, 1000);
         }
     }).catch((e: unknown) => Log?.error("[Legend] Sprite preload failed:", e));
+}
+
+/** Cancels the pending late-sprite retry of a control, if any. */
+function _clearSpriteRetry(holder: RenderGenHolder): void {
+    if (holder._spriteRetryTimer) clearTimeout(holder._spriteRetryTimer);
+    holder._spriteRetryTimer = null;
 }
 
 function _doLegendBuildStructure(self: LegendControlInstance): void {
@@ -194,6 +205,7 @@ function createLegendControl(options: LegendControlOptions): LegendControlInstan
         remove(): void {
             for (const fn of this._cleanups) fn();
             this._cleanups = [];
+            _clearSpriteRetry(this as LegendControlInstance & RenderGenHolder);
             this._controlHandle?.remove();
             this._controlHandle = null;
             this._map = null;
@@ -221,11 +233,14 @@ function createLegendControl(options: LegendControlOptions): LegendControlInstan
         },
 
         show(): void {
-            if (this._container) this._container.style.display = "block";
+            if (this._container) this._container.style.setProperty("display", "block");
         },
 
+        // `important`: hosted in the right-hand panel, the legend's own sheet forces it
+        // `display: block !important`, and a plain inline `none` lost — the call hid nothing.
+        // An inline `!important` wins over any sheet.
         hide(): void {
-            if (this._container) this._container.style.display = "none";
+            if (this._container) this._container.style.setProperty("display", "none", "important");
         },
     };
 

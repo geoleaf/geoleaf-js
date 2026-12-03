@@ -12,13 +12,11 @@ import "../css/form-field-components.css";
 // Last on purpose: the touch block wins the ties inside this package.
 import "../css/form-touch.css";
 import type { FieldConfig } from "../contract.js";
-import { _el, _getLabel } from "../helpers.js";
+import { _activeLang, _el, _getLabel } from "../helpers.js";
 import { createFocusTrap } from "@geoleaf/host-runtime";
 import { confirmDialog } from "@geoleaf/host-runtime";
 import { createFieldRendererBridge } from "../field-renderer-bridge.js";
 import { followVisualViewport } from "./visual-viewport.js";
-
-const _g = globalThis as { GeoLeaf?: { I18n?: { lang?: string } } };
 
 /** Minimal contract for an element injected in the modal header (e.g. layer dropdown). */
 export interface HeaderSlot {
@@ -108,7 +106,7 @@ export interface ResponsiveModal {
 }
 
 function getCurrentLang(): string {
-    return _g?.GeoLeaf?.I18n?.lang ?? "fr";
+    return _activeLang();
 }
 
 function label(key: string, labelKeys?: Record<string, string>): string {

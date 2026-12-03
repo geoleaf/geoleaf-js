@@ -53,6 +53,7 @@ import {
 import { markerOf, readServerVersion, recordConflict } from "./conflict-store.js";
 import { clearRestoredStatus } from "../poi-restore/poi-restore.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
+import { authMark, type MarkedRequestInit } from "./write-auth-mark.js";
 import type {
     FeatureRecord,
     OutboxEntry,
@@ -63,30 +64,6 @@ import type {
 
 /** Property carrying the client identity on the wire. Shared with the backend schema. */
 const CLIENT_ID_PROPERTY = "local_id";
-
-/**
- * Member of a request's `init` that carries what the layer declared under `write.auth`.
- *
- * 🛑 **A mark on the request, because the core cannot name who holds the token.** A write is
- * authenticated by whoever intercepts `fetch` — the connector plugin, or a host's own wrapper
- * — and the core imports neither. So the layer's declaration travels with the request it
- * concerns, where an interceptor reads it: `none` tells it to attach no credential, even to a
- * URL it would otherwise serve. `fetch` itself ignores a member it does not know, so with no
- * interceptor installed the mark changes nothing and reaches no server.
- *
- * ⚠️ **Written twice, and held equal by a guard.** The connector reads the same name
- * (`fetch-interceptor.ts`) and neither side may import the other;
- * `write-auth-mark.guard.test.ts` fails the day the two differ.
- */
-const WRITE_AUTH_MARK = "geoleafWriteAuth";
-
-/** A request `init` that may carry {@link WRITE_AUTH_MARK}. */
-type MarkedRequestInit = RequestInit & { geoleafWriteAuth?: WriteAuth };
-
-/** The mark of a target, as a fragment to spread into an `init` — empty when it declares none. */
-function authMark(target: WriteTarget): { geoleafWriteAuth?: WriteAuth } {
-    return target.auth ? { [WRITE_AUTH_MARK]: target.auth } : {};
-}
 
 /** Preference key holding the last instant the server accepted something. */
 export const LAST_SYNC_PREFERENCE = "offline.lastSyncAt";
@@ -393,7 +370,11 @@ async function markFailure(
     lastFailure?: PushFailure,
     httpStatus?: number
 ): Promise<boolean> {
-    const attempts = (entry.attempts ?? 0) + 1;
+    // 🛑 ONLY AN ANSWER OF THE SERVER SPENDS THE BUDGET. Off the network every capture fires a
+    // pass, and a mute network spent a field capture's whole budget in ten minutes, the operator
+    // still walking. It is deferred like any failure, never set aside for it.
+    const spent = (entry.attempts ?? 0) + 1;
+    const attempts = lastFailure === "networkError" ? (entry.attempts ?? 0) : spent;
     // ⚠️ An IMMEDIATE quarantine does not consume the budget, it short-circuits it:
     // replaying a layer that lost its `write` block through the whole budget only waits.
     //
@@ -434,7 +415,7 @@ async function markFailure(
     // at the first new path. `attempts` says HOW MANY, `nextAttemptAt` says NOT BEFORE
     // WHEN — a counter without the second measured a number of operator gestures.
     const backoff = Math.min(
-        RETRY_BACKOFF_BASE_MS * RETRY_BACKOFF_FACTOR ** (attempts - 1),
+        RETRY_BACKOFF_BASE_MS * RETRY_BACKOFF_FACTOR ** (spent - 1),
         RETRY_BACKOFF_MAX_MS
     );
     await outbox.updateState(entry.id, "failed", {
@@ -857,7 +838,8 @@ async function pushOne(
         }
         // 🛑 BEFORE the default branch: a 401 is not "a 4xx like any other". See
         // {@link PushFailure.authRequired} — and note that in the connector's token mode
-        // this status is SYNTHETIC, produced by the interceptor once renewal failed.
+        // this is the server's own 401, handed back by the interceptor whenever its single
+        // renewal attempt did not replay the request (refused, unavailable, no session).
         if (response.status === UNAUTHORIZED_STATUS) {
             Log.warn(
                 `[Offline.Push] ${entry.id} — session expired or refused (${response.status}); the drain stops here.`

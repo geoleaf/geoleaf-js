@@ -422,6 +422,11 @@
                             },
                             "width": {
                                 "type": "string"
+                            },
+                            "type": {
+                                "type": "string",
+                                "enum": ["string", "number", "date"],
+                                "description": "How the cell is formatted: `number` in the active language's digits (thousands separated), `date` as a local date (an ISO string or epoch milliseconds). Unset, the value is shown as it comes."
                             }
                         }
                     }

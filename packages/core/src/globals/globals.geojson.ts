@@ -8,17 +8,20 @@
 /**
  *
  * @description
- * UMD/ESM bridge — B5 — GeoJSON layers and Route module initialization.
+ * UMD/ESM bridge — B5 — GeoJSON layers initialization.
  *
- * This runtime initialization module registers all GeoJSON and Route internals
- * on `globalThis.GeoLeaf`. It is imported as a side-effect by `globals.ts`.
+ * This runtime initialization module registers the GeoJSON internals on
+ * `globalThis.GeoLeaf`. It is imported as a side-effect by `globals.ts`.
  *
  * Registers:
- *   - `GeoJSON` core (`GeoJSONCore`, clustering, shared, feature validator)
- *   - Style utilities (`_GeoJSONStyleResolver`, `_StyleRules`)
- *   - Visibility manager, worker manager
- *   - Layer config manager, popup/tooltip, layer manager sub-modules (store,
- *     visibility, style, integration), loader sub-modules (config, data, profile, single-layer)
+ *   - `GeoJSON` (`GeoJSONCore`)
+ *   - `_LayerVisibilityManager`, `_GeoJSONLayerConfig` (layer config manager)
+ *   - `_GeoJSONLayerManager` (store, visibility, style, integration sub-modules)
+ *   - `_GeoJSONLoader` (profile and single-layer sub-modules)
+ *
+ * and wires the loaders' service locator (`setupProfileDeps`, `setupSingleLayerDeps`):
+ * the feature validator and the worker manager are handed over there, clustering, vector
+ * tiles, labels and taxonomy are read off the namespace when the loader needs them.
  *
  * Sprint S2 (boot-di-lifecycle): the imperative body is extracted into the
  * re-callable {@link setupGeoJSONKernel} and registered under the `geojson` id. It runs
@@ -34,7 +37,7 @@
  * @see globals for the orchestrator and import order
  */
 
-// B5 : geojson, route
+// B5 : geojson
 import { FeatureValidator } from "../kernel/geojson/feature-validator.js";
 import { VisibilityManager as LayerVisibilityManager } from "../kernel/geojson/visibility-manager.js";
 import { WorkerManager } from "../kernel/geojson/worker-manager.js";

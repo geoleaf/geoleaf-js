@@ -47,8 +47,9 @@ const DEFAULTS = {
     // either a provider error or — worse — a route computed for a mode nobody asked for.
     profile: "car",
 
-    // Cap on the number of stops. Beyond it, adding is REFUSED with a message
-    // naming the limit — a silently ignored addition rereads as a missed click.
+    // Cap on the number of stops. Beyond it, adding is REFUSED: the `cap-reached`
+    // reason carries the limit, and the panel says it is reached — a silently
+    // ignored addition rereads as a missed click.
     maxWaypoints: 10,
 
     // Profile layer where the geometry is published. ⚠️ The plugin does not

@@ -690,8 +690,10 @@ server {
     # un an le moteur, les icônes et les sprites — des fichiers au nom stable, que rien ne
     # peut invalider.
     # Le motif couvre \`.mjs\` — un \`\\.(js|css)$\` ne le matcherait PAS.
+    # ⚠️ Cache-Control SANS \`always\` ici, et seulement ici : \`always\` le pose aussi sur un 404,
+    # que le navigateur garderait un an, \`immutable\`, au-delà du déploiement qui apporte le fichier.
     location ~* /dist/.*\\.(mjs|js|css|woff2?|png|svg)$ {
-        add_header Cache-Control "${CACHE_YEAR}" always;
+        add_header Cache-Control "${CACHE_YEAR}";
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Content-Security-Policy "frame-ancestors 'self'" always;

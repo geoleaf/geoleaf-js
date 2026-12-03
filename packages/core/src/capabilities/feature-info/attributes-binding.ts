@@ -95,8 +95,13 @@ function toRenderField(field: AttributeField, isTitle: boolean): RenderField {
     applyPresentation(out, field.display?.presentation);
 
     // The layer-level pointer and the per-field modifier converge on ONE mechanism
-    // rather than becoming a second way to say the same thing.
-    if (isTitle) out["style"] = "title";
+    // rather than becoming a second way to say the same thing. A title is TEXT whatever the
+    // field's widget: `titleField` naming a number, a link or a badge rendered that widget, and
+    // the surface opened untitled. The value is the title's, not the widget's.
+    if (isTitle) {
+        out["style"] = "title";
+        out.type = "text";
+    }
 
     return out;
 }

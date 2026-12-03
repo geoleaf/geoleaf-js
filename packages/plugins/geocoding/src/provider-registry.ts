@@ -20,14 +20,11 @@
  * says it is offline, the providers that need the network are not asked at all: a request
  * that can only fail costs the user its timeout, and nothing else.
  *
- * 🛑 **An unknown name.** A single `provider` string nobody registered — a typo, an `http://`
- * URL — falls back on the default service, as the plugin has always documented (GC-11). The
- * fallback reaches the network with the user's input, and it used to do so without a word:
- * it is now NAMED, and announced as refused from the next minor version, which is when the
- * fallback goes (`VERSIONING_POLICY.md`: a behaviour is withdrawn only after a published
- * version announced it). Inside a list — a form no profile written before 1.1.0 can hold, so
- * no one relies on a fallback there — an unknown name is refused at once: nothing is asked
- * for it.
+ * 🛑 **An unknown name is refused.** A `provider` nobody registered — a typo, an `http://` URL —
+ * asks nothing, alone as inside a list, and a warning names it with the known ones. Until 1.2.x
+ * a single string fell back on the default service: the user's input reached a service the
+ * profile never named. 1.1.0 announced the refusal (`VERSIONING_POLICY.md`: a behaviour is
+ * withdrawn only after a published version announced it); 1.3.0 makes it.
  */
 
 import type { GeocodingConfig, GeocodingResult } from "./types.js";
@@ -39,13 +36,10 @@ import {
     type IGeocodingProvider,
 } from "./provider.js";
 import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
-import { DEFAULTS, withDefaults } from "./config.js";
+import { withDefaults } from "./config.js";
 
 /** Builds a provider from the plugin's configuration. */
 export type GeocodingProviderFactory = (config: GeocodingConfig) => IGeocodingProvider;
-
-/** The name a missing `provider` resolves to — the table's. */
-const DEFAULT_PROVIDER = DEFAULTS.provider;
 
 /**
  * The `layers` provider — the features the map holds, searched by `GeoLeaf.Layers.search`.
@@ -122,23 +116,14 @@ function _resolve(value: unknown, config: GeocodingConfig): IGeocodingProvider |
     return value.startsWith("https://") ? new CustomProvider(value) : null;
 }
 
-/** Names an unknown value, once per value and form. */
-function _nameUnknown(value: unknown, inList: boolean): void {
+/** Names an unknown value, once per value. */
+function _nameUnknown(value: unknown): void {
     const shown = JSON.stringify(value) ?? String(value);
-    const key = `${inList ? "list" : "single"}:${shown}`;
-    if (_named.has(key)) return;
-    _named.add(key);
-    if (inList) {
-        Log.warn(
-            `[Geocoding] Unknown provider ${shown} in the provider list — known: ${_knownNames()}. ` +
-                "It is refused: nothing is asked for it."
-        );
-        return;
-    }
+    if (_named.has(shown)) return;
+    _named.add(shown);
     Log.warn(
-        `[Geocoding] Unknown provider ${shown} — known: ${_knownNames()}. Falling back on ` +
-            `"${DEFAULT_PROVIDER}", which sends the search to that service; this value will be ` +
-            "refused from the next minor version of @geoleaf-plugins/geocoding."
+        `[Geocoding] Unknown provider ${shown} — known: ${_knownNames()}. ` +
+            "It is refused: nothing is asked for it."
     );
 }
 
@@ -157,12 +142,13 @@ export function createProvider(config: GeocodingConfig): IGeocodingProvider {
         for (const entry of value) {
             const provider = _resolve(entry, config);
             if (provider) providers.push(provider);
-            else _nameUnknown(entry, true);
+            else _nameUnknown(entry);
         }
         return new ProviderList(providers);
     }
     const provider = _resolve(value, config);
     if (provider) return provider;
-    _nameUnknown(value, false);
-    return new AddokProvider(config);
+    _nameUnknown(value);
+    // An empty list: asks nothing, answers nothing.
+    return new ProviderList([]);
 }

@@ -59,6 +59,8 @@ function attachResizeEvents(
         const maxHeightPx = parseHeight(config.maxHeight || "80%", viewportHeight);
         newHeight = Math.max(minHeightPx, Math.min(maxHeightPx, newHeight));
         container.style.height = newHeight + "px";
+        // The left toolbar reads it to stay clear of the drawer while it is resized.
+        document.body.style.setProperty("--gl-table-panel-height", `${newHeight}px`);
     };
 
     const onPointerEnd = () => {

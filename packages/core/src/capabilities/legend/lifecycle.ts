@@ -15,14 +15,14 @@
  * init that runs after the reveal mounts at once, instead of waiting for an event that
  * already fired.
  *
- * On ready it late-gates on the merged `modules.legend.enabled` (the boot gate is
- * opt-out on the pre-merge baseCfg), then initialises `Legend` with the active map
+ * On ready it late-gates on the merged `modules.legend.enabled` (repeating the
+ * capability gate, which `gatedModule` already evaluates on the merged config), then initialises `Legend` with the active map
  * adapter — options are read from `modules.legend` inside `Legend.init` (S10 F2, no
  * hardcoded bag) — and loads the legends of the layers active in the current theme
  * (atomic, `init` first).
  *
- * Invoked by `LegendModule` (registered in `boot.ts` when `modules.legend.enabled`,
- * opt-out). `LegendModule` depends on `geojson` only (NOT `ui`), so it is dequeued
+ * Invoked by `LegendModule` (registered by the capability's `install.ts`, gated on
+ * `modules.legend.enabled`, opt-out). `LegendModule` depends on `geojson` only (NOT `ui`), so it is dequeued
  * BEFORE `ThemeEngineModule` — the dispatcher of `geoleaf:app:ready` on the themed
  * path.
  *
@@ -83,8 +83,8 @@ function _loadActiveThemeLayerLegends(): void {
 
 /** Mounts the legend once the app (map + theme layers) is ready. */
 function _onAppReady(): void {
-    // Late gate on the merged config: the boot gate is opt-out on the pre-merge
-    // baseCfg, so the real on/off decision (modules.legend.enabled) happens here.
+    // Late gate on the merged config. The capability gate already reads the merged
+    // config at `init()`; this repeats the on/off decision (modules.legend.enabled).
     // Read inline off `getLegendConfig()`, like every sibling capability's late gate
     // (B.29 — the `isLegendEnabled()` alias was legend's alone and is resorbed).
     if (getLegendConfig().enabled === false) return;

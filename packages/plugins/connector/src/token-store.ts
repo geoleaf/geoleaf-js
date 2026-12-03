@@ -17,6 +17,7 @@ import {
     idbTransact,
     markPresented,
     readPairRecord,
+    readPairRecordOrUnreadable,
     unmarkPresented,
 } from "./token-db.js";
 import type { PairRecord } from "./token-db.js";
@@ -130,7 +131,7 @@ const _heldUntil = new Map<string, number>();
  * a request, then the 401 path of that request: three round trips before the session was
  * declared dead. Storing or erasing a token forgets it ({@link _endOutage}); so does a reload.
  */
-const _refusedToken = new Map<string, string>();
+const _refusedToken = new Map<string, Extract<RefreshOutcome, { verdict: "refused" }>>();
 
 /** Whether the current outage was reported — once per episode, not once per request. */
 const _outageReported = new Set<string>();
@@ -169,12 +170,24 @@ async function load(baseUrl: string): Promise<{ token: string; expiresAt: number
     return null;
 }
 
-/** Removes a token from IDB and RAM cache. */
-async function clear(baseUrl: string): Promise<void> {
+/**
+ * Removes a token from IDB and RAM cache. Memory is always emptied.
+ *
+ * @returns `false` when the database refused the erasure: its record outlives the sign-out.
+ */
+async function clear(baseUrl: string): Promise<boolean> {
     _cache.delete(baseUrl);
     _pairRefresh.delete(baseUrl);
     _startAfresh(baseUrl);
-    await idbDelete(baseUrl);
+    return idbDelete(baseUrl);
+}
+
+/**
+ * The `"pair"` refresh token this tab holds in memory — the copy a sign-out revokes when the
+ * database cannot be read.
+ */
+function heldRefreshToken(baseUrl: string): string | undefined {
+    return _pairRefresh.get(baseUrl);
 }
 
 /**
@@ -192,6 +205,29 @@ async function _storedToken(baseUrl: string): Promise<string | null> {
     if (cached) return cached.token;
     const record = await idbGet(baseUrl);
     return record?.refreshToken ?? record?.token ?? null;
+}
+
+/**
+ * The token a refusal is judged against — {@link _storedToken}, except that a `"token"` session
+ * the DATABASE holds wins over this tab's memory.
+ *
+ * 🛑 **Two tabs, one database.** This tab may still hold in memory the token the other tab has
+ * just renewed and stored: a refusal of that old token, judged against memory, matched — and
+ * `clear()` erased the database, the other tab's fresh session with it. The database is what the
+ * tabs share, so it decides; this tab's stale copy is dropped, and its next read takes the
+ * database's token. A `"pair"` record keeps {@link _storedToken}'s order: its memory may be AHEAD
+ * of the database (see {@link endPairRecord}).
+ *
+ * @param baseUrl - The API the token authenticates against.
+ * @returns The token a verdict concerns when it is the one stored, or `null`.
+ */
+async function _verdictHolder(baseUrl: string): Promise<string | null> {
+    const record = await idbGet(baseUrl);
+    if (record && record.refreshToken === undefined && record.token !== undefined) {
+        if (_cache.get(baseUrl)?.token !== record.token) _cache.delete(baseUrl);
+        return record.token;
+    }
+    return _storedToken(baseUrl);
 }
 
 // ─── "pair" contract ──────────────────────────────────────────────────────────
@@ -331,7 +367,7 @@ async function declareSessionDead(
     >,
     message: string
 ): Promise<boolean> {
-    if ((await _storedToken(baseUrl)) !== refusal.presented) return false;
+    if ((await _verdictHolder(baseUrl)) !== refusal.presented) return false;
     await clear(baseUrl);
     announceSessionEnd(baseUrl, {
         cause: refusal.cause ?? "refused",
@@ -416,8 +452,9 @@ function _reportOutage(baseUrl: string): void {
 async function _knownRefusal(baseUrl: string): Promise<RefreshOutcome | null> {
     const refused = _refusedToken.get(baseUrl);
     if (refused === undefined) return null;
-    if ((await _storedToken(baseUrl)) === refused)
-        return { verdict: "refused", presented: refused };
+    // The refusal as it was received — its cause, status and code included: a bare one lost them
+    // for every reader after the first, and `auth-error` with them.
+    if ((await _storedToken(baseUrl)) === refused.presented) return refused;
     // Another token was stored by a path that does not go through `save` — nothing known of it.
     _refusedToken.delete(baseUrl);
     return null;
@@ -465,7 +502,7 @@ function _refreshToken(
                 _pausedUntil.set(baseUrl, Date.now() + EXCHANGE_TIMEOUT_MS);
                 _reportOutage(baseUrl);
             } else if (outcome.verdict === "refused") {
-                _refusedToken.set(baseUrl, outcome.presented);
+                _refusedToken.set(baseUrl, outcome);
             }
             return outcome;
         })
@@ -617,6 +654,7 @@ export const TokenStore = {
     saveIfCurrent,
     load,
     clear,
+    heldRefreshToken,
     declareSessionDead,
     getTokenSync,
     getTokenAsync,
@@ -625,6 +663,7 @@ export const TokenStore = {
     inflightRefresh,
     holdRenewals,
     readPairRecord,
+    readPairRecordOrUnreadable,
     markPresented,
     unmarkPresented,
     endPairRecord,

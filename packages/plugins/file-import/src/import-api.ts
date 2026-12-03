@@ -72,53 +72,50 @@ async function _readFileContent(file: File): Promise<{ text: string; buffer: Arr
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
+/** An empty result carrying `warnings`. */
+function _emptyResult(warnings: string[]): ConvertResult {
+    return { data: { type: "FeatureCollection", features: [] }, warnings };
+}
+
+/**
+ * The KMZ path. The BUILT-IN `.kmz` entry decompresses the archive and hands the KML inside to
+ * the converter registered for `.kml`; a converter registered for `.kmz` replaces that path and
+ * receives the file's bytes, as `IFileConverter` provides for a binary format (FI-09). It used
+ * to be bypassed: the built-in KML converter ran whatever was registered.
+ */
+async function _convertKmz(converter: IFileConverter, buffer: ArrayBuffer): Promise<ConvertResult> {
+    if (converter !== kmlConverter) return converter.convert(buffer);
+    const { kml, warnings: kmzWarnings } = extractKmlFromKmz(new Uint8Array(buffer));
+    if (!kml) return _emptyResult(kmzWarnings);
+    const result = await (detectConverter("a.kml") ?? kmlConverter).convert(kml);
+    return { ...result, warnings: [...kmzWarnings, ...(result.warnings || [])] };
+}
+
 /**
  * Convert a file to GeoJSON.
  * Detects the format by file extension and delegates to the appropriate converter.
+ *
+ * Never throws, and never rejects: a file that cannot be read, or a converter — built in or
+ * registered — that throws or rejects, gives an empty collection and the error's message as a
+ * warning. A file dropped by a user is ordinary hostile input.
+ *
  * @param file - The File object from an <input> or drag-and-drop.
  * @returns The conversion result with GeoJSON data and any warnings.
  */
 export async function convert(file: File): Promise<ConvertResult> {
-    if (!file || !file.name) {
-        return {
-            data: { type: "FeatureCollection", features: [] },
-            warnings: ["No file provided"],
-        };
-    }
+    if (!file || !file.name) return _emptyResult(["No file provided"]);
 
     const converter = detectConverter(file.name);
-    if (!converter) {
-        return {
-            data: { type: "FeatureCollection", features: [] },
-            warnings: [`Unsupported file format: ${file.name}`],
-        };
+    if (!converter) return _emptyResult([`Unsupported file format: ${file.name}`]);
+
+    try {
+        const { text, buffer } = await _readFileContent(file);
+        if (isKmz(file.name)) return await _convertKmz(converter, buffer);
+        return await converter.convert(text);
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return _emptyResult([`Conversion failed for ${file.name}: ${message}`]);
     }
-
-    const { text, buffer } = await _readFileContent(file);
-
-    // KMZ special handling: decompress then convert KML
-    if (isKmz(file.name)) {
-        const { kml, warnings: kmzWarnings } = extractKmlFromKmz(new Uint8Array(buffer));
-        if (!kml) {
-            return {
-                data: { type: "FeatureCollection", features: [] },
-                warnings: kmzWarnings,
-            };
-        }
-        const result = kmlConverter.convert(kml);
-        // Merge decompression warnings
-        if (result instanceof Promise) {
-            const resolved = await result;
-            resolved.warnings = [...kmzWarnings, ...(resolved.warnings || [])];
-            return resolved;
-        }
-        result.warnings = [...kmzWarnings, ...(result.warnings || [])];
-        return result;
-    }
-
-    // Standard conversion
-    const result = converter.convert(text);
-    return result instanceof Promise ? result : result;
 }
 
 /** Shape of the core map adapter used to render the converted layer. */

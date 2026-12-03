@@ -70,7 +70,9 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("cacheProfile — flux nominal", () => {
-    test("télécharge autres + tuiles, agrège le résumé et émet l'événement", async () => {
+    test("télécharge autres + tuiles et agrège le résumé — sans annoncer la fin du geste", async () => {
+        // 🛑 `geoleaf:cache:completed` left this module: the resources are half of the gesture,
+        // and `CacheManager.cacheProfile` announces it once the entities and the manifest are in.
         const evt = vi.fn();
         document.addEventListener("geoleaf:cache:completed", evt, { once: true });
 
@@ -89,7 +91,8 @@ describe("cacheProfile — flux nominal", () => {
         expect(fetchFn).toHaveBeenCalledTimes(2);
         expect(recordSuccess).toHaveBeenCalledTimes(2);
         expect(result.cached).toEqual(expect.arrayContaining(["a", "t1"]));
-        expect(evt).toHaveBeenCalled();
+        expect(evt).not.toHaveBeenCalled();
+        document.removeEventListener("geoleaf:cache:completed", evt);
         expect(Downloader._cachingProfiles.has("t")).toBe(false);
     });
 

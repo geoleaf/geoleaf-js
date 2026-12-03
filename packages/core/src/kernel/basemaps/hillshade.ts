@@ -34,6 +34,7 @@ import {
     BASEMAP_SOURCE_ID,
     BASEMAP_LAYER_ID,
     _resolveBasemapType,
+    declaredAttribution,
     insertBelow,
     readStyleLandmarks,
 } from "./basemaps-apply.js";
@@ -47,13 +48,11 @@ import type {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-/** Source ID managed by terrain.ts for 3D terrain. */
-const TERRAIN_DEM_SOURCE_ID = "terrain-dem";
-
 /**
- * When `terrain-dem` cannot be reused, hillshade takes over the **basemap slot**
- * rather than opening a source of its own — hence the shared id. Aliased locally
- * so the call sites keep reading as hillshade intent.
+ * A hillshade basemap takes the **basemap slot** — hence the shared id. It never reads the
+ * terrain's `terrain-dem`, even on the same elevation tiles: measured, a shared source costs as
+ * many tiles as the terrain alone, and the engine drapes the terrain on tiles it doubles, which
+ * loses the shading a zoom level. Aliased locally so the call sites read as hillshade intent.
  */
 const HILLSHADE_SOURCE_ID = BASEMAP_SOURCE_ID;
 
@@ -94,27 +93,6 @@ function _buildHillshadeLayerSpec(
     return { id: layerId, type: "hillshade", source: sourceId, paint };
 }
 
-/**
- * Returns the tiles array from an existing `raster-dem` map source, or null.
- * MapLibre exposes `.tiles` on the source spec; this may be absent in some versions.
- * @internal
- */
-function _getExistingDemTiles(map: NativeMap, sourceId: string): string[] | null {
-    if (!map?.getSource) return null;
-    const src = map.getSource(sourceId);
-    if (!src) return null;
-    return Array.isArray(src.tiles) ? src.tiles : null;
-}
-
-/**
- * Returns `true` when the `terrain-dem` source exists and contains `demUrl`.
- * @internal
- */
-function _canReuseTerrainSource(map: NativeMap, demUrl: string): boolean {
-    const tiles = _getExistingDemTiles(map, TERRAIN_DEM_SOURCE_ID);
-    return tiles !== null && tiles.includes(demUrl);
-}
-
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
@@ -147,14 +125,14 @@ export function buildHillshadeSourceSpec(definition: BasemapDefinition): Record<
 /**
  * Applies a hillshade basemap to the map.
  *
- * - Reuses `terrain-dem` source if it already covers the same DEM URL.
- * - Otherwise adds a new `raster-dem` source using `HILLSHADE_SOURCE_ID`.
+ * - Adds its own `raster-dem` source in the basemap slot — never the terrain's `terrain-dem`,
+ *   even on the same elevation tiles — carrying the basemap's declared credit.
  * - Inserts the hillshade layer below all existing layers.
  *
  * @param map - Native `maplibregl.Map` instance.
  * @param definition - Basemap config with `hillshade` settings.
  * @param layerId - Layer ID. Defaults to `"__geoleaf_basemap_layer__"`.
- * @returns The source ID actually used (`"terrain-dem"` or `"__geoleaf_basemap__"`).
+ * @returns The source ID used: `"__geoleaf_basemap__"`.
  */
 export function applyHillshadeBasemap(
     map: NativeMap,
@@ -176,13 +154,14 @@ export function applyHillshadeBasemap(
         return HILLSHADE_SOURCE_ID;
     }
 
-    // Determine source to use
-    let sourceId = HILLSHADE_SOURCE_ID;
-    if (_canReuseTerrainSource(map, demUrl)) {
-        sourceId = TERRAIN_DEM_SOURCE_ID;
-        Log.debug("[GeoLeaf.Hillshade] Reusing terrain-dem source for hillshade.");
-    } else if (!map.getSource?.(HILLSHADE_SOURCE_ID)) {
-        map.addSource(HILLSHADE_SOURCE_ID, buildHillshadeSourceSpec(definition));
+    const sourceId = HILLSHADE_SOURCE_ID;
+    if (!map.getSource?.(HILLSHADE_SOURCE_ID)) {
+        const sourceSpec = buildHillshadeSourceSpec(definition);
+        // The basemap's credit, on the basemap's own source — not in the pure factory, which the
+        // overlay shares: an overlay's credit is its basemap's, already on that basemap's source.
+        const attribution = declaredAttribution(definition);
+        if (attribution) sourceSpec.attribution = attribution;
+        map.addSource(HILLSHADE_SOURCE_ID, sourceSpec);
     }
 
     const layerSpec = _buildHillshadeLayerSpec(sourceId, layerId, config);

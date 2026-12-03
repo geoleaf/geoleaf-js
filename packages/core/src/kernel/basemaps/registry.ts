@@ -558,10 +558,12 @@ export function setBaseLayer(key: string, options: SetBaseLayerOptions = {}) {
  * style without a deliberate basemap switch (e.g., race with a plugin that adds
  * layers inside the same `map.on("load")` dispatch as the deferred setBaseLayer).
  *
+ * A vector basemap, or a raster one whose source is still there, is not re-applied — a vector
+ * basemap's style is managed by `setStyle`, not this path — but its hillshade overlay and its
+ * terrain are checked all the same (below). A vector style still loading is left to its load.
+ *
  * No-op when:
  * - no basemap is considered active (`_activeKey` is null)
- * - the active basemap is vector (managed by `setStyle`, not this path)
- * - the basemap source is already present in the style
  * - the active basemap is a WMTS one whose GetCapabilities is still resolving: the resolution
  *   builds the source when it lands
  *
@@ -576,11 +578,18 @@ export function setBaseLayer(key: string, options: SetBaseLayerOptions = {}) {
  * user-visible basemap change.
  */
 export function refreshBasemap(): void {
-    if (!_map || !_activeKey || _activeType !== "raster") return;
-    if (_map.getSource?.(BASEMAP_SOURCE_ID)) return;
-
+    if (!_map || !_activeKey) return;
     const entry = _baseLayers[_activeKey];
     if (!entry) return;
+
+    // Its source still there, or a vector basemap (its style is the basemap): nothing to
+    // re-apply, but the overlay and the terrain are checked all the same — they can go missing
+    // under a basemap still in place.
+    if (_activeType !== "raster" || _map.getSource?.(BASEMAP_SOURCE_ID)) {
+        if (_activeType === "vector" && _map.isStyleLoaded?.() === false) return;
+        _syncBasemapExtras(_map, entry.definition, _activeKey);
+        return;
+    }
 
     // A WMTS definition carries no tile URL: the one its GetCapabilities resolved to is not kept.
     // Re-applying the definition as it stands built a raster source with NO tile at all — and,
@@ -598,10 +607,20 @@ export function refreshBasemap(): void {
     try {
         _removeCurrentBasemap();
         _applySyncBasemapByType(_map, entry.definition);
-        syncHillshadeOverlay(_map, entry.definition, _activeKey);
-        syncTerrainToBasemap(_map, entry.definition, _activeKey);
     } catch (e) {
         Log.error("[GeoLeaf.Baselayers] refreshBasemap failed:", e);
+        return;
+    }
+    _syncBasemapExtras(_map, entry.definition, _activeKey);
+}
+
+/** The active basemap's overlay and terrain, written only where they went missing. */
+function _syncBasemapExtras(map: NativeMap, definition: BasemapDefinition, key: string): void {
+    try {
+        syncHillshadeOverlay(map, definition, key);
+        syncTerrainToBasemap(map, definition, key);
+    } catch (e) {
+        Log.error("[GeoLeaf.Baselayers] refreshBasemap: overlay or terrain not checked:", e);
     }
 }
 

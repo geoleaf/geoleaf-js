@@ -22,15 +22,10 @@
  * named. A file coming out green having played nothing is the very defect this work fights.
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { readDevConnector } from "./helpers/dev-connector.js";
 import { layerConfigPath } from "./helpers/profiles.js";
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, "..");
 
 /**
  * The proof backend's origin — the same as `connector.local.js`'s.
@@ -55,20 +50,6 @@ const REST_TABLE = `${API}/sites_rosario`;
 
 /** Prefix of every client identity this file creates, and the whole of its cleanup. */
 const LOCAL_ID_PREFIX = "e2e31-";
-
-/**
- * Reads the dev bootstrap to extract the origin and the token.
- * @returns {{ baseUrl: string, token: string } | null} `null` if absent — the nominal
- *   case on a runner, not an anomaly.
- */
-function readDevConnector() {
-    const p = path.join(ROOT, "apps", "geoleaf-app", "connector.local.js");
-    if (!fs.existsSync(p)) return null;
-    const src = fs.readFileSync(p, "utf-8");
-    const token = src.match(/["'](ey[A-Za-z0-9._-]{20,})["']/)?.[1];
-    const url = src.match(/baseUrl:\s*["']([^"']+)["']/)?.[1];
-    return token && url ? { baseUrl: url, token } : null;
-}
 
 const DEV = readDevConnector();
 

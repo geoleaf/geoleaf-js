@@ -162,24 +162,19 @@ function _resolveDefaultTheme(
 }
 
 /**
- * Fetches and validates a themes.json file, then caches the result.
+ * Fetches and validates a themes.json file. Caching is the caller's: only the load still
+ * awaited when it settles may write the cache (see `_settleLoad`).
  *
  * @param themesPath - URL of the themes config file.
  * @param validateFn - Validator applied to the parsed payload.
- * @param profileId - Cache key for the owning profile.
  * @param Log - Logger facade.
- * @param _cache - Validated-config cache, populated on success.
- * @param _loadingPromises - In-flight request map, cleared on settle.
  * @returns The validated themes config.
  * @private
  */
 function _doFetchThemesConfig(
     themesPath: string,
     validateFn: (d: unknown) => ValidatedThemesConfig,
-    profileId: string,
-    Log: typeof import("../../utils/log/index.js").Log,
-    _cache: Map<string, ValidatedThemesConfig>,
-    _loadingPromises: Map<string, Promise<ValidatedThemesConfig>>
+    Log: typeof import("../../utils/log/index.js").Log
 ): Promise<ValidatedThemesConfig> {
     // ⚠️ Do NOT "homogenise" this onto `Loader.fetchJson`. Backlog B.14 asked for exactly
     // that, on the premise that fetchJson adds URL validation — measured, the premise is
@@ -194,16 +189,43 @@ function _doFetchThemesConfig(
     return FetchHelper.get(themesPath, { timeout: 8000, retries: 1, parseResponse: true })
         .then((data: unknown) => {
             if (Log) Log.debug("[ThemeLoader] File loaded:", themesPath);
-            const validated = validateFn(data);
-            _cache.set(profileId, validated);
-            _loadingPromises.delete(profileId);
-            return validated;
+            return validateFn(data);
         })
         .catch((err) => {
             if (Log) Log.warn("[ThemeLoader] Error loading themes.json:", (err as Error).message);
-            _loadingPromises.delete(profileId);
             throw err;
         });
+}
+
+/**
+ * Settles a load into the cache — only while it is still the load awaited for its profile. A
+ * `clearCache` during the request drops it from `_loadingPromises`: its result then goes to its
+ * own callers and nowhere else, neither into the cache nor over a load started after the clear.
+ *
+ * @param profileId - Cache key for the owning profile.
+ * @param load - The raw fetch-and-validate promise.
+ * @returns The promise registered as in flight.
+ * @private
+ */
+function _settleLoad(
+    profileId: string,
+    load: Promise<ValidatedThemesConfig>
+): Promise<ValidatedThemesConfig> {
+    const tracked: Promise<ValidatedThemesConfig> = load.then(
+        (validated) => {
+            if (_loadingPromises.get(profileId) === tracked) {
+                _cache.set(profileId, validated);
+                _loadingPromises.delete(profileId);
+            }
+            return validated;
+        },
+        (err: unknown) => {
+            if (_loadingPromises.get(profileId) === tracked) _loadingPromises.delete(profileId);
+            throw err;
+        }
+    );
+    _loadingPromises.set(profileId, tracked);
+    return tracked;
 }
 
 const _ThemeLoader = {
@@ -224,14 +246,17 @@ const _ThemeLoader = {
      * `window.fetch`) is precisely the kind of coupling this project exists to remove.
      * A change that reintroduces a request on this path is a BREAKING change.
      *
-     * The three branches, in order:
+     * The four branches, in order:
      * 1. cache hit → resolved value, no work;
      * 2. load already in flight → the same promise, never a second request;
-     * 3. `Config.getActiveProfile().themes` present and matching `profileId` → **no fetch**;
+     * 3. `Config.getActiveProfile().themes` present and matching `profileId` → **no fetch**,
+     *    valid or not: an invalid declaration rejects with the validation error;
      * 4. otherwise only — `themes.json` is fetched over HTTP.
      *
      * @param profileId - ID of the profile whose themes are wanted.
      * @returns The validated theme configuration.
+     * Rejects when the fetched file, or the themes the active profile declares, hold no valid
+     * theme. A `clearCache` during the request leaves the cache empty: the next call asks again.
      *
      * @see `GeoLeaf.Config.clearThemesCache` to drop what branch 1 returns.
      */
@@ -271,7 +296,10 @@ const _ThemeLoader = {
                 if (Log) Log.debug("[ThemeLoader] Themes read from active profile");
                 return Promise.resolve(validated);
             } catch (err) {
+                // Declared but invalid: still no request (contract ①). The legacy file is not the
+                // fallback of a declaration — fetching it would 404, or apply other themes.
                 Log?.warn("[ThemeLoader] Active profile themes invalid:", (err as Error)?.message);
+                return Promise.reject(err);
             }
         }
 
@@ -280,16 +308,10 @@ const _ThemeLoader = {
         const basePath = isInDemo ? "../" : "";
         const themesPath = `${basePath}profiles/${profileId}/themes.json`;
 
-        const loadPromise = _doFetchThemesConfig(
-            themesPath,
-            (d) => this._validateConfig(d),
+        return _settleLoad(
             profileId,
-            Log,
-            _cache,
-            _loadingPromises
+            _doFetchThemesConfig(themesPath, (d) => this._validateConfig(d), Log)
         );
-        _loadingPromises.set(profileId, loadPromise);
-        return loadPromise;
     },
 
     /**

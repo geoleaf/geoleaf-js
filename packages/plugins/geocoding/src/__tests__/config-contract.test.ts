@@ -51,9 +51,10 @@ describe("config B2 — modules.geocoding.provider (createProvider)", () => {
     it("missing provider → AddokProvider (default)", () => {
         expect(createProvider({})).toBeInstanceOf(AddokProvider);
     });
-    it("unknown / unsafe value → AddokProvider (safe fallback)", () => {
-        expect(createProvider({ provider: "weird" })).toBeInstanceOf(AddokProvider);
-        expect(createProvider({ provider: "http://insecure" })).toBeInstanceOf(AddokProvider);
+    // Since 1.3.0: refused, no longer sent to the default service.
+    it("unknown / unsafe value → refused, not the default service", () => {
+        expect(createProvider({ provider: "weird" })).not.toBeInstanceOf(AddokProvider);
+        expect(createProvider({ provider: "http://insecure" })).not.toBeInstanceOf(AddokProvider);
     });
 });
 

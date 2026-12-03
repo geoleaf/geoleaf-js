@@ -226,6 +226,39 @@ describe("legend-api — branch coverage", () => {
         });
     });
 
+    // 🛑 LG-13: `geoleaf:legend:ready` once per lifecycle. `removeLegend()` drops the control,
+    // and the next rebuild mounted a new one — and announced it again.
+    it("legend:ready is not emitted again after removeLegend(), until the next lifecycle", () => {
+        Legend._reset();
+        _g.GeoLeaf._LegendControl = {
+            create: () => ({ addTo: vi.fn(), remove: vi.fn(), updateMultiLayerContent: vi.fn() }),
+        };
+        _g.GeoLeaf.Config = {
+            get: vi.fn(() => null),
+            getAll: vi.fn(() => ({})),
+            getActiveProfile: vi.fn(() => ({ id: "p", layers: [{ id: "l1" }] })),
+        };
+        const ready = vi.fn();
+        document.addEventListener("geoleaf:legend:ready", ready);
+        try {
+            Legend.init({});
+            Legend.getAllLayers().set("l1", { label: "L1", visible: true, legendData: null });
+            Legend._rebuildDisplay();
+            expect(ready).toHaveBeenCalledTimes(1);
+            Legend.removeLegend();
+            Legend._rebuildDisplay();
+            expect(ready).toHaveBeenCalledTimes(1);
+            Legend._reset();
+            Legend.init({});
+            Legend.getAllLayers().set("l1", { label: "L1", visible: true, legendData: null });
+            Legend._rebuildDisplay();
+            expect(ready).toHaveBeenCalledTimes(2);
+        } finally {
+            document.removeEventListener("geoleaf:legend:ready", ready);
+            Legend._reset();
+        }
+    });
+
     // ── isLegendVisible ──────────────────────────────────────────────────
     it("isLegendVisible returns false when no control", () => {
         expect(Legend.isLegendVisible()).toBe(false);

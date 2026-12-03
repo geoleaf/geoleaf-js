@@ -74,6 +74,7 @@
  *          → the files judged are derived from the recipes, not from a list of folders: the
  *            list named `dist` and `vendor` while the recipes pinned by EXTENSION, wherever
  *            the file lived.
+ *   SC-09  nginx never sends `immutable` with `always`: that header would reach a 404 too.
  *   SC-08  the table and the two recipes say ONE contract: for every file served, each
  *          recipe sends exactly the header `declaredCacheControl()` declares — the function
  *          §8 of `SERVEUR.md` is written from.
@@ -405,6 +406,28 @@ for (const variant of variantDirs) {
         if (immutable) pinned.push(file);
     }
 
+    // ── SC-09 — nginx never pins an ERROR for a year ─────────────────────────
+    //
+    // 🛑 `add_header … always` applies to error responses too: the `/dist/` block sent its year,
+    // `immutable`, on a 404 — measured on the recipe served as written, with a request for a
+    // module missing from the bundle directory.
+    // A browser then keeps that absence for a year, past the deploy that brings the file.
+    // Apache's `Header set` (without `always`) leaves error responses bare; nginx needs
+    // `add_header` WITHOUT `always` on that one header.
+    for (const { name, server, body } of recipes) {
+        if (server !== "nginx") continue;
+        for (const line of body.split("\n")) {
+            if (/add_header\s+Cache-Control\s+"[^"]*\bimmutable\b[^"]*"\s+always\s*;/.test(line)) {
+                errors.push(
+                    `SC-09 ${variant}/${name} — \`${line.trim()}\` : \`always\` pose aussi ce ` +
+                        `Cache-Control sur un 404, que le navigateur garde alors un an, \`immutable\`. ` +
+                        `Les en-têtes de sécurité gardent \`always\` ; celui-ci non. Émission : ` +
+                        `scripts/lib/server-contract.cjs.`
+                );
+            }
+        }
+    }
+
     // ── SC-07 — what the recipe pins for a year is asked for BY CONTENT ──────
     //
     // 🛑 §8 pins for a year on one motive: « named after their content, never rewritten ».
@@ -525,6 +548,7 @@ const HELD = [
     "no-cache délivré selon la préséance de chaque serveur",
     "fichiers épinglés demandés par contenu",
     "table et recettes d'accord sur chaque fichier servi",
+    "aucune erreur épinglée un an (nginx, sans always)",
 ];
 
 console.log(

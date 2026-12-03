@@ -84,6 +84,12 @@ describe("geojson/layer-config-manager", () => {
         it("returns def.geometryType when string", () => {
             expect(LayerConfigManager.inferGeometryType({ geometryType: "line" }, {})).toBe("line");
         });
+        it("🛑 honours the `geometry` alias, as every other reader of the layer does", () => {
+            // The geometry filter missed layers that declare `geometry` (the profiles' alias).
+            expect(LayerConfigManager.inferGeometryType({ geometry: "polygon" }, {})).toBe(
+                "polygon"
+            );
+        });
 
         it("returns point when first feature has Point", () => {
             const data = { features: [{ geometry: { type: "Point" } }] };

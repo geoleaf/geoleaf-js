@@ -306,7 +306,10 @@ function _makeToggleGeolocation(
 ): (e: Event) => void {
     return (e) => {
         e.preventDefault();
-        if (GeoLocationState.active) {
+        // A watch exists from the first click, `active` only from the first fix: read alone,
+        // `active` let a second click before the fix open a second watch over the first —
+        // an orphan nothing could clear.
+        if (GeoLocationState.active || GeoLocationState.watchId !== null) {
             _stopGeolocation(map, link, geoState, onMoveEnd);
             return;
         }

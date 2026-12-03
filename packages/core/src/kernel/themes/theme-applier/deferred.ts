@@ -20,7 +20,7 @@
  * disappears). What would REOPEN the decision is a second writer grafting onto the same
  * base — not a re-reading of this file.
  *
- * ⚠️ **SIDE-EFFECT module**: grafts 7 members onto `ThemeApplierCore` at import;
+ * ⚠️ **SIDE-EFFECT module**: grafts 8 members onto `ThemeApplierCore` at import;
  * `core.ts` CALLS them without defining them. It exports nothing that is consumed, so
  * no dead-code instrument can see it live — ESLint, `check-orphan-exports` and a
  * human read all declared it dead **in concert, and all three were wrong**. A
@@ -88,8 +88,10 @@ TA._schedulePendingCheck = function () {
     }
 
     TA._pendingCheckTimer = setTimeout(() => {
-        TA._checkPendingLayerConfigs();
+        // Released BEFORE the check: the check reschedules itself while layers are still
+        // pending, and a timer still set made that reschedule a no-op — the check ran once.
         TA._pendingCheckTimer = null;
+        TA._checkPendingLayerConfigs();
     }, 1000);
 };
 
@@ -134,6 +136,19 @@ function _getProfileLayers(activeProfile: ActiveProfile): ProfileLayerConfig[] {
     if (Array.isArray(activeProfile.Layers)) return activeProfile.Layers;
     return [];
 }
+
+/**
+ * Whether the active profile declares this layer `themeable: false`. Read on the declaration, so
+ * it holds before the layer is loaded — once loaded, its registered config says the same.
+ * @private
+ */
+TA._isDeclaredUnthemeable = function (layerId: string) {
+    const activeProfile = _Config.getActiveProfile?.();
+    if (!activeProfile || typeof activeProfile !== "object") return false;
+    return _getProfileLayers(activeProfile).some(
+        (lc: ProfileLayerConfig) => lc.id === layerId && lc.themeable === false
+    );
+};
 
 function _layerType(lc: ProfileLayerConfig): string {
     if (lc.geometryType) return lc.geometryType;

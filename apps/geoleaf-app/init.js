@@ -89,10 +89,10 @@
     gl.plugins.registerLazy("print", () => import("./dist/geoleaf-print.plugin.js"));
     gl.plugins.registerLazyForAction("print", "print", {
         // Gated on `modules.print.enabled` — this plugin's `entry.ts` carries the
-        // SAME `!== false`. Opt-in: `table`, `geocoding` and `position-share` do
-        // not gate, and `profiles/tourism` proves why (`position-share` is
-        // `enabled: false` there with `showButton: true` — the button IS the
-        // emission switch).
+        // SAME `!== false`. Opt-in: `position-share` does not gate, and
+        // `profiles/tourism` proves why (`position-share` is `enabled: false`
+        // there with `showButton: true` — the button IS the emission switch).
+        // `geocoding` has no lazy slot at all (see its block below).
         gateOnModuleEnabled: true,
         mobileIcon: {
             icon: _PRINT_ICON,
@@ -141,8 +141,9 @@
     });
 
     // ── Isochrone ─────────────────────────────────────────────────────────────
-    // No `gateOnModuleEnabled` and no `legacyProfileKey`: its `entry.ts` gates the button on
-    // `modules.isochrone.showButton` alone, and the plugin was born after the `ui.show*` flags.
+    // No `legacyProfileKey`: the plugin was born after the `ui.show*` flags, and its `entry.ts`
+    // declares `modules.isochrone.showButton` alone. Gated on `modules.isochrone.enabled`, as its
+    // `entry.ts` withholds the slot on the same key.
     // ⚠️ No `desktopTabButton` either: above 1440 px the core moves every slot that has one to the
     // right-hand band, and this button belongs to the left-hand pill at every width, beside the
     // map's own tools — as `measure` does.
@@ -430,9 +431,10 @@ if (window.GEOLEAF_DEV_ROUTING && GeoLeaf.Routing?.configure(window.GEOLEAF_DEV_
 
 // ── Preloading the plugins THE PROFILE requires ─────────────────────────────
 // `beforeBoot` is the only point of the cycle that runs AFTER the profile config is loaded and
-// BEFORE the map is created — so before `geoleaf:profile:loaded`, `geoleaf:map:ready` and
-// `geoleaf:app:ready`, the three signals these plugins subscribe to AT IMPORT TIME. Loading
-// them later would achieve nothing: the listener would be attached after the event.
+// merged and BEFORE the map is created — so after `geoleaf:profile:loaded`, which the profile
+// load dispatches, and before `geoleaf:map:ready` and `geoleaf:app:ready`, the signals these
+// plugins subscribe to AT IMPORT TIME. Loading them later would achieve nothing: the listener
+// would be attached after the event.
 
 /**
  * The id a config node names for itself, else the one of the node that holds it.

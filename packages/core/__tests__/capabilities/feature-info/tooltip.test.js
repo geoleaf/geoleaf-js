@@ -52,6 +52,46 @@ describe("handleHover()", () => {
         expect(el.style.left).toBe("50px");
         expect(el.style.top).toBe("80px");
     });
+    // 🛑 Centred on the pointer, a tooltip near an edge ran off the screen — "ur Nord" for
+    // "Secteur Nord" at a phone's left edge. Its box is kept inside the map's container.
+    describe("kept inside the map", () => {
+        let restore;
+        beforeEach(() => {
+            Object.defineProperty(document.body, "clientWidth", { value: 400, configurable: true });
+            Object.defineProperty(document.body, "clientHeight", {
+                value: 800,
+                configurable: true,
+            });
+            const real = HTMLElement.prototype.getBoundingClientRect;
+            HTMLElement.prototype.getBoundingClientRect = function () {
+                return this.classList?.contains("gl-fi-tooltip")
+                    ? { width: 120, height: 30, left: 0, top: 0, right: 120, bottom: 30 }
+                    : real.call(this);
+            };
+            restore = () => {
+                HTMLElement.prototype.getBoundingClientRect = real;
+                delete document.body.clientWidth;
+                delete document.body.clientHeight;
+            };
+        });
+        afterEach(() => restore());
+
+        it("near the left edge, its centre is moved in so the box stays on screen", () => {
+            handleHover({ ...MOVE, point: { x: 10, y: 300 } });
+            expect(parseFloat(tt().style.left)).toBeGreaterThanOrEqual(64);
+        });
+
+        it("near the right edge, the same from the other side", () => {
+            handleHover({ ...MOVE, point: { x: 395, y: 300 } });
+            expect(parseFloat(tt().style.left)).toBeLessThanOrEqual(336);
+        });
+
+        it("away from the edges, it stays on the pointer", () => {
+            handleHover({ ...MOVE, point: { x: 200, y: 300 } });
+            expect(tt().style.left).toBe("200px");
+        });
+    });
+
     it("shows the property value as plain text (no detail table)", () => {
         handleHover(MOVE);
         const el = tt();

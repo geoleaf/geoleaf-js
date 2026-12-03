@@ -69,6 +69,10 @@ const lang_de: Record<string, string> = {
     "measure.aria.gpsTool": "GPS-Messwerkzeug",
     "measure.aria.annotationTooltipTool": "Tooltip-Werkzeug",
     "measure.aria.clearBtn": "Alle Messungen löschen",
+    "measure.confirm.clearMessage":
+        "Alle Messungen löschen? Dies kann nicht rückgängig gemacht werden.",
+    "measure.confirm.clearOk": "Löschen",
+    "measure.confirm.cancel": "Abbrechen",
     "measure.aria.exportBtn": "Messungen als GeoJSON exportieren",
     "measure.aria.deleteAnnotation": "Anmerkung löschen",
 };

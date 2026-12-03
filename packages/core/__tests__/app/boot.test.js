@@ -246,6 +246,28 @@ describe("app/boot (R5)", () => {
             _app.startApp = origStartApp;
             delete GeoLeaf._beforeBootCallback;
         });
+        it("🛑 a refused boot() leaves the living application's callbacks alone", () => {
+            Object.defineProperty(document, "readyState", {
+                value: "complete",
+                configurable: true,
+            });
+            const livingGate = vi.fn();
+            const livingMetrics = vi.fn();
+            GeoLeaf._beforeBootCallback = livingGate;
+            GeoLeaf._perfCallback = livingMetrics;
+            _app._appStarted = true;
+            const origStartApp = _app.startApp;
+            // The refusal itself is `startApp`'s; only what the call did before it is judged.
+            _app.startApp = vi.fn(() => Promise.resolve());
+
+            GeoLeaf.boot({ beforeBoot: vi.fn(), onPerformanceMetrics: vi.fn() });
+
+            expect(GeoLeaf._beforeBootCallback).toBe(livingGate);
+            expect(GeoLeaf._perfCallback).toBe(livingMetrics);
+            _app.startApp = origStartApp;
+            delete GeoLeaf._beforeBootCallback;
+            delete GeoLeaf._perfCallback;
+        });
         it("boot() quand readyState=loading → addEventListener DOMContentLoaded", () => {
             Object.defineProperty(document, "readyState", {
                 value: "loading",

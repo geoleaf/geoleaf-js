@@ -11,7 +11,7 @@ import { Log } from "@geoleaf/host-runtime";
 import { getPluginConfig } from "./config.js";
 import { createGuidanceRuntime } from "./engine/runtime.js";
 import type { Position } from "./engine/snap.js";
-import type { GuidanceListener } from "./guidance-contract.js";
+import type { GuidanceListener, PositionFailureListener } from "./guidance-contract.js";
 import { attachSessionView, type SessionView } from "./ui/session-view.js";
 import { createScreenWakeLock, type ScreenWakeLock } from "./platform/wake-lock.js";
 
@@ -55,6 +55,9 @@ let runtime: ReturnType<typeof createGuidanceRuntime> | null = null;
 
 /** Listeners subscribed before there was a runtime to give them to. */
 const pending = new Set<GuidanceListener>();
+
+/** Position-failure listeners, carried over to the runtime the same way. */
+const pendingFailure = new Set<PositionFailureListener>();
 
 /** What the running session draws, while it runs. */
 let view: SessionView | null = null;
@@ -127,6 +130,7 @@ export function startSession(
     // interface that wires `onProgress` at mount time — the normal order — would receive
     // nothing, and the bug would look like a runtime that does not emit.
     for (const l of pending) runtime.onProgress(l);
+    for (const l of pendingFailure) runtime.onPositionFailure(l);
 
     // 🛑 The interface is attached HERE, and its absence was the plugin's largest defect: the
     // banner and the camera were written, tested and published while nothing imported them, so
@@ -217,6 +221,23 @@ export function onProgress(listener: GuidanceListener): () => void {
     const off = runtime?.onProgress(listener);
     return () => {
         pending.delete(listener);
+        off?.();
+    };
+}
+
+/**
+ * Subscribes to the position watch's failures — refused, absent or silent sensor — and to their
+ * end: the reason, then `null` when a fix comes back. For a host that draws its own interface,
+ * as `onProgress` is.
+ *
+ * @param listener Called with the reason, or `null`.
+ * @returns The unsubscribe function.
+ */
+export function onPositionFailure(listener: PositionFailureListener): () => void {
+    pendingFailure.add(listener);
+    const off = runtime?.onPositionFailure(listener);
+    return () => {
+        pendingFailure.delete(listener);
         off?.();
     };
 }

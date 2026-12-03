@@ -107,3 +107,19 @@ describe("releaseLayers — the application is torn down", () => {
         expect(second.addLayer).toHaveBeenCalledTimes(LAYERS.length);
     });
 });
+
+// 🛑 On a pitched map the labels lay flat with the ground and shrank with distance: at the
+// desktop, under the profile's tilt, a measure's length was a few unreadable pixels. They keep the
+// measure's bearing, and face the screen.
+describe("étiquettes des mesures — face à l'écran", () => {
+    it("the label layer faces the viewport whatever the pitch", () => {
+        const map = makeMockMaplibreMap();
+        const addLayer = vi.spyOn(map, "addLayer");
+        initLayers(map);
+        const spec = addLayer.mock.calls
+            .map(([l]) => l as { id: string; layout?: Record<string, unknown> })
+            .find((l) => l.id === "gl-measure-labels-layer");
+        expect(spec?.layout?.["text-pitch-alignment"]).toBe("viewport");
+        expect(spec?.layout?.["text-rotation-alignment"]).toBe("map");
+    });
+});

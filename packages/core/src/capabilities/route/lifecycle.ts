@@ -22,6 +22,7 @@ import { getRouteConfig } from "./config.js";
 import { applyToLayer, clearEndpoints, followVisibility } from "./apply.js";
 import type { RouteMapAdapter } from "./types.js";
 import { Core } from "../../api/geoleaf.core.js";
+import { Layers } from "../../api/geoleaf.layers.js";
 import { whenAppReady } from "../../kernel/shared/index.js";
 
 /** Detail payload of `geoleaf:layer:added` (mirrors the core contract). */
@@ -49,12 +50,40 @@ function onLayerAdded(e: Event): void {
     // to a microtask: by then the store is populated and a layer loaded AFTER boot
     // (theme switch / manual enable) gets its endpoints too — not only the boot-time
     // layers caught by the `geoleaf:map:ready` sweep.
-    queueMicrotask(() => {
-        const config = getRouteConfig();
-        if (!config.enabled) return;
-        const adapter = getAdapter();
-        if (adapter) applyToLayer(adapter, config, layerId, geometryTypes);
-    });
+    //
+    // 🛑 A microtask is NOT enough: the loader awaits the style between adding the layer and
+    // storing its features, so the microtask read an empty store and a layer loaded after boot
+    // lost its endpoints. Its features are waited for, at widening intervals, for a few seconds.
+    queueMicrotask(() => decorateWhenStored(layerId, geometryTypes, 0));
+}
+
+/** Waits between two reads of a layer's features, ms — about three seconds in all. */
+const STORE_WAITS_MS = [0, 50, 100, 200, 400, 800, 1600] as const;
+
+/**
+ * Decorates `layerId` once its features are in the store — or gives up, silently: a line layer
+ * with no feature has no endpoint to draw.
+ *
+ * @param layerId - The layer just added.
+ * @param geometryTypes - Its geometry types, as `geoleaf:layer:added` announced them.
+ * @param attempt - How many reads were made already.
+ */
+function decorateWhenStored(
+    layerId: string,
+    geometryTypes: readonly string[],
+    attempt: number
+): void {
+    const config = getRouteConfig();
+    if (!config.enabled || !_started) return;
+    const adapter = getAdapter();
+    if (!adapter) return;
+    if (Layers.getFeatures(layerId).length > 0) {
+        applyToLayer(adapter, config, layerId, geometryTypes);
+        return;
+    }
+    const wait = STORE_WAITS_MS[attempt];
+    if (wait === undefined) return;
+    setTimeout(() => decorateWhenStored(layerId, geometryTypes, attempt + 1), wait);
 }
 
 /** Re-applies endpoint markers across every currently-registered layer. */

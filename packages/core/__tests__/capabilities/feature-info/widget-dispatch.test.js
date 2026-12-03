@@ -19,6 +19,7 @@ import {
     buildTooltipText,
 } from "../../../src/capabilities/feature-info/render/popup-content.js";
 import { buildSidePanelBody } from "../../../src/capabilities/feature-info/render/sidepanel-content.js";
+import { fieldsForSurface } from "../../../src/capabilities/feature-info/attributes-binding.js";
 
 const CTX = { layerId: "l1", featureId: "f1", lngLat: { lat: 1, lng: 2 } };
 
@@ -94,6 +95,14 @@ describe("Trou ④ — action rend sur les DEUX surfaces, pas la bulle seule", (
 
     it("le bouton existe sur la bulle ET sur le panneau", () => {
         const { popup, sidepanel } = onBoth(ACTION, { a: "x" });
+        expect(popup.querySelector("button.gl-poi-popup__action")).not.toBeNull();
+        expect(sidepanel.querySelector("button.gl-poi-popup__action")).not.toBeNull();
+    });
+
+    // 🛑 An action needs no data: it was dropped from the panel when its field was empty on the
+    // entity, while the popup kept it.
+    it("une action dont la donnée est vide reste sur la bulle ET sur le panneau", () => {
+        const { popup, sidepanel } = onBoth(ACTION, { autre: "x" });
         expect(popup.querySelector("button.gl-poi-popup__action")).not.toBeNull();
         expect(sidepanel.querySelector("button.gl-poi-popup__action")).not.toBeNull();
     });
@@ -308,4 +317,38 @@ describe("Les chemins de repli — ce qui arrive quand la donnée n'a pas la for
         );
         expect(sidepanel.children.length).toBe(0);
     });
+});
+
+// 🛑 `titleField` titles the surface whatever the field's widget: a number, a link or a badge
+// named by it rendered as their widget, and the panel opened untitled.
+describe("titleField — un titre quel que soit le widget", () => {
+    for (const [widget, value] of [
+        ["number", 12],
+        ["url", "https://example.com/r"],
+        ["badge", "Rosario"],
+    ]) {
+        it(`${widget} nommé par titleField : la bulle et le panneau le titrent`, () => {
+            const attributes = {
+                titleField: "v",
+                fields: [
+                    {
+                        field: "v",
+                        label: "V",
+                        primitive: "string",
+                        widget,
+                        display: { surfaces: ["popup", "sidepanel"] },
+                    },
+                ],
+            };
+            const props = { v: value };
+            const popup = buildPopupContent(fieldsForSurface(attributes, "popup"), props, CTX, {
+                hasSidepanel: false,
+            });
+            const panel = buildSidePanelBody(fieldsForSurface(attributes, "sidepanel"), props, CTX);
+            expect(popup.querySelector(".gl-poi-popup__title")?.textContent).toBe(String(value));
+            expect(panel.querySelector(".gl-poi-sidepanel__title")?.textContent).toBe(
+                String(value)
+            );
+        });
+    }
 });

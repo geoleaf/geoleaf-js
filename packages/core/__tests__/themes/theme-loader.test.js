@@ -155,4 +155,50 @@ describe("themes/theme-loader", () => {
             expect.any(Object)
         );
     });
+    // 🛑 A load in flight when the cache is cleared must not write the cache behind the clear:
+    // the next read asks again, it does not get what the cleared load brought.
+    it("a load in flight when the cache is cleared does not repopulate it", async () => {
+        let resolveOld;
+        FetchHelper.get.mockReturnValueOnce(new Promise((r) => (resolveOld = r)));
+        const old = ThemeLoader.loadThemesConfig("p-race");
+        ThemeLoader.clearCache("p-race");
+        resolveOld({ themes: [{ id: "old", label: "Old" }] });
+        await old;
+        FetchHelper.get.mockResolvedValueOnce({ themes: [{ id: "new", label: "New" }] });
+        const next = await ThemeLoader.loadThemesConfig("p-race");
+        expect(next.themes[0].id).toBe("new");
+        expect(FetchHelper.get).toHaveBeenCalledTimes(2);
+    });
+
+    it("a load cleared while in flight does not drop the load that replaced it", async () => {
+        let resolveOld;
+        FetchHelper.get.mockReturnValueOnce(new Promise((r) => (resolveOld = r)));
+        const old = ThemeLoader.loadThemesConfig("p-race2");
+        ThemeLoader.clearCache();
+        let resolveNew;
+        FetchHelper.get.mockReturnValueOnce(new Promise((r) => (resolveNew = r)));
+        const fresh = ThemeLoader.loadThemesConfig("p-race2");
+        resolveOld({ themes: [{ id: "old" }] });
+        await old;
+        expect(ThemeLoader.loadThemesConfig("p-race2")).toBe(fresh);
+        resolveNew({ themes: [{ id: "new" }] });
+        expect((await fresh).themes[0].id).toBe("new");
+    });
+
+    // 🛑 Contract: a profile that declares `themes` gets NO request, even when what it declares is
+    // invalid — the load rejects with the validation error instead of asking for themes.json.
+    it("themes declared in the active profile but invalid: rejected, no request", async () => {
+        const prev = globalThis.GeoLeaf;
+        globalThis.GeoLeaf = {
+            Config: { getActiveProfile: () => ({ id: "p-bad", themes: { themes: [{}] } }) },
+        };
+        try {
+            await expect(ThemeLoader.loadThemesConfig("p-bad")).rejects.toThrow(
+                "No valid theme found"
+            );
+            expect(FetchHelper.get).not.toHaveBeenCalled();
+        } finally {
+            globalThis.GeoLeaf = prev;
+        }
+    });
 });

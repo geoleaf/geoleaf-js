@@ -1,0 +1,67 @@
+/*!
+ * @geoleaf-plugins/navigation — German dictionary
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * German dictionary for `@geoleaf-plugins/navigation`.
+ *
+ * Flat, dotted keys merged into the host's i18n table at registration. A data module: every
+ * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
+ * to the same key set and the same placeholders.
+ */
+
+// Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
+// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// compile error rather than a silent fallback to French; keep it.
+const langTemplateDe = {
+    "navigation.maneuver.depart": "Losfahren",
+    "navigation.maneuver.arrive": "Ankunft",
+    "navigation.maneuver.stop": "Zwischenstopp",
+    "navigation.maneuver.continue": "Geradeaus weiter",
+    "navigation.maneuver.turn.left": "Links abbiegen",
+    "navigation.maneuver.turn.right": "Rechts abbiegen",
+    "navigation.maneuver.turn.slight-left": "Leicht links halten",
+    "navigation.maneuver.turn.slight-right": "Leicht rechts halten",
+    "navigation.maneuver.turn.sharp-left": "Scharf links abbiegen",
+    "navigation.maneuver.turn.sharp-right": "Scharf rechts abbiegen",
+    "navigation.maneuver.uturn": "Wenden",
+    "navigation.maneuver.merge": "Einfädeln",
+    "navigation.maneuver.fork.left": "An der Gabelung links halten",
+    "navigation.maneuver.fork.right": "An der Gabelung rechts halten",
+    "navigation.maneuver.roundabout": "In den Kreisverkehr fahren",
+    "navigation.session.stop": "Navigation beenden",
+    "navigation.session.finish": "Beenden",
+    "navigation.session.continue": "Weiter",
+    "navigation.session.arrived": "Sie sind angekommen.",
+    "navigation.session.stopReached": "Zwischenstopp erreicht.",
+    "navigation.notice.road":
+        "Die Straßenverkehrsordnung und die tatsächlichen Verhältnisse gehen der vorgeschlagenen Route vor.",
+    "navigation.notice.background":
+        "⚠️ Die Navigation stoppt, wenn Sie die App verlassen oder den Bildschirm sperren: Lassen Sie diese Seite im Vordergrund.",
+    "navigation.notice.dismiss": "Verstanden",
+    "navigation.unit.metres": "m",
+    "navigation.unit.kilometres": "km",
+    "navigation.voice.unit.metres": "Meter",
+    "navigation.voice.unit.kilometres": "Kilometer",
+    "navigation.voice.ahead": "In {0}: {1}",
+    "navigation.maneuver.unknown": "Weiterfahren",
+    "navigation.position.unsupported":
+        "Dieses Gerät liefert keinen Standort: Die Navigation kann Ihnen nicht folgen.",
+    "navigation.position.denied":
+        "Standortzugriff verweigert – erlauben Sie ihn, um navigiert zu werden.",
+    "navigation.position.unavailable": "Standort derzeit nicht gefunden – warte auf GPS.",
+    "navigation.position.timeout": "Kein Standort empfangen – warte auf GPS.",
+    "navigation.reroute.network":
+        "Von der Route abgekommen – ohne Netz keine Neuberechnung. Die Navigation folgt weiter der vorbereiteten Route.",
+    "navigation.reroute.timeout":
+        "Von der Route abgekommen – der Routing-Dienst hat nicht rechtzeitig geantwortet. Automatischer neuer Versuch.",
+    "navigation.reroute.no-route": "Von der Route abgekommen – keine Route von Ihrem Standort aus.",
+    "navigation.reroute.refused": "Von der Route abgekommen – Neuberechnung vom Dienst abgelehnt.",
+    "navigation.reroute.http":
+        "Von der Route abgekommen – der Routing-Dienst hat einen Fehler gemeldet.",
+    "navigation.reroute.malformed": "Von der Route abgekommen – unlesbare Antwort des Dienstes.",
+} satisfies Record<string, string>;
+
+export default langTemplateDe;

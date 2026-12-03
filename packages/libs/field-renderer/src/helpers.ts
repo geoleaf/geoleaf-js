@@ -32,6 +32,18 @@ export function _el<K extends keyof HTMLElementTagNameMap>(
 }
 
 /**
+ * The host's active language — `GeoLeaf.I18n.getActiveLang()` — or the built-in fallback when
+ * there is no host. The one reader of the language in this package: the form read a
+ * `GeoLeaf.I18n.lang` that the host does not have, and spoke French under any language.
+ *
+ * @returns A language code.
+ */
+export function _activeLang(): string {
+    const lang = _g?.GeoLeaf?.I18n?.getActiveLang?.();
+    return typeof lang === "string" && lang.length > 0 ? lang : FALLBACK_LANG;
+}
+
+/**
  * Resolves a label, in this order: the host's dictionary, the built-in
  * catalogue, the raw key.
  *
@@ -52,6 +64,5 @@ export function _getLabel(key: string): string {
     // `GeoLeaf.I18n`'s contract. Without this test, the built-in catalogue
     // would never be reached.
     if (typeof hosted === "string" && hosted.length > 0 && hosted !== key) return hosted;
-    const lang = _g?.GeoLeaf?.I18n?.getActiveLang?.() ?? FALLBACK_LANG;
-    return builtinLabel(key, lang) ?? key;
+    return builtinLabel(key, _activeLang()) ?? key;
 }

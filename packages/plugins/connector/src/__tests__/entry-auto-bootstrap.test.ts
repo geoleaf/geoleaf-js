@@ -14,6 +14,7 @@ vi.mock("../token-store.js", () => ({
 
 vi.mock("../login-ui.js", () => ({
     showLoginModal: vi.fn().mockResolvedValue(undefined),
+    closeLoginModal: vi.fn(),
 }));
 
 vi.mock("../fetch-interceptor.js", () => ({

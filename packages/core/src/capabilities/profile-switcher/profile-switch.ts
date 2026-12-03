@@ -46,7 +46,8 @@ function _clearServiceWorkerCache(): void {
 }
 
 /**
- * Persists `profileId`, purges the service-worker cache and reloads onto that profile.
+ * Persists `profileId`, purges the service-worker cache and reloads onto that profile — on the
+ * profile's own start view: the old profile's permalink view is dropped from the address.
  *
  * The id is written to BOTH stores, and they do different jobs:
  *   - `sessionStorage` — consumed by `boot-core` on the very next load (one-shot),
@@ -84,6 +85,9 @@ export function switchToProfile(profileId: string): void {
         const url = new URL(window.location.href);
         url.searchParams.set("profile", profileId);
         url.searchParams.set("t", String(Date.now()));
+        // The address's view is the OLD profile's permalink: kept, the new profile booted on it,
+        // clamped into its own extent, instead of framing itself. A view belongs to its profile.
+        url.hash = "";
         window.location.href = url.href;
     } catch (e) {
         Log?.error?.("[ProfileSwitcher] Profile switch failed:", e);

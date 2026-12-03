@@ -178,6 +178,34 @@ describe("buildMarkerPaint — marker: false (a bare icon)", () => {
         expect(branch(expr, "bare")).toBeUndefined();
     });
 
+    it("🛑 a sub-category that declares its own marker is drawn under a bare category", () => {
+        // Cascade: sub-category > category. The sub-category's own disc inherited the
+        // category's opacity 0 and border 0 — `marker: false` turned it off too.
+        const cfg = {
+            enabled: true,
+            taxonomies: {
+                t: {
+                    categoryField: "cat",
+                    subCategoryField: "sub",
+                    categories: {
+                        activites: {
+                            marker: false,
+                            subcategories: { randonnee: { marker: { fill: "#0a0" } } },
+                        },
+                    },
+                },
+            },
+            layers: { pois: { use: "t" } },
+        };
+        const paint = buildMarkerPaint(cfg, "pois", {});
+        const opacity = branch(paint["circle-opacity"], "activites");
+        expect(branch(opacity, "randonnee")).toBe(1);
+        expect(fallbackOf(opacity)).toBe(0);
+        const stroke = branch(paint["circle-stroke-width"], "activites");
+        expect(branch(stroke, "randonnee")).toBe(0); // the layer's own default, not the bare 0 by inheritance
+        expect(Array.isArray(stroke)).toBe(true);
+    });
+
     it("emits no circle-opacity key when no category is bare", () => {
         const cfg = {
             enabled: true,

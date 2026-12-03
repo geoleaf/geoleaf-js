@@ -36,18 +36,22 @@ import { Log } from "../../../utils/log/index.js";
 import { StorageContract } from "../../../kernel/shared/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 import { belongsToActiveProfile } from "../config-seam.js";
+import { authMark } from "./write-auth-mark.js";
 import type {
     ConflictReadOutcome,
     ConflictRecord,
     FeatureRecord,
     OutboxEntry,
     VersionMarker,
+    WriteAuth,
 } from "../../../contracts/sync.contract.js";
 
 /** The layer's write target, reduced to what a re-read needs. */
 interface ReadTarget {
     endpoint: string;
     versionProperty: string;
+    /** What the layer declared under `write.auth`: the read-back is a request of the write. */
+    auth?: WriteAuth | null;
 }
 
 /** The conflicts store, reduced to what this module uses. */
@@ -138,7 +142,10 @@ export async function readServerVersion(
     const url = `${target.endpoint}?id=eq.${encodeURIComponent(String(record.serverId))}`;
     let response: Response;
     try {
-        response = await fetchBounded(url, { headers: { Accept: "application/json" } });
+        response = await fetchBounded(url, {
+            headers: { Accept: "application/json" },
+            ...authMark(target),
+        });
     } catch (error) {
         Log.warn(
             `[Offline.Conflict] no answer to the read-back for ${record.layerId}/${record.localId}:`,

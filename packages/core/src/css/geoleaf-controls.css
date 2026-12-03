@@ -25,6 +25,13 @@
 /* =====================================================
    CONTENEUR COMMUN POUR TOUS LES CONTRÔLES TOPLEFT
 ===================================================== */
+/* The engine's top corners start under the top band (`--gl-map-top-inset`, `0px` until a
+   strip such as the sync banner covers the top of the map). */
+.gl-main .maplibregl-ctrl-top-left,
+.gl-main .maplibregl-ctrl-top-right {
+    top: var(--gl-map-top-inset, 0px);
+}
+
 .maplibregl-ctrl-top-left {
     display: flex;
     flex-direction: column;

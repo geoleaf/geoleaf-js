@@ -15,7 +15,8 @@
  */
 import type { MeasureToolId, MeasureTypeDef, Units, PrintableAnnotation } from "./types.js";
 import { getMeasureConfig } from "./config.js";
-import { _warnNoCore, _getNativeMap } from "./internal.js";
+import { _warnNoCore, _getNativeMap, _getLabel } from "./internal.js";
+import { confirmDialog } from "@geoleaf/host-runtime";
 import {
     initMenu,
     destroyMenu,
@@ -166,7 +167,7 @@ function _ensureMenu(): void {
             setCurrentUnits(u);
             rerenderLabels(getCurrentUnits());
         },
-        onClearAll: () => clearAll(),
+        onClearAll: () => _confirmClearAll(),
         onExport: () => {
             exportGeoJSON().catch((err) => console.error("[GeoLeaf.Measure] export error:", err));
         },
@@ -269,6 +270,25 @@ export function clearAll(): void {
     clearAllOverlays();
     clearEngineCollection();
     clearStorage(getMeasureConfig());
+}
+
+/**
+ * The menu's « Clear all »: asks first when there is something to erase — one press erased every
+ * measure and annotation, without a word. The public {@link clearAll} stays immediate: a
+ * program's call, not a user's gesture.
+ */
+function _confirmClearAll(): void {
+    if (getEngineCollection().features.length === 0) {
+        clearAll();
+        return;
+    }
+    void confirmDialog({
+        message: _getLabel("measure.confirm.clearMessage"),
+        confirmLabel: _getLabel("measure.confirm.clearOk"),
+        cancelLabel: _getLabel("measure.confirm.cancel"),
+    }).then((confirmed) => {
+        if (confirmed) clearAll();
+    });
 }
 
 /** Returns a deep copy of the current FeatureCollection (measures + annotations). */

@@ -17,6 +17,7 @@ vi.mock("../../src/utils/general/di-accessors.js", () => ({
 
 import { GeoJSONShared } from "../../src/kernel/geojson/shared.js";
 import { LayerManagerStore } from "../../src/kernel/geojson/layers/store.js";
+import { LayerManagerVisibility } from "../../src/kernel/geojson/layers/visibility.js";
 
 describe("geojson/layers/store", () => {
     let layers;
@@ -116,14 +117,17 @@ describe("geojson/layers/store — T21 branch coverage", () => {
         expect(() => LayerManagerStore.removeLayer("nonexistent")).not.toThrow();
     });
 
-    // Line 133: removeLayer calls hideLayer when visible=true
-    it("removeLayer calls hideLayer when layer is visible", () => {
-        LayerManagerStore.hideLayer = vi.fn();
+    // 🛑 This case used to set `LayerManagerStore.hideLayer` itself, and so hid the defect it
+    // should have caught: the store slice has no `hideLayer` — the visibility slice does — and
+    // removing a visible layer through the API threw, the layer staying on the map.
+    it("🛑 removeLayer hides a visible layer through the visibility slice, without throwing", () => {
+        const hide = vi.spyOn(LayerManagerVisibility, "hideLayer").mockImplementation(() => {});
         const layer = { clearLayers: vi.fn() };
         layers.set("lyr1", { id: "lyr1", visible: true, layer });
-        LayerManagerStore.removeLayer("lyr1");
-        expect(LayerManagerStore.hideLayer).toHaveBeenCalledWith("lyr1");
+        expect(() => LayerManagerStore.removeLayer("lyr1")).not.toThrow();
+        expect(hide).toHaveBeenCalledWith("lyr1");
         expect(layers.has("lyr1")).toBe(false);
+        hide.mockRestore();
     });
 
     // getAllLayers — _visibility fallback to layerData.visible

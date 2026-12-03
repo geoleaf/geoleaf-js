@@ -1,0 +1,67 @@
+/*!
+ * @geoleaf-plugins/routing — German dictionary
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * German dictionary for `@geoleaf-plugins/routing`.
+ *
+ * Flat, dotted keys merged into the host's i18n table at registration. A data module: every
+ * key it declares exists in the sibling dictionaries, and the catalogue test holds the six
+ * to the same key set and the same placeholders.
+ */
+
+// Keys MUST be flat and dotted: `GeoLeaf.I18n.getLabel` indexes the merged table directly
+// and never splits on ".". `satisfies Record<string, string>` makes a nested entry a
+// compile error rather than a silent fallback to French; keep it.
+const langTemplateDe = {
+    "routing.toolbar.button": "Route",
+    "routing.panel.title": "Route",
+    "routing.panel.close": "Schließen",
+    "routing.add.field": "Adresse oder Koordinaten (Breite, Länge)",
+    "routing.add.submit": "Hinzufügen",
+    "routing.add.pick": "Auf der Karte wählen",
+    "routing.add.picking": "Auf die Karte klicken…",
+    "routing.add.notCoordinates":
+        "Geben Sie eine Adresse ein oder Koordinaten in der Form „Breite, Länge“.",
+    "routing.add.outOfRange":
+        "Diese Koordinaten sind kein Ort: Die Breite reicht von −90 bis 90, die Länge von −180 bis 180.",
+    "routing.add.noMatch": "Kein Ort entspricht dieser Suche.",
+    "routing.add.searchFailed":
+        "Die Adresssuche hat nicht geantwortet. Versuchen Sie es erneut oder geben Sie Koordinaten ein.",
+    "routing.panel.clear": "Route löschen",
+    "routing.panel.compute": "Berechnen",
+    "routing.panel.startGuidance": "Navigation starten",
+    "routing.panel.empty": "Noch keine Wegpunkte. Fügen Sie einen Start und ein Ziel hinzu.",
+    "routing.step.origin": "Start",
+    "routing.step.via": "Zwischenstopp",
+    "routing.step.destination": "Ziel",
+    "routing.step.moveUp": "Diesen Wegpunkt nach oben verschieben",
+    "routing.step.moveDown": "Diesen Wegpunkt nach unten verschieben",
+    "routing.step.remove": "Diesen Wegpunkt entfernen",
+    "routing.origin.you": "Ihr Standort",
+    "routing.error.timeout":
+        "Der Routing-Dienst hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut.",
+    "routing.error.network":
+        "Die Anfrage konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung.",
+    "routing.error.http": "Der Routing-Dienst hat die Anfrage abgelehnt.",
+    "routing.error.malformed": "Der Dienst hat eine unlesbare Antwort geliefert.",
+    "routing.error.noRoute": "Keine Route zwischen diesen Punkten.",
+    "routing.error.refused": "Die Konfiguration des Routing-Dienstes wurde abgelehnt.",
+    "routing.error.capReached": "Höchstzahl an Wegpunkten erreicht.",
+    "routing.error.farFromRoad":
+        "Ein Wegpunkt liegt weit von jeder Straße entfernt: Die Route endet an der nächstgelegenen.",
+    "routing.error.noLayer":
+        "Das Profil deklariert keine Ebene, auf der die Route gezeichnet werden kann.",
+    "routing.error.originDenied": "Standort verweigert. Geben Sie einen Startpunkt ein.",
+    "routing.error.originNoFix":
+        "Standort noch unbekannt. Versuchen Sie es erneut oder geben Sie einen Startpunkt ein.",
+    "routing.error.originUnavailable": "Die Ortung ist hier nicht verfügbar.",
+    "routing.origin.denied": "Standort verweigert. Geben Sie einen Startpunkt ein.",
+    "routing.origin.noFix":
+        "Standort noch unbekannt. Versuchen Sie es erneut oder geben Sie einen Startpunkt ein.",
+    "routing.origin.unavailable": "Die Ortung ist hier nicht verfügbar.",
+} satisfies Record<string, string>;
+
+export default langTemplateDe;

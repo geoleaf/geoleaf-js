@@ -15,7 +15,7 @@ import {
     type UserPosition,
 } from "../geolocation-seam.js";
 
-type State = { active: boolean; userPosition: UserPosition | null };
+type State = { active: boolean; watchId?: number | null; userPosition: UserPosition | null };
 type Carrier = { GeoLeaf?: { Geolocation?: unknown } };
 const carrier = globalThis as Carrier;
 
@@ -84,7 +84,7 @@ describe("isGeolocationEnabled", () => {
 });
 
 describe("isGeolocationActive", () => {
-    it("says whether the watch is on, fix or not, and false without the capability", () => {
+    it("says whether the watch holds a fix, and false without the capability", () => {
         expect(isGeolocationActive()).toBe(false);
         mount();
         expect(isGeolocationActive()).toBe(false);
@@ -129,6 +129,18 @@ describe("requestUserPosition", () => {
         mount();
         state.active = true;
         const pending = requestUserPosition();
+        fix(-21.2, 55.6);
+        await expect(pending).resolves.toMatchObject({ lat: -21.2 });
+        expect(clicks).toBe(0);
+    });
+
+    // The core's watch runs from its start (`watchId`), but reads `active` only from its first
+    // fix: a watch still searching read as off, and the click meant to switch it on stopped it.
+    it("never clicks a watch still searching for its first fix, and waits for that fix", async () => {
+        mount();
+        state.watchId = 7;
+        const pending = requestUserPosition();
+        expect(clicks).toBe(0);
         fix(-21.2, 55.6);
         await expect(pending).resolves.toMatchObject({ lat: -21.2 });
         expect(clicks).toBe(0);

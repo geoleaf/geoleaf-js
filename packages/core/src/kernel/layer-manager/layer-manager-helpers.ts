@@ -19,6 +19,8 @@ export interface LMItem {
     id: string;
     label?: string;
     order?: number;
+    /** The layer's stacking rank — a section lists the highest first. */
+    zIndex?: number;
     toggleable?: boolean;
     themes?: unknown;
     styles?: unknown;

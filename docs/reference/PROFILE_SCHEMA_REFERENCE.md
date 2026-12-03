@@ -343,6 +343,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `table.columns[].field` | string | oui | — | — | — |
 | `table.columns[].label` | string | — | — | — | — |
 | `table.columns[].sortable` | boolean | — | — | — | — |
+| `table.columns[].type` | string | — | — | "string" \| "number" \| "date" | How the cell is formatted: `number` in the active language's digits (thousands separated), `date` as a local date (an ISO string or epoch milliseconds). Unset, the value is shown as it comes. |
 | `table.columns[].width` | string | — | — | — | — |
 | `table.defaultSort` | object | — | — | — | — |
 | `table.defaultSort.field` | string | — | — | — | — |

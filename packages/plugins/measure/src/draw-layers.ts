@@ -176,6 +176,10 @@ export function initLayers(map: MeasureMap): void {
             "text-anchor": "center",
             "text-rotate": ["get", "bearing"],
             "text-rotation-alignment": "map",
+            // Facing the screen, not lying on the ground: unset, the pitch alignment follows the
+            // rotation's (`map`), and on a pitched map the labels shrank with distance to a few
+            // unreadable pixels at the desktop. The measure's bearing is kept.
+            "text-pitch-alignment": "viewport",
         },
         paint: {
             "text-color": ["coalesce", ["get", "color"], "#0078FF"],

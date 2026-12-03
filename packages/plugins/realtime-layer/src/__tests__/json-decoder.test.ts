@@ -128,3 +128,33 @@ describe("JsonDecoder", () => {
         expect(decoder.decode(feature)[0].action).toBe("upsert");
     });
 });
+
+describe("JsonDecoder — idField", () => {
+    it("🛑 the declared idField is the key: entities without `id` no longer merge", () => {
+        // Without it, three entities with no `id` all decoded to the key "" and merged into one
+        // on the map (RT-18: `idField` is the key).
+        const d = new JsonDecoder({ idField: "code" });
+        const ids = d
+            .decode([
+                { type: "Feature", properties: { code: "k1" }, geometry: null },
+                { type: "Feature", properties: { code: "k2" }, geometry: null },
+                { type: "Feature", properties: { code: "k3" }, geometry: null },
+            ])
+            .map((u) => u.id);
+        expect(ids).toEqual(["k1", "k2", "k3"]);
+    });
+
+    it("the declared idField wins over a feature `id`", () => {
+        const d = new JsonDecoder({ idField: "code" });
+        expect(d.decode({ type: "Feature", id: "f1", properties: { code: "k1" } })[0]!.id).toBe(
+            "k1"
+        );
+    });
+
+    it("without idField, `id` then `properties.id` as before", () => {
+        const d = new JsonDecoder();
+        expect(d.decode({ type: "Feature", id: "f1", properties: { code: "k1" } })[0]!.id).toBe(
+            "f1"
+        );
+    });
+});

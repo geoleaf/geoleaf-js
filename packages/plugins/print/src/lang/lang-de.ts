@@ -9,6 +9,7 @@ const langPrintDe = {
     "print.emprise.hint": "Klicken und ziehen, um den Druckbereich festzulegen",
     "print.emprise.hint.touch": "Ziehen Sie mit dem Finger, um den Druckbereich festzulegen",
     "print.emprise.hint.adjust": "Ziehpunkte anpassen, dann OK klicken",
+    "print.emprise.cancel": "Bereichsauswahl abbrechen",
     "print.modal.title": "Drucken / Export",
     "print.modal.field.title": "Titel",
     "print.modal.field.description": "Beschreibung",

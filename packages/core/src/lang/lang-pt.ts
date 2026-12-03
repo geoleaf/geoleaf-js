@@ -34,6 +34,9 @@ const lang_pt: LangDict = {
     "boot.failure.reason.config":
         "A configura\u00e7\u00e3o do aplicativo est\u00e1 ausente ou \u00e9 inv\u00e1lida.",
     "boot.failure.reason.profile": "O perfil de dados est\u00e1 ausente ou \u00e9 inv\u00e1lido.",
+    "boot.failure.reason.access_denied": "O acesso ao perfil de dados foi recusado.",
+    "boot.failure.reason.offline_profile":
+        "O dispositivo está offline e este perfil de dados não foi preparado para uso offline.",
     "boot.failure.reason.webgl":
         "Este navegador n\u00e3o consegue exibir o mapa: o WebGL2 est\u00e1 indispon\u00edvel (acelera\u00e7\u00e3o gr\u00e1fica desativada ou n\u00e3o suportada).",
     "boot.failure.reason.engine":
@@ -170,9 +173,11 @@ const lang_pt: LangDict = {
     "ui.filter_panel.no_tags": "Nenhuma etiqueta dispon\u00edvel nas camadas vis\u00edveis",
     "ui.filter_panel.expand": "Expandir",
     "ui.filter_panel.no_match": "Nenhuma entidade corresponde aos filtros",
+    "ui.filter_panel.match_count": "{0} de {1} entidades correspondem aos filtros",
+    "ui.filter_panel.match_count_one": "1 de {0} entidades corresponde aos filtros",
     "ui.filter_panel.loading": "A carregar...",
     "ui.notification.close_char": "\u00d7",
-    "ui.branding.default_text": "Desenvolvido por \u00a9 GeoLeaf with MapLibre",
+    "ui.branding.default_text": "Desenvolvido por \u00a9 GeoLeaf com MapLibre",
     "ui.branding.not_configured": "\u26a0 Branding n\u00e3o configurado",
     // \u2500\u2500 UI texts / Cache \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
     // See the note in `lang-fr.ts`: `{0}` is positional (`getLabel`), not `{count}`.

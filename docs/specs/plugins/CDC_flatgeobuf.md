@@ -96,9 +96,10 @@ dispatchers attendent d'abord `ensurePluginLoaded(pluginId)` (posé dans
 `globals/globals.geojson.ts`), qui charge le bundle quand le registre sait le résoudre
 paresseusement. Le motif est que la résolution, elle, est **synchrone** : un plugin enregistré par
 `registerLazy` n'a pas encore exécuté son `registerLayerLoader()` au moment où on le cherche, donc
-sa couche serait sautée à 0 entité avec un simple `warn`. `flatgeobuf` est chargé par balise, donc
-chez lui ce préalable est un no-op — mais cette fiche sert de patron aux plugins déclaratifs
-suivants, et l'omettre ferait refaire le défaut.
+sa couche serait sautée à 0 entité avec un simple `warn`. `flatgeobuf` est justement dans ce cas :
+l'application de référence l'enregistre par `registerLazy` (`apps/geoleaf-app/init.js`), sans
+balise, et c'est ce préalable qui charge son bundle à la première couche qui le nomme. Cette fiche
+sert de patron aux plugins déclaratifs suivants : l'omettre ferait refaire le défaut.
 
 ⚠️ **Conséquence pour l'écriture des fiches suivantes** : le squelette d'`entry.ts` est un
 **minimum**, pas un gabarit. `cog` en exerce deux étapes, `flatgeobuf` quatre, `geocoding` six.

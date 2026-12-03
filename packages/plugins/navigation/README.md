@@ -6,7 +6,7 @@ announces the next manoeuvre, and recomputes when the user leaves the path.
 
 Guidance is entered from the itinerary panel of `@geoleaf-plugins/routing`, once a route is
 computed. `GeoLeaf.Navigation` exposes the session (`start`, `stop`, `isGuiding`), its progress
-(`onProgress`) and the spoken announcements (`setVoiceEnabled`, `isVoiceEnabled`,
+(`onProgress`), why no position comes (`onPositionFailure`) and the spoken announcements (`setVoiceEnabled`, `isVoiceEnabled`,
 `isVoiceAvailable`).
 
 ---
@@ -89,9 +89,17 @@ A session puts two controls on the map, with a status line above them:
   more than three arrival radii from the stop does not.
 
 The status line stays empty while everything is well. When a recomputation is refused, it says why
-for as long as the driver is off route, and guidance carries on along the route it has.
+for as long as the driver is off route, and guidance carries on along the route it has. When no
+position comes — location refused, no geolocation on the device, no fix in time — it says that too,
+until a fix comes back.
 
-A host that draws its own interface reads the same states from `onProgress` and calls `stop()`.
+The driver's position is a 44 px blue chevron on a white disc, lying flat on the map when the
+camera tilts (`@geoleaf/core` ≥ 3.23.0; it faces the screen with an older core). Its colour is the
+plugin's own, not the theme's accent: a host sets `--gl-nav-position-color` to change it.
+
+A host that draws its own interface reads the same states from `onProgress`, the position failures
+from `onPositionFailure` (`"unsupported"`, `"denied"`, `"unavailable"`, `"timeout"`, then `null`),
+and calls `stop()`.
 
 ---
 

@@ -70,6 +70,15 @@
     outline-offset: 2px;
 }
 
+/* 🛑 AT THE DESKTOP, UNDER THE TOP ROW OF CONTROLS. Centred at the top, the banner covered the
+   theme bar, which lives exactly there; with the sync strip shown, that bar spans 53 to 91 px.
+   On a phone the bar of themes sits lower and the banner keeps the top. */
+@media (min-width: 769px) {
+    .gl-sw-update {
+        top: calc(104px + env(safe-area-inset-top, 0px));
+    }
+}
+
 @media (pointer: coarse) {
     .gl-sw-update__btn {
         min-width: 44px;

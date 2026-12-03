@@ -108,6 +108,32 @@
     line-height: 1.2;
 }
 
+/* The way out for a finger (no Escape on a phone): top-right, under the top band, 44 px. */
+.gl-emprise-cancel {
+    position: absolute;
+    top: calc(56px + var(--gl-map-top-inset, 0px));
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.gl-emprise-cancel:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
+    outline-offset: 2px;
+}
+
 .gl-emprise-ok:hover {
     filter: brightness(0.88);
 }

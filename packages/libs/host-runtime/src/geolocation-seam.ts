@@ -35,7 +35,10 @@ export interface UserPosition {
 /** What `GeoLeaf.Geolocation` exposes — the live state, never a copy. */
 export interface GeolocationSeam {
     isEnabled?(): boolean;
-    getState?(): { active: boolean; userPosition: UserPosition | null } | null | undefined;
+    getState?():
+        | { active: boolean; watchId?: number | null; userPosition: UserPosition | null }
+        | null
+        | undefined;
 }
 
 /** The core's control: clicking its link starts — or stops — the watch. */
@@ -62,15 +65,33 @@ export function isGeolocationEnabled(): boolean {
 }
 
 /**
- * Whether the core's watch is on — with or without a fix yet.
+ * Whether the core's watch has a fix. A watch still searching for its first position reads
+ * `false` here, although it is running.
  *
- * ⚠️ Read this before clicking the core's control yourself: the click TOGGLES the watch, and a
- * plugin that clicks without asking switches off a GPS the user had switched on.
+ * ⚠️ Not what to read before clicking the core's control: the click TOGGLES the watch, and a
+ * watch still searching reads `false` here — clicking it switches it off.
+ * Ask {@link isGeolocationWatching}; {@link requestUserPosition} reads it itself.
  *
  * @returns `false` when the capability is absent or the watch is off.
  */
 export function isGeolocationActive(): boolean {
     return seam()?.getState?.()?.active === true;
+}
+
+/**
+ * Whether the core's watch runs — with a fix, or still searching for its first one. The core's
+ * control stops a watch in either case: it tests the same two fields before toggling.
+ *
+ * 🛑 This, and not {@link isGeolocationActive}, is the question to ask before clicking the
+ * control: off, the click starts the watch; running, it stops it.
+ *
+ * @returns `false` when the capability is absent or the watch is off.
+ * @example
+ * if (!isGeolocationWatching()) document.querySelector<HTMLElement>(".geoleaf-ctrl-geolocation a")?.click();
+ */
+export function isGeolocationWatching(): boolean {
+    const state = seam()?.getState?.();
+    return state?.active === true || (state?.watchId ?? null) !== null;
 }
 
 /**
@@ -90,7 +111,8 @@ export function readUserPosition(): UserPosition | null {
  * A fix, switching the GPS on if it is off.
  *
  * With a fix already held, resolves at once. Otherwise clicks the core's control — only when the
- * watch is off, the click toggling it — and waits for the first fix.
+ * watch is off, the click toggling it: a watch still searching for its first fix is left running
+ * — and waits for the first fix.
  *
  * ⚠️ The core tells a refusal and a timeout apart to nobody: both stop the watch and emit
  * `active: false`. Both resolve `null` here, as does this function's own timeout.
@@ -126,7 +148,7 @@ export function requestUserPosition(
         document.addEventListener(STATE_CHANGE, onChange);
         const timer = setTimeout(() => finish(null), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
-        if (!isGeolocationActive()) {
+        if (!isGeolocationWatching()) {
             const link = document.querySelector<HTMLElement>(CONTROL_LINK);
             if (!link) {
                 finish(null);

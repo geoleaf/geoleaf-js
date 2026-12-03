@@ -20,6 +20,9 @@ import type { NavState } from "@geoleaf-plugins/routing";
  * confidently. The validated CDC names the class: "le guidage reprend trois kilomètres en
  * arrière".
  *
+ * A HOLD is not remembered progress, and survives: `waypoint-reached` and `arrived` wait for the
+ * person, and the next fix still releases a stop the vehicle has left.
+ *
  * ⚠️ This is why {@link GuidanceMachine.suspend} exists and there is no `resume`. Resuming is
  * not an operation on the machine: it is an ordinary fix arriving after a suspension, and
  * giving it its own method would create the very shortcut the rule forbids.
@@ -99,9 +102,15 @@ export class GuidanceMachine {
      * ⚠️ Drops to `idle` and forgets which leg was announced. That forgetting is the point:
      * see the resume rule above.
      *
-     * @returns `"idle"`.
+     * 🛑 **Except a HOLD**: `waypoint-reached` and `arrived` announce no manoeuvre — they wait for
+     * the person (« Continuer », « Terminer »), or for the vehicle to leave a stop, which the
+     * runtime still sees at the next fix. Dropped to `idle`, a screen gone dark at a stop
+     * released it, and the arrival was claimed `navigating` again.
+     *
+     * @returns `"idle"`, or the hold unchanged.
      */
     suspend(): NavState {
+        if (this.#state === "waypoint-reached" || this.#state === "arrived") return this.#state;
         this.#state = "idle";
         this.#reachedLeg = -1;
         return this.#state;

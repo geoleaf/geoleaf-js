@@ -57,6 +57,10 @@ const langTemplateEn = {
     // concatenation: the two swap order between languages.
     "navigation.voice.ahead": "In {0}, {1}",
     "navigation.maneuver.unknown": "Carry on",
+    "navigation.position.unsupported": "This device gives no position: guidance cannot follow you.",
+    "navigation.position.denied": "Location refused — allow it to be guided.",
+    "navigation.position.unavailable": "Position not found for now — waiting for GPS.",
+    "navigation.position.timeout": "No position received — waiting for GPS.",
     "navigation.reroute.network":
         "Off route — cannot recompute without a network. Guidance continues on the prepared route.",
     "navigation.reroute.timeout":

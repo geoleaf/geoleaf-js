@@ -58,8 +58,10 @@ let _provider: unknown = null;
 vi.mock("../provider.js", () => ({ createProvider: () => _provider }));
 /** What the doubled publication answers — toggled to exercise both paths of `show()`. */
 let _published: unknown = { ok: false, reason: "no-such-layer", layerId: "x" };
+/** The routes handed to the publication, in order. */
+const _publishedRoutes: unknown[] = [];
 vi.mock("../publish.js", () => ({
-    publishRoute: () => _published,
+    publishRoute: (route: unknown) => (_publishedRoutes.push(route), _published),
     clearRoute: () => ({ ok: true, layerId: "x", features: 0 }),
 }));
 
@@ -80,6 +82,8 @@ vi.mock("../origin.js", () => ({ originFromUserPosition: async () => _origin }))
  * from theirs.
  */
 let _plugins: Record<string, unknown> | undefined;
+/** `GeoLeaf.Navigation`, as a test installs it. */
+let _navigation: unknown;
 
 vi.mock("@geoleaf/host-runtime", () => ({
     // ⚠️ Required: `compute()` reaches `travelProfile()`, which reads the
@@ -89,7 +93,7 @@ vi.mock("@geoleaf/host-runtime", () => ({
     coreConfigGet: () => ({}),
     tLabel: (k: string) => k,
     getActiveLang: () => "fr",
-    getGeoLeaf: () => (_plugins ? { plugins: _plugins } : undefined),
+    getGeoLeaf: () => (_plugins ? { plugins: _plugins, Navigation: _navigation } : undefined),
     // `itinerary.ts` owns the "pick on the map" mode — so it reaches
     // `pick-on-map.ts`, which reads this seam. No map here: the mode comes out
     // inert, which is exactly what this file must exercise of the rest.
@@ -333,6 +337,47 @@ describe("le point d'entrée du guidage", () => {
         _plugins = { isLoaded: (n: string) => n === "navigation", isLazyAvailable: () => false };
         openPanel();
         expect(typeof captured?.handlers.onStartGuidance).toBe("function");
+    });
+
+    it("🛑 un itinéraire RECALCULÉ pendant le guidage est redessiné sur la carte", async () => {
+        // The guidance adopted the recomputed route and followed it — while the map kept the
+        // old line, the one the driver had just left (spec: published through the core's seam).
+        const route = (tag: string) => ({
+            distance: 1,
+            duration: 1,
+            legs: [],
+            geometry: "",
+            waypoints: [{ coordinates: [1, 2] }],
+            tag,
+        });
+        _published = { ok: true, layerId: "x", features: 3 };
+        let call = 0;
+        _provider = {
+            id: "x",
+            route: async () => ({ ok: true, route: route(call++ === 0 ? "initial" : "recalculé") }),
+        };
+        const load = vi.fn().mockResolvedValue(undefined);
+        const start = vi.fn();
+        _plugins = { isLoaded: () => false, isLazyAvailable: () => true, load };
+        _navigation = { start };
+        try {
+            openPanel();
+            captured!.handlers.onCompute([]);
+            await new Promise((r) => setTimeout(r, 0));
+            captured?.handlers.onStartGuidance?.();
+            await new Promise((r) => setTimeout(r, 0));
+            const deps = start.mock.calls[0]![2] as {
+                recompute(from: [number, number], remaining: unknown[]): Promise<unknown>;
+            };
+            _publishedRoutes.length = 0;
+
+            await deps.recompute([1, 2], []);
+
+            expect(_publishedRoutes).toEqual([expect.objectContaining({ tag: "recalculé" })]);
+        } finally {
+            _navigation = undefined;
+            _published = { ok: false, reason: "no-such-layer", layerId: "x" };
+        }
     });
 
     it("🛑 un panneau NEUF ne garde AUCUN itinéraire d'une session précédente", async () => {

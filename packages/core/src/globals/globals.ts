@@ -25,7 +25,7 @@
  *
  * @see globals.core for runtime core (log, errors, utils)
  * @see globals.api for public facades and PluginRegistry
- * @see docs/architecture/BOOT_SEQUENCE.md
+ * @see docs/specs/CDC_kernel.md — the boot sequence
  */
 
 // B1+B2  runtime core: log, errors, constants, security, utils (MUST be first)

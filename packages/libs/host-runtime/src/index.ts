@@ -45,6 +45,7 @@ export { getUINotifications, type UINotificationsSeam } from "./notify-seam.js";
 export {
     isGeolocationActive,
     isGeolocationEnabled,
+    isGeolocationWatching,
     readUserPosition,
     requestUserPosition,
     type GeolocationSeam,

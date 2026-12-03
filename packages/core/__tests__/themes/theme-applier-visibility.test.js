@@ -125,6 +125,16 @@ describe("theme-applier/visibility", () => {
             setLayerSpy.mockRestore();
         });
 
+        // 🛑 Not loaded yet, and declared `themeable: false` by the profile: a theme listing it
+        // neither loads it nor schedules its visibility for when something else loads it.
+        it("neither loads nor schedules a `themeable: false` layer that is not loaded yet", async () => {
+            TA._isDeclaredUnthemeable = vi.fn((id) => id === "technical");
+            await TA._applyLayerConfig({ id: "technical", visible: true, style: "other" });
+            expect(mockLoadLayerFromProfile).not.toHaveBeenCalled();
+            expect(mockScheduleLayerConfig).not.toHaveBeenCalled();
+            delete TA._isDeclaredUnthemeable;
+        });
+
         it("calls _setLayerVisibilityAndStyle when layer exists in state", async () => {
             mockLayersMap.set("layer-a", { config: {} });
             const setLayerSpy = vi.spyOn(TA, "_setLayerVisibilityAndStyle").mockResolvedValue();

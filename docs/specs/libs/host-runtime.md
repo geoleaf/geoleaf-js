@@ -4,7 +4,7 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8deaa9ff8
+verifie_contre: 06b5d2ec6
 date: 27 novembre 2026
 ---
 
@@ -74,7 +74,7 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Accès à l'hôte**        | `getGeoLeaf()` · `ensureGeoLeaf()` · `coreConfigGet(...)` · types `GeoLeafHost`, `HostMapAdapter`, `HostDeclaredStyleIds`, `PluginRegisterOptions`                                                                                                                                                                                             |
 | **Seam notifications**    | `getUINotifications()` · type `UINotificationsSeam`                                                                                                                                                                                                                                                                                            |
-| **Seam GPS**              | `isGeolocationEnabled()` · `isGeolocationActive()` · `readUserPosition()` · `requestUserPosition(...)` · types `UserPosition`, `GeolocationSeam`                                                                                                                                                                                               |
+| **Seam GPS**              | `isGeolocationEnabled()` · `isGeolocationActive()` · `isGeolocationWatching()` · `readUserPosition()` · `requestUserPosition(...)` · types `UserPosition`, `GeolocationSeam`                                                                                                                                                                   |
 | **Seam capacités**        | `capabilityAvailability(id)` · `isCapabilityOn(id)` · `warnCapabilityMissing(plugin, capability)` · type `CapabilityAvailability` — lit `GeoLeaf.Introspection.getCapabilityStatus()` (embarquée ET allumée, dépendances comprises) ; avant le boot, ou sans introspection, la réponse est `"unknown"` et `isCapabilityOn` répond vrai (1.2.0) |
 | **Seam journalisation**   | `Log`                                                                                                                                                                                                                                                                                                                                          |
 | **Seam i18n**             | `tLabel(...)` · `getActiveLang()`                                                                                                                                                                                                                                                                                                              |
@@ -108,16 +108,21 @@ de la capacité ([`docs/specs/capacites/geolocation.md`](../capacites/geolocatio
   position dès que la veille s'arrête.
 - `requestUserPosition()` rend la position tenue, sinon **clique le contrôle du cœur** — seul
   chemin de demande de permission du dépôt — et attend sa première position, 20 s par défaut. 🛑 Ce
-  clic **bascule** la veille : il n'est fait que veille éteinte, sinon il éteindrait le GPS de
-  l'utilisateur.
+  clic **bascule** la veille : il n'est fait que si `isGeolocationWatching()` répond `false`, pour ne
+  pas éteindre le GPS de l'utilisateur. Une veille lancée qui attend encore sa première position
+  est laissée en marche : jusqu'en décembre 2026 l'appel lisait `isGeolocationActive()`, faux à ce
+  moment, et son clic l'arrêtait.
 - Un refus, une absence d'appareil et une attente trop longue rendent tous `null` : le cœur émet
   `active: false` dans les deux premiers cas, et ne les distingue pour personne.
 - ⚠️ La forme est **redéclarée**, pas importée : ce paquet n'importe rien de `@geoleaf/core`, pas
   même un type. Elle suit `GeolocationPublicApi` et `GeolocationStateSnapshot`
   (`packages/core/src/capabilities/geolocation/public-api.ts`).
 
-- `isGeolocationActive()` dit si la veille tourne, position ou pas : c'est la question à poser
-  AVANT de cliquer soi-même le contrôle.
+- `isGeolocationActive()` lit `getState().active`, que le cœur ne passe à `true` qu'à la
+  **première position** : une veille qui cherche encore répond `false`. Ce n'est PAS la question à
+  poser avant de cliquer le contrôle : c'est `isGeolocationWatching()`, vrai dès que la veille
+  tourne (`active`, ou `getState().watchId` non nul) — les deux champs que le contrôle du cœur
+  teste avant de basculer.
 
 Lecteurs : `isochrone` ; `routing` et `measure`, dont les copies fautives sont ainsi corrigées —
 `measure` lisait `UI._geolocationActive`, un champ inexistant, et éteignait un GPS allumé.

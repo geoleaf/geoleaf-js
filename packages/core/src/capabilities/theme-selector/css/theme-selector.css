@@ -121,12 +121,23 @@
         backdrop-filter: blur(4px);
     }
 
+    /* 🛑 NO NATIVE APPEARANCE, AND THE THEME'S COLOUR SCHEME. Under WebKit a native select
+       ignored its transparent ground in the dark theme and stayed white, its grey text
+       unreadable. Same answer as the layer manager's style select: the arrow is drawn, and the
+       options follow `--gl-color-scheme`. */
     .gl-theme-dropdown {
-        padding: 0.3rem 0.6rem;
+        padding: 0.3rem 1.4rem 0.3rem 0.6rem;
         border: none;
         border-radius: 16px;
-        background: transparent;
+        background-color: transparent;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath fill='%23888' d='M0 2l4 4 4-4z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.55rem center;
         color: var(--gl-color-text-main);
+        color-scheme: var(--gl-color-scheme, light);
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
         font-size: 0.8rem;
         cursor: pointer;
         transition: all 0.2s ease;
@@ -140,13 +151,13 @@
     }
 
     .gl-theme-dropdown:hover {
-        background: var(--gl-color-accent-soft);
+        background-color: var(--gl-color-accent-soft);
         color: var(--gl-color-accent-text);
     }
 
     .gl-theme-dropdown:focus-visible {
         outline: none;
-        background: var(--gl-color-accent-soft);
+        background-color: var(--gl-color-accent-soft);
         box-shadow: 0 0 0 2px var(--gl-color-focus-ring);
     }
 

@@ -41,6 +41,10 @@ export interface BootFailureScreenModel {
     readonly reason: BootFailureReason;
     /** One line per module or resource that failed. */
     readonly resources: readonly string[];
+    /** The HTTP status of a refused request, when the failure is one. */
+    readonly status?: number;
+    /** True when the device was offline and no answer came back. */
+    readonly offline?: boolean;
 }
 
 /** The callbacks behind the buttons. */
@@ -65,10 +69,24 @@ const REASON_MESSAGES: Readonly<Record<BootFailureReason, () => string>> = {
 /**
  * The user-facing sentence for a failure reason, in the active language.
  *
+ * A profile refused (401, 403) says access was refused, and a profile that got no answer on an
+ * offline device says the device is offline and the profile unprepared: both used to read
+ * "missing or invalid", which sent the user looking for a profile that exists.
+ *
  * @param reason - A `geoleaf:boot:failed` reason.
+ * @param context - The HTTP status of a refused request, and whether the device was offline.
  * @returns The translated sentence.
  */
-export function bootFailureMessage(reason: BootFailureReason): string {
+export function bootFailureMessage(
+    reason: BootFailureReason,
+    context: { status?: number; offline?: boolean } = {}
+): string {
+    if (reason === "profile" && (context.status === 401 || context.status === 403)) {
+        return getLabel("boot.failure.reason.access_denied");
+    }
+    if (reason === "profile" && context.status === undefined && context.offline === true) {
+        return getLabel("boot.failure.reason.offline_profile");
+    }
     return REASON_MESSAGES[reason]();
 }
 
@@ -135,7 +153,7 @@ export function renderBootFailureScreen(
         message.textContent = getLabel("boot.failure.attention.message");
     } else {
         title.textContent = getLabel("boot.failure.title");
-        message.textContent = bootFailureMessage(model.reason);
+        message.textContent = bootFailureMessage(model.reason, model);
     }
 
     if (model.resources.length > 0) {

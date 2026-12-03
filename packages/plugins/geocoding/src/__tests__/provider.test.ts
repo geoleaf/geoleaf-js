@@ -52,15 +52,18 @@ describe("createProvider", () => {
         expect(p).toBeInstanceOf(CustomProvider);
     });
 
-    it("falls back to AddokProvider for unknown strings without https://", () => {
-        expect(createProvider({ provider: "http://insecure.example.com" })).toBeInstanceOf(
-            AddokProvider
-        );
+    // Since 1.3.0 an unknown value is refused — it asks nothing — instead of falling back.
+    it("refuses an unknown string without https://", async () => {
+        const provider = createProvider({ provider: "http://insecure.example.com" });
+        expect(provider).not.toBeInstanceOf(AddokProvider);
+        expect(await provider.search("x", 5)).toEqual([]);
     });
 
-    it("falls back to AddokProvider for non-string unknown values", () => {
-        // Intentionally pass a non-string to exercise the safe fallback.
-        expect(createProvider({ provider: 42 as unknown as string })).toBeInstanceOf(AddokProvider);
+    it("refuses a non-string value", async () => {
+        // Intentionally pass a non-string to exercise the refusal.
+        const provider = createProvider({ provider: 42 as unknown as string });
+        expect(provider).not.toBeInstanceOf(AddokProvider);
+        expect(await provider.search("x", 5)).toEqual([]);
     });
 });
 

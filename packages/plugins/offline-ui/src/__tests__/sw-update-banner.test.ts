@@ -185,3 +185,21 @@ describe("le bandeau de mise à jour", () => {
         expect(banner()).toBeNull();
     });
 });
+
+// 🛑 At the desktop, the banner sat at the top centre — exactly where the theme bar is, which it
+// covered. Above the phone breakpoint it goes under the top row of controls, the theme bar
+// included when the sync strip pushes it down (53 to 91 px measured).
+describe("au bureau, sous la rangée des contrôles du haut", () => {
+    test("la feuille le descend sous 100 px au-delà de 768 px", async () => {
+        const { readFileSync } = await import("node:fs");
+        const { resolve } = await import("node:path");
+        const css = readFileSync(
+            resolve(import.meta.dirname, "../css/sw-update-banner.css"),
+            "utf8"
+        );
+        const at = css.indexOf("@media (min-width: 769px)");
+        expect(at, "aucune règle de bureau").toBeGreaterThan(-1);
+        const top = /top:\s*calc\((\d+)px/.exec(css.slice(at))?.[1];
+        expect(Number(top)).toBeGreaterThanOrEqual(100);
+    });
+});

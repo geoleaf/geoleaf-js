@@ -146,7 +146,7 @@ async function mountWorker(
 async function route(
     h: Harness,
     url: string,
-    opts: { headers?: Record<string, string>; credentials?: string } = {}
+    opts: { headers?: Record<string, string>; credentials?: string; cache?: string } = {}
 ): Promise<void> {
     let responded: Promise<unknown> | null = null;
     h.fetchHandler({
@@ -155,6 +155,7 @@ async function route(
             url,
             mode: "cors",
             ...(opts.credentials !== undefined && { credentials: opts.credentials }),
+            ...(opts.cache !== undefined && { cache: opts.cache }),
             headers: {
                 get: (n: string) => opts.headers?.[n] ?? opts.headers?.[n.toLowerCase()] ?? null,
             },
@@ -319,5 +320,39 @@ describe("ce qui porte des identifiants n'entre pas en cache", () => {
             headers: { Authorization: "Bearer jeton" },
         });
         expect(h.cachePuts).toEqual([]);
+    });
+});
+
+describe("une page RAPATRIÉE n'a pas de borne de temps dans le worker", () => {
+    // Under the worker, every pull page of more than 10 s failed (`sourceUnreachable`) while the
+    // same page loaded without it. Decided 01/12/2026: the worker no longer bounds the data a
+    // pull fetches — the pull asks with `cache: "no-store"` — and keeps bounding the rest.
+    const NOT_CACHEABLE: Declared = [
+        { origin: "https://api.example.test", roles: ["layerData"], cacheable: false },
+    ];
+    /** The `init` the worker handed to `fetch` for its last network call. */
+    const lastInit = () => {
+        const calls = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+        return calls[calls.length - 1]?.[1] as { signal?: AbortSignal } | undefined;
+    };
+
+    it("🛑 une page rapatriée d'une origine déclarée non cachable part sans borne", async () => {
+        const h = await mountWorker(NOT_CACHEABLE);
+        await route(h, "https://api.example.test/collections/a/items", { cache: "no-store" });
+        expect(h.networkCalls).toHaveLength(1);
+        expect(lastInit()?.signal).toBeUndefined();
+    });
+
+    it("🛑 une page rapatriée d'une origine non déclarée part sans borne", async () => {
+        const h = await mountWorker(DECLARED);
+        await route(h, "https://autre.example.test/collections/a/items", { cache: "no-store" });
+        expect(h.networkCalls).toHaveLength(1);
+        expect(lastInit()?.signal).toBeUndefined();
+    });
+
+    it("une requête d'affichage vers la même origine reste bornée", async () => {
+        const h = await mountWorker(NOT_CACHEABLE);
+        await route(h, "https://api.example.test/collections/a/items");
+        expect(lastInit()?.signal).toBeDefined();
     });
 });

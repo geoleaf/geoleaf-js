@@ -1,8 +1,8 @@
 /**
  * @geoleaf-plugins/position-share — GPS watch activation
  *
- * This module carries per-session state (`_requested`, `_deniedNotified`) on purpose: the
- * click must happen once, and a refusal must be reported once. Each test therefore re-imports
+ * This module carries per-session state (`_deniedNotified`) on purpose: a refusal must be
+ * reported once. Each test therefore re-imports
  * it through `vi.resetModules()` — sharing the module between cases would make one test's
  * "already requested" the next one's silent pass.
  */
@@ -15,9 +15,14 @@ async function freshModule(): Promise<GpsWatchModule> {
     return import("../gps-watch.js");
 }
 
+/** The core's state, as `getState()` returns it: `watchId` set from the click, `active` from the fix. */
+const geo = { active: false, watchId: null as number | null };
+
 function setWatchActive(active: boolean): void {
+    geo.active = active;
+    geo.watchId = active ? 1 : null;
     (globalThis as Record<string, unknown>).GeoLeaf = {
-        Geolocation: { getState: () => ({ active }) },
+        Geolocation: { getState: () => ({ ...geo }) },
     };
 }
 
@@ -77,13 +82,14 @@ describe("ensureWatch", () => {
         expect(click).toHaveBeenCalledTimes(1);
     });
 
-    // A browser only grants geolocation once per prompt; clicking again on every cycle would
-    // re-prompt a user who has already answered.
-    it("clicks only once, however many times it is called", async () => {
+    // A browser only grants geolocation once per prompt; clicking again while the watch waits
+    // for its first fix would STOP it — the control toggles. The core says that wait with a
+    // `watchId` and `active: false`, as its click does here.
+    it("clicks only once while the watch waits for its first fix", async () => {
         const m = await freshModule();
         setWatchActive(false);
         const link = document.createElement("a");
-        const click = vi.fn();
+        const click = vi.fn(() => (geo.watchId = 7));
         link.addEventListener("click", click);
         const ctrl = document.createElement("div");
         ctrl.className = "geoleaf-ctrl-geolocation";
@@ -94,6 +100,25 @@ describe("ensureWatch", () => {
         m.ensureWatch();
         m.ensureWatch();
         expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it("🛑 a watch stopped since is asked for again — one request per application was the limit", async () => {
+        // The latch stayed up for the whole application: once the user stopped the watch, the
+        // share emitted without GPS and said nothing (CDC: « the button asks for the watch »).
+        const m = await freshModule();
+        setWatchActive(false);
+        const link = document.createElement("a");
+        const click = vi.fn(() => (geo.watchId = 7));
+        link.addEventListener("click", click);
+        const ctrl = document.createElement("div");
+        ctrl.className = "geoleaf-ctrl-geolocation";
+        ctrl.appendChild(link);
+        document.body.appendChild(ctrl);
+
+        m.ensureWatch();
+        geo.watchId = null; // stopped by the user before any fix
+        m.ensureWatch();
+        expect(click).toHaveBeenCalledTimes(2);
     });
 
     it("returns false and reports when the control is not in the DOM", async () => {

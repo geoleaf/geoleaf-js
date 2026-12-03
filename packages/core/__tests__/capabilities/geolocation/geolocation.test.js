@@ -151,6 +151,20 @@ describe("capabilities/geolocation — control branch coverage", () => {
             expect(navigator.geolocation.watchPosition).toHaveBeenCalled();
         });
 
+        it("🛑 a second click before the first fix stops the watch — no orphan watch", async () => {
+            // Before the first position the control is not `active` yet: a second click read
+            // « off » and opened a second watch over the first, whose id was overwritten — the
+            // first could never be cleared, and the GPS stayed on.
+            const map = makeMockMap();
+            initGeolocationControl(map);
+            const link = map.addControl.mock.calls[0][0].querySelector("a");
+            link.click();
+            link.click();
+            expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
+            expect(navigator.geolocation.clearWatch).toHaveBeenCalledWith(42);
+            expect(GeoLocationState.watchId).toBeNull();
+        });
+
         it("does not activate on other keys", () => {
             const map = makeMockMap();
             initGeolocationControl(map);

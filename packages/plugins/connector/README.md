@@ -105,8 +105,10 @@ revoke the whole family of one presented twice):
 - **a refresh token is presented once** (1.6.0). It is marked in the database, in one committed
   transaction, before it leaves. If the answer never comes — the connection dropped, the page was
   reloaded meanwhile — the token may have been used: it is not presented again, the session ends
-  in every tab, and `auth-error` says why (`cause: "responseLost"`). What was **not** sent leaves
-  no mark, and the session is kept;
+  in every tab, and `auth-error` says why (`cause: "responseLost"`) — unless the server declares a
+  tolerance (`reuseInterval`, below). A `408`, `429`, `500` or `503` means the server did not
+  consume it: the mark is lifted, and the session kept. What was **not** sent leaves no mark, and
+  the session is kept;
 - the access token is renewed in the background past 80 % of `expires_in`, on a read — no timer;
   and once on a `401`, then the request is replayed;
 - `expires_in` and `refresh_expires_in` are the server's: no lifetime is written in the plugin.
@@ -218,12 +220,12 @@ auth: {
 },
 ```
 
-| Option            | Effect                                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mount`           | The element to render the form into, or a function called when the window opens. Without it, a modal. Mounted, there is no backdrop and no page-wide focus trap. |
-| `onDismiss`       | Called when the user closes the window without signing in — `Escape` on the form, or the close button — in both presentations.                                   |
-| `notice`          | A warning above the fields, rendered as text.                                                                                                                    |
-| `reloadOnSuccess` | Reloads the page after a successful sign-in: a third-party script loaded while signed out (an anti-robot challenge) never runs in a page that holds a token.     |
+| Option            | Effect                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mount`           | The element to render the form into, or a function called when the window opens. Without it, a modal. Mounted, there is no backdrop and no page-wide focus trap.                                                                                                                                                                               |
+| `onDismiss`       | Called when the user closes the window without signing in: the close button or `Escape` in both presentations (anywhere on the page for the modal, on the form when mounted), and a click on the modal's backdrop. Not called when the window closes because the session came back another way, nor when a second `configure()` takes it down. |
+| `notice`          | A warning above the fields, rendered as text.                                                                                                                                                                                                                                                                                                  |
+| `reloadOnSuccess` | Reloads the page after a successful sign-in: a third-party script loaded while signed out (an anti-robot challenge) never runs in a page that holds a token.                                                                                                                                                                                   |
 
 In both presentations the password field is emptied as soon as the request leaves, and a `429`
 whose `Retry-After` says how long keeps the button disabled for that time, with a countdown.
@@ -266,7 +268,8 @@ await GeoLeaf.Connector.logout();
 
 Under `contract: "pair"`, the session is erased in every tab, `signed-out` is fired, and then the
 refresh token is revoked at `auth.revokeEndpoint` when one is set: the erasure does not wait for
-the server, and a revocation that fails still leaves the device signed out. Under the default
+the revocation — only for a renewal already in flight, whose new token is then the one revoked —
+and a revocation that fails still leaves the device signed out. Under the default
 contract it calls no route on the server. Either way it erases nothing else: edits waiting to be sent, photos and data
 prepared for offline use stay on the device. In `getToken` mode it does nothing — the host
 application holds the token, and ends its session itself. It never throws, and does nothing before
@@ -297,17 +300,17 @@ own route.
 
 ## DOM events
 
-| Event                                         | Detail                                                         | Fired when                                                                      | Cancelable |
-| --------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- |
-| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                  | Login modal succeeded                                                           | No         |
-| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                  | Automatic renewal succeeded — under `"pair"`, in another tab too                | No         |
-| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                    | The session ended — under `"pair"`, in another tab too                          | No         |
-| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage? }` | A sign-in from the login window was refused, or could not conclude              | No         |
-| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                  | `logout()` ended the session — under `"pair"`, in another tab too               | No         |
-| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                  | Another tab opened a session this one does not take (`sharedSession: "notify"`) | No         |
-| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                   | Credential button clicked                                                       | No         |
-| `geoleaf:connector:signup-requested`          | `{ url }`                                                      | "Create an account" clicked                                                     | **Yes**    |
-| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                      | "Forgot password" clicked                                                       | **Yes**    |
+| Event                                         | Detail                                                                      | Fired when                                                                      | Cancelable |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- |
+| `geoleaf:connector:authenticated`             | `{ baseUrl }`                                                               | Login modal succeeded                                                           | No         |
+| `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                               | Automatic renewal succeeded — under `"pair"`, in another tab too                | No         |
+| `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                                 | The session ended — under `"pair"`, in another tab too                          | No         |
+| `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | A sign-in from the login window was refused, or could not conclude              | No         |
+| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` ended the session — under `"pair"`, in another tab too               | No         |
+| `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Another tab opened a session this one does not take (`sharedSession: "notify"`) | No         |
+| `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Credential button clicked                                                       | No         |
+| `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | "Create an account" clicked                                                     | **Yes**    |
+| `geoleaf:connector:forgot-password-requested` | `{ url }`                                                                   | "Forgot password" clicked                                                       | **Yes**    |
 
 The `cancelable` events let the host application intercept the default behaviour through
 `preventDefault()`:
@@ -430,16 +433,15 @@ document.addEventListener("geoleaf:connector:login-failed", (e) => {
 ```
 
 The application's code for the refusal — a `code` member of the problem, or an `error` member
-(the shape of RFC 6749 §5.2) — is in `problem.body`, on the `AuthError` the sign-in rejects with and
-on the event, as `code`. A `429` is worded "Too many attempts"; its `Retry-After`, in seconds or as an HTTP
-date, is on `AuthError.retryAfter`.
+(the shape of RFC 6749 §5.2) — is in `problem.body`, and on the event, as `code`. A `429` is worded "Too many attempts"; its `Retry-After`, in seconds or as an HTTP
+date, is on the event, as `retryAfter` (seconds).
 
 A server that writes its refusals in a shape of its own is read by `auth.readRefusal`, called for a
 refused sign-in and a refused renewal whose answer is **not** `application/problem+json`:
 
 ```js
 readRefusal: ({ status, contentType, body }) => ({
-    code: body?.error?.code, // reaches the host: login-failed, auth-error, AuthError.code
+    code: body?.error?.code, // reaches the host: login-failed, auth-error
     message: body?.error?.message, // shown under the window's own, as text, cut at 300 characters
 }),
 ```
@@ -452,7 +454,9 @@ It is not `geoleaf:connector:auth-error`, which says an established session ende
 ## Security
 
 - The token is **never** passed in a query string.
-- Passwords are wiped from memory after use (`OWASP A02`).
+- The password field is emptied as soon as the sign-in request leaves, and the plugin drops its
+  own reference to the password once the exchange ends (`OWASP A02`). A JavaScript string cannot
+  be wiped from memory: this bounds how long the plugin holds it, nothing more.
 - `baseUrl` and `auth.endpoint` must use HTTPS (an error is raised otherwise): the first
   receives the token, the second the password — and so must `auth.refreshEndpoint` and
   `auth.revokeEndpoint`, which receive the refresh token, and `auth.probeEndpoint`. `http://` is tolerated, with a console warning,

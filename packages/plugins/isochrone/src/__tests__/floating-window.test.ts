@@ -321,6 +321,35 @@ describe("my position", () => {
         expect(asked).not.toHaveBeenCalled();
         expect(document.querySelector(".gl-isochrone__panel")).not.toBeNull();
     });
+
+    // « Cancel » is offered while the position is sought, but only cancelled a computation —
+    // there is none yet: the fix arrived later and computed what the user had cancelled.
+    it("is abandoned by « Cancel » too: a late fix computes nothing", async () => {
+        gps = { active: false, userPosition: null };
+        const control = document.createElement("div");
+        control.className = "geoleaf-ctrl-geolocation";
+        control.append(document.createElement("a"));
+        document.body.append(control);
+        openIsochrone();
+        const locate = el<HTMLButtonElement>("gl-isochrone__locate");
+        locate.click();
+        const cancel = el<HTMLButtonElement>("gl-isochrone__cancel");
+        expect(cancel.hidden).toBe(false);
+        cancel.click();
+        expect(cancel.hidden).toBe(true);
+        expect(locate.disabled).toBe(false);
+        expect(document.activeElement).toBe(locate);
+        expect(el("gl-isochrone__status").textContent).toBe("isochrone.status.cancelled");
+        gps = { active: true, userPosition: { lat: -20.9, lng: 55.4 } };
+        document.body.dispatchEvent(
+            new CustomEvent("geoleaf:geolocation:statechange", {
+                detail: { active: true },
+                bubbles: true,
+            })
+        );
+        await settle();
+        expect(asked).not.toHaveBeenCalled();
+    });
 });
 
 describe("picking", () => {

@@ -284,7 +284,8 @@ function _validateOgcResponse(data: unknown): data is OgcFeatureCollection {
 async function _fetchPage(
     url: string,
     signal: AbortSignal | undefined,
-    headers: Record<string, string>
+    headers: Record<string, string>,
+    cache?: RequestCache
 ): Promise<OgcFeatureCollection | null> {
     const Log = getLog();
 
@@ -296,7 +297,11 @@ async function _fetchPage(
 
     let response: Response;
     try {
-        response = await fetch(safeUrl, { signal: signal ?? null, headers });
+        response = await fetch(safeUrl, {
+            signal: signal ?? null,
+            headers,
+            ...(cache !== undefined && { cache }),
+        });
     } catch (err) {
         if ((err as Error).name === "AbortError") {
             Log.info("[OgcApiLoader] Fetch aborted by signal");
@@ -410,6 +415,9 @@ export interface OgcApiStreamOutcome {
  *   rendered. `config.url` is the caller's own statement; a cursor is the SERVER's, and can
  *   name any host. Returning `false` stops the walk there, with `cursorRefused` set — the run
  *   is partial, and must not be read as an exhausted source. Absent, every cursor is followed.
+ * @param cache - The `cache` mode of every page request. The offline pull passes `"no-store"`:
+ *   the device must hold what the server holds now, and the service worker lets such a request
+ *   through without its 10 s bound. Absent, the browser's default.
  * @returns What the run observed — counts, truncation, abort, and the unfollowed cursor.
  * @throws Error if the URL is invalid, the network request fails, or the response is malformed.
  * @example
@@ -424,7 +432,8 @@ export async function streamOgcApiFeatures(
     signal?: AbortSignal,
     bbox?: [number, number, number, number],
     datetime?: string,
-    followCursor?: (url: string) => boolean
+    followCursor?: (url: string) => boolean,
+    cache?: RequestCache
 ): Promise<OgcApiStreamOutcome> {
     const Log = getLog();
     const maxFeatures = config.maxFeatures ?? DEFAULT_MAX_FEATURES;
@@ -456,7 +465,7 @@ export async function streamOgcApiFeatures(
             break;
         }
 
-        const page = await _fetchPage(nextUrl, signal, headers);
+        const page = await _fetchPage(nextUrl, signal, headers, cache);
         if (!page) {
             // `_fetchPage` returns null on an abort mid-flight as well as on a URL it
             // refused: the signal is what tells the two apart, and only one of them

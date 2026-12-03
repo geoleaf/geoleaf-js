@@ -148,8 +148,29 @@ describe("capabilities/filter/apply — le panneau dit quand le filtre ne garde 
     beforeEach(() => {
         filterFeatures.mockReset();
         dispatchGeoLeafEvent.mockClear();
-        readActiveFilter.mockReset().mockReturnValue([]);
+        // One active field: the panel reports what a filter does, and a filter must be active.
+        readActiveFilter.mockReset().mockReturnValue([
+            {
+                descriptor: { id: "cat", kind: "taxonomy", field: "categorie" },
+                values: ["hebergement"],
+            },
+        ]);
         panel = renderFilterPanel({ fields: [] });
+    });
+
+    // Decided 02/12/2026: after « Réinitialiser » the panel said « 7 302 entités sur 7 302
+    // correspondent aux filtres » while it says nothing on opening. No active filter, no count.
+    it("se tait quand aucun filtre n'est actif — après réinitialisation comme à l'ouverture", () => {
+        filterFeatures.mockReturnValueOnce({ filtered: 2, total: 5, visible: 3 });
+        applyFilterFromPanel(panel, { fields: [] });
+        expect(status().textContent).not.toBe("");
+
+        readActiveFilter.mockReturnValue([]);
+        filterFeatures.mockReturnValueOnce({ filtered: 0, total: 7302, visible: 7302 });
+        applyFilterFromPanel(panel, { fields: [] });
+        expect(status().textContent).toBe("");
+        // Still applied: the reset must show every feature again.
+        expect(filterFeatures).toHaveBeenCalledTimes(2);
     });
 
     it("pose le message quand des entités ont été jugées et qu'aucune n'est gardée", () => {
@@ -160,10 +181,12 @@ describe("capabilities/filter/apply — le panneau dit quand le filtre ne garde 
         expect(status().getAttribute("role")).toBe("status");
     });
 
-    it("se tait quand au moins une entité est gardée", () => {
+    // 🛑 Decided 02/12/2026: the panel says how many features remain, not only when none does —
+    // a filter that acts (≈ 10 800 → ≈ 2 500 rendered) said nothing at all.
+    it("dit combien d'entités restent quand au moins une est gardée", () => {
         filterFeatures.mockReturnValueOnce({ filtered: 2, total: 5, visible: 3 });
         applyFilterFromPanel(panel, { fields: [] });
-        expect(status().textContent).toBe("");
+        expect(status().textContent).toBe("3 entités sur 5 correspondent aux filtres");
     });
 
     it("se tait quand rien n'a été jugé — rien de chargé, ou des tuiles seulement", () => {
@@ -174,14 +197,16 @@ describe("capabilities/filter/apply — le panneau dit quand le filtre ne garde 
         expect(status().textContent).toBe("");
     });
 
-    it("efface le message à l'application suivante qui garde des entités", () => {
+    it("remplace le message par le décompte à l'application suivante qui garde des entités", () => {
         filterFeatures.mockReturnValueOnce({ filtered: 5, total: 5, visible: 0 });
         applyFilterFromPanel(panel, { fields: [] });
         expect(status().textContent).toBe(NO_MATCH);
 
-        filterFeatures.mockReturnValueOnce({ filtered: 0, total: 5, visible: 5 });
+        filterFeatures.mockReturnValueOnce({ filtered: 0, total: 12000, visible: 2500 });
         applyFilterFromPanel(panel, { fields: [] });
-        expect(status().textContent).toBe("");
+        expect(status().textContent).toMatch(
+            /^2\s500 entités sur 12\s000 correspondent aux filtres$/
+        );
     });
 
     it("n'écrit rien sans comptes, et n'empêche ni l'application ni le signal", () => {
