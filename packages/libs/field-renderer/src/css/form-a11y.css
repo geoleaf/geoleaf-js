@@ -1,0 +1,168 @@
+/* ==========================================================================
+   @geoleaf/field-renderer — accessibility of the form's fields
+   The words said to a screen reader only, the rating's radios, the groups that replaced a
+   bare label (gallery, hours), the gallery's move buttons, and the 24px pointer targets.
+   A sheet of its own, loaded before `form-touch.css`: the touch sizes (44px) still win under a
+   coarse pointer, these apply to the fine one.
+   ========================================================================== */
+
+/* Words for a screen reader, out of sight: « required », a star's value, « add photos ». */
+.gl-form-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Groups drawn as the fields they replaced: no frame, the legend laid out as a label. */
+fieldset.gl-form-gallery,
+fieldset.gl-form-hours,
+.gl-form-rating__group {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+fieldset.gl-form-gallery > legend,
+fieldset.gl-form-hours > legend,
+.gl-form-rating__group > legend {
+    padding: 0;
+    margin-bottom: 4px;
+}
+
+/* ── Rating: one hidden radio per step, its star as the label ── */
+
+.gl-form-rating__stars {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* Out of sight but focusable: the arrows move between the radios, the label shows the focus. */
+.gl-form-rating__radio {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+
+.gl-form-rating__star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--gl-color-text-muted, #6b7280);
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.gl-form-rating__star.is-active {
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+}
+
+.gl-form-rating__radio:focus-visible + .gl-form-rating__star {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    outline-offset: 1px;
+}
+
+.gl-form-rating__radio:disabled + .gl-form-rating__star {
+    cursor: default;
+    opacity: 0.6;
+}
+
+/* Half steps: each star split in two labels, the left half and the right one. The glyph is one
+   `em` wide and each label half of it, so the halves meet at any size. */
+.gl-form-rating__star > span[aria-hidden] {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    text-align: center;
+}
+
+.gl-form-rating__star--half-left,
+.gl-form-rating__star--full {
+    min-width: 0;
+    width: 0.5em;
+    font-size: 24px;
+    overflow: hidden;
+    justify-content: flex-start;
+}
+
+.gl-form-rating__star--full > span[aria-hidden] {
+    margin-left: -0.5em;
+}
+
+/* No gap between the two halves of a star: the space goes after the right half only. */
+.gl-form-rating__stars:has(.gl-form-rating__star--half-left) {
+    gap: 0;
+}
+
+.gl-form-rating__star--full {
+    margin-right: 4px;
+}
+
+/* ── Gallery: the add button and the move buttons ── */
+
+button.gl-form-gallery__add-slot {
+    font: inherit;
+    font-size: 26px;
+    padding: 0;
+}
+
+button.gl-form-gallery__add-slot:focus-visible,
+.gl-form-gallery__move:focus-visible,
+.gl-form-gallery__remove:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+    outline-offset: 1px;
+}
+
+.gl-form-gallery__moves {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.gl-form-gallery__move {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0;
+}
+
+.gl-form-gallery__move:disabled {
+    visibility: hidden;
+}
+
+/* ── 24px targets for a fine pointer: the gallery's and the tag's crosses ── */
+
+@media not (pointer: coarse) {
+    .gl-form-gallery__remove {
+        width: 24px;
+        height: 24px;
+    }
+
+    .gl-form-tag__remove {
+        min-width: 24px;
+        min-height: 24px;
+        margin: -5px -6px -5px -2px;
+    }
+}

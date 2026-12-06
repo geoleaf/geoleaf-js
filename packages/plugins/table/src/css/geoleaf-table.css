@@ -16,6 +16,9 @@
     left: 0;
     right: 0;
     height: 40%;
+    /* Never shorter than its toolbar and a few rows: at 40 % of a short window (a phone held
+       sideways, a screen zoomed to 400 %) the toolbar ran below the screen, out of reach. */
+    min-height: min(100dvh, 12rem);
     background: var(--gl-color-bg-surface);
     border-top: 1px solid var(--gl-color-border-soft);
     box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
@@ -99,7 +102,7 @@
 
 .gl-table-panel__select {
     padding: 0.375rem 0.5rem !important;
-    border: 1px solid var(--gl-color-border-soft);
+    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-soft));
     border-radius: 4px;
     font-size: 0.875rem;
     /* As wide as its widest option, so the prompt reads whole in every dictionary: at a fixed
@@ -115,7 +118,6 @@
 }
 
 .gl-table-panel__select:focus-visible {
-    outline: none;
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent));
     box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15);
 }
@@ -131,7 +133,7 @@
 .gl-table-panel__search-input {
     width: 100% !important;
     padding: 0.375rem 0.5rem !important;
-    border: 1px solid var(--gl-color-border-soft);
+    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-soft));
     border-radius: 4px;
     font-size: 0.8125rem !important;
     position: relative !important;
@@ -155,7 +157,6 @@
 }
 
 .gl-table-panel__search-input:focus-visible {
-    outline: none;
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent));
     box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15);
 }
@@ -260,8 +261,14 @@
     white-space: nowrap;
 }
 
-.gl-table-export-dropdown__item:hover {
+.gl-table-export-dropdown__item:hover,
+.gl-table-export-dropdown__item:focus-visible {
     background: var(--gl-color-bg-surface-muted);
+}
+
+.gl-table-export-dropdown__item:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
+    outline-offset: -2px;
 }
 
 /* ========================================================================== */
@@ -272,6 +279,10 @@
     flex: 1;
     overflow: auto;
     position: relative;
+    /* The header row is sticky: a row the keyboard focuses is scrolled in under it, and a row
+       is shorter than the header — it was ENTIRELY hidden (WCAG 2.4.11). The padding keeps a
+       focused row clear of a header wrapped on two lines. */
+    scroll-padding-top: 4.5rem;
 }
 
 /* ========================================================================== */
@@ -318,6 +329,35 @@
 
 .gl-table-panel__th--sortable:hover {
     background: var(--gl-color-bg-surface);
+}
+
+/* The header's sort control is a real button that looks like the header text.
+   ⚠️ `inline-block`, not `inline-flex`: under the header's `overflow-wrap: anywhere` a flex
+   item's minimum width is one character, and "Magnitude" read "Mag / nitu / de" on a phone. */
+.gl-table-panel__sort-btn {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-block;
+    min-height: 24px;
+    padding: 2px 0;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.gl-table-panel__sort-btn:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
+    outline-offset: 2px;
+}
+
+/* Named for assistive technology; the layer selector already shows it on screen. */
+.gl-table-panel__caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .gl-table-panel__sort-icon {
@@ -551,8 +591,11 @@ body.gl-theme-dark .gl-table-panel {
    Aligned to the same viewport-% approximation the sibling rule below already
    uses for the map controls over this same drawer — scales with the drawer
    instead of a fixed pixel guess, and drops the dead token. */
+/* On the drawer's REAL height, like the toolbar below, and with the 70 px the toasts keep over
+   the map's bottom corners without the drawer: at 40 % + 20 px a toast covered the credits
+   lifted to 40 % + 24 px, and a focused credit link vanished under it (WCAG 2.4.11). */
 body.gl-table-open .gl-notifications--bottom-center {
-    bottom: calc(40% + 20px);
+    bottom: calc(var(--gl-table-panel-height, 40%) + 70px);
 }
 
 /* The left toolbar stops above the drawer, which covered its bottom: the drawer publishes its
@@ -562,10 +605,30 @@ body.gl-table-open .gl-map-toolbar-wrapper {
     bottom: calc(var(--gl-table-panel-height, 40%) + 12px);
 }
 
-/* Shift bottom-right map controls (legend) up when the table is visible. */
+/* Both bottom corners of the map — the credits on the right, the scale on the left — go up
+   above the drawer, on its real height. The left one stayed under it: the scale, which takes
+   the focus, was entirely hidden under the table's rows (WCAG 2.4.11). */
 body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-right {
-    bottom: calc(40% + 24px);
+    bottom: calc(var(--gl-table-panel-height, 40%) + 4px);
     transition: bottom 0.3s ease-in-out;
+}
+
+/* 🛑 The left corner moves by `transform`, never by `bottom`: the core's branding sheet pins its
+   `bottom` with a LAYERED `!important`, which no unlayered rule beats — a `bottom` here was
+   measured inert (`0px`). The core lifts this corner by `transform` too; this unlayered rule
+   outranks that layered one while the drawer is open, the clearances it carries being under
+   the drawer then anyway. */
+body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-left {
+    transform: translateY(calc(-1 * (var(--gl-table-panel-height, 40vh) + 4px)));
+    transition: transform 0.3s ease-in-out;
+}
+
+/* MapLibre's corners, lifted above the table: Outside the accessibility floor, which reaches GeoLeaf's own elements only. */
+@media (prefers-reduced-motion: reduce) {
+    body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-right,
+    body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-left {
+        transition: none;
+    }
 }
 
 /* A form control does not inherit its font: left alone, the panel's buttons, its search

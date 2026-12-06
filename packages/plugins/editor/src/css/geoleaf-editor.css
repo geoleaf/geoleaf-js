@@ -65,6 +65,9 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    /* Bounded to the window: in a short one (a phone held sideways, a screen zoomed to 400 %)
+       the tools below its edge were out of reach. The menu scrolls within what is left. */
+    max-height: calc(100dvh - var(--gl-editor-top, 10px) - 8px);
 }
 
 /* Ancré à droite : le contenu s'aligne sur le bord droit, sinon le pill « pend »
@@ -92,6 +95,14 @@
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+/* A scrolling column would otherwise SHRINK its tools to fit, under the 24 px target size. */
+.gl-editor-menu > * {
+    flex-shrink: 0;
 }
 
 .gl-editor-menu--hidden {
@@ -106,6 +117,9 @@
     justify-content: center;
     width: 44px;
     height: 24px;
+    /* The first tool takes the focus as the menu opens and grows by 1.12 (2.6px a side): without
+       this gap it covers the handle's edge, which then drops under the 24px target size. */
+    margin-bottom: 2px;
     cursor: grab;
     border-radius: 9999px;
     color: var(--gl-color-text-muted, #aaa);
@@ -176,12 +190,12 @@
     color: var(--gl-color-accent-text, var(--gl-color-accent, #2563eb));
     transform: scale(1.12);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-    outline: none;
 }
 
 .gl-editor-tool-btn--active {
     background: var(--gl-color-accent-soft, rgba(37, 99, 235, 0.12));
     color: var(--gl-color-accent-text, var(--gl-color-accent, #2563eb));
+    box-shadow: inset 0 0 0 2px var(--gl-color-state-indicator, var(--gl-color-accent, #2563eb));
 }
 
 /* A tool no layer accepts reads unavailable, as the disabled action buttons do: the hover and
@@ -227,7 +241,6 @@
     background: var(--gl-color-bg-surface-muted, #f3f4f6);
     color: var(--gl-color-accent-text, var(--gl-color-accent, #2563eb));
     transform: scale(1.12);
-    outline: none;
 }
 
 .gl-editor-action-btn[data-action="delete"]:hover:not(:disabled) {
@@ -278,6 +291,46 @@
     width: min(32rem, calc(100vw - 32px));
     padding: 16px;
     box-sizing: border-box;
+}
+
+/* The geometry panel (vertices and « Move the feature », from the keyboard): the shell's panel is
+   `width: 100%`, and without its own width it spread over the whole map, its buttons stretched. */
+.gl-form-modal-panel.gl-editor-geometry-panel {
+    width: min(22rem, calc(100vw - 32px));
+    padding: 16px;
+    gap: 8px;
+    box-sizing: border-box;
+}
+
+.gl-editor-geometry-panel__title {
+    margin: 0 0 4px;
+    font-size: var(--gl-font-size-base, 0.875rem);
+    font-weight: 600;
+}
+
+.gl-editor-geometry-panel__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+/* Scoped by the panel: the dialogs' button sheet, adopted when the panel opens, comes after this
+   one and would win at equal weight (no border, centred text). */
+.gl-editor-geometry-panel .gl-editor-geometry-panel__btn {
+    justify-content: flex-start;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--gl-color-border-strong, rgba(15, 23, 42, 0.18));
+    font-size: var(--gl-font-size-base, 0.875rem);
+    text-align: left;
+}
+
+.gl-editor-geometry-panel .gl-editor-geometry-panel__done {
+    align-self: flex-end;
+    justify-content: center;
+    margin-top: 4px;
 }
 
 /* Pending-queue detail modal rows */
@@ -499,4 +552,14 @@
     .gl-editor-placement-marker.snapped .gl-editor-placement-marker__pin {
         animation: none;
     }
+}
+
+/* Keyboard geometry panel: one button per vertex, then « move » and « done ». */
+.gl-editor-geometry-panel__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-block: 12px;
+    max-height: 50vh;
+    overflow-y: auto;
 }

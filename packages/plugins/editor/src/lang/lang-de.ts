@@ -151,6 +151,14 @@ const lang_de: Record<string, string> = {
     "editor.export.session": "Diese Sitzung exportieren",
     "editor.export.empty": "In dieser Sitzung wurde kein Objekt erstellt.",
     "editor.export.done": "{count} Objekt(e) exportiert.",
+    "editor.keyboard.geometry.title": "Geometrie des Objekts",
+    "editor.keyboard.vertex": "Stützpunkt {index} von {count}",
+    "editor.keyboard.vertexPrompt": "Neue Lage von Stützpunkt {index}",
+    "editor.keyboard.moveFeature": "Objekt verschieben",
+    "editor.keyboard.movePrompt": "Neue Lage der Objektmitte",
+    "editor.keyboard.done": "Fertig",
+    "editor.keyboard.noOpenFeature":
+        "Öffnen Sie zuerst die Informationen des zu bearbeitenden Objekts.",
 };
 
 export default lang_de;

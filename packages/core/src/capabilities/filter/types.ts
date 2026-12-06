@@ -176,6 +176,12 @@ export interface FilterProximityApi {
     setRadius(radiusKm: number): void;
     /** Toggles the toolbar-driven proximity search; returns the new active state. */
     toggle(map: IMapAdapter, radiusKm?: number, options?: { onPointPlaced?: () => void }): boolean;
+    /**
+     * Places the centre with the keyboard pointer (`GeoLeaf.MapAccess.pickPoint`) while proximity
+     * waits for it — the same placement as a click on the map. Resolves `false` when the user
+     * cancelled, proximity is not waiting for a centre, or `map-access` is turned off.
+     */
+    pickWithKeyboard(): Promise<boolean>;
 }
 
 /**

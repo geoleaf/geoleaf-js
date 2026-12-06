@@ -25,6 +25,7 @@ import { getPoiSyncHandler } from "../core/sync-seam.js";
 import { getUINotifications } from "@geoleaf/host-runtime";
 import { confirmDialog } from "@geoleaf/host-runtime";
 import { tLabel as t } from "@geoleaf/host-runtime";
+import { setGlyphText } from "../ui/glyph-text.js";
 
 interface SyncManagerControl {
     _syncToggleBtn?: HTMLButtonElement | null;
@@ -142,6 +143,7 @@ const SyncManager = {
         const iconSpan = document.createElement("span");
         iconSpan.className = "gl-cache-sync__icon";
         iconSpan.textContent = "📄";
+        iconSpan.setAttribute("aria-hidden", "true");
         const labelSpan = document.createElement("span");
         labelSpan.className = "gl-cache-sync__label";
         labelSpan.textContent = t("storage.sync.title");
@@ -154,8 +156,11 @@ const SyncManager = {
         syncToggleBtn.type = "button";
         syncToggleBtn.textContent = "▼";
         syncToggleBtn.setAttribute("aria-label", t("storage.sync.toggle"));
+        syncToggleBtn.setAttribute("aria-controls", "gl-cache-sync-content");
+        syncToggleBtn.setAttribute("aria-expanded", "true");
 
         const syncContent = document.createElement("div");
+        syncContent.id = "gl-cache-sync-content";
         syncContent.className = "gl-cache-sync__content";
         syncSection.appendChild(syncContent);
         syncContent.style.display = "block";
@@ -164,6 +169,8 @@ const SyncManager = {
         syncStatusEl.className = "gl-cache-sync__status";
         syncContent.appendChild(syncStatusEl);
         syncStatusEl.id = "gl-cache-sync-status";
+        // What is pending, re-rendered after each change: announced, the button staying out of it.
+        syncStatusEl.setAttribute("role", "status");
         const loadingP = document.createElement("p");
         loadingP.className = "gl-cache-sync__placeholder";
         loadingP.textContent = t("storage.sync.loading");
@@ -182,6 +189,7 @@ const SyncManager = {
         const btnIcon = document.createElement("span");
         btnIcon.className = "gl-btn__icon";
         btnIcon.textContent = "🔄";
+        btnIcon.setAttribute("aria-hidden", "true");
         const btnText = document.createElement("span");
         btnText.className = "gl-btn__text";
         btnText.textContent = t("storage.sync.btn");
@@ -207,6 +215,7 @@ const SyncManager = {
 
         if (this._syncToggleBtn) {
             this._syncToggleBtn.textContent = isCollapsed ? "▼" : "▲";
+            this._syncToggleBtn.setAttribute("aria-expanded", String(isCollapsed));
         }
     },
 
@@ -245,7 +254,7 @@ const SyncManager = {
                     DOMSecurity.clearElementFast(this._syncStatusEl);
                     const p = document.createElement("p");
                     p.className = "gl-cache-sync__placeholder";
-                    p.textContent = `✅ ${t("storage.sync.upToDate")}`;
+                    setGlyphText(p, "✅", t("storage.sync.upToDate"));
                     this._syncStatusEl.appendChild(p);
                 }
                 if (this._syncMessageEl) this._syncMessageEl.style.display = "none";
@@ -259,7 +268,7 @@ const SyncManager = {
 
                     const summaryTitle = document.createElement("p");
                     summaryTitle.className = "gl-cache-sync__summary-title";
-                    summaryTitle.textContent = `📋 ${t("storage.sync.pending.title")}`;
+                    setGlyphText(summaryTitle, "📋", t("storage.sync.pending.title"));
                     summaryBox.appendChild(summaryTitle);
 
                     const summaryList = document.createElement("ul");
@@ -314,9 +323,12 @@ const SyncManager = {
                     if (summary.delete > 0)
                         clauses.push(`${summary.delete} ${t("storage.sync.pending.delete")}`);
 
-                    warningP.textContent =
-                        `⚠️ ${t("storage.sync.warn.intro")} ${clauses.join(", ")} ` +
-                        t("storage.sync.warn.outro");
+                    setGlyphText(
+                        warningP,
+                        "⚠️",
+                        `${t("storage.sync.warn.intro")} ${clauses.join(", ")} ` +
+                            t("storage.sync.warn.outro")
+                    );
                     this._syncMessageEl.appendChild(warningP);
                     this._syncMessageEl.style.display = "block";
                 }
@@ -328,7 +340,7 @@ const SyncManager = {
                 DOMSecurity.clearElementFast(this._syncStatusEl);
                 const errorP = document.createElement("p");
                 errorP.className = "gl-cache-sync__placeholder gl-cache-sync__placeholder--error";
-                errorP.textContent = `❌ ${t("storage.sync.loadError")}`;
+                setGlyphText(errorP, "❌", t("storage.sync.loadError"));
                 this._syncStatusEl.appendChild(errorP);
             }
         }
@@ -387,7 +399,10 @@ const SyncManager = {
 
             if (failed > 0) {
                 notif?.warning?.(
-                    `${t("storage.notif.sync.done")} — ✅ ${synced} / ❌ ${failed} / ⏩ ${skipped}`,
+                    // In words: a notification is read out, and « check mark 3, cross mark 1,
+                    // fast-forward 0 » left the user to guess what was counted.
+                    `${t("storage.notif.sync.done")} — ${synced} ${t("storage.notif.sync.synced")}, ` +
+                        `${failed} ${t("storage.notif.sync.failed")}, ${skipped} ${t("storage.notif.sync.skipped")}`,
                     6000
                 );
             } else {

@@ -21,9 +21,17 @@ export const LOGIN_CSS = `
   justify-content: center;
   z-index: var(--gl-z-window, 1049);
   font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
+  /* A window taller than the screen (a phone held sideways, a screen zoomed to 400 %) scrolls.
+     The card is centred by its auto margins, not by the flex alignment: centred that way, a
+     card taller than the overlay overflowed BOTH edges, and its top — the title and the close
+     button — could not be scrolled to. */
+  overflow-y: auto;
+  padding: 8px;
+  box-sizing: border-box;
 }
 .gc-modal {
   position: relative;
+  margin: auto;
   background: var(--gl-color-bg-surface, #ffffff);
   color: var(--gl-color-text-main, #0f172a);
   border: 1px solid var(--gl-color-border-soft, rgba(15,23,42,0.08));
@@ -64,7 +72,6 @@ export const LOGIN_CSS = `
   border-radius: 6px;
   font-size: 1rem;
   box-sizing: border-box;
-  outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .gc-modal input::placeholder {
@@ -87,10 +94,11 @@ export const LOGIN_CSS = `
   cursor: pointer;
   transition: background 0.15s;
 }
-.gc-modal button[type="submit"]:hover:not(:disabled) {
+.gc-modal button[type="submit"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--gl-color-accent-hover, #2563eb);
 }
-.gc-modal button[type="submit"]:disabled {
+.gc-modal button[type="submit"]:disabled,
+.gc-modal button[type="submit"][aria-disabled="true"] {
   background: var(--gl-color-accent-soft, #93c5fd);
   color: var(--gl-color-text-muted, #ffffff);
   cursor: not-allowed;

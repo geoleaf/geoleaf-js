@@ -74,9 +74,10 @@
     font-weight: 600;
     color: var(--gl-color-text-main, #0f172a);
     margin: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* Wraps rather than ends in an ellipsis: on a narrow window (a phone, a screen zoomed to
+       400 %) the title said « Créer une ent… », and nothing gave the rest. */
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-family: inherit;
 }
 
@@ -171,13 +172,16 @@
 
 .gl-form-label[data-required="true"]::after {
     content: " *";
+    /* The asterisk is for the eye: the word « required » is in the label for the ear. */
+    content: " *" / "";
     color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
 }
 
 .gl-form-input {
     width: 100%;
     padding: 7px 10px;
-    border: 1px solid var(--gl-color-border-strong, rgba(15, 23, 42, 0.18));
+    border: 1px solid
+        var(--gl-color-border-field, var(--gl-color-border-strong, rgba(15, 23, 42, 0.18)));
     border-radius: var(--gl-border-radius, 6px);
     font-size: var(--gl-font-size-base, 0.875rem);
     font-family: inherit;
@@ -201,7 +205,6 @@
 }
 
 .gl-form-input:focus {
-    outline: none;
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
     box-shadow: 0 0 0 3px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }
@@ -416,7 +419,6 @@
 .gl-form-image__drop-zone:focus-visible {
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
     background: var(--gl-color-bg-surface-muted, #f9fafb);
-    outline: none;
 }
 
 .gl-form-image__file-input {

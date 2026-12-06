@@ -143,6 +143,28 @@ describe("themes/theme-loader", () => {
         ).toThrow();
     });
 
+    // The legacy file used to be asked under a hard-coded `profiles/`, whatever the configured
+    // base: a profile served by another server had its themes looked up on the app's server.
+    it("loadThemesConfig asks the legacy themes.json under the configured profilesBasePath", async () => {
+        globalThis.GeoLeaf = {
+            Config: {
+                get: (key) =>
+                    key === "data.profilesBasePath" ? "https://cdn.test/geoleaf/" : undefined,
+                getActiveProfile: () => null,
+            },
+        };
+        try {
+            FetchHelper.get.mockResolvedValueOnce({ themes: [{ id: "light" }] });
+            await ThemeLoader.loadThemesConfig("p-remote");
+            expect(FetchHelper.get).toHaveBeenCalledWith(
+                "https://cdn.test/geoleaf/p-remote/themes.json",
+                expect.any(Object)
+            );
+        } finally {
+            delete globalThis.GeoLeaf;
+        }
+    });
+
     it("loadThemesConfig uses demo basePath when pathname includes /demo/", async () => {
         Object.defineProperty(window, "location", {
             value: { pathname: "/demo/index.html", search: "" },

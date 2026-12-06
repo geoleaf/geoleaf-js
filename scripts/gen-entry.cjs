@@ -114,7 +114,7 @@ const MANIFEST_ANCHOR = "capabilities: [";
  *
  * Read from the literal rather than imported: this script is CJS and the manifest is
  * TypeScript with `.js` imports. Importing it would require tsx/jiti and would execute
- * the 21 `install.ts` — including `offline/install.ts`, which drags `geoleaf.sync.ts`
+ * the 22 `install.ts` — including `offline/install.ts`, which drags `geoleaf.sync.ts`
  * and its self-mount on the global. A build script touching no runtime code would
  * execute half of it.
  *

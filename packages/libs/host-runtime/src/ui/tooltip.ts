@@ -36,6 +36,58 @@
 import { adoptStylesheet } from "./css-adopt.js";
 import css from "../css/tooltip.lazy.css";
 
+/**
+ * How long a tooltip outlives the pointer leaving its button: long enough to cross the gap to
+ * the tooltip, which WCAG 1.4.13 requires to be hoverable.
+ */
+const HIDE_DELAY_MS = 300;
+
+/** The tooltip shown now, which Escape dismisses. */
+let _shown: HTMLElement | null = null;
+/** The button whose label the shown tooltip carries. */
+let _shownFor: HTMLElement | null = null;
+let _hideTimer: ReturnType<typeof setTimeout> | null = null;
+let _escapeWired = false;
+/** Tooltip elements whose own hover is wired (they are resolved late, so wired late). */
+const _hoverWired = new WeakSet<HTMLElement>();
+
+function _clearHideTimer(): void {
+    if (_hideTimer !== null) clearTimeout(_hideTimer);
+    _hideTimer = null;
+}
+
+/**
+ * Escape dismisses the shown tooltip without moving the pointer or the focus (1.4.13).
+ * Listened in the CAPTURE phase on the document: a menu that stops the key on its root must
+ * not keep the tooltip up.
+ */
+function _wireEscape(): void {
+    if (_escapeWired || typeof document === "undefined") return;
+    _escapeWired = true;
+    document.addEventListener(
+        "keydown",
+        (e) => {
+            if (e.key === "Escape" && _shown) hideTooltip(_shown);
+        },
+        true
+    );
+}
+
+/** The pointer on the tooltip keeps it; leaving the tooltip hides it. */
+function _wireHover(tooltipEl: HTMLElement): void {
+    if (_hoverWired.has(tooltipEl)) return;
+    _hoverWired.add(tooltipEl);
+    tooltipEl.addEventListener("mouseenter", _clearHideTimer);
+    tooltipEl.addEventListener("mouseleave", () => hideTooltip(tooltipEl));
+}
+
+/** Hides after {@link HIDE_DELAY_MS}, unless the pointer reaches the tooltip meanwhile. */
+function _hideSoon(tooltipEl: HTMLElement | null): void {
+    if (!tooltipEl) return;
+    _clearHideTimer();
+    _hideTimer = setTimeout(() => hideTooltip(tooltipEl), HIDE_DELAY_MS);
+}
+
 /** Adopts the sheet on first use. Idempotent per key, so every entry point may call it. */
 function ensureStyles(): void {
     adoptStylesheet(css, "gl-host-tooltip");
@@ -55,21 +107,48 @@ export function showTooltip(tooltipEl: HTMLElement | null, btn: HTMLElement): vo
     ensureStyles();
     const label = btn.dataset.tooltip;
     if (!label) return;
+    _clearHideTimer();
+    _wireEscape();
+    _wireHover(tooltipEl);
     tooltipEl.textContent = label;
     const r = btn.getBoundingClientRect();
     tooltipEl.style.left = `${r.right + 10}px`;
     tooltipEl.style.top = `${r.top + r.height / 2}px`;
     tooltipEl.classList.add("gl-is-visible");
+    _shown = tooltipEl;
+    _shownFor = btn;
 }
 
-/** Hides the tooltip. No-op when it is absent. */
+/** Hides the tooltip at once. No-op when it is absent. */
 export function hideTooltip(tooltipEl: HTMLElement | null): void {
+    _clearHideTimer();
     tooltipEl?.classList.remove("gl-is-visible");
+    if (_shown === tooltipEl) {
+        _shown = null;
+        _shownFor = null;
+    }
 }
 
 /**
+ * Rewrites the shown tooltip when it belongs to `btn`, after `btn`'s `data-tooltip` changed. A
+ * button that changes while focused (a unit that cycles, an undo that names its operation)
+ * otherwise kept showing the label it had on the way in, beside a name that had already changed.
+ * Called by the code that changes the label — no observer is left behind when the menu goes.
+ *
+ * @param btn - The button whose `data-tooltip` was just changed.
+ */
+export function refreshTooltip(btn: HTMLElement): void {
+    const label = btn.dataset.tooltip;
+    if (_shown && _shownFor === btn && label) _shown.textContent = label;
+}
+/**
  * Wires mouse and keyboard tooltip triggers on every `[data-tooltip]` descendant of
  * `root`.
+ *
+ * The tooltip meets WCAG 1.4.13: Escape dismisses it, the pointer can move onto it (it hides a
+ * short delay after the pointer leaves the button, and not while the pointer is on it), and it
+ * stays until then. Leaving by the keyboard (`focusout`) hides it at once. A `data-tooltip`
+ * changed while its tooltip is shown is followed through {@link refreshTooltip}.
  *
  * Both element lookups are getters resolved at event time, not at wiring time: the
  * menus rebuild their DOM on `destroy()` + `init()`, and capturing by value would
@@ -90,7 +169,7 @@ export function wireTooltips(
     for (const btn of root.querySelectorAll<HTMLElement>("[data-tooltip]")) {
         btn.addEventListener("mouseenter", () => showTooltip(getTooltipEl(), btn));
         btn.addEventListener("focusin", () => showTooltip(getTooltipEl(), btn));
-        btn.addEventListener("mouseleave", () => hideTooltip(getTooltipEl()));
+        btn.addEventListener("mouseleave", () => _hideSoon(getTooltipEl()));
         btn.addEventListener("focusout", () => hideTooltip(getTooltipEl()));
     }
 }

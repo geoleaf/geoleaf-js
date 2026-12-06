@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "offline-ui-a11y",
+    "scope": ["packages/plugins/offline-ui/src/css/cache-a11y.css"],
+    "verdicts": {
+        "packages/plugins/offline-ui/src/css/cache-a11y.css": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les règles d'accessibilité de la fenêtre hors ligne : le texte réservé au lecteur d'écran qui dit l'état d'une cellule de cache, et la mise en page de la partie annoncée du statut de synchronisation",
+            "confidence": "haute",
+            "rationale": "Feuille à part : `cache-control.css` est au plafond. Tenue par `src/__tests__/offline-ui-a11y.test.ts`, vu rougir"
+        }
+    }
+}

@@ -10,6 +10,7 @@
 
 import type { FgbBbox, FgbLayerOptions } from "./types.js";
 import { loadAsLayer, loadBboxAsLayer } from "./public-api.js";
+import { readProfilesBasePath } from "@geoleaf/host-runtime";
 
 // ─── Declarative config schema ────────────────────────────────────────────────
 
@@ -81,16 +82,14 @@ export interface FgbLayerJsonConfig {
  * Absolute (`http(s)://`) and `data:` URLs pass through unchanged. Profile-relative
  * URLs are prefixed with `<profilesBasePath>/<profileId>/` then made absolute against
  * the document's address (`document.baseURI`), so an application served under a sub-path
- * resolves under it; a `/…` path stays rooted at the origin. Mirrors the core
- * `_resolveProfileBasePath` convention.
+ * resolves under it; a `/…` path stays rooted at the origin. The base is read through
+ * `readProfilesBasePath` (`@geoleaf/host-runtime`), the plugins' copy of the core rule — trimmed,
+ * without trailing slash, `"profiles"` by default.
  * @internal
  */
 function resolveProfileUrl(url: string, profileId?: string): string {
     if (/^https?:\/\//i.test(url) || url.startsWith("data:")) return url;
-    const dataCfg = (
-        globalThis as { GeoLeaf?: { Config?: { get?: (k: string) => unknown } } }
-    ).GeoLeaf?.Config?.get?.("data") as { profilesBasePath?: string } | undefined;
-    const basePath = dataCfg?.profilesBasePath || "profiles";
+    const basePath = readProfilesBasePath();
     const rooted = url.startsWith("/") || !profileId ? url : `${basePath}/${profileId}/${url}`;
     // 🛑 Against the DOCUMENT's address, not the origin: an application served under a sub-path
     // (`https://host/app/`) asked `https://host/profiles/…` and got a 404. Same fix as the

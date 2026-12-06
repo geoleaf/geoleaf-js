@@ -79,9 +79,9 @@ describe("elles entrent au premier APPEL, et une seule fois", () => {
     it("`createModalShell` adopte à l'appel", async () => {
         const { createModalShell } = await import("../ui/modal-shell.js");
         expect(adopted()).toBe(0);
-        createModalShell({ fill: () => {} });
+        createModalShell({ label: "test", fill: () => {} });
         expect(adopted()).toBe(1);
-        createModalShell({ fill: () => {} });
+        createModalShell({ label: "test", fill: () => {} });
         expect(adopted()).toBe(1); // idempotent par clé
     });
 

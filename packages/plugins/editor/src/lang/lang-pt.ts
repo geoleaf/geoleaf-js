@@ -149,6 +149,13 @@ const lang_pt: Record<string, string> = {
     "editor.export.session": "Exportar esta sessão",
     "editor.export.empty": "Nenhuma entidade criada nesta sessão.",
     "editor.export.done": "{count} entidade(s) exportada(s).",
+    "editor.keyboard.geometry.title": "Geometria da entidade",
+    "editor.keyboard.vertex": "Vértice {index} de {count}",
+    "editor.keyboard.vertexPrompt": "Nova posição do vértice {index}",
+    "editor.keyboard.moveFeature": "Mover a entidade",
+    "editor.keyboard.movePrompt": "Nova posição do centro da entidade",
+    "editor.keyboard.done": "Concluir",
+    "editor.keyboard.noOpenFeature": "Abra primeiro a ficha da entidade a modificar.",
 };
 
 export default lang_pt;

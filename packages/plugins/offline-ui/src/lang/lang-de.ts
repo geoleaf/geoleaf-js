@@ -36,6 +36,9 @@ const langStorageDe: StorageLangDict = {
     "storage.notif.sync.offline": "Keine Internetverbindung",
     "storage.notif.sync.empty": "Keine POIs zum Synchronisieren",
     "storage.notif.sync.done": "Synchronisierung abgeschlossen",
+    "storage.notif.sync.synced": "synchronisiert",
+    "storage.notif.sync.failed": "fehlgeschlagen",
+    "storage.notif.sync.skipped": "übersprungen",
     "storage.notif.sync.error": "Fehler bei der Synchronisierung",
     "storage.notif.clearPois.success": "Lokale POIs gelöscht",
     "storage.notif.clearPois.error": "Löschen fehlgeschlagen",
@@ -65,6 +68,7 @@ const langStorageDe: StorageLangDict = {
     "storage.zone.noOfflineBasemap":
         "Keine Offline-Basiskarte in diesem Profil: für diese Zone werden keine Kacheln vorbereitet",
     "storage.zone.tiles": "Kacheln",
+    "storage.zone.zoomRange": "Zoom {0}-{1}",
     // Layer selection table (S7)
     "storage.layers.selectAll": "Alle aus-/abwählen",
     "storage.layers.col.name": "Name",

@@ -36,6 +36,11 @@
    header says why it only writes `revert-layer`. */
 @import url("./geoleaf-host-guard.css");
 
+/* Plancher d'accessibilité — focus visible, couleurs forcées, mouvement réduit. Dans la PREMIÈRE
+   couche à dessein : toute règle de focus d'un composant l'emporte sur lui (son en-tête dit
+   pourquoi pas hors couche). */
+@import url("./geoleaf-a11y.css") layer(gl.reset);
+
 /* Tokens — variables de thème. Consommées par le kernel ET par les capacités. */
 @import url("./geoleaf-theme.css") layer(gl.tokens);
 

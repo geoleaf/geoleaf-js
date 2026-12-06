@@ -211,7 +211,8 @@ describe("UI Notifications", () => {
             _UINotifications.init({ container: "#gl-notifications", maxVisible: 2 });
             _UINotifications.show("A", "info");
             _UINotifications.show("B", "info");
-            _UINotifications.show("Critical", "error");
+            // A temporary error (explicit duration): a persistent one would wait instead.
+            _UINotifications.show("Critical", "error", 5000);
             // One info is on its way out; the live count still honours maxVisible.
             expect(container.querySelectorAll(".gl-toast:not(.gl-toast--removing)").length).toBe(2);
             expect(container.querySelectorAll(".gl-toast--removing").length).toBe(1);

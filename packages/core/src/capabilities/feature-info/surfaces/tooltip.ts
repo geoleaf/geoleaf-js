@@ -5,6 +5,9 @@
  * Manages a single lightweight tooltip `<div>` positioned at pixel coordinates
  * within the native map container. Tracks the highest-zIndex layer to ensure
  * only the topmost layer's tooltip is shown when layers overlap.
+ *
+ * WCAG 1.4.13: Escape dismisses it until the next hover begins; the pointer can move onto it
+ * (a `leave` hides it after a short delay, cancelled while the pointer is on the tooltip).
  * https://geoleaf.dev
  */
 import { buildTooltipText } from "../render/popup-content.js";
@@ -36,6 +39,24 @@ function getContainer(): HTMLElement | null {
 
 let _el: HTMLDivElement | null = null;
 let _activeZIndex = -Infinity;
+/** Escape dismissed the tooltip: it stays hidden until a `leave` ends this hover. */
+let _dismissed = false;
+let _hideTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** How long the tooltip outlives a `leave`: enough for the pointer to reach it. */
+const HIDE_DELAY_MS = 300;
+
+function _clearHideTimer(): void {
+    if (_hideTimer !== null) clearTimeout(_hideTimer);
+    _hideTimer = null;
+}
+
+/** Escape, wherever the focus is: captured, so a surface that stops the key keeps no tooltip. */
+function _onEscape(e: KeyboardEvent): void {
+    if (e.key !== "Escape" || !_el || _el.style.display === "none") return;
+    _dismissed = true;
+    clearTooltip();
+}
 
 function _getOrCreateEl(): HTMLDivElement | null {
     if (_el) return _el;
@@ -45,6 +66,10 @@ function _getOrCreateEl(): HTMLDivElement | null {
     div.className = "gl-fi-tooltip";
     div.setAttribute("aria-live", "polite");
     div.style.display = "none";
+    // The pointer on the tooltip keeps it; leaving it hides it.
+    div.addEventListener("mouseenter", _clearHideTimer);
+    div.addEventListener("mouseleave", () => clearTooltip());
+    document.addEventListener("keydown", _onEscape, true);
     container.appendChild(div);
     _el = div;
     return _el;
@@ -68,7 +93,8 @@ function showTooltip(
         return;
     }
     // Only the topmost layer wins when multiple layers are hovered simultaneously.
-    if (zIndex < _activeZIndex) return;
+    if (zIndex < _activeZIndex || _dismissed) return;
+    _clearHideTimer();
     _activeZIndex = zIndex;
 
     const el = _getOrCreateEl();
@@ -118,11 +144,19 @@ function _clampedCentre(el: HTMLElement, x: number): number {
     return Math.min(Math.max(x, min), max);
 }
 
-/** Hides the tooltip. Only acts when `zIndex` matches the currently active layer. */
+/** Hides the tooltip at once. Only acts when `zIndex` matches the currently active layer. */
 function hideTooltip(zIndex: number): void {
     if (zIndex < _activeZIndex) return;
+    _clearHideTimer();
     _activeZIndex = -Infinity;
     if (_el) _el.style.display = "none";
+}
+
+/** Hides after {@link HIDE_DELAY_MS}, unless the pointer reaches the tooltip meanwhile. */
+function _hideSoon(zIndex: number): void {
+    if (zIndex < _activeZIndex) return;
+    _clearHideTimer();
+    _hideTimer = setTimeout(() => hideTooltip(zIndex), HIDE_DELAY_MS);
 }
 
 /** Handles a `geoleaf:feature:hover` event and updates the tooltip surface. */
@@ -134,7 +168,8 @@ export function handleHover(detail: {
     phase: "move" | "leave";
 }): void {
     if (detail.phase === "leave") {
-        hideTooltip(detail.zIndex);
+        _dismissed = false;
+        _hideSoon(detail.zIndex);
         return;
     }
 
@@ -154,12 +189,16 @@ export function handleHover(detail: {
  * screen: the `leave` that would have hidden it is no longer handled.
  */
 export function clearTooltip(): void {
+    _clearHideTimer();
     _activeZIndex = -Infinity;
     if (_el) _el.style.display = "none";
 }
 
 /** Removes the tooltip element from the DOM. Called on plugin destroy / reset. */
 export function destroyTooltip(): void {
+    _clearHideTimer();
+    _dismissed = false;
+    document.removeEventListener("keydown", _onEscape, true);
     if (_el) {
         _el.remove();
         _el = null;

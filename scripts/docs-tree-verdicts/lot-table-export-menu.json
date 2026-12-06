@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "table-export-menu",
+    "scope": ["packages/plugins/table/src/export-menu.ts"],
+    "verdicts": {
+        "packages/plugins/table/src/export-menu.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les menus Export de la barre d'outils du tableau : bouton de menu (`aria-haspopup`, `aria-expanded`, `aria-controls`), focus au premier format, flèches, Origine et Fin, Échap qui rend le focus au déclencheur, Tab qui ferme ; le seul écouteur posé sur `document`, lié une fois",
+            "confidence": "haute",
+            "rationale": "Extrait de `panel.ts`, qui dépassait la limite douce : le menu n'avait qu'une classe pour état et aucun clavier. Tenu par `src/__tests__/table-a11y.test.ts` (M1, M2), vu rougir sur le code d'avant"
+        }
+    }
+}

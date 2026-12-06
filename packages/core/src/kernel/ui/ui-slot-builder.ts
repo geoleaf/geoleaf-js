@@ -38,6 +38,22 @@ export const UI_SLOT_SVG_TAGS: string[] = [
 ];
 
 /**
+ * Hides the icons a module's markup put in a control from assistive technologies.
+ *
+ * A slot icon decorates a button that carries its own name (`aria-label`, `title`); left in
+ * the accessibility tree, each `<svg>` is an image with no alternative (RGAA 1.2.4). Run after
+ * the markup is set: the sanitizer keeps tags, the hiding is posted here, by the core.
+ *
+ * @param control The button that received the icon markup.
+ */
+export function hideSlotIcons(control: Element): void {
+    for (const svg of control.querySelectorAll("svg")) {
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+    }
+}
+
+/**
  * Guard members read off an `IModuleUISlot` entry.
  *
  * Structural rather than a union of `mobileIcon` / `desktopTabButton` so it

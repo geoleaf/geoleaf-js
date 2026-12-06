@@ -10,7 +10,7 @@
 import { isCapabilityOn, warnCapabilityMissing } from "@geoleaf/host-runtime";
 import { hidePane } from "../ui-seam.js";
 import type { RouteResult, Waypoint, RouteFailure } from "../model.js";
-import { renderStepList, type StepListLabels } from "./step-list.js";
+import { createStepList, type StepList, type StepListLabels } from "./step-list.js";
 import {
     addWaypoint,
     insertBeforeLast,
@@ -276,7 +276,7 @@ export function openItineraryPanel(
     let route: RouteResult | null = null;
     /** Created only when guidance is available — see `onStartGuidance`. */
     let guideBtn: HTMLButtonElement | null = null;
-    let listHost: HTMLElement | null = null;
+    const steps = createSteps(labels, () => waypoints, set);
     let message: HTMLElement | null = null;
     let computeBtn: HTMLButtonElement | null = null;
     let input: WaypointInput | null = null;
@@ -286,8 +286,9 @@ export function openItineraryPanel(
     {
         const panel = shell.body;
 
-        listHost = document.createElement("div");
+        const listHost = document.createElement("div");
         listHost.className = "gl-routing-panel__list";
+        listHost.append(steps.element);
         panel.append(listHost);
 
         // 🛑 The field sits BELOW the list and above the actions: a stop is appended to the
@@ -345,8 +346,7 @@ export function openItineraryPanel(
 
     /** Rebuilds the list and the derived state around it. */
     function draw(): void {
-        if (!listHost) return;
-        listHost.replaceChildren(renderList(waypoints, route, labels, set));
+        steps.render(waypoints, route);
 
         if (computeBtn) computeBtn.disabled = !isRoutable(waypoints);
 
@@ -406,32 +406,28 @@ export function openItineraryPanel(
 }
 
 /**
- * The step list, with its two edit callbacks bound.
+ * The step list, with its two edit callbacks bound. Created once per panel: its rows outlive a
+ * redraw, and with them the focus (`step-list.ts`).
  *
- * @param waypoints The itinerary, in travel order.
- * @param route     The computed route, when there is one.
- * @param labels    The strings.
- * @param set       Applies a new list of stops.
- * @returns The list element.
+ * @param labels  The strings.
+ * @param current The itinerary as it stands.
+ * @param set     Applies a new list of stops.
+ * @returns The live list.
  */
-function renderList(
-    waypoints: readonly Waypoint[],
-    route: RouteResult | null,
+function createSteps(
     labels: PanelLabels,
+    current: () => readonly Waypoint[],
     set: (next: readonly Waypoint[]) => void
-): HTMLElement {
-    return renderStepList({
-        waypoints,
-        route,
-        labels,
+): StepList {
+    return createStepList(labels, {
         onMove: (from, to) => {
-            const r = moveWaypoint(waypoints, from, to);
+            const r = moveWaypoint(current(), from, to);
             // A refused move is not worth a message: `no-op` is a drag that ended where it
             // started, and the user already knows nothing moved.
             if (r.ok) set(r.waypoints);
         },
         onRemove: (index) => {
-            const r = removeWaypoint(waypoints, index);
+            const r = removeWaypoint(current(), index);
             if (r.ok) set(r.waypoints);
         },
     });

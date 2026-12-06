@@ -53,7 +53,14 @@ function _buildPopover(display: "flag" | "code"): HTMLElement {
         item.type = "button";
         item.setAttribute("data-gl-lang", lang.code);
         // textContent, never innerHTML — the label is data, and the glyph is an emoji.
-        item.textContent = `${_glyphFor(lang, display)} ${lang.label}`;
+        // The glyph (flag or code) repeats the name: hidden from assistive technology.
+        // The name is in its own language, so `lang` lets a screen reader pronounce it.
+        const glyph = domCreate("span", "gl-lang-popover__glyph", item);
+        glyph.setAttribute("aria-hidden", "true");
+        glyph.textContent = _glyphFor(lang, display);
+        const name = domCreate("span", "gl-lang-popover__name", item);
+        name.setAttribute("lang", lang.code);
+        name.textContent = lang.label;
         if (lang.code === active) item.setAttribute("aria-current", "true");
         item.addEventListener("click", (e) => {
             e.preventDefault();
@@ -77,7 +84,11 @@ export function buildLanguageButton(variant: "desktop" | "mobile"): HTMLButtonEl
     btn.textContent = active ? _glyphFor(active, display) : getActiveLang().toUpperCase();
 
     const label = getLabel("ui.language.button");
-    btn.setAttribute("aria-label", label);
+    // The name contains what is shown (WCAG 2.5.3): the code in « code » display, the
+    // language name in « flag » display, where the emoji is no word to speak.
+    const shown =
+        display === "code" ? btn.textContent : (active?.label ?? getActiveLang().toUpperCase());
+    btn.setAttribute("aria-label", getLabel("aria.language.current", label, shown));
     initChoiceButton(btn);
     btn.title = label;
 

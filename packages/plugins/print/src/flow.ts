@@ -4,11 +4,21 @@
  * Chains: emprise selector → preview modal → export.
  * The loop allows the user to "Redéfinir l'emprise" without leaving the flow.
  *
+ * The extent is drawn with a pointer, or — when the core's map-access capability is there —
+ * chosen from the keyboard: the current view first, or two designated corners.
+ *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 
+import {
+    getGeoLeaf,
+    getMapAccess,
+    MAP_ACCESS_CAPABILITY,
+    warnCapabilityMissing,
+} from "@geoleaf/host-runtime";
 import { createEmpriseSelector, type EmpriseResult } from "./emprise-selector.js";
+import { empriseFromBounds } from "./emprise-result.js";
 import { closeOpenModal, openModal } from "./modal-open.js";
 import { _getNativeMap } from "./internal.js";
 import type { PrintFlowOptions } from "./types.js";
@@ -36,6 +46,9 @@ export function openPrintFlow(opts: PrintFlowOptions = {}): Promise<Blob | null>
             return resolve(null);
         }
 
+        // Where the focus goes back once the flow ends: the control that opened it.
+        const opener =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
         let done = false;
         /**
          * Ends the flow, once: the selector's overlay leaves the map container — it was only
@@ -54,25 +67,47 @@ export function openPrintFlow(opts: PrintFlowOptions = {}): Promise<Blob | null>
             finish(null);
         };
 
+        /** Opens the preview modal; loops back to the selector if the user asks to redefine. */
+        const preview = (result: EmpriseResult): void => {
+            openModal(result, opts, opener)
+                .then((modalResult) => {
+                    if (done) return;
+                    if (modalResult === "redefine") selector.activate();
+                    else finish(modalResult);
+                })
+                .catch(() => finish(null));
+        };
+
+        /**
+         * Hands the choice to the keyboard. A cancelled choice returns to the selector, from
+         * which Escape still leaves the flow.
+         */
+        const mapAccess = getMapAccess();
+        if (!mapAccess) warnCapabilityMissing("print", MAP_ACCESS_CAPABILITY);
+        const chooseFromKeyboard = mapAccess
+            ? (): void => {
+                  selector.deactivate();
+                  const prompt = getGeoLeaf()?.I18n?.getLabel?.("print.emprise.prompt");
+                  void mapAccess
+                      .pickExtent(prompt ? { prompt } : {})
+                      .then((bounds) => {
+                          if (done) return;
+                          if (bounds) preview(empriseFromBounds(nativeMap, bounds));
+                          else selector.activate();
+                      })
+                      .catch(() => finish(null));
+              }
+            : undefined;
+
         // Selector is created once and re-activated for "Redéfinir l'emprise" loops.
         const selector = createEmpriseSelector(
             container,
             (result: EmpriseResult) => {
                 selector.deactivate();
-                // Open the preview modal; loop back if the user asks to redefine.
-                openModal(result, opts)
-                    .then((modalResult) => {
-                        if (done) return;
-                        if (modalResult === "redefine") {
-                            // Re-activate the emprise selector for a new drawing.
-                            selector.activate();
-                        } else {
-                            finish(modalResult);
-                        }
-                    })
-                    .catch(() => finish(null));
+                preview(result);
             },
-            () => finish(null)
+            () => finish(null),
+            chooseFromKeyboard
         );
         _openFlows.add(cancel);
         selector.activate();

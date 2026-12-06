@@ -61,6 +61,86 @@ describe("floating-menu", () => {
         expect(btn("point")?.disabled).toBe(false);
         expect(btn("polygon")?.disabled).toBe(true);
         expect(btn("line")?.disabled).toBe(true);
+        // Disabled, it keeps its name; the reason is its description.
+        const line = btn("line");
+        expect(line?.getAttribute("aria-label")).toBeTruthy();
+        expect(line?.getAttribute("aria-label")).not.toBe(line?.dataset.tooltip);
+        expect(line?.getAttribute("aria-description")).toBe(line?.dataset.tooltip);
+    });
+
+    /**
+     * A tool was named by its mouse instruction (« Click on the map to place a point. ») while its
+     * tooltip showed its label: the name a speech-input user says matched nothing on screen.
+     */
+    it("names each tool by its label, the instruction kept as its description", () => {
+        initEditorMenu(getEditorConfig(), {});
+        const tools = [
+            ...container.querySelectorAll<HTMLButtonElement>("button.gl-editor-tool-btn"),
+        ];
+        expect(tools.length).toBeGreaterThan(0);
+        for (const b of tools) {
+            if (!b.disabled) expect(b.getAttribute("aria-label")).toBe(b.dataset.tooltip);
+            const description = b.getAttribute("aria-description");
+            expect(description).toBeTruthy();
+            expect(description).not.toBe(b.getAttribute("aria-label"));
+        }
+    });
+
+    /**
+     * 🛑 The menu was mouse-only: opening it left the focus on the map toolbar, nothing inside
+     * answered an arrow or Escape, and its handle was a named `div` no keyboard could reach.
+     */
+    describe("keyboard — a toolbar the keyboard can reach, walk and leave", () => {
+        // A detached element cannot take the focus: the mock map's container goes in the page.
+        beforeEach(() => {
+            document.body.appendChild(container);
+        });
+        afterEach(() => {
+            container.remove();
+        });
+
+        const press = (target: Element, key: string): void => {
+            target.dispatchEvent(
+                new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+            );
+        };
+
+        it("is a named toolbar, and opening moves the focus to its first tool", () => {
+            initEditorMenu(getEditorConfig(), {});
+            const menu = container.querySelector<HTMLElement>(".gl-editor-menu")!;
+            expect(menu.getAttribute("role")).toBe("toolbar");
+            expect(menu.getAttribute("aria-label")).toBeTruthy();
+            const opener = document.createElement("button");
+            document.body.appendChild(opener);
+            opener.focus();
+            toggleEditorMenu(opener);
+            const first = menu.querySelector<HTMLButtonElement>("button.gl-editor-tool-btn")!;
+            expect(document.activeElement).toBe(first);
+            press(first, "ArrowDown");
+            expect(document.activeElement).not.toBe(first);
+            expect(menu.contains(document.activeElement)).toBe(true);
+            opener.remove();
+        });
+
+        it("Escape closes the menu and gives the focus back to its opener", () => {
+            initEditorMenu(getEditorConfig(), {});
+            const opener = document.createElement("button");
+            document.body.appendChild(opener);
+            toggleEditorMenu(opener);
+            const menu = container.querySelector<HTMLElement>(".gl-editor-menu")!;
+            press(document.activeElement!, "Escape");
+            expect(menu.classList.contains("gl-editor-menu--hidden")).toBe(true);
+            expect(document.activeElement).toBe(opener);
+            opener.remove();
+        });
+
+        it("its handle is a named control the keyboard reaches", () => {
+            initEditorMenu(getEditorConfig(), {});
+            const handle = container.querySelector<HTMLElement>(".gl-editor-menu__handle")!;
+            expect(handle.tabIndex).toBe(0);
+            expect(handle.getAttribute("role")).toBe("button");
+            expect(handle.getAttribute("aria-label")).toBeTruthy();
+        });
     });
 
     it("initEditorMenu creates .gl-editor-root in the map container", () => {
@@ -183,8 +263,21 @@ describe("floating-menu", () => {
         initEditorMenu(getEditorConfig(), { onToolSelect });
         toggleEditorMenu();
         const btn = container.querySelector<HTMLButtonElement>('button[data-tool="point"]')!;
-        btn.click();
+        // A pointer click carries its click count; `click()` alone is what a key gives.
+        btn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
         expect(onToolSelect).toHaveBeenCalledWith("point");
+    });
+
+    it("hands the button over when the tool is activated from the keyboard", () => {
+        const onToolSelect = vi.fn();
+        initEditorMenu(getEditorConfig(), { onToolSelect });
+        toggleEditorMenu();
+        const btn = container.querySelector<HTMLButtonElement>('button[data-tool="line"]')!;
+        btn.click();
+        expect(onToolSelect).toHaveBeenCalledWith("line", btn);
+        // Disarming needs no button: nothing runs.
+        btn.click();
+        expect(onToolSelect).toHaveBeenLastCalledWith(null);
     });
 
     it("clicking the active tool disarms it (calls onToolSelect(null))", () => {
@@ -439,13 +532,22 @@ describe("floating-menu", () => {
         expect(tip.classList.contains("gl-is-visible")).toBe(true);
     });
 
-    it("tooltip hides on mouseleave", () => {
-        initEditorMenu(getEditorConfig(), {});
-        const btn = container.querySelector<HTMLElement>("[data-tooltip]")!;
-        btn.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-        btn.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
-        const tip = container.querySelector<HTMLElement>(".gl-editor-tooltip")!;
-        expect(tip.classList.contains("gl-is-visible")).toBe(false);
+    it("tooltip hides on mouseleave, after the delay that lets the pointer reach it", () => {
+        vi.useFakeTimers();
+        try {
+            initEditorMenu(getEditorConfig(), {});
+            const btn = container.querySelector<HTMLElement>("[data-tooltip]")!;
+            btn.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+            btn.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
+            const tip = container.querySelector<HTMLElement>(".gl-editor-tooltip")!;
+            // WCAG 1.4.13: still shown while the pointer travels to it…
+            expect(tip.classList.contains("gl-is-visible")).toBe(true);
+            vi.runAllTimers();
+            // …and gone once the delay has run out.
+            expect(tip.classList.contains("gl-is-visible")).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     // -------------------------------------------------------------------------

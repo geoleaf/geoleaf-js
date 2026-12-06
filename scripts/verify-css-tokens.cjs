@@ -67,7 +67,16 @@ const RUNTIME_SET = {
     // takes it off its band.
     "--gl-table-panel-height":
         "packages/plugins/table/src/table-api.ts:107, packages/plugins/table/src/panel-resize.ts:63",
+    // A language or palette list kept inside a short window: its height bound, and the shift
+    // that brings it back when it opens past an edge (both unset in a tall window).
+    "--gl-choice-max-height": "packages/core/src/utils/controls/choice-popover.ts:77",
+    "--gl-choice-shift": "packages/core/src/utils/controls/choice-popover.ts:84",
+    // The popup's height bound, half the map at most, set on open and on each map resize.
+    "--gl-fi-popup-max-height": "packages/core/src/capabilities/feature-info/surfaces/popup.ts:91",
     "--gl-measure-top": "packages/plugins/measure/src/floating-menu.ts:206",
+    // The start-of-session notice's height, through a constant (`HEIGHT_VAR`), on the map's
+    // container while it is shown: on a narrow screen the session controls stand above it.
+    "--gl-nav-notice-height": "packages/plugins/navigation/src/ui/session-notice.ts:106",
     "--gl-measure-left": "packages/plugins/measure/src/floating-menu.ts:207",
     "--gl-measure-max-h": "packages/plugins/measure/src/floating-menu.ts:337",
     // ALL FOUR edges, now. `_applyPosition` sets them through a template-literal

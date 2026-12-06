@@ -183,7 +183,6 @@
 
         padding: 0.35rem 0.7rem;
 
-        outline: none;
         transition:
             border-color 140ms ease,
             box-shadow 140ms ease,
@@ -437,7 +436,7 @@
         z-index: calc(var(--gl-z-floating) + 2); /* just under the floating search bar (+3) */
         display: none;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.35rem;
         padding: 0.35rem 0.45rem 0.35rem 0.75rem;
         border-radius: 9999px;
         background: var(--gl-color-bg-surface);
@@ -480,22 +479,81 @@
     .gl-proximity-bar__instruction {
         font-size: 0.72rem;
         font-weight: 500;
+        line-height: 1.15;
         color: var(--gl-color-text-muted);
-        white-space: nowrap;
-        flex-shrink: 0;
+        /* May wrap on two lines rather than take the slider's width (longer languages). */
+        min-width: 0;
+        flex-shrink: 1;
     }
 
     .gl-proximity-bar__instruction.point-placed {
         color: var(--gl-color-accent-text, #2563eb);
     }
 
+    /* The keyboard designation: a text button, 24 px at least (WCAG 2.5.8). */
+    .gl-proximity-bar__keyboard {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        min-width: 24px;
+        min-height: 24px;
+        white-space: nowrap;
+        padding: 2px 8px;
+        color: var(--gl-color-text-main);
+        background: transparent;
+        border: 1px solid var(--gl-color-border-strong);
+        border-radius: 9999px;
+        font-size: 0.72rem;
+        cursor: pointer;
+    }
+
+    .gl-proximity-bar__keyboard[hidden] {
+        display: none;
+    }
+
+    /* Narrow screens: the pictogram; wide screens swap it for the words (media rule above). */
+    .gl-proximity-bar__keyboard-text {
+        display: none;
+    }
+
+    .gl-proximity-bar__keyboard-icon {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+
     .gl-proximity-bar__slider {
-        flex: 1;
+        flex: 1 1 0;
         min-width: 0;
         accent-color: var(--gl-color-accent, #2563eb);
         height: 4px;
         cursor: pointer;
         touch-action: manipulation;
+    }
+
+    /* Wide screen: the keyboard designation in words. It does not fit beside the slider, so
+       the bar takes two rows — under the address search, it hides no control there. Written
+       after the narrow-screen rules it overrides (same specificity, later wins). */
+    @media (min-width: 1440px) {
+        .gl-proximity-bar {
+            flex-wrap: wrap;
+            row-gap: 0.35rem;
+            border-radius: 18px;
+        }
+        .gl-proximity-bar__keyboard-text {
+            display: inline;
+        }
+        .gl-proximity-bar__keyboard-icon {
+            display: none;
+        }
+        .gl-proximity-bar__slider {
+            flex: 1 1 8rem;
+            min-width: 8rem;
+        }
     }
 
     .gl-proximity-bar__radius-label {
@@ -575,7 +633,8 @@
     @media (prefers-reduced-motion: reduce) {
         .gl-proximity-bar,
         .gl-proximity-bar__validate,
-        .gl-proximity-bar__cancel {
+        .gl-proximity-bar__cancel,
+        body:has(#gl-filter-panel.gl-is-open) .maplibregl-ctrl-top-left {
             transition: none;
         }
 

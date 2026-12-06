@@ -12,6 +12,11 @@
 
 import { Log } from "@geoleaf/host-runtime";
 import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
+import {
+    isAbsoluteHttpUrl,
+    readProfilesBasePath,
+    resolveProfileDataPath,
+} from "@geoleaf/host-runtime";
 import { DOMSecurity } from "../../utils/core-utils.js";
 import { StorageContract } from "../../shared/storage-contract.js";
 import { updateSelection } from "../selection-writer.js";
@@ -73,6 +78,8 @@ function _renderWarning(warningEl: HTMLElement, spec: WarningSpec): void {
     const iconSpan = document.createElement("span");
     iconSpan.className = "gl-cache-warning__icon";
     iconSpan.textContent = spec.icon;
+    // Drawn, not read: the title that follows says the same (RGAA 13.5).
+    iconSpan.setAttribute("aria-hidden", "true");
     warningItem.appendChild(iconSpan);
 
     const textSpan = document.createElement("span");
@@ -298,8 +305,12 @@ Object.assign(LS, {
                 `[LayerSelector] Checking ${layer.id} against ${status.resources.length} cached resources`
             );
 
-            const profilesBasePath = configGet("data.profilesBasePath", "profiles") as string;
+            const profilesBasePath = readProfilesBasePath();
             const searchUrls: string[] = [];
+            // Each address is searched with its `../` twin — the offline cache's own default base
+            // sits one level up — unless it is absolute or rooted: those name one place only.
+            const withTwin = (url: string): string[] =>
+                isAbsoluteHttpUrl(url) || url.startsWith("/") ? [url] : [url, `../${url}`];
 
             // 🛑 THIS BLOCK DOES NOT NEED AN `inlineConfig` BRANCH, AND THAT IS
             // DELIBERATE.
@@ -323,15 +334,20 @@ Object.assign(LS, {
             // on this precise point before the fix.
             if (layer.layerDir && layer.dataFile) {
                 searchUrls.push(
-                    `${profilesBasePath}/${profileId}/${layer.layerDir}/${layer.dataFile}`
-                );
-                searchUrls.push(
-                    `../${profilesBasePath}/${profileId}/${layer.layerDir}/${layer.dataFile}`
+                    ...withTwin(
+                        resolveProfileDataPath(
+                            layer.dataFile,
+                            profilesBasePath,
+                            profileId,
+                            layer.layerDir
+                        )
+                    )
                 );
             }
             if (layer.configFile) {
-                searchUrls.push(`${profilesBasePath}/${profileId}/${layer.configFile}`);
-                searchUrls.push(`../${profilesBasePath}/${profileId}/${layer.configFile}`);
+                searchUrls.push(
+                    ...withTwin(`${profilesBasePath}/${profileId}/${layer.configFile}`)
+                );
             }
 
             if (searchUrls.length === 0) {

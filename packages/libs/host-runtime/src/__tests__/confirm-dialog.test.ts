@@ -79,6 +79,25 @@ describe("confirmDialog — le montage", () => {
         expect(panel.getAttribute("role")).toBe("alertdialog");
         expect(panel.getAttribute("aria-modal")).toBe("true");
     });
+
+    it("🛑 porte un NOM : son titre, et sa question pour description", () => {
+        // Anonymous until now: a screen reader said "alert dialog", and nothing else.
+        void confirmDialog(OPTS);
+        const panel = document.body.querySelector(".gl-form-modal-panel")!;
+        const name = document.getElementById(panel.getAttribute("aria-labelledby") ?? "");
+        const desc = document.getElementById(panel.getAttribute("aria-describedby") ?? "");
+        expect(name?.textContent).toBe(OPTS.title);
+        expect(desc?.textContent).toBe(OPTS.message);
+    });
+
+    it("sans titre, se nomme par sa question — le seul texte qu'il ait", () => {
+        const { title: _drop, ...rest } = OPTS;
+        void confirmDialog(rest);
+        const panel = document.body.querySelector(".gl-form-modal-panel")!;
+        const name = document.getElementById(panel.getAttribute("aria-labelledby") ?? "");
+        expect(name?.textContent).toBe(OPTS.message);
+        expect(panel.hasAttribute("aria-describedby")).toBe(false);
+    });
 });
 
 describe("confirmDialog — les issues", () => {

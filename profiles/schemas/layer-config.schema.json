@@ -179,7 +179,7 @@
                 },
                 "file": {
                     "type": "string",
-                    "description": "GeoJSON filename."
+                    "description": "GeoJSON filename, relative to `data.directory` — or an absolute http(s) URL (an open-data link, another server), used as-is."
                 },
                 "dataUrl": {
                     "type": "string",

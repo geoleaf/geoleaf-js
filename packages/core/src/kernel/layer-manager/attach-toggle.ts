@@ -19,6 +19,8 @@ import type { LabelSourceEntry } from "../geojson/layer-labels.js";
 import { ThemeApplierCore } from "../themes/theme-applier/core.js";
 import { notifyPrimitive } from "../../utils/notify/notify.primitive.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
+import { setBusy } from "../ui/button-hold.js";
+import { announce } from "../shared/live-announcer.js";
 
 type ToggleBtn = HTMLButtonElement & { _toggleHandlerAttached?: boolean; _isToggling?: boolean };
 
@@ -84,20 +86,41 @@ function _handleLayerShow(toggleBtn: ToggleBtn, layerItem: Element | null, itemI
  * The button stays off: without this, the click looked ignored.
  */
 function _notifyLoadFailed(toggleBtn: ToggleBtn, itemId: string) {
+    notifyPrimitive.notify(
+        getLabel("toast.layer.load_failed", _layerLabel(toggleBtn, itemId)),
+        "error"
+    );
+}
+
+/** The label the manager shows for the layer, else its id. */
+function _layerLabel(toggleBtn: ToggleBtn, itemId: string): string {
     const item = toggleBtn.closest("[data-layer-id]");
-    const label = item?.querySelector(".gl-layer-manager__label")?.textContent?.trim() || itemId;
-    notifyPrimitive.notify(getLabel("toast.layer.load_failed", label), "error");
+    return item?.querySelector(".gl-layer-manager__label")?.textContent?.trim() || itemId;
+}
+
+/**
+ * Says a lazy load in the polite region, under one key per layer so the end replaces the
+ * start instead of piling up. `aria-busy` alone is read by almost no screen reader: the load
+ * used to start and end in silence.
+ */
+function _announceLoad(toggleBtn: ToggleBtn, itemId: string, phase: "loading" | "loaded") {
+    // Literal keys, so the dictionary gate sees them.
+    const key = phase === "loading" ? "aria.layer.loading" : "aria.layer.loaded";
+    announce(getLabel(key, _layerLabel(toggleBtn, itemId)), {
+        key: `layer-load:${itemId}`,
+    });
 }
 
 function _afterLazyLoadSuccess(toggleBtn: ToggleBtn, itemId: string, loadedLayer: unknown) {
     toggleBtn.classList.remove("gl-layer-manager__item-toggle--loading");
-    toggleBtn.disabled = false;
+    setBusy(toggleBtn, false);
     if (!loadedLayer) {
         if (Log) Log.warn("[LayerManager] Layer loading failed:", itemId);
         _notifyLoadFailed(toggleBtn, itemId);
         return;
     }
     if (Log) Log.info("[LayerManager] Layer loaded successfully:", itemId);
+    _announceLoad(toggleBtn, itemId, "loaded");
     // A plugin-backed layer is drawn by its plugin, visible, and never enters the GeoJSON
     // registry: `showLayer` would only log « layer not found » for it.
     if (GeoJSONCore.getLayerById(itemId)) GeoJSONCore.showLayer(itemId);
@@ -112,14 +135,17 @@ function _afterLazyLoadSuccess(toggleBtn: ToggleBtn, itemId: string, loadedLayer
 function _handleLazyLoad(toggleBtn: ToggleBtn, itemId: string) {
     if (Log) Log.info("[LayerManager] Layer not loaded, loading on demand:", itemId);
     toggleBtn.classList.add("gl-layer-manager__item-toggle--loading");
-    toggleBtn.disabled = true;
+    // Busy, never `disabled`: the user has just pressed this button, and a focused button that
+    // becomes disabled drops the focus to <body> — the list lost its place on every lazy load.
+    setBusy(toggleBtn, true);
+    _announceLoad(toggleBtn, itemId, "loading");
     const loader =
         ThemeApplierCore && typeof ThemeApplierCore._loadLayerFromProfile === "function"
             ? ThemeApplierCore._loadLayerFromProfile
             : null;
     if (!loader) {
         toggleBtn.classList.remove("gl-layer-manager__item-toggle--loading");
-        toggleBtn.disabled = false;
+        setBusy(toggleBtn, false);
         if (Log) Log.warn("[LayerManager] ThemeApplierCore not available for loading:", itemId);
         return;
     }
@@ -130,7 +156,7 @@ function _handleLazyLoad(toggleBtn: ToggleBtn, itemId: string) {
         })
         .catch((err: unknown) => {
             toggleBtn.classList.remove("gl-layer-manager__item-toggle--loading");
-            toggleBtn.disabled = false;
+            setBusy(toggleBtn, false);
             if (Log) Log.error("[LayerManager] Error loading layer:", itemId, err);
             _notifyLoadFailed(toggleBtn, itemId);
         });

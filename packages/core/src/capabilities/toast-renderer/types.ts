@@ -43,13 +43,15 @@ export interface NotifyOptions {
 
     /**
      * Auto-dismiss duration in milliseconds.
-     * Ignored when `persistent` is `true`.
+     * Ignored when `persistent` is `true`. The clock stops while the pointer rests on the
+     * toast or the focus is inside it, and starts again from zero once both have left.
      *
      * Built-in defaults per type:
      * - `info`    → 3 000 ms
      * - `success` → 3 000 ms
      * - `warning` → 4 000 ms
-     * - `error`   → 5 000 ms
+     * - `error`   → none: an error stays until closed (see `persistent`). Giving a
+     *   `duration` makes it fade — a choice that shortens the reader's time (WCAG 2.2.1).
      */
     duration?: number;
 
@@ -58,7 +60,8 @@ export interface NotifyOptions {
      * The user must close it manually (requires `dismissible: true`) or
      * the integrator must call `Notifications.dismiss()` / `Notifications.clearAll()`.
      *
-     * @default false
+     * @default `true` for an error with no `duration`, still `dismissible`, when `init()`
+     *   received no `durations.error`; `false` otherwise.
      */
     persistent?: boolean;
 
@@ -133,7 +136,10 @@ export interface INotificationInitConfig {
     maxVisible?: number;
     /** Maximum number of simultaneously visible persistent toasts. @default 2 */
     maxPersistent?: number;
-    /** Per-type auto-dismiss durations in milliseconds. */
+    /**
+     * Per-type auto-dismiss durations in milliseconds. Giving `error` makes errors fade after
+     * it instead of staying until closed — a choice that shortens the reader's time.
+     */
     durations?: Partial<Record<NotifyType, number>>;
     /** Toast anchor position. @default "bottom-center" */
     position?: string;

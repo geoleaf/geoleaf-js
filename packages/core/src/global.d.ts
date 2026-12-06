@@ -914,6 +914,8 @@ declare global {
         ProfileSwitcher?: import("./capabilities/profile-switcher/public-api.js").ProfileSwitcherPublicApi;
         /** UI language selector — `GeoLeaf.LanguageSwitcher`. */
         LanguageSwitcher?: import("./capabilities/language-switcher/public-api.js").LanguageSwitcherPublicApi;
+        /** Keyboard access to the map — `GeoLeaf.MapAccess`. */
+        MapAccess?: import("./capabilities/map-access/public-api.js").MapAccessPublicApi;
         /** Accent-colour palette — `GeoLeaf.ThemePalette`. */
         ThemePalette?: import("./capabilities/theme-palette/public-api.js").ThemePalettePublicApi;
         /** Share sheet — `GeoLeaf.Share`, subdirectory of the `permalink` capability. */

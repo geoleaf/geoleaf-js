@@ -485,7 +485,7 @@ test.describe("[print] jsPDF lazy chunk & export", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("[print] a11y", () => {
-    test("the open print modal passes a WCAG 2.1 AA axe scan", async ({ page }) => {
+    test("the open print modal passes a WCAG 2.2 AA axe scan", async ({ page }) => {
         const errors = await boot(page);
         await openEmprise(page);
         await drawEmpriseAndOpenModal(page);

@@ -25,7 +25,7 @@
                 },
                 "availableProfiles": {
                     "type": "array",
-                    "description": "INJECTÉE PAR LE BUILD, jamais écrite à la main : inventaire des profils réellement embarqués dans la variante, récolté au moment de la copie et lu par le sélecteur de profil. ⚠️ Elle n'a de sens que dans un artefact déployé — la source ne sait pas ce qu'une variante embarquera. Déclarée ici parce que le bloc est `additionalProperties: false` et que la configuration déployée doit valider.",
+                    "description": "INJECTÉE PAR LE BUILD, jamais écrite à la main : inventaire des profils réellement embarqués dans la variante, récolté au moment de la copie et lu par le sélecteur de profil. Seule exception : quand `profilesBasePath` est une URL absolue (profils servis par un autre serveur), le build ne récolte rien et garde la liste que la source écrit, ou aucune. ⚠️ Elle n'a de sens que dans un artefact déployé — la source ne sait pas ce qu'une variante embarquera. Déclarée ici parce que le bloc est `additionalProperties: false` et que la configuration déployée doit valider.",
                     "items": {
                         "type": "object",
                         "$comment": "This is the shape the deploy build WRITES and the profile-switcher capability READS — not a plausible one. It is closed on purpose: if the build starts writing a new field, validation fails, which is the coupling wanted. An open shape would let the injected key drift away from the type that describes it.",
@@ -50,7 +50,7 @@
                 "profilesBasePath": {
                     "type": "string",
                     "default": "profiles",
-                    "description": "Base path to the profiles directory."
+                    "description": "Base path to the profiles directory: a path relative to the page, or an absolute http(s) URL when the profiles live on another server. The active profile is read at `<profilesBasePath>/<activeProfile>/profile.json`; a trailing slash is ignored. An absolute base is kept as-is by the build, which then derives neither `availableProfiles` nor `profileVersion`."
                 },
                 "profileVersion": {
                     "type": ["string", "number"],

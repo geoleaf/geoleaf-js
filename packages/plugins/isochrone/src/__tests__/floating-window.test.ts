@@ -366,9 +366,12 @@ describe("picking", () => {
         expect(pick.getAttribute("aria-pressed")).toBe("false");
         expect(body.hidden).toBe(false);
         expect(map?.exclusive.held).toBe(false);
-        expect(document.activeElement).toBe(pick);
+        // Computing: the focus on « Cancel », the button still live; back on « Place » after.
+        expect(document.activeElement).toBe(el("gl-isochrone__cancel"));
         await settle();
         expect(asked).toHaveBeenCalledWith(expect.objectContaining({ origin: [55.45, -20.88] }));
+        await settle();
+        expect(document.activeElement).toBe(pick);
     });
 
     it("leaves the picking on a second press, without computing", () => {
@@ -418,6 +421,99 @@ describe("picking", () => {
         el<HTMLButtonElement>("gl-isochrone__pick").click();
         press("Escape");
         expect(el("gl-isochrone__body").hidden).toBe(true);
+    });
+});
+
+describe("picking through the core's keyboard pointer", () => {
+    /** Mounts `GeoLeaf.MapAccess`, its `pickPoint` answering what `next` resolves. */
+    function mountMapAccess(next: Promise<{ lng: number; lat: number } | null>) {
+        const pickPoint = vi.fn(() => next);
+        (host.GeoLeaf as Record<string, unknown>).MapAccess = {
+            isEnabled: () => true,
+            openFeature: () => true,
+            pickPoint,
+            pickExtent: () => Promise.resolve(null),
+            startPointSession: () => Promise.resolve({ points: () => [], stop: () => {} }),
+        };
+        return pickPoint;
+    }
+
+    it("asks the core for the point, never arms its own click, and computes from it", async () => {
+        const pickPoint = mountMapAccess(Promise.resolve({ lng: 55.45, lat: -20.88 }));
+        openIsochrone();
+        const pick = el<HTMLButtonElement>("gl-isochrone__pick");
+        pick.click();
+        expect(pickPoint).toHaveBeenCalledWith(
+            expect.objectContaining({ prompt: "isochrone.form.pickPrompt" })
+        );
+        expect(map?.clickHandlers.size).toBe(0);
+        expect(pick.getAttribute("aria-pressed")).toBe("true");
+        expect(el("gl-isochrone__status").textContent).toBe("isochrone.status.pickingPointer");
+        await settle();
+        expect(pick.getAttribute("aria-pressed")).toBe("false");
+        expect(el("gl-isochrone__body").hidden).toBe(false);
+        expect(document.activeElement).toBe(pick);
+        await settle();
+        expect(asked).toHaveBeenCalledWith(expect.objectContaining({ origin: [55.45, -20.88] }));
+    });
+
+    it("keeps the focus on a live button while computing, then gives it back to the button", async () => {
+        // A browser drops the focus of a button that is disabled: left on « Place the point »
+        // while the engine answers, the keyboard user was sent back to the top of the page.
+        let reply: (o: IsochroneOutcome) => void = () => {};
+        answer = () => new Promise((r) => (reply = r));
+        mountMapAccess(Promise.resolve({ lng: 55.45, lat: -20.88 }));
+        openIsochrone();
+        const pick = el<HTMLButtonElement>("gl-isochrone__pick");
+        pick.click();
+        await settle();
+        await settle();
+        expect(asked).toHaveBeenCalledTimes(1);
+        const cancel = el<HTMLButtonElement>("gl-isochrone__cancel");
+        expect(pick.disabled).toBe(true);
+        expect(document.activeElement).toBe(cancel);
+        reply({ ok: true, contours: [{ minutes: 5, geometry: AREA }] });
+        await settle();
+        await settle();
+        expect(cancel.hidden).toBe(true);
+        expect(document.activeElement).toBe(pick);
+    });
+
+    it("offers it without the GPS: the origin is typed or pointed, not located", async () => {
+        gpsEnabled = false;
+        mountMapAccess(Promise.resolve({ lng: 55.45, lat: -20.88 }));
+        openIsochrone();
+        expect(el("gl-isochrone__locate").hidden).toBe(true);
+        el<HTMLButtonElement>("gl-isochrone__pick").click();
+        await settle();
+        await settle();
+        expect(asked).toHaveBeenCalledWith(expect.objectContaining({ origin: [55.45, -20.88] }));
+    });
+
+    it("computes nothing when the choice is cancelled, and gives the focus back to the button", async () => {
+        mountMapAccess(Promise.resolve(null));
+        openIsochrone();
+        const pick = el<HTMLButtonElement>("gl-isochrone__pick");
+        pick.click();
+        await settle();
+        expect(pick.getAttribute("aria-pressed")).toBe("false");
+        expect(el("gl-isochrone__body").hidden).toBe(false);
+        expect(el("gl-isochrone__status").textContent).toBe("");
+        expect(document.activeElement).toBe(pick);
+        await settle();
+        expect(asked).not.toHaveBeenCalled();
+    });
+
+    it("computes nothing from a point chosen after the window was closed", async () => {
+        let resolve: (p: { lng: number; lat: number }) => void = () => {};
+        mountMapAccess(new Promise((r) => (resolve = r)));
+        openIsochrone();
+        el<HTMLButtonElement>("gl-isochrone__pick").click();
+        closeIsochrone();
+        resolve({ lng: 1, lat: 2 });
+        await settle();
+        await settle();
+        expect(asked).not.toHaveBeenCalled();
     });
 });
 

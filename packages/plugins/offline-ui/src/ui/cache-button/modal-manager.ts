@@ -14,7 +14,7 @@
 
 import { Log } from "@geoleaf/host-runtime";
 import { $create, events } from "../../utils/core-utils.js";
-import { createFocusTrap } from "@geoleaf/host-runtime";
+import { createFocusTrap, resolveRovingIndex } from "@geoleaf/host-runtime";
 import { tLabel as t } from "@geoleaf/host-runtime";
 
 /** How the offline window opens — see {@link ModalManager.openModal}. */
@@ -101,26 +101,55 @@ const ModalManager = {
         // Show modal
         modal.style.display = "flex";
 
+        // Initialize cache content in modal (delegate to ExportLogic)
+        if (_ExportLogic) {
+            _ExportLogic.initializeCacheContent(mode);
+        }
+
         // Trap focus inside the modal content for keyboard/a11y (Tab cycling).
+        // ⚠️ AFTER the body is filled: activated on an empty body, the trap's first focusable
+        // was the close button, and the focus opened the window on « ✕ ».
         const content = modal.querySelector<HTMLElement>(".gl-cache-modal__content");
         if (content) {
             this._trap?.deactivate();
             this._trap = createFocusTrap(content);
             this._trap.activate();
-        }
-
-        // Initialize cache content in modal (delegate to ExportLogic)
-        if (_ExportLogic) {
-            _ExportLogic.initializeCacheContent(mode);
+            const first = modal.querySelector<HTMLElement>(
+                "#gl-cache-modal-body button:not([disabled]), #gl-cache-modal-body input, #gl-cache-modal-body select"
+            );
+            first?.focus();
         }
     },
 
-    /** Marks the tab named `tabName` as the active one. */
+    /**
+     * Marks the tab named `tabName` as the active one: its class, `aria-selected`, and the only
+     * one in the Tab order (roving tabindex); the body is the panel it labels.
+     */
     _markActiveTab(tabName: string) {
         document.querySelectorAll(".gl-cache-modal__tab").forEach((tab: Element) => {
             const el = tab as HTMLElement;
-            el.classList.toggle("gl-cache-modal__tab--active", el.dataset?.tab === tabName);
+            const active = el.dataset?.tab === tabName;
+            el.classList.toggle("gl-cache-modal__tab--active", active);
+            el.setAttribute("aria-selected", String(active));
+            el.tabIndex = active ? 0 : -1;
         });
+        document
+            .getElementById("gl-cache-modal-body")
+            ?.setAttribute("aria-labelledby", `gl-cache-modal-tab-${tabName}`);
+    },
+
+    /** Arrow keys, Home and End move between the tabs and activate the one reached. */
+    _onTabKey(e: KeyboardEvent) {
+        const tabs = [...document.querySelectorAll<HTMLElement>(".gl-cache-modal__tab")];
+        const current = tabs.indexOf(e.target as HTMLElement);
+        if (current < 0) return;
+        const next = resolveRovingIndex(e.key, current, tabs.length);
+        if (next === null) return;
+        e.preventDefault();
+        const target = tabs[next];
+        if (!target?.dataset.tab) return;
+        target.focus();
+        this.switchTab(target.dataset.tab);
     },
 
     /**
@@ -181,24 +210,39 @@ const ModalManager = {
 
         content.appendChild(header);
 
-        // Navigation tabs
+        // Navigation tabs — an ARIA tab list: the two tabs switch the panel below them.
         const tabs = $create("div", {
             className: "gl-cache-modal__tabs",
+            attributes: { role: "tablist" },
         });
+        tabs.addEventListener("keydown", (e) => this._onTabKey(e));
 
         const importTab = $create("button", {
+            id: "gl-cache-modal-tab-import",
             className: "gl-cache-modal__tab gl-cache-modal__tab--active",
             type: "button",
             textContent: t("storage.modal.tab.import"),
+            attributes: {
+                role: "tab",
+                "aria-selected": "true",
+                "aria-controls": "gl-cache-modal-body",
+            },
         });
         importTab.dataset.tab = "import";
         importTab.onclick = () => this.switchTab("import");
         tabs.appendChild(importTab);
 
         const exportTab = $create("button", {
+            id: "gl-cache-modal-tab-export",
             className: "gl-cache-modal__tab",
             type: "button",
             textContent: t("storage.modal.tab.export"),
+            attributes: {
+                role: "tab",
+                "aria-selected": "false",
+                "aria-controls": "gl-cache-modal-body",
+                tabindex: "-1",
+            },
         });
         exportTab.dataset.tab = "export";
         exportTab.onclick = () => this.switchTab("export");
@@ -210,6 +254,7 @@ const ModalManager = {
         const body = $create("div", {
             id: "gl-cache-modal-body",
             className: "gl-cache-modal__body",
+            attributes: { role: "tabpanel", "aria-labelledby": "gl-cache-modal-tab-import" },
         });
         content.appendChild(body);
 

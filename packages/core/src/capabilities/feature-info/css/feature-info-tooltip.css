@@ -10,7 +10,8 @@
         border-radius: 6px;
         font-size: 12px;
         line-height: 1.4;
-        pointer-events: none;
+        /* Takes the pointer: WCAG 1.4.13 asks that it can be hovered without vanishing. */
+        pointer-events: auto;
         box-shadow: var(--gl-shadow-soft, 0 2px 10px rgba(0, 0, 0, 0.18));
         max-width: 280px;
         z-index: var(--gl-z-control);

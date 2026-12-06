@@ -20,7 +20,7 @@ const { switchToLanguage } =
     await import("../../../src/capabilities/language-switcher/language-switch.ts");
 const { LanguageSwitcherLifecycle } =
     await import("../../../src/capabilities/language-switcher/lifecycle.ts");
-const { LANG_BUTTON_CLASS } =
+const { LANG_BUTTON_CLASS, buildLanguageButton } =
     await import("../../../src/capabilities/language-switcher/language-button.ts");
 const { emitDesktopTabsReady } =
     await import("../../../src/kernel/ui/desktop/desktop-tabs-seam.ts");
@@ -268,5 +268,35 @@ describe("LanguageSwitcherLifecycle", () => {
 
         emitDesktopTabsReady(tabs);
         expect(document.querySelector(`.${LANG_BUTTON_CLASS}`)).toBeNull();
+    });
+});
+
+// The button showed « FR » (or a flag) while its name was « Langue »: the name did not
+// contain the visible text (WCAG 2.5.3), so « click FR » failed under voice control. Each
+// language name was read in the page's language, and the flag emoji was read before it.
+describe("bouton de langue — noms et langue des libellés", () => {
+    it("en affichage « code », le nom du bouton contient le code visible", () => {
+        stubConfig({ modules: { "language-switcher": { enabled: true, display: "code" } } });
+        const btn = buildLanguageButton("desktop");
+        const visible = btn.textContent.trim();
+        expect(visible).toMatch(/^[A-Z]{2}$/);
+        expect(btn.getAttribute("aria-label")).toContain(visible);
+    });
+
+    it("chaque langue est dite dans sa langue, sans son drapeau", () => {
+        stubConfig({ modules: { "language-switcher": { enabled: true } } });
+        const btn = buildLanguageButton("desktop");
+        document.body.appendChild(btn);
+        btn.click();
+        const items = [...document.querySelectorAll(".gl-lang-popover__item")];
+        expect(items.length).toBeGreaterThan(1);
+        for (const item of items) {
+            const code = item.getAttribute("data-gl-lang");
+            const name = item.querySelector(`[lang="${code}"]`);
+            expect(name?.textContent).toBeTruthy();
+            const glyph = item.querySelector("[aria-hidden='true']");
+            expect(glyph).not.toBeNull();
+            expect(name?.contains(glyph)).toBe(false);
+        }
     });
 });

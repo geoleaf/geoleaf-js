@@ -20,7 +20,7 @@
  * disappears). What would REOPEN the decision is a second writer grafting onto the same
  * base — not a re-reading of this file.
  *
- * ⚠️ **SIDE-EFFECT module**: grafts 8 members onto `ThemeApplierCore` at import;
+ * ⚠️ **SIDE-EFFECT module**: grafts 7 members onto `ThemeApplierCore` at import;
  * `core.ts` CALLS them without defining them. It exports nothing that is consumed, so
  * no dead-code instrument can see it live — ESLint, `check-orphan-exports` and a
  * human read all declared it dead **in concert, and all three were wrong**. A
@@ -39,6 +39,10 @@ import { LoaderSingleLayer } from "../../geojson/loader/single-layer.js";
 import { resolveClusteringNormalization } from "../../geojson/loader/clustering-normalize.js";
 import { ThemeCache } from "../theme-cache.js";
 import { Log } from "../../../utils/log/index.js";
+import {
+    normalizeProfilesBasePath,
+    resolveProfileDataPath,
+} from "../../../utils/general/profiles-base-path.js";
 
 const TA: ThemeApplierModule = _TA;
 
@@ -325,17 +329,42 @@ TA._loadLayerFromProfile = async function (layerId: string) {
 };
 
 /**
- * Resolves a layer's data file path
- * @param {Object} layerConfig - Layer configuration
- * @returns {string|null} - Full data file URL
+ * Resolves the address a layer's data is fetched from, for a layer a theme shows after the boot.
+ *
+ * 🛑 The order and the data-file rule are the BOOT loader's (`loader/profile.ts`
+ * `_resolveLayerUrl`, then {@link resolveProfileDataPath}): a layer must resolve to the same
+ * address whether it loads at the boot or when a theme shows it. This path used to prefer the
+ * vector-tile template to the data file — a layer whose tiles are disarmed (`enabled: false`)
+ * was then fetched from a `{z}/{x}/{y}.pbf` template as if it were GeoJSON — and to join
+ * `dataFile` after the layer directory whatever it said, blind to `../` and to absolute URLs.
+ *
+ * Order: a plugin's `data.url`, then the data file, then `data.dataUrl`, then the vector-tile
+ * template (`_loadSingleLayer` decides tiles or GeoJSON from `data.vectorTiles` itself; the
+ * template is returned only so that a tiles-only layer is not skipped).
+ *
+ * @param layerConfig - The layer's configuration, as the profile loader normalised it.
+ * @returns The address to load, or `null` when the layer declares no source this path can use.
  * @private
  */
 TA._resolveDataFilePath = function (layerConfig: ProfileLayerConfig) {
     // Plugin-backed layer (e.g. flatgeobuf): the URL lives in data.url and the plugin
-    // renders it. Return a non-null value so the layer is not skipped here — the actual
-    // dispatch happens in _loadSingleLayer (which delegates to the plugin loader).
+    // renders it — the actual dispatch happens in _loadSingleLayer.
     if (layerConfig.plugin && typeof layerConfig.data?.url === "string") {
         return layerConfig.data.url;
+    }
+
+    // The profile id as the boot loader reads it: the configured `data.activeProfile` first,
+    // the active profile's own id second.
+    const activeProfile = layerConfig.dataFile ? _Config?.getActiveProfile?.() : null;
+    const configuredId = _Config?.get?.("data.activeProfile");
+    const profileId = (typeof configuredId === "string" && configuredId) || activeProfile?.id;
+    if (layerConfig.dataFile && activeProfile && profileId) {
+        return resolveProfileDataPath(
+            layerConfig.dataFile,
+            TA._getProfilesBasePath(activeProfile),
+            profileId,
+            layerConfig._layerDirectory
+        );
     }
 
     // Remote GeoJSON URL declared via data.dataUrl (WFS, opendata APIs, etc.)
@@ -343,59 +372,31 @@ TA._resolveDataFilePath = function (layerConfig: ProfileLayerConfig) {
         return layerConfig.data.dataUrl;
     }
 
-    // Vector tiles — return the tilesUrl so the layer is not skipped.
-    // shouldUseVectorTiles() detects def.data.vectorTiles in _loadSingleLayer.
-    if (layerConfig.data?.vectorTiles && typeof layerConfig.data.vectorTiles === "object") {
-        const vt = layerConfig.data.vectorTiles;
-        const vtUrl = vt.tilesUrl;
-        if (vtUrl) return vtUrl;
-    }
+    // Vector tiles only — return the tilesUrl so the layer is not skipped.
+    const vtUrl = layerConfig.data?.vectorTiles?.tilesUrl;
+    if (vtUrl) return vtUrl;
 
-    // Local data file referenced by dataFile + _layerDirectory
-    if (!layerConfig.dataFile || !layerConfig._layerDirectory) {
-        return null;
-    }
-
-    if (!Config || !_Config.getActiveProfile) {
-        return null;
-    }
-
-    const activeProfile = _Config.getActiveProfile();
-    if (!activeProfile) {
-        return null;
-    }
-
-    const profileId = activeProfile.id;
-    const profileBasePath = TA._getProfilesBasePath(activeProfile);
-
-    return `${profileBasePath}/${profileId}/${layerConfig._layerDirectory}/${layerConfig.dataFile}`;
+    return null;
 };
 
 /**
- * Resolves the profiles base path
+ * Resolves the profiles base path: the configured `data.profilesBasePath`, else the active
+ * profile's own `profilesBasePath`, else `"profiles"` — normalised by
+ * {@link normalizeProfilesBasePath}.
  * @private
  */
 TA._getProfilesBasePath = function (activeProfile: ActiveProfile) {
     const configured = _Config?.get?.("data.profilesBasePath");
 
     if (typeof configured === "string" && configured.trim().length > 0) {
-        return TA._normalizeBasePath(configured);
+        return normalizeProfilesBasePath(configured, "profiles");
     }
 
     if (activeProfile && typeof activeProfile.profilesBasePath === "string") {
-        return TA._normalizeBasePath(activeProfile.profilesBasePath);
+        return normalizeProfilesBasePath(activeProfile.profilesBasePath, "profiles");
     }
 
     return "profiles";
-};
-
-/**
- * Normalises a path (trim + strips the trailing /)
- * @private
- */
-TA._normalizeBasePath = function (path: string) {
-    const trimmed = path.trim();
-    return trimmed.endsWith("/") ? trimmed.slice(0, -1) : trimmed;
 };
 
 export { TA as ThemeApplierDeferred };

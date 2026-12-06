@@ -27,6 +27,7 @@ import { Helpers } from "../../utils/general/helpers-namespace.js";
 import { blockMapPropagation } from "../../utils/controls/propagation-blocker.js";
 import { DEFAULT_COORDINATES_DECIMALS } from "./constants.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
 import type {
     CoordinatesControl,
     CoordinatesMapLike,
@@ -35,7 +36,10 @@ import type {
 } from "./types.js";
 
 const CONTEXT = "[GeoLeaf.Coordinates]";
-const DEFAULT_COORDS_TEXT = "Lat: --, Lng: --";
+/** The pointer position, in the active language; `--` while the pointer has not moved. */
+function _coordsText(lat = "--", lng = "--"): string {
+    return getLabel("coordinates.display", lat, lng);
+}
 /** Fallback delay (ms) after which the standalone control is created if the scale wrapper never appears. */
 const WRAPPER_FALLBACK_TIMEOUT_MS = 5000;
 
@@ -200,7 +204,7 @@ const CoordinatesDisplay: CoordinatesControl = {
 
         // Create the display element for coordinates directly in the wrapper
         this._coordsElement = domCreate("div", "gl-scale-coordinates", scaleWrapper);
-        this._coordsElement.textContent = DEFAULT_COORDS_TEXT;
+        this._coordsElement.textContent = _coordsText();
 
         // Add the mousemove event listener with stored reference
         this._map!.on("mousemove", this._boundMouseMoveHandler!);
@@ -222,7 +226,7 @@ const CoordinatesDisplay: CoordinatesControl = {
 
         // Create the content element
         this._coordsElement = domCreate("div", "gl-coordinates__content", container);
-        this._coordsElement.textContent = DEFAULT_COORDS_TEXT;
+        this._coordsElement.textContent = _coordsText();
 
         // Listen for mousemove on the map adapter
         this._map!.on("mousemove", this._boundMouseMoveHandler!);
@@ -258,7 +262,7 @@ const CoordinatesDisplay: CoordinatesControl = {
             if (!pending || !this._coordsElement) return;
             const lat = pending.lat.toFixed(this._options.decimals);
             const lng = pending.lng.toFixed(this._options.decimals);
-            this._coordsElement.textContent = `Lat: ${lat}, Lng: ${lng}`;
+            this._coordsElement.textContent = _coordsText(lat, lng);
         });
     },
 

@@ -20,11 +20,27 @@ import { renderItems } from "./item-controls.js";
 import type { LMSection } from "./layer-manager-helpers.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
 
-function _buildAccordionHeader(section: LMSection, sectionEl: HTMLElement): void {
-    const accordionHeader = domCreate("div", "gl-layer-manager__accordion-header", sectionEl);
-    const sectionTitle = domCreate("div", "gl-layer-manager__section-title", accordionHeader);
+/**
+ * The header of a collapsible section: a native `<button>` (keyboard-operable with no key
+ * handler of its own) carrying its state in `aria-expanded`. It was a clickable `<div>`,
+ * which neither the keyboard nor a screen reader could reach.
+ */
+function _buildAccordionHeader(section: LMSection, sectionEl: HTMLElement): HTMLButtonElement {
+    const accordionHeader = domCreate(
+        "button",
+        "gl-layer-manager__accordion-header",
+        sectionEl
+    ) as HTMLButtonElement;
+    accordionHeader.type = "button";
+    accordionHeader.setAttribute(
+        "aria-expanded",
+        String(!sectionEl.classList.contains("gl-layer-manager__section--collapsed"))
+    );
+    // A <span>, not a <div>: a button holds phrasing content only.
+    const sectionTitle = domCreate("span", "gl-layer-manager__section-title", accordionHeader);
     sectionTitle.textContent = section.label!;
     const accordionArrow = domCreate("span", "gl-layer-manager__accordion-arrow", accordionHeader);
+    accordionArrow.setAttribute("aria-hidden", "true");
     accordionArrow.textContent = "▶";
     accordionHeader.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -32,9 +48,13 @@ function _buildAccordionHeader(section: LMSection, sectionEl: HTMLElement): void
         const wasCollapsed = sectionEl.classList.contains("gl-layer-manager__section--collapsed");
         sectionEl.classList.toggle("gl-layer-manager__section--collapsed");
         accordionArrow.textContent = wasCollapsed ? "▼" : "▶";
+        accordionHeader.setAttribute("aria-expanded", String(wasCollapsed));
+        const body = sectionEl.querySelector<HTMLElement>(".gl-layer-manager__accordion-body");
+        if (body) body.inert = !wasCollapsed;
         if (Log)
             Log.debug("[LayerManager] Accordion", section.id, wasCollapsed ? "opened" : "closed");
     });
+    return accordionHeader;
 }
 
 function _renderSectionEl(section: LMSection, bodyEl: HTMLElement): void {
@@ -48,8 +68,9 @@ function _renderSectionEl(section: LMSection, bodyEl: HTMLElement): void {
         bodyEl
     );
     if (isCollapsed) sectionEl.classList.add("gl-layer-manager__section--collapsed");
+    let header: HTMLButtonElement | null = null;
     if (section.label) {
-        if (isCollapsible) _buildAccordionHeader(section, sectionEl);
+        if (isCollapsible) header = _buildAccordionHeader(section, sectionEl);
         else {
             const sectionTitle = domCreate("div", "gl-layer-manager__section-title", sectionEl);
             sectionTitle.textContent = section.label;
@@ -59,6 +80,13 @@ function _renderSectionEl(section: LMSection, bodyEl: HTMLElement): void {
     const sectionBody = isCollapsible
         ? domCreate("div", "gl-layer-manager__accordion-body", sectionEl)
         : sectionEl;
+    if (isCollapsible) {
+        // Collapsed, the body is only clipped (`grid-template-rows: 0fr`): `inert` takes its
+        // controls out of the tab order until the header opens it.
+        sectionBody.id = `gl-layer-manager-section-${section.id}`.replace(/\s+/g, "_");
+        sectionBody.inert = isCollapsed;
+        header?.setAttribute("aria-controls", sectionBody.id);
+    }
     if (section.id === "basemap") {
         if (BasemapSelector)
             BasemapSelector.render(

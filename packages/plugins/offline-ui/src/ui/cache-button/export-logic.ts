@@ -22,6 +22,7 @@ import { CacheControl } from "../../cache/cache-control.js";
 import { SyncManager } from "../../sync/sync-manager.js";
 import { ButtonControl } from "./button-control.js";
 import { tLabel as t } from "@geoleaf/host-runtime";
+import { setGlyphText } from "../glyph-text.js";
 
 /**
  * Releases the CacheControl currently mounted in the modal body, if any.
@@ -214,7 +215,7 @@ const ExportLogic = {
         const h3 = document.createElement("h3");
         h3.className = "gl-cache-export__title";
 
-        h3.textContent = `📤 ${t("storage.export.title")}`;
+        setGlyphText(h3, "📤", t("storage.export.title"));
         header.appendChild(h3);
 
         const p = document.createElement("p");
@@ -267,6 +268,7 @@ const ExportLogic = {
                 emoji.className = "gl-cache-export__stats-icon";
 
                 emoji.textContent = "📊";
+                emoji.setAttribute("aria-hidden", "true");
                 statsContainer.appendChild(emoji);
 
                 const statsText = document.createElement("div");
@@ -294,7 +296,7 @@ const ExportLogic = {
                     const exportJsonBtn = document.createElement("button");
                     exportJsonBtn.className = "gl-cache-export__btn gl-cache-export__btn--primary";
                     exportJsonBtn.type = "button";
-                    exportJsonBtn.textContent = `📥 ${t("storage.export.json")}`;
+                    setGlyphText(exportJsonBtn, "📥", t("storage.export.json"));
                     exportJsonBtn.onclick = () => this.exportPOIsAsJSON(pois as unknown[]);
                     actions.appendChild(exportJsonBtn);
 
@@ -302,7 +304,7 @@ const ExportLogic = {
                     const copyBtn = document.createElement("button");
                     copyBtn.className = "gl-cache-export__btn gl-cache-export__btn--secondary";
                     copyBtn.type = "button";
-                    copyBtn.textContent = `📋 ${t("storage.export.copy")}`;
+                    setGlyphText(copyBtn, "📋", t("storage.export.copy"));
                     copyBtn.onclick = () => this.copyPOIsToClipboard(pois as unknown[]);
                     actions.appendChild(copyBtn);
 
@@ -310,7 +312,7 @@ const ExportLogic = {
                     const clearBtn = document.createElement("button");
                     clearBtn.className = "gl-cache-export__btn gl-cache-export__btn--danger";
                     clearBtn.type = "button";
-                    clearBtn.textContent = `🗑️ ${t("storage.download.clearBtn")}`;
+                    setGlyphText(clearBtn, "🗑️", t("storage.download.clearBtn"));
                     clearBtn.onclick = () => this.clearLocalPOIs();
                     actions.appendChild(clearBtn);
 
@@ -323,6 +325,7 @@ const ExportLogic = {
                     emptyIcon.className = "gl-cache-export__empty-icon";
 
                     emptyIcon.textContent = "📭";
+                    emptyIcon.setAttribute("aria-hidden", "true");
                     emptyState.appendChild(emptyIcon);
 
                     const emptyText = document.createElement("p");

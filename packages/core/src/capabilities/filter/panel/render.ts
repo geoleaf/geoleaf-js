@@ -127,7 +127,20 @@ function _footer(config: FilterConfig): HTMLElement {
     return footer;
 }
 
-/** One field group `<div data-gl-filter-id data-gl-filter-kind>` + control. */
+/**
+ * The id of an element that another one points at (`aria-controls`, `aria-labelledby`),
+ * derived from the ids the profile gives — stable from one render to the next. The panel is
+ * one per page (`#gl-filter-panel`), so ids scoped under it are too. Whitespace, which an id
+ * cannot hold, becomes `_`.
+ */
+function _scopedId(...parts: string[]): string {
+    return ["gl-filter", ...parts].join("-").replace(/\s+/g, "_");
+}
+
+/**
+ * One field group `<div data-gl-filter-id data-gl-filter-kind>` + control. A titled group is
+ * a `role="group"` named by its title, so a screen reader says which field a control belongs to.
+ */
 function _renderField(field: FilterFieldDescriptor, opts: FieldOptions): HTMLElement | null {
     const control = _control(field, opts);
     if (!control) return null;
@@ -136,10 +149,14 @@ function _renderField(field: FilterFieldDescriptor, opts: FieldOptions): HTMLEle
         dataset: { glFilterId: field.id, glFilterKind: field.kind },
     });
     if (field.label) {
+        const titleId = _scopedId(field.id, "title");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-labelledby", titleId);
         group.appendChild(
             createElement("h3", {
                 className: "gl-filter-panel__group-title",
                 textContent: field.label,
+                attributes: { id: titleId },
             })
         );
     }
@@ -179,6 +196,8 @@ function _controlText(field: FilterFieldDescriptor): HTMLElement {
         placeholder: field.placeholder ?? "",
         // The dictionary's labels — they were hard-coded in French for every language.
         ariaLabel: field.label ?? getLabel("aria.search.bar"),
+        // The input's own name: without it, the placeholder named it, and it is often empty.
+        inputAriaLabel: field.label ?? getLabel("aria.search.input"),
         submitAriaLabel: getLabel("aria.search.submit"),
         clearAriaLabel: getLabel("aria.search.clear"),
         extraClass: "gl-filter-panel__search",
@@ -211,22 +230,37 @@ function _controlTaxonomy(opts: FieldOptions): HTMLElement | null {
     return wrap;
 }
 
+/**
+ * The disclosure button of a category's sub-list: a native `<button>` (Enter and Space
+ * activate it with no key handler of its own), named after the category — « Sous-catégories
+ * de Culture » — with its state in `aria-expanded`, and pointing at the list it shows.
+ */
+function _categoryArrow(categoryLabel: string, subListId: string): HTMLElement {
+    const arrow = createElement("button", {
+        type: "button",
+        className: "gl-filter-tree__arrow",
+        attributes: {
+            "aria-expanded": "false",
+            "aria-controls": subListId,
+            "aria-label": getLabel("aria.filter_panel.subcategories", categoryLabel),
+        },
+    });
+    // The glyph is decoration: the state is in `aria-expanded`, the name in `aria-label`.
+    arrow.appendChild(
+        createElement("span", { textContent: "▶", attributes: { "aria-hidden": "true" } })
+    );
+    return arrow;
+}
+
 /** A category `<li>`: arrow (if any sub) + category checkbox + nested sub-category list. */
 function _categoryItem(catId: string, cat: RenderCategoryNode): HTMLElement {
     const subEntries = Object.entries(cat.subcategories ?? {});
     const item = domCreate("li", "gl-filter-tree__item gl-filter-tree__item--category");
     const row = domCreate("div", "gl-filter-tree__row");
+    const subListId = _scopedId("subcategories", catId);
     row.appendChild(
         subEntries.length
-            ? createElement("span", {
-                  className: "gl-filter-tree__arrow",
-                  textContent: "▶",
-                  attributes: {
-                      role: "button",
-                      tabindex: "0",
-                      "aria-label": getLabel("ui.filter_panel.expand"),
-                  },
-              })
+            ? _categoryArrow(cat.label ?? catId, subListId)
             : domCreate("span", "gl-filter-tree__spacer")
     );
     const label = domCreate("label", "gl-filter-tree__label gl-filter-tree__label--category");
@@ -246,6 +280,10 @@ function _categoryItem(catId: string, cat: RenderCategoryNode): HTMLElement {
     item.appendChild(row);
     if (subEntries.length) {
         const subList = domCreate("ul", "gl-filter-tree gl-filter-tree--subcategories");
+        subList.id = subListId;
+        // Collapsed, the list is only clipped (`max-height: 0`): `inert` takes its
+        // checkboxes out of the tab order and of the accessibility tree until it opens.
+        subList.inert = true;
         for (const [subId, sub] of subEntries)
             subList.appendChild(_subCategoryItem(catId, subId, sub));
         item.appendChild(subList);
@@ -283,25 +321,24 @@ function _subCategoryItem(catId: string, subId: string, sub: RenderCategoryNode)
  * Wires the tree interactivity (delegated on the root `<ul>`): the expand/collapse
  * arrow, the parent→children checkbox cascade and the child→parent tri-state
  * (`indeterminate`). Change events bubble on to the panel, which auto-applies.
+ *
+ * The arrow is a native button, so a click covers the mouse, Enter and Space: a key
+ * handler beside it would toggle twice.
  */
 function _wireTaxonomyTree(root: HTMLElement): void {
     const toggleArrow = (arrow: Element): void => {
         const item = arrow.closest(".gl-filter-tree__item--category");
         if (!item) return;
-        arrow.textContent = item.classList.toggle("is-expanded") ? "▼" : "▶";
+        const expanded = item.classList.toggle("is-expanded");
+        arrow.setAttribute("aria-expanded", String(expanded));
+        const glyph = arrow.querySelector("span");
+        if (glyph) glyph.textContent = expanded ? "▼" : "▶";
+        const subList = item.querySelector<HTMLElement>(".gl-filter-tree--subcategories");
+        if (subList) subList.inert = !expanded;
     };
     root.addEventListener("click", (e) => {
         const arrow = (e.target as HTMLElement | null)?.closest?.(".gl-filter-tree__arrow");
         if (arrow) toggleArrow(arrow);
-    });
-    root.addEventListener("keydown", (e) => {
-        const ke = e;
-        if (ke.key !== "Enter" && ke.key !== " ") return;
-        const arrow = (ke.target as HTMLElement | null)?.closest?.(".gl-filter-tree__arrow");
-        if (arrow) {
-            ke.preventDefault();
-            toggleArrow(arrow);
-        }
     });
     root.addEventListener("change", (e) => {
         const target = e.target as HTMLInputElement | null;
@@ -345,9 +382,12 @@ function _controlTag(opts: FieldOptions): HTMLElement | null {
             className: "gl-filter-panel__tag-badge",
             dataset: { tagValue: opt.value },
             textContent: opt.label ?? opt.value,
+            // A toggle: its state is said, not only painted.
+            attributes: { "aria-pressed": "false" },
         });
         badge.addEventListener("click", () => {
-            badge.classList.toggle("gl-is-selected");
+            const selected = badge.classList.toggle("gl-is-selected");
+            badge.setAttribute("aria-pressed", String(selected));
             // Auto-apply on selection (parity with the legacy multi-tag selector): a
             // <button> fires no native change, so bubble one to the panel delegation.
             badge.dispatchEvent(new Event("change", { bubbles: true }));
@@ -420,7 +460,10 @@ function _rangeRow(
 function _controlRange(field: FilterFieldDescriptor): HTMLElement {
     const wrap = domCreate("div", "gl-filter-panel__control gl-filter-panel__control--range");
     if (field.bounds !== "both") {
-        const { input, value } = _rangeSlider(field, field.min ?? 0);
+        // One slider: it sets the field itself, so it bears the field's name.
+        const { input, value } = _rangeSlider(field, field.min ?? 0, {
+            "aria-label": field.label ?? field.field ?? field.id,
+        });
         input.addEventListener("input", () => {
             value.textContent = input.value;
         });

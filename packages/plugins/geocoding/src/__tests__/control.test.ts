@@ -59,16 +59,19 @@ describe("mountGeocodingControl", () => {
     // ── DOM construction ──────────────────────────────────────────────────────
 
     describe("DOM construction", () => {
-        it("creates wrapper with correct class and role", () => {
+        it("creates wrapper with correct class, the pill holding the one search landmark", () => {
             const wrapper = container.querySelector(".gl-geocoding-ctrl");
             expect(wrapper).not.toBeNull();
-            expect(wrapper.getAttribute("role")).toBe("search");
+            expect(wrapper.hasAttribute("role")).toBe(false);
+            expect(wrapper.querySelectorAll('[role="search"]').length).toBe(1);
             expect(wrapper.classList.contains("gl-geocoding-ctrl--top-right")).toBe(true);
         });
 
         it("creates search input with correct attributes", () => {
             const input = getInput();
-            expect(input.type).toBe("search");
+            // A combobox in `type="text"`: HTML refuses the role on a `type="search"` without `list`.
+            expect(input.type).toBe("text");
+            expect(input.getAttribute("role")).toBe("combobox");
             expect(input.placeholder).toBe("Search…");
             expect(input.getAttribute("aria-autocomplete")).toBe("list");
         });
@@ -260,10 +263,12 @@ describe("mountGeocodingControl", () => {
             expect(onSelect).toHaveBeenCalledWith({ label: "A", lat: 1, lng: 1 });
         });
 
-        it("Escape clears input and results", () => {
+        it("Escape closes the results first, then clears the input", () => {
+            getInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+            expect(getResultsList().hidden).toBe(true);
+            expect(getInput().value).not.toBe("");
             getInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
             expect(getInput().value).toBe("");
-            expect(getResultsList().hidden).toBe(true);
         });
     });
 
@@ -400,5 +405,42 @@ describe("mountGeocodingControl", () => {
             expect(lastWrapper.classList.contains("gl-geocoding-ctrl--bottom-left")).toBe(true);
             h2.destroy();
         });
+    });
+});
+
+describe("mountGeocodingControl — place in the Tab order", () => {
+    const config = { debounceMs: 300, minChars: 3, resultLimit: 5, position: "top-left" } as const;
+    const provider = { search: vi.fn(async () => []) };
+
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    it("in a positioned host, comes after its heading and before the bars over the map", () => {
+        // The page's shell: a heading, the theme bars, then the map — all in one positioned host.
+        const host = document.createElement("main");
+        host.style.position = "relative";
+        host.innerHTML =
+            '<h1>Title</h1><div id="themes"><button>Theme</button></div><div id="map"></div>';
+        document.body.appendChild(host);
+        const map = host.querySelector<HTMLElement>("#map")!;
+
+        const handle = mountGeocodingControl(map, provider, config, vi.fn());
+        expect([...host.children].map((c) => c.id || c.tagName.toLowerCase())).toEqual([
+            "h1",
+            "div",
+            "themes",
+            "map",
+        ]);
+        expect(host.children[1]!.classList.contains("gl-geocoding-ctrl")).toBe(true);
+        handle.destroy();
+    });
+
+    it("in a host that is not positioned, stays inside the map", () => {
+        const map = document.createElement("div");
+        document.body.appendChild(map);
+        const handle = mountGeocodingControl(map, provider, config, vi.fn());
+        expect(map.querySelector(".gl-geocoding-ctrl")).not.toBeNull();
+        handle.destroy();
     });
 });

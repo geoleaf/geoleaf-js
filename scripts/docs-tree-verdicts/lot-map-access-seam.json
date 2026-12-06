@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "map-access-seam",
+    "scope": ["packages/libs/host-runtime/src/map-access-seam.ts"],
+    "verdicts": {
+        "packages/libs/host-runtime/src/map-access-seam.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "L'accès clavier à la carte du cœur, pour un greffon : `getMapAccess()` rend `GeoLeaf.MapAccess` (`openFeature`, `pickPoint`, `pickExtent`) quand la capacité peut servir, `null` sinon ; types en miroir de `MapAccessPublicApi`",
+            "confidence": "haute",
+            "rationale": "Aucun greffon ne pouvait atteindre la capacité : la table ne pouvait pas ouvrir la fiche d'une ligne, l'impression ne pouvait pas demander une emprise au clavier. Une seule déclaration au lieu d'une copie par greffon, sur le modèle de `geolocation-seam.ts`, sans import du cœur. Tenu par `src/__tests__/map-access-seam.test.ts` et la garde MAS du cœur, tous deux vus rougir"
+        }
+    }
+}

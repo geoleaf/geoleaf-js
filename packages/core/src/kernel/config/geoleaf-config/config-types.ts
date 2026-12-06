@@ -60,7 +60,15 @@ export interface MapConfig {
 export interface DataConfig {
     /** Name of the active profile to load. */
     activeProfile?: string;
-    /** Base path to the profiles directory. Default "profiles". */
+    /**
+     * Base path to the profiles directory. Default `"profiles"`.
+     *
+     * A path relative to the page, or an absolute `http(s)` URL when the profiles live on
+     * another server — the profile folder is then copied there as-is, its layers keeping their
+     * relative paths. The active profile is read at `<profilesBasePath>/<activeProfile>/profile.json`;
+     * blanks and a trailing slash are ignored. A remote server must answer over HTTPS, with CORS
+     * and `application/json` (§10 of the server contract the deploy writes next to the application).
+     */
     profilesBasePath?: string;
     /**
      * Content fingerprint of the profile, appended to every profile resource request.

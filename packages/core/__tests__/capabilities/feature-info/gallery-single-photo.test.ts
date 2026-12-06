@@ -34,13 +34,14 @@ function clickMain(wrap: HTMLElement): void {
 }
 
 describe("galerie d'une seule photo", () => {
-    it("le clic sur l'image ouvre la visionneuse, « 1 / 1 »", () => {
+    it("le clic sur l'image ouvre la visionneuse, « Image 1 sur 1 »", () => {
         const { wrap, viewer } = mount(["https://e.test/1.jpg"]);
         clickMain(wrap);
         expect(viewer.isOpen()).toBe(true);
         const img = document.querySelector<HTMLImageElement>(".gl-poi-lightbox-global img");
         expect(img?.src).toBe("https://e.test/1.jpg");
-        expect(img?.alt).toBe("1 / 1");
+        // The alternative text says the position in words; « 1 / 1 » stays the visible counter.
+        expect(img?.alt).toBe("Image 1 sur 1");
         // One photo: nothing to navigate to.
         expect(document.querySelector(".gl-poi-lightbox__prev")).toBeNull();
         viewer.close();

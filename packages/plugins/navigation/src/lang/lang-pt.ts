@@ -32,6 +32,7 @@ const langTemplatePt = {
     "navigation.maneuver.fork.right": "Mantenha-se à direita na bifurcação",
     "navigation.maneuver.roundabout": "Entre na rotunda",
     "navigation.session.stop": "Parar a navegação",
+    "navigation.session.voice": "Avisos de voz",
     "navigation.session.finish": "Terminar",
     "navigation.session.continue": "Continuar",
     "navigation.session.arrived": "Chegou.",

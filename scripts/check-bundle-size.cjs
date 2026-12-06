@@ -272,7 +272,10 @@ const PLUGIN_BUDGETS_GZ_KB = {
     "file-import": { boot: { warn: 20, fail: 23 }, total: { warn: 20, fail: 23 } }, // 17.07
     flatgeobuf: { boot: { warn: 15, fail: 17 }, total: { warn: 15, fail: 17 } }, // 12.48
     // geocoding: zero npm deps (native fetch) + a small copied pill-search/CSS.
-    geocoding: { boot: { warn: 7, fail: 8 }, total: { warn: 7, fail: 8 } }, // 5.78
+    // Fail raised 8 → 8.5 on 05/12/2026, by decision: the ARIA 1.2 combobox and the count of
+    // results said in the control's status line took it from 7.9 to 8.17 (the shared announcer
+    // was measured at 8.6 and left out). The warn stays lit.
+    geocoding: { boot: { warn: 7, fail: 8.5 }, total: { warn: 7, fail: 8.5 } }, // 8.17
     // table: zero npm deps — renderer + selection + export + the in-house OOXML (.xlsx)
     // writer inlined (rollup inlineDynamicImports).
     table: { boot: { warn: 18, fail: 20 }, total: { warn: 18, fail: 20 } }, // 15.10

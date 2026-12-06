@@ -78,11 +78,14 @@ const MAGNIFIER_PATH = "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z";
 const CLOSE_PATH = "M18 6L6 18M6 6l12 12";
 
 function _createIcon(pathData: string, size: number): SVGElement {
-    return DOMSecurity.createSVGIcon(size, size, pathData, {
+    const svg = DOMSecurity.createSVGIcon(size, size, pathData, {
         stroke: "currentColor",
         strokeWidth: "2",
         fill: "none",
     });
+    // Decorative: the button around it carries the name.
+    svg.setAttribute("aria-hidden", "true");
+    return svg;
 }
 
 /** DOM elements that make up a pill search input (before behaviour wiring). */
@@ -105,6 +108,9 @@ function _buildPillDom(opts: PillSearchOptions): PillSearchDom {
     input.className = "gl-pill-search__input";
     input.placeholder = opts.placeholder;
     input.setAttribute("aria-label", opts.inputAriaLabel ?? opts.placeholder);
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    input.title = opts.inputAriaLabel ?? opts.placeholder;
     input.setAttribute("autocomplete", "off");
     input.setAttribute("autocorrect", "off");
     input.setAttribute("spellcheck", "false");

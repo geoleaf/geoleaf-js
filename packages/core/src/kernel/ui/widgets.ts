@@ -112,8 +112,14 @@ const _UIWidgets = {
         toggleEl.setAttribute("aria-hidden", "true");
         toggleEl.textContent = "\u25b6";
 
-        // Body of the accordion
+        // Body of the accordion — the object of the header's `aria-expanded`, named by
+        // `aria-controls`. The id is derived from the layer, one accordion per layer.
         const bodyEl = domCreate("div", "gl-legend__accordion-body", accordionEl);
+        bodyEl.id = `gl-legend-accordion-${config.layerId}`.replace(/\s+/g, "_");
+        headerEl.setAttribute("aria-controls", bodyEl.id);
+        // Folded, the body is only clipped by the grid (height 0): `inert` takes its entries
+        // out of the accessibility tree too, or a screen reader reads a closed section.
+        bodyEl.inert = !!config.collapsed;
 
         // Click handler on the header
         const onToggle = (ev: Event): void => {
@@ -129,6 +135,7 @@ const _UIWidgets = {
 
             const isCollapsed = accordionEl.classList.toggle("gl-legend__accordion--collapsed");
             headerEl.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+            bodyEl.inert = isCollapsed;
 
             // Callback optional
             if (typeof config.onToggle === "function") {

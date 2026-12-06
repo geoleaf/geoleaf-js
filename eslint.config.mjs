@@ -261,15 +261,6 @@ export default [
             // ignored because of a matching ignore pattern" with the single
             // `"scripts/"` entry. The second pattern thus changed nothing, and its
             // justification described an ESLint behaviour that is not its own.
-            // Demo extensions — explicitly non-production code
-            // ("must NOT be deployed" / "browser-side scratch, NOT a production module").
-            // Confirmed out of scope after audit.
-            //
-            // `"**/poc/"` removed in the same gesture: 0 `poc/` directories in the
-            // repo. The comment covered both patterns, which made the dead one
-            // indistinguishable from the live one — `**/demo/` does match
-            // (`packages/plugins/connector/demo`).
-            "**/demo/",
             // `**/sw-core.js` REMOVED from here. The pattern dated from a
             // two-tracked-copies era, one deleted (`1502ea18`) after measurement:
             // it was byte-identical to `dist/`. Only ONE remains, the source

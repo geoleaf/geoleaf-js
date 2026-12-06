@@ -191,6 +191,9 @@ describe("showLoginModal", () => {
             // forgotLink should still be hidden
             const forgotLink = document.querySelector<HTMLAnchorElement>("#gc-link-forgot");
             expect(forgotLink!.hidden).toBe(true);
+            // ...and valid HTML while hidden: no `target` on an `<a>` without `href`.
+            expect(forgotLink!.hasAttribute("href")).toBe(false);
+            expect(forgotLink!.hasAttribute("target")).toBe(false);
 
             document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
             await promise.catch(() => {});
@@ -295,7 +298,7 @@ describe("showLoginModal", () => {
             expect(getError().textContent).toContain("remplir");
         });
 
-        it("disables fields while submitting (setLoading=true)", async () => {
+        it("holds the form busy while submitting, without taking the focus (setLoading=true)", async () => {
             const { AuthClient } = await import("../auth-client.js");
             let resolveLogin: () => void;
             (AuthClient.login as ReturnType<typeof vi.fn>).mockReturnValue(
@@ -311,9 +314,18 @@ describe("showLoginModal", () => {
             getPasswordInput().value = "password123";
             getForm().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
-            await vi.waitFor(() => expect(getSubmitBtn().disabled).toBe(true));
-            expect(getLoginInput().disabled).toBe(true);
+            // Busy, NOT disabled: a disabled submit button drops the focus of the user who has
+            // just pressed it to <body>. The fields go read-only for the same reason.
+            await vi.waitFor(() => expect(getSubmitBtn().getAttribute("aria-busy")).toBe("true"));
+            expect(getSubmitBtn().getAttribute("aria-disabled")).toBe("true");
+            expect(getSubmitBtn().disabled).toBe(false);
+            expect(getLoginInput().readOnly).toBe(true);
+            expect(getLoginInput().disabled).toBe(false);
             expect(getSubmitBtn().textContent).toContain("Connexion");
+            // A second press while the first sign-in runs is swallowed.
+            const calls = (AuthClient.login as ReturnType<typeof vi.fn>).mock.calls.length;
+            getSubmitBtn().click();
+            expect(AuthClient.login).toHaveBeenCalledTimes(calls);
 
             resolveLogin!();
             await promise;
@@ -425,7 +437,10 @@ describe("showLoginModal", () => {
             getLoginInput().value = "user@example.com";
             getPasswordInput().value = "pwd";
             getForm().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-            await vi.waitFor(() => expect(getError().hidden).toBe(false));
+            // A refusal shows in the error line; a `429` that says how long, in the wait line.
+            const shown = (): boolean =>
+                !getError().hidden || document.getElementById("gc-hold")?.hidden === false;
+            await vi.waitFor(() => expect(shown()).toBe(true));
         }
 
         /** An `AuthError` as `auth-client` throws it for a refusal that declared a problem. */
@@ -672,10 +687,49 @@ describe("showLoginModal", () => {
             promise = showLoginModal(BASE_CONFIG);
             await vi.waitFor(() => expect(getOverlay()).not.toBeNull());
 
-            const overlay = getOverlay()!;
-            expect(overlay.getAttribute("role")).toBe("dialog");
-            expect(overlay.getAttribute("aria-modal")).toBe("true");
-            expect(overlay.getAttribute("aria-labelledby")).toBe("gc-modal-title");
+            // The CARD is the dialog — not the backdrop, which would make the dimmed page one.
+            const card = getModal()!;
+            expect(card.getAttribute("role")).toBe("dialog");
+            expect(card.getAttribute("aria-modal")).toBe("true");
+            expect(card.getAttribute("aria-labelledby")).toBe("gc-modal-title");
+            expect(getOverlay()!.hasAttribute("role")).toBe(false);
+
+            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+            await promise.catch(() => {});
+        });
+
+        it("gives the focus back to the control that opened the window", async () => {
+            const opener = document.createElement("button");
+            document.body.appendChild(opener);
+            opener.focus();
+
+            promise = showLoginModal(BASE_CONFIG);
+            await vi.waitFor(() => expect(getOverlay()).not.toBeNull());
+            expect(getModal()!.contains(document.activeElement)).toBe(true);
+
+            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+            await promise.catch(() => {});
+            expect(document.activeElement).toBe(opener);
+            opener.remove();
+        });
+
+        it("keeps Tab inside the window when the focused control was disabled under it", async () => {
+            promise = showLoginModal(BASE_CONFIG);
+            await vi.waitFor(() => expect(getOverlay()).not.toBeNull());
+            const submit = getModal()!.querySelector<HTMLButtonElement>("button[type=submit]")!;
+            submit.focus();
+            // What a real browser does when a sign-in disables the focused submit button.
+            submit.blur();
+            submit.disabled = true;
+
+            const tab = new KeyboardEvent("keydown", {
+                key: "Tab",
+                bubbles: true,
+                cancelable: true,
+            });
+            document.body.dispatchEvent(tab);
+            expect(tab.defaultPrevented).toBe(true);
+            expect(getModal()!.contains(document.activeElement)).toBe(true);
 
             document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
             await promise.catch(() => {});

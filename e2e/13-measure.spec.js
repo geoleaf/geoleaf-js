@@ -441,7 +441,7 @@ test.describe("[measure] units, export, persistence, a11y", () => {
         await expect.poll(() => featureCount(page), { timeout: 8000 }).toBe(before);
     });
 
-    test("the open measure menu passes a WCAG 2.1 AA axe scan", async ({ page }) => {
+    test("the open measure menu passes a WCAG 2.2 AA axe scan", async ({ page }) => {
         const errors = await boot(page);
         await armMeasure(page);
         await openMenu(page);

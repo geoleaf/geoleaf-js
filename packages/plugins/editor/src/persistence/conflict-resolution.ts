@@ -137,6 +137,10 @@ function _prompt(detail: ConflictEventDetail, ctx: ConflictResolveContext): Prom
 
         const shell = createModalShell({
             panelClass: "gl-editor-conflict-modal",
+            // Escape postpones the decision: nothing is written, the caller is released, and the
+            // conflict comes back at the next save. Without it the modal went and the promise
+            // stayed pending for ever.
+            onDismiss: () => resolve(),
             fill(dialog) {
                 const title = _el("h2", "gl-form-modal__delete-title");
                 title.textContent = _getLabel("editor.sync.conflict.title");
@@ -155,6 +159,7 @@ function _prompt(detail: ConflictEventDetail, ctx: ConflictResolveContext): Prom
                 btnLocal.addEventListener("click", () => run(() => _keepLocal(detail, ctx)));
                 btnServer.addEventListener("click", () => run(() => _keepServer(detail, ctx)));
                 btnMerge.addEventListener("click", () => run(() => _openMergeUi(detail, ctx)));
+                return { title, description: body };
             },
         });
     });
@@ -186,6 +191,8 @@ function _openMergeUi(detail: ConflictEventDetail, ctx: ConflictResolveContext):
 
         const shell = createModalShell({
             panelClass: "gl-editor-conflict-merge",
+            // Escape is the chooser's Cancel: nothing merged, nothing written.
+            onDismiss: () => resolve(),
             fill(dialog) {
                 const title = _el("h2", "gl-form-modal__delete-title");
                 title.textContent = _getLabel("editor.sync.conflict.merge.title");
@@ -218,6 +225,7 @@ function _openMergeUi(detail: ConflictEventDetail, ctx: ConflictResolveContext):
                         ctx
                     ).then(resolve, reject);
                 });
+                return { title };
             },
         });
     });

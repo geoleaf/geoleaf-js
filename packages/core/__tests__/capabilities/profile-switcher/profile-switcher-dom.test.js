@@ -65,11 +65,13 @@ afterEach(() => {
 });
 
 describe("createProfileSelect()", () => {
-    it("renders one option per profile, icon prefixed when present", () => {
+    it("renders one option per profile, by its name alone — never its icon", () => {
+        // An option holds text only: an emoji in it is spelled out by a screen reader before
+        // every name (RGAA 13.5), and nothing can hide it there.
         const el = createProfileSelect(PROFILES, "tourism", () => {});
         const options = el.querySelectorAll("option");
         expect(options).toHaveLength(2);
-        expect(options[0].textContent).toBe("🏖️ Tourisme");
+        expect(options[0].textContent).toBe("Tourisme");
         expect(options[1].textContent).toBe("France Rail");
     });
 
@@ -83,22 +85,51 @@ describe("createProfileSelect()", () => {
         expect(el.querySelector("select").getAttribute("aria-label")).toBeTruthy();
     });
 
-    it("calls onSwitch when a different profile is chosen", () => {
+    // Choosing in the list only selects: a `change` that reloaded the page made every
+    // keyboard arrow press inside a closed <select> leave the app (WCAG 3.2.2). The
+    // switch is committed by the « Apply » button.
+    const apply = (el) => el.querySelector(".gl-profile-switcher__apply");
+
+    it("does NOT switch on change: choosing in the list only selects", () => {
         const onSwitch = vi.fn();
         const el = createProfileSelect(PROFILES, "tourism", onSwitch);
         const select = el.querySelector("select");
         select.value = "france-rail";
         select.dispatchEvent(new Event("change"));
-        expect(onSwitch).toHaveBeenCalledWith("france-rail");
+        expect(onSwitch).not.toHaveBeenCalled();
+        expect(apply(el).getAttribute("aria-disabled")).toBe("false");
     });
 
-    it("does NOT call onSwitch when the active profile is re-selected", () => {
-        // Reloading onto the profile already displayed would be a wasted round-trip.
+    it("calls onSwitch when « Apply » is pressed on a different profile", () => {
         const onSwitch = vi.fn();
         const el = createProfileSelect(PROFILES, "tourism", onSwitch);
         const select = el.querySelector("select");
-        select.value = "tourism";
+        select.value = "france-rail";
         select.dispatchEvent(new Event("change"));
+        apply(el).click();
+        expect(onSwitch).toHaveBeenCalledWith("france-rail");
+    });
+
+    it("« Apply » is a named button, inert while the active profile is selected", () => {
+        // Reloading onto the profile already displayed would be a wasted round-trip.
+        const onSwitch = vi.fn();
+        const el = createProfileSelect(PROFILES, "tourism", onSwitch);
+        const button = apply(el);
+        expect(button.tagName).toBe("BUTTON");
+        expect(button.getAttribute("type")).toBe("button");
+        expect(button.textContent).toBeTruthy();
+        // aria-disabled, not disabled: the button stays in the tab order and says why.
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        button.click();
+        expect(onSwitch).not.toHaveBeenCalled();
+    });
+
+    it("« Apply » follows a late-resolved active profile", () => {
+        const onSwitch = vi.fn();
+        const el = createProfileSelect(PROFILES, null, onSwitch);
+        syncProfileSelect(el, "france-rail");
+        expect(apply(el).getAttribute("aria-disabled")).toBe("true");
+        apply(el).click();
         expect(onSwitch).not.toHaveBeenCalled();
     });
 

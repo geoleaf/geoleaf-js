@@ -93,9 +93,41 @@ function writeAt(values: Record<string, unknown>, id: string, v: unknown): void 
     cur[last] = v;
 }
 
-/** Control a field's error message describes, whatever component rendered it. */
+/**
+ * Control a field's error message describes, whatever component rendered it.
+ *
+ * The first of an `input`, `select`, `textarea` or `fieldset` in document order: a group (rating,
+ * gallery, hours, radio and checkbox groups) is found before the inputs it holds, and it is the
+ * one that stays when a component rebuilds its inside. A wrapper that is itself a group is its
+ * own control.
+ */
 function _controlOf(wrap: HTMLElement): HTMLElement | null {
+    // A wrapper may BE the group (gallery, hours): `querySelector` only searches below it, and
+    // found the gallery's hidden file input.
+    if (wrap.tagName === "FIELDSET") return wrap;
     return wrap.querySelector<HTMLElement>("input, select, textarea, fieldset");
+}
+
+/**
+ * Says a required field is required — to assistive technology and in words.
+ *
+ * The label's asterisk is CSS: some readers say « star », others nothing. The word goes into the
+ * label, visually hidden, and `aria-required` onto a single control (a group's radios carry
+ * the word through their legend).
+ *
+ * @param wrap  - The field wrapper.
+ * @param field - Its descriptor.
+ */
+function _wireRequired(wrap: HTMLElement, field: FieldConfig): void {
+    if (!field.required) return;
+    const label = wrap.querySelector<HTMLElement>(".gl-form-label");
+    if (label && !label.querySelector(".gl-form-sr-only")) {
+        const words = _el("span", "gl-form-sr-only");
+        words.textContent = ` (${_getLabel("form.label.required")})`;
+        label.appendChild(words);
+    }
+    const ctl = _controlOf(wrap);
+    if (ctl && ctl.tagName !== "FIELDSET") ctl.setAttribute("aria-required", "true");
 }
 
 /**
@@ -209,6 +241,7 @@ export function createFieldRendererBridge(
         renderedEls.set(field.id, el);
         errors.set(field.id, null);
         _wireErrorSlot(el, field.id);
+        _wireRequired(el, field);
     });
 
     _wireErrorClearing(container, errors);

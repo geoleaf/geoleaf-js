@@ -92,6 +92,9 @@ export function buildPaletteButton(variant: "desktop" | "mobile"): HTMLButtonEle
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
     svg.setAttribute("stroke-width", "2");
+    // Decorative: the button carries the name (RGAA 1.2.4).
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", SVG_PALETTE);
     svg.appendChild(path);

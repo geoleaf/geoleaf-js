@@ -71,8 +71,10 @@
     /* display togglé via JS */
 }
 
+/* Visible, it takes the pointer: WCAG 1.4.13 asks that it can be hovered without vanishing. */
 .gl-toolbar-tooltip.gl-is-visible {
     opacity: 1;
+    pointer-events: auto;
 }
 
 /* ======================================================================

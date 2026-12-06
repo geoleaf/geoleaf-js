@@ -30,6 +30,8 @@
    Panneau de contenu - glisse de la droite (max-width 0 -> 320px)
    -------------------------------------------------------------------------- */
 .gl-rp-content {
+    /* After the tabs in the document (reading order), on their left on screen. */
+    order: -1;
     overflow: hidden;
     max-width: 0;
     display: flex;

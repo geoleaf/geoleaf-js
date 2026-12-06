@@ -17,6 +17,7 @@
 const langTemplateFr = {
     "position-share.toolbar.button": "Partager",
     "position-share.status.emitting": "Partage de ma position en cours",
+    "position-share.status.stopped": "Partage de ma position arrêté",
     "position-share.error.noGeolocation":
         "Le partage de position demande la géolocalisation, absente de cette application.",
     "position-share.error.modeOff": "Le partage de position est désactivé par le profil.",

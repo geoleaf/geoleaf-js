@@ -11,6 +11,7 @@
  * `geoCompute` (S4): a missing consumer, not a superfluous producer.
  * https://geoleaf.dev
  */
+import { announce } from "@geoleaf/host-runtime";
 import { _el, _getLabel } from "./internal.js";
 import {
     segmentLengths,
@@ -20,7 +21,7 @@ import {
     formatArea,
     withClosingVertex,
 } from "./compute.js";
-import type { Units } from "./types.js";
+import type { MeasureFeature, Units } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -87,6 +88,11 @@ export function initRecapBox(container: HTMLElement): void {
     _recapEl = _el("div", "gl-measure-recap gl-measure-recap--hidden");
 
     const table = _el("table", "gl-measure-recap__table");
+    // The table's name: said by a screen reader on entering it, hidden on screen — the box
+    // sits beside the measure it describes.
+    const caption = table.createCaption();
+    caption.className = "gl-measure-recap__caption";
+    caption.textContent = _getLabel("measure.recap.caption");
 
     // Table header
     const thead = table.createTHead();
@@ -191,6 +197,34 @@ export function renderRecapFromSession(
     }
 
     renderRecap(rows, total);
+}
+
+/** The measures whose result is said; an annotation is not one. */
+const _SAID = new Set(["distance", "polygon", "rect", "circle", "gps"]);
+
+/**
+ * Says a finished measure once, politely: the box shows the vertices of the measure under way
+ * and is emptied when it ends, so the result is otherwise only drawn on the map.
+ *
+ * @param feature - The measure just added to the collection.
+ * @param units - The units in force.
+ * @param decimals - The configured decimals.
+ */
+export function announceMeasureResult(
+    feature: MeasureFeature,
+    units: Units,
+    decimals: { distance: number; area: number }
+): void {
+    const p = feature.properties;
+    if (!_SAID.has(p.measureType)) return;
+    const length = formatDistance(p.lengthM ?? 0, units.distance, decimals.distance);
+    const text =
+        typeof p.areaM2 === "number"
+            ? _getLabel("measure.announce.area")
+                  .replace("{area}", formatArea(p.areaM2, units.area, decimals.area))
+                  .replace("{perimeter}", length)
+            : _getLabel("measure.announce.distance").replace("{length}", length);
+    announce(text, { key: "measure:result" });
 }
 
 /** Hides the recap box and empties its rows. */

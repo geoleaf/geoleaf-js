@@ -98,6 +98,10 @@ function createSVGIcon(
     svg.setAttribute("stroke-width", String(options.strokeWidth ?? "2"));
     svg.setAttribute("stroke-linecap", options.strokeLinecap ?? "round");
     svg.setAttribute("stroke-linejoin", options.strokeLinejoin ?? "round");
+    // Decorative: every icon built here sits in a control that carries its own name, and an
+    // icon left in the accessibility tree is an image with no alternative (RGAA 1.2.4).
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
 
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", pathData);

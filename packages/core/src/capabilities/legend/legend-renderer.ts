@@ -93,6 +93,8 @@ function renderItem(container: HTMLElement, item: LegendItem): HTMLElement | und
     const itemEl = domCreate("div", "gl-legend__item", container);
 
     const symbolEl = domCreate("div", "gl-legend__symbol", itemEl);
+    // The swatch illustrates the label beside it: read out, it was an unnamed graphic.
+    symbolEl.setAttribute("aria-hidden", "true");
     renderSymbol(symbolEl, item);
 
     const textContainer = domCreate("div", "gl-legend__text", itemEl);

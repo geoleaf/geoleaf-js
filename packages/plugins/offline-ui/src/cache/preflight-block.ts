@@ -37,7 +37,7 @@
  * modal never calls `onRemove`, and every round trip through the Export tab rebuilds this body.
  */
 
-import { Log } from "@geoleaf/host-runtime";
+import { Log, getActiveLang } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
 import { StorageContract } from "../shared/storage-contract.js";
 
@@ -94,15 +94,16 @@ function _layerLabel(layerId: string): string {
 }
 
 /**
- * A clock reading of `at`, in the page's language — an expiry is compared with the trip's end,
- * and a duration would go stale while the window stays open.
+ * A clock reading of `at`, in the map's language (not the host page's `<html lang>`) — an
+ * expiry is compared with the trip's end, and a duration would go stale while the window stays
+ * open.
  */
 function _clock(at: number): string {
     const options: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
     try {
-        return new Date(at).toLocaleString(document.documentElement.lang || undefined, options);
+        return new Date(at).toLocaleString(getActiveLang() || undefined, options);
     } catch {
-        // A `lang` attribute that is not a valid tag — the browser's own locale then.
+        // A language code that is not a valid tag — the browser's own locale then.
         return new Date(at).toLocaleString(undefined, options);
     }
 }

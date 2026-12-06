@@ -18,6 +18,7 @@
 const langTemplateDe = {
     "position-share.toolbar.button": "Teilen",
     "position-share.status.emitting": "Mein Standort wird geteilt",
+    "position-share.status.stopped": "Standortfreigabe beendet",
     "position-share.error.noGeolocation":
         "Das Teilen Ihres Standorts erfordert die Ortung, über die diese Anwendung nicht verfügt.",
     "position-share.error.modeOff": "Das Teilen des Standorts ist im Profil ausgeschaltet.",

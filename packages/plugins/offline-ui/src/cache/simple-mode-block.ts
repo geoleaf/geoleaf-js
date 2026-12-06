@@ -5,7 +5,7 @@
  * https://geoleaf.dev
  */
 
-import { Log, coreConfigGet, tLabel as t } from "@geoleaf/host-runtime";
+import { Log, coreConfigGet, getActiveLang, tLabel as t } from "@geoleaf/host-runtime";
 import { createElement } from "../utils/dom-helpers.js";
 import { StorageContract } from "../shared/storage-contract.js";
 
@@ -19,7 +19,12 @@ interface StatusLike {
     cachedAt?: number | null;
 }
 
-/** The time of the last preparation — the clock alone today, the date with it otherwise. */
+/**
+ * The time of the last preparation — the clock alone today, the date with it otherwise.
+ *
+ * In the MAP's language, not the page's `<html lang>`: embedded in a host page
+ * (`ui.syncDocumentLang: false`), the two differ, and the date was formatted in the host's.
+ */
 function _when(at: number): string {
     const date = new Date(at);
     const sameDay = date.toDateString() === new Date().toDateString();
@@ -27,9 +32,9 @@ function _when(at: number): string {
         ? { timeStyle: "short" }
         : { dateStyle: "short", timeStyle: "short" };
     try {
-        return date.toLocaleString(document.documentElement.lang || undefined, options);
+        return date.toLocaleString(getActiveLang() || undefined, options);
     } catch {
-        // A `lang` attribute that is not a valid tag — the browser's own locale then.
+        // A language code that is not a valid tag — the browser's own locale then.
         return date.toLocaleString(undefined, options);
     }
 }

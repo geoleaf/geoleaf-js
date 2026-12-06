@@ -30,6 +30,7 @@ import { Log } from "../../utils/log/index.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { FetchHelper } from "../../utils/general/fetch-helper.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
 import { asObject } from "../../utils/general/type-guards.js";
 import { resolveDefaultThemeId } from "../config/default-theme.js";
 import { readThemeView, type ThemeViewDeclaration } from "../config/view-extent.js";
@@ -228,6 +229,24 @@ function _settleLoad(
     return tracked;
 }
 
+/**
+ * The address of a legacy profile's `themes.json`, at the profile root — under the CONFIGURED
+ * `data.profilesBasePath`, like every other resource of the profile. It used to be asked under a
+ * hard-coded `profiles/`: a profile served by another server had its themes looked up on the
+ * application's. The `/demo/` page layout keeps its historical fallback.
+ *
+ * @param profileId - The profile whose themes are wanted.
+ * @returns The `themes.json` address.
+ */
+function _legacyThemesPath(profileId: string): string {
+    const isInDemo = window.location.pathname.includes("/demo/");
+    const configuredBase = getGeoLeaf()?.Config?.get?.("data.profilesBasePath");
+    const basePath = isInDemo
+        ? normalizeProfilesBasePath(configuredBase, "../profiles")
+        : normalizeProfilesBasePath(configuredBase, "profiles");
+    return `${basePath}/${profileId}/themes.json`;
+}
+
 const _ThemeLoader = {
     /**
      * Loads the theme configuration of a profile.
@@ -304,9 +323,7 @@ const _ThemeLoader = {
         }
 
         // Legacy profiles only: themes.json lives at the profile root.
-        const isInDemo = window.location.pathname.includes("/demo/");
-        const basePath = isInDemo ? "../" : "";
-        const themesPath = `${basePath}profiles/${profileId}/themes.json`;
+        const themesPath = _legacyThemesPath(profileId);
 
         return _settleLoad(
             profileId,

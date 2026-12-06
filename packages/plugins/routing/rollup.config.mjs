@@ -15,8 +15,11 @@ export default {
         sourcemap: true,
         inlineDynamicImports: true,
     },
-    // @geoleaf/core is always external (provided by the host page).
-    external: [/^@geoleaf\/core/],
+    // @geoleaf/core is external (provided by the host page) — the ROOT package only. The `$`
+    // anchor is load-bearing: unanchored, the core subpath imported by `parse-point.ts` would stay
+    // a bare specifier in the bundle, which a browser cannot resolve. Anchored, that pure,
+    // import-free module is bundled, as in `editor` and `offline-ui`.
+    external: [/^@geoleaf\/core$/],
     // `pkg` carries the bundle's licence banner (LIC-04). ⚠️ Without it, a
     // generated plugin would be born with a notice-less bundle — and
     // `packages/_*` is excluded from the `workspaces` globs, so `packages.cjs`

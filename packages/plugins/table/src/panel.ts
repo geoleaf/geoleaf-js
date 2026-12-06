@@ -17,6 +17,7 @@ import { events as _events } from "./utils/events.js";
 import { TableContract } from "./table-seam.js";
 import { tLabel as getLabel } from "@geoleaf/host-runtime";
 import { createResizeHandle } from "./panel-resize.js";
+import { createExportDropdown, unbindExportDocListener } from "./export-menu.js";
 import { DEFAULTS } from "./config.js";
 import { TableRenderer } from "./renderer.js";
 import * as viewModel from "./view-model.js";
@@ -143,7 +144,8 @@ function createToolbar(config: TableConfig) {
                 "export",
                 formats,
                 (fmt) => TableContract.exportSelection(fmt),
-                true
+                true,
+                _TablePanel._eventCleanups
             )
         );
         toolbar.appendChild(
@@ -152,7 +154,8 @@ function createToolbar(config: TableConfig) {
                 "export-layer",
                 formats,
                 (fmt) => TableContract.exportLayerAll(fmt),
-                false
+                false,
+                _TablePanel._eventCleanups
             )
         );
     }
@@ -189,6 +192,9 @@ function createLayerSelector() {
     // The placeholder option is not a name either: it is the current value, and it is
     // replaced as soon as a layer is picked.
     select.setAttribute("aria-label", getLabel("aria.table.layerSelect"));
+    // And as a `title`: a field named by `aria-label` alone has a label no one sees (RGAA
+    // 11.1.3); the tooltip shows it to the pointer, which is the technique the test accepts.
+    select.title = getLabel("aria.table.layerSelect");
 
     // Option by default
     const defaultOption = document.createElement("option");
@@ -293,6 +299,11 @@ function createSearchInput() {
     input.id = "geoleaf-table-search-input";
     input.name = "geoleaf-table-search-input";
     input.placeholder = getLabel("placeholder.search.input");
+    // A placeholder is not a name: it vanishes as soon as something is typed.
+    input.setAttribute("aria-label", getLabel("aria.table.search"));
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    input.title = getLabel("aria.table.search");
     input.className = "gl-table-panel__search-input";
     input.setAttribute("data-table-search", "");
 
@@ -371,105 +382,6 @@ function createButton(
     }
 
     return button;
-}
-
-const _FORMAT_LABELS: Record<string, string> = {
-    geojson: "GeoJSON",
-    csv: "CSV",
-    kml: "KML",
-    gpx: "GPX",
-    excel: "Excel (.xlsx)",
-};
-
-let _docExportListenerBound = false;
-
-function _closeAllExportDropdowns(): void {
-    document.querySelectorAll(".gl-table-export-group.gl-is-open").forEach((el) => {
-        el.classList.remove("gl-is-open");
-        const dd = (el as HTMLElement).querySelector<HTMLElement>(".gl-table-export-dropdown");
-        if (dd) {
-            dd.style.top = "";
-            dd.style.left = "";
-        }
-    });
-}
-
-/**
- * Creates a dropdown export button group.
- * @param label - Button label
- * @param dataAttr - data-table-btn value (empty string = no attribute = always enabled)
- * @param formats - Allowed format keys to display
- * @param onFormat - Callback called with the chosen format string
- * @param requiresSelection - When true, button is disabled until rows are selected
- */
-function createExportDropdown(
-    label: string,
-    dataAttr: string,
-    formats: string[],
-    onFormat: (fmt: string) => void,
-    requiresSelection: boolean
-): HTMLElement {
-    if (!_docExportListenerBound) {
-        document.addEventListener("click", _closeAllExportDropdowns);
-        _docExportListenerBound = true;
-    }
-
-    const group = document.createElement("div");
-    group.className = "gl-table-export-group";
-
-    const trigger = document.createElement("button");
-    trigger.className = "gl-table-panel__btn gl-table-panel__btn--export-trigger";
-    trigger.textContent = label + " ▾";
-    if (requiresSelection) {
-        trigger.disabled = true;
-        trigger.dataset["tableBtn"] = dataAttr;
-    }
-
-    const dropdown = document.createElement("div");
-    dropdown.className = "gl-table-export-dropdown";
-
-    for (const fmt of formats) {
-        const item = document.createElement("button");
-        item.className = "gl-table-export-dropdown__item";
-        item.textContent = _FORMAT_LABELS[fmt] ?? fmt.toUpperCase();
-        const itemClick = (e: Event) => {
-            e.stopPropagation();
-            _closeAllExportDropdowns();
-            if (fmt === "excel") {
-                trigger.classList.add("gl-is-loading");
-                setTimeout(() => trigger.classList.remove("gl-is-loading"), 8000);
-            }
-            onFormat(fmt);
-        };
-        _TablePanel._eventCleanups.push(
-            _events.on(item, "click", itemClick, false, "TablePanel.exportItem")
-        );
-        dropdown.appendChild(item);
-    }
-
-    const triggerClick = (e: Event) => {
-        e.stopPropagation();
-        const wasOpen = group.classList.contains("gl-is-open");
-        _closeAllExportDropdowns();
-        if (!wasOpen) {
-            // .gl-table-panel has transform → it is the containing block for position:fixed children.
-            // We must offset relative to the panel, not the viewport.
-            const panelEl = trigger.closest<HTMLElement>(".gl-table-panel");
-            const panelRect = panelEl?.getBoundingClientRect() ?? { top: 0, left: 0 };
-            const rect = trigger.getBoundingClientRect();
-            dropdown.style.top = `${rect.bottom - panelRect.top + 4}px`;
-            dropdown.style.left = `${rect.left - panelRect.left}px`;
-            group.classList.add("gl-is-open");
-        }
-    };
-
-    _TablePanel._eventCleanups.push(
-        _events.on(trigger, "click", triggerClick, false, "TablePanel.exportTrigger")
-    );
-
-    group.appendChild(trigger);
-    group.appendChild(dropdown);
-    return group;
 }
 
 /**
@@ -598,10 +510,7 @@ _TablePanel.destroy = function () {
     viewModel.reset();
     // The one listener that is on `document`, outside `_eventCleanups`: bound once, by the
     // first export dropdown. Released here, and its latch with it — the next panel binds it again.
-    if (_docExportListenerBound) {
-        document.removeEventListener("click", _closeAllExportDropdowns);
-        _docExportListenerBound = false;
-    }
+    unbindExportDocListener();
     if (_TablePanel._eventCleanups && _TablePanel._eventCleanups.length > 0) {
         _TablePanel._eventCleanups.forEach((cleanup: EventCleanup) => {
             if (typeof cleanup === "function") cleanup();

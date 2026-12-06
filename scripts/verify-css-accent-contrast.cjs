@@ -45,9 +45,20 @@
  * surfaces only: 4.22:1 and 4.10:1 on the dark theme's black. Each is computed, in every
  * context, against the surface, the muted surface and, for the danger, its own veil over the
  * surface. A rule that FILLS with the danger is judged like one that fills with the accent.
+ * The muted text colour, `--gl-color-text-muted`, is judged the same way: it is read by close
+ * to a hundred declarations, and two palettes left it at 3.98:1 on their tinted surface.
  *
- * ⚠️ BORDERS ARE NOT JUDGED. A border in the accent is a decoration as often as it is the only
- * sign of a state, and nothing in a stylesheet tells the two apart.
+ * ── The placeholder ───────────────────────────────────────────────────────────
+ * Text too, at 4.5:1 on the surfaces, its `opacity` multiplied into its colour: a muted grey
+ * faded to 0.7 read at 2.7:1. See the section that judges it below.
+ *
+ * ── Non-text contrast: field borders and state signs ──────────────────────────
+ * A border in general is a decoration as often as it is the only sign of a state, and nothing
+ * in a stylesheet tells the two apart. Two places can be told apart by their SELECTOR: the
+ * border of a text-entry control, and a rule that carries a state (`[aria-pressed="true"]`,
+ * `:checked`, a `--active` modifier…). Both are held to 3:1 against the surfaces
+ * (WCAG 1.4.11) by `scripts/lib/css-nontext-contrast.cjs`, which says what counts as a sign.
+ * Any other border stays unjudged.
  *
  * ── What it does NOT judge, and prints ────────────────────────────────────────
  *   · a rule with an accent background and no text colour of its own, when the same selector
@@ -56,25 +67,40 @@
  *   · a text colour it cannot resolve to a literal (`inherit`, `currentColor`, `color-mix()`);
  *   · CSS written as a string in a `.ts` file — counted, not parsed.
  *
- * No baseline: the floor is a hard zero. A new violation is a new unreadable control.
+ * Two regimes. The text, focus-ring and accent-as-text classes have NO baseline: their floor is
+ * a hard zero, a new violation is a new unreadable control. The non-text class was born with
+ * its defects in place: they sit in `scripts/.baselines/css-nontext-contrast.json`, a freeze
+ * that only shrinks (see the section that reads it below).
  *
- * Usage:  node scripts/verify-css-accent-contrast.cjs
+ * Usage:  node scripts/verify-css-accent-contrast.cjs [--update-baseline]
+ *         --update-baseline  rewrite the non-text freeze; it removes fixed keys, refuses new ones
  */
 
 const fs = require("fs");
 const path = require("path");
-const postcss = require("postcss");
-const { all, ROOT } = require("./lib/packages.cjs");
+const { ROOT } = require("./lib/packages.cjs");
+const {
+    loadThemeSheets,
+    resolveColor,
+    over,
+    contrast,
+    ownDecl,
+    rel,
+} = require("./lib/css-contrast.cjs");
+const { judgeNonText, NONTEXT_MIN_RATIO } = require("./lib/css-nontext-contrast.cjs");
 
 const MIN_RATIO = 4.5;
-const SKIP_DIR = new Set(["node_modules", "dist", "coverage", "docs", "__tests__", "__mocks__"]);
 const ACCENT_BG_RE = /^var\(\s*(--gl-color-(?:accent(?:-hover)?|danger))\s*[,)]/;
 const ACCENT_AS_TEXT_RE = /^var\(\s*--gl-color-accent\s*[,)]/;
 const ACCENT_TEXT = "--gl-color-accent-text";
-/** The status colours written as text, and the veil of their own each is written on, if any. */
+/**
+ * The status colours written as text, and the veil of their own each is written on, if any;
+ * the muted text colour with them, written as text on the same surfaces.
+ */
 const STATUS_TEXT = [
     { token: "--gl-color-danger", veil: "--gl-color-danger-alpha" },
     { token: "--gl-color-success", veil: null },
+    { token: "--gl-color-text-muted", veil: null },
 ];
 /** WCAG 1.4.11 — a graphical object that conveys a state, against what it is drawn on. */
 const MIN_GRAPHIC_RATIO = 3;
@@ -88,104 +114,10 @@ const TS_ACCENT_BG_RE = /background(?:-color)?\s*:\s*var\(\s*--gl-color-accent(?
 const STATE_PSEUDO_RE =
     /:(?:hover|focus-visible|focus-within|focus|active|not\([^)]*\)|disabled|enabled)/g;
 
-/**
- * Recursively collect the files with a given extension under a package's `src/`.
- * @param {string} dir
- * @param {string} ext
- * @param {string[]} out
- */
-function walk(dir, ext, out) {
-    /** @type {import("fs").Dirent[]} */
-    let ents;
-    try {
-        ents = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-        return;
-    }
-    for (const e of ents) {
-        if (e.isDirectory()) {
-            if (!SKIP_DIR.has(e.name)) walk(path.join(dir, e.name), ext, out);
-        } else if (e.isFile() && e.name.endsWith(ext)) {
-            out.push(path.join(dir, e.name));
-        }
-    }
-}
+const { cssFiles, tsFiles, parsed, blocks, paletteNames, contexts } = loadThemeSheets();
 
-/** @type {string[]} */
-const cssFiles = [];
-/** @type {string[]} */
-const tsFiles = [];
-for (const pkg of all()) {
-    walk(path.join(pkg.absDir, "src"), ".css", cssFiles);
-    walk(path.join(pkg.absDir, "src"), ".ts", tsFiles);
-}
+/** @typedef {import("./lib/css-contrast.cjs").Rgba} Rgba */
 
-/** @param {string} f */
-const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
-
-// ── Token blocks, keyed by the element they land on ───────────────────────────
-/** @typedef {Record<string, string>} Tokens */
-/** @type {{ root: Tokens, theme: Record<string, Tokens>, palettes: Record<string, { root: Tokens, theme: Record<string, Tokens> }> }} */
-const blocks = { root: {}, theme: { light: {}, dark: {} }, palettes: {} };
-
-const SEL_ROOT = /^:root$/;
-const SEL_THEME = /^\.gl-theme-(light|dark)$/;
-const SEL_PALETTE = /^:root\[data-gl-palette="([a-z0-9-]+)"\]$/;
-const SEL_PALETTE_THEME = /^:root\[data-gl-palette="([a-z0-9-]+)"\]\s+\.gl-theme-(light|dark)$/;
-
-/** @param {string} name */
-function paletteBlock(name) {
-    if (!blocks.palettes[name]) {
-        blocks.palettes[name] = { root: {}, theme: { light: {}, dark: {} } };
-    }
-    return blocks.palettes[name];
-}
-
-/**
- * The token bag a selector feeds, or `null` when it is not a theme block.
- * @param {string} selector
- * @returns {Tokens | null}
- */
-function bagFor(selector) {
-    let m;
-    if (SEL_ROOT.test(selector)) return blocks.root;
-    if ((m = SEL_THEME.exec(selector))) return blocks.theme[m[1]];
-    if ((m = SEL_PALETTE.exec(selector))) return paletteBlock(m[1]).root;
-    if ((m = SEL_PALETTE_THEME.exec(selector))) return paletteBlock(m[1]).theme[m[2]];
-    return null;
-}
-
-/** @param {import("postcss").Rule} rule */
-function insideMedia(rule) {
-    /** @type {import("postcss").Node | undefined} */
-    let p = rule.parent;
-    while (p) {
-        if (p.type === "atrule" && /** @type {import("postcss").AtRule} */ (p).name === "media") {
-            return true;
-        }
-        p = p.parent;
-    }
-    return false;
-}
-
-/** @type {Map<string, import("postcss").Root>} */
-const parsed = new Map();
-for (const f of cssFiles) {
-    const root = postcss.parse(fs.readFileSync(f, "utf8"), { from: f });
-    parsed.set(f, root);
-    root.walkRules((rule) => {
-        if (insideMedia(rule)) return;
-        for (const selector of rule.selectors) {
-            const bag = bagFor(selector.trim());
-            if (!bag) continue;
-            rule.walkDecls(/^--gl-/, (d) => {
-                bag[d.prop] = d.value.trim();
-            });
-        }
-    });
-}
-
-const paletteNames = Object.keys(blocks.palettes).sort();
 if (!blocks.root["--gl-color-accent"] || !blocks.theme.dark["--gl-color-accent"]) {
     console.error(
         "❌ [CSS-ACCENT-CONTRAST] no theme block declares `--gl-color-accent` — the gate would judge nothing. The theme sheet moved or its selectors changed."
@@ -199,111 +131,6 @@ if (paletteNames.length === 0) {
     process.exit(1);
 }
 
-/** @typedef {{ label: string, theme: string, tokens: Tokens }} Context */
-/** @type {Context[]} */
-const contexts = [];
-for (const palette of [null, ...paletteNames]) {
-    for (const theme of ["none", "light", "dark"]) {
-        const p = palette ? blocks.palettes[palette] : null;
-        contexts.push({
-            label: `${palette ?? "default"}/${theme}`,
-            theme,
-            tokens: {
-                ...blocks.root,
-                ...(p ? p.root : {}),
-                ...(theme === "none" ? {} : blocks.theme[theme]),
-                ...(p && theme !== "none" ? p.theme[theme] : {}),
-            },
-        });
-    }
-}
-
-// ── Colour resolution ─────────────────────────────────────────────────────────
-/** @typedef {[number, number, number, number]} Rgba */
-/** @type {Record<string, Rgba>} */
-const NAMED = { white: [255, 255, 255, 1], black: [0, 0, 0, 1], transparent: [0, 0, 0, 0] };
-
-/**
- * Split `var(--x, fallback)` into its name and its fallback, honouring nested parentheses.
- * @param {string} value
- * @returns {{ name: string, fallback: string | null } | null}
- */
-function parseVar(value) {
-    const m = /^var\(\s*(--[a-z0-9-]+)\s*/i.exec(value);
-    if (!m || !value.endsWith(")")) return null;
-    const rest = value.slice(m[0].length, -1).trim();
-    if (rest === "") return { name: m[1], fallback: null };
-    if (!rest.startsWith(",")) return null;
-    return { name: m[1], fallback: rest.slice(1).trim() };
-}
-
-/**
- * Resolve a CSS colour value to RGBA in a theme context, or `null` when it is not a literal.
- * @param {string} raw
- * @param {Tokens} tokens
- * @param {number} [depth]
- * @returns {Rgba | null}
- */
-function resolveColor(raw, tokens, depth = 0) {
-    const value = raw.replace(/\s*!important\s*$/, "").trim();
-    if (depth > 8) return null;
-    const lower = value.toLowerCase();
-    if (NAMED[lower]) return NAMED[lower];
-    let m;
-    if ((m = /^#([0-9a-f]{3,8})$/.exec(lower))) {
-        let h = m[1];
-        if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join("");
-        if (h.length !== 6 && h.length !== 8) return null;
-        const n = (/** @type {number} */ i) => parseInt(h.slice(i, i + 2), 16);
-        return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1];
-    }
-    if ((m = /^rgba?\(([^)]+)\)$/.exec(lower))) {
-        const parts = m[1].split(/[\s,/]+/).filter(Boolean);
-        if (parts.length < 3 || parts.some((p) => !/^[\d.]+%?$/.test(p))) return null;
-        const alpha =
-            parts[3] === undefined
-                ? 1
-                : parts[3].endsWith("%")
-                  ? parseFloat(parts[3]) / 100
-                  : parseFloat(parts[3]);
-        return [parseFloat(parts[0]), parseFloat(parts[1]), parseFloat(parts[2]), alpha];
-    }
-    const v = parseVar(value);
-    if (v) {
-        const hit = tokens[v.name];
-        if (hit !== undefined) return resolveColor(hit, tokens, depth + 1);
-        if (v.fallback !== null) return resolveColor(v.fallback, tokens, depth + 1);
-    }
-    return null;
-}
-
-/** @param {Rgba} fg @param {Rgba} bg @returns {Rgba} */
-function over(fg, bg) {
-    const a = fg[3];
-    return [
-        fg[0] * a + bg[0] * (1 - a),
-        fg[1] * a + bg[1] * (1 - a),
-        fg[2] * a + bg[2] * (1 - a),
-        1,
-    ];
-}
-
-/** @param {Rgba} c */
-function luminance(c) {
-    const ch = (/** @type {number} */ v) => {
-        const s = v / 255;
-        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-    };
-    return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
-}
-
-/** @param {Rgba} fg @param {Rgba} bg */
-function contrast(fg, bg) {
-    const a = luminance(over(fg, bg));
-    const b = luminance(bg);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
-
 // ── Judging ───────────────────────────────────────────────────────────────────
 /** @type {string[]} */
 const violations = [];
@@ -311,20 +138,6 @@ const violations = [];
 const unjudged = [];
 let judgedRules = 0;
 let judgedPairs = 0;
-
-/**
- * The value of a rule's own declaration of `prop` (last one wins), or `null`.
- * @param {import("postcss").Rule} rule
- * @param {string[]} props
- */
-function ownDecl(rule, props) {
-    /** @type {string | null} */
-    let found = null;
-    rule.each((node) => {
-        if (node.type === "decl" && props.includes(node.prop)) found = node.value.trim();
-    });
-    return found;
-}
 
 for (const [file, root] of parsed) {
     /** Text colour by exact selector, for the rules that inherit it from their resting state. */
@@ -503,7 +316,132 @@ for (const ctx of contexts) {
     }
 }
 
+// ── The placeholder as text ─────────────────────────────────────────────────
+// A placeholder is text, held to 4.5:1 (WCAG 1.4.3) on the field it sits in — a surface. A
+// sheet that fades it with `opacity` fades the ratio with it: `--gl-color-text-muted` at 0.7
+// fell to about 2.9:1 on white. The opacity multiplies the colour's alpha before it is laid
+// over the ground. Limit: a field with no placeholder rule of its own takes the floor's
+// (`geoleaf-a11y.css`), which is judged here like any other.
+let placeholderPairs = 0;
+for (const [file, root] of parsed) {
+    root.walkRules((rule) => {
+        if (!rule.selector.includes("::placeholder")) return;
+        const color = ownDecl(rule, ["color"]);
+        if (color === null) return;
+        const opacity = Number.parseFloat(ownDecl(rule, ["opacity"]) ?? "1");
+        const where = `${rel(file)}:${rule.source?.start?.line ?? 0}`;
+        const selector = rule.selector.split("\n").join(" ");
+        const only = /\.gl-theme-dark\b/.test(selector)
+            ? "dark"
+            : /\.gl-theme-light\b/.test(selector)
+              ? "light"
+              : null;
+        for (const ctx of contexts) {
+            if (only && ctx.theme !== only) continue;
+            const fg = resolveColor(color, ctx.tokens);
+            if (!fg) {
+                unjudged.push(
+                    `${where}  ${selector} — placeholder colour \`${color}\` is not a literal`
+                );
+                return;
+            }
+            for (const name of ["--gl-color-bg-surface", "--gl-color-bg-surface-muted"]) {
+                const bg = resolveColor(`var(${name})`, ctx.tokens);
+                if (!bg) continue;
+                placeholderPairs++;
+                const ratio = contrast(over([fg[0], fg[1], fg[2], fg[3] * opacity], bg), bg);
+                if (ratio < MIN_RATIO) {
+                    violations.push(
+                        `${where}  ${selector}\n      placeholder ${color}${opacity < 1 ? ` at opacity ${opacity}` : ""} on ${name} — ${ratio.toFixed(2)}:1 under ${ctx.label}`
+                    );
+                }
+            }
+        }
+    });
+}
+
 const tsOutOfScope = tsFiles.filter((f) => TS_ACCENT_BG_RE.test(fs.readFileSync(f, "utf8")));
+
+// ── Non-text contrast: field borders and state signs, under a shrinking freeze ──
+// The classes above have a hard zero floor. This one was born with defects in place, so its
+// findings are frozen by key (file :: selector :: class, no line number) with their ratio. A key
+// that is not frozen is a new defect; a frozen key whose ratio drops is a worse one; a frozen key
+// that no longer fires must leave the freeze — `--update-baseline` removes it and refuses to add.
+const NONTEXT_FREEZE = path.join(ROOT, "scripts", ".baselines", "css-nontext-contrast.json");
+const nonText = judgeNonText(parsed, contexts);
+/** @type {Record<string, number> | null} */
+let frozen = null;
+if (fs.existsSync(NONTEXT_FREEZE)) {
+    frozen = JSON.parse(fs.readFileSync(NONTEXT_FREEZE, "utf8")).entries;
+}
+/** @type {Record<string, number>} */
+const current = {};
+for (const f of nonText.findings) {
+    current[f.key] = Math.min(current[f.key] ?? Infinity, Number(f.ratio.toFixed(2)));
+}
+if (process.argv.includes("--update-baseline")) {
+    const grown = frozen ? Object.keys(current).filter((k) => !(k in frozen)) : [];
+    if (grown.length > 0) {
+        console.error(
+            `❌ [CSS-NONTEXT-CONTRAST] refusing to freeze ${grown.length} new defect(s) — the freeze only shrinks:\n${grown.map((k) => `  ❌ ${k}`).join("\n")}`
+        );
+        process.exit(1);
+    }
+    /** @type {Record<string, number>} */
+    const entries = {};
+    for (const k of Object.keys(current).sort()) entries[k] = current[k];
+    fs.writeFileSync(
+        NONTEXT_FREEZE,
+        `${JSON.stringify(
+            {
+                _comment:
+                    "Contraste non textuel (WCAG 1.4.11) des bordures de champ et des signes d'état, à 3:1 contre la surface et la surface atténuée, dans chaque contexte de thème. Gel DÉCROISSANT, clé fichier :: sélecteur :: classe, valeur = pire ratio mesuré. Une clé neuve rougit, un ratio qui baisse rougit, une clé corrigée doit sortir du gel : --update-baseline la retire et refuse toute entrée neuve. Ce que le gel ne prouve PAS : qu'un état signalé par un autre élément que la règle (icône, texte) est perçu — seule la relecture du rendu le dit.",
+                _generated: "node scripts/verify-css-accent-contrast.cjs --update-baseline",
+                count: Object.keys(entries).length,
+                entries,
+            },
+            null,
+            4
+        )}\n`,
+        "utf8"
+    );
+    console.log(
+        `✅ [CSS-NONTEXT-CONTRAST] freeze written: ${Object.keys(entries).length} entr(y/ies) — ${rel(NONTEXT_FREEZE)}`
+    );
+    process.exit(0);
+}
+if (!frozen) {
+    violations.push(
+        `${rel(NONTEXT_FREEZE)} is missing — the non-text freeze would judge against nothing`
+    );
+    frozen = {};
+}
+for (const f of nonText.findings) {
+    const was = frozen[f.key];
+    if (was === undefined) {
+        violations.push(
+            `${f.where}  ${f.key.split(" :: ")[1]}\n      ${f.cls === "field" ? "field border" : "state sign"} \`${f.detail}\` — ${f.ratio.toFixed(2)}:1 under ${f.context}, under ${NONTEXT_MIN_RATIO}:1 (new, not in the freeze)`
+        );
+    } else if (current[f.key] < was - 0.005) {
+        violations.push(
+            `${f.where}  ${f.key.split(" :: ")[1]}\n      ${f.cls} sign fell from ${was}:1 to ${current[f.key]}:1 under ${f.context}`
+        );
+    }
+}
+for (const k of Object.keys(frozen)) {
+    if (!(k in current)) {
+        violations.push(
+            `${k}\n      fixed, still frozen — run \`node scripts/verify-css-accent-contrast.cjs --update-baseline\` to shrink the freeze`
+        );
+    }
+}
+
+// A state told by its fill alone (WCAG 1.4.1): no freeze, the floor is zero.
+for (const f of nonText.colourOnly) {
+    violations.push(
+        `${f.where}  ${f.key.split(" :: ")[1]}\n      state told by colour alone under ${f.context}: ${f.detail}`
+    );
+}
 
 const line = "─".repeat(72);
 console.log(line);
@@ -517,7 +455,7 @@ if (judgedRules === 0) {
 const scope = `${cssFiles.length} sheet(s), ${judgedRules} accent surface(s), ${contexts.length} theme context(s) (${contexts.map((c) => c.label).join(", ")}), ${judgedPairs} pair(s) computed`;
 if (violations.length > 0) {
     console.error(
-        `❌ [CSS-ACCENT-CONTRAST] ${violations.length} defect(s) — a text under ${MIN_RATIO}:1, or the accent used as a text colour`
+        `❌ [CSS-ACCENT-CONTRAST] ${violations.length} defect(s) — a text under ${MIN_RATIO}:1, the accent used as a text colour, or a non-text sign under ${NONTEXT_MIN_RATIO}:1 outside the freeze`
     );
     for (const v of violations) console.error(`  ❌ ${v}`);
     console.error(
@@ -525,9 +463,12 @@ if (violations.length > 0) {
     );
 } else {
     console.log(
-        `✅ [CSS-ACCENT-CONTRAST] every text on an accent or danger background, the accent's text colour and the status colours on every surface reach ${MIN_RATIO}:1, every focus ring ${MIN_GRAPHIC_RATIO}:1`
+        `✅ [CSS-ACCENT-CONTRAST] every text on an accent or danger background, the accent's text colour, the status and muted colours and the placeholders on every surface reach ${MIN_RATIO}:1, every focus ring ${MIN_GRAPHIC_RATIO}:1, and no field border or state sign is under ${NONTEXT_MIN_RATIO}:1 beyond the freeze`
     );
 }
+console.log(
+    `    non-text (${NONTEXT_MIN_RATIO}:1) : ${nonText.judged.field} field rule(s) and ${nonText.judged.state} state rule(s) computed, ${nonText.findings.length} under the floor, ${nonText.colourOnly.length} told by colour alone, ${Object.keys(frozen).length} frozen, ${nonText.unjudged.length} not a literal`
+);
 console.log(`    ${scope}`);
 console.log(
     `    \`${ACCENT_TEXT}\` : read by ${accentTextReads} declaration(s), computed on ${accentTextPairs} ground(s) across the contexts`
@@ -536,7 +477,7 @@ console.log(
     `    \`${FOCUS_RING}\` : read by ${focusRingReads} outline(s), computed on ${focusRingPairs} ground(s) at ${MIN_GRAPHIC_RATIO}:1`
 );
 console.log(
-    `    status colours (${STATUS_TEXT.map((t) => t.token).join(", ")}) : computed on ${statusPairs} ground(s) as text`
+    `    placeholders : computed on ${placeholderPairs} ground(s) as text at ${MIN_RATIO}:1\n    status colours (${STATUS_TEXT.map((t) => t.token).join(", ")}) : computed on ${statusPairs} ground(s) as text`
 );
 if (unjudged.length > 0) {
     console.log(`    ↳ not judged (${unjudged.length}) — text carried elsewhere than the rule:`);

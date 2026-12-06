@@ -66,3 +66,17 @@ export function _getLabel(key: string): string {
     if (typeof hosted === "string" && hosted.length > 0 && hosted !== key) return hosted;
     return builtinLabel(key, _activeLang()) ?? key;
 }
+
+/**
+ * A label whose `{0}`, `{1}`… placeholders are replaced by `args`, in order.
+ *
+ * @param key - Label key.
+ * @param args - The values of the placeholders.
+ * @returns the resolved label, filled in.
+ */
+export function _getLabelWith(key: string, ...args: Array<string | number>): string {
+    return args.reduce<string>(
+        (label, arg, i) => label.split(`{${i}}`).join(String(arg)),
+        _getLabel(key)
+    );
+}

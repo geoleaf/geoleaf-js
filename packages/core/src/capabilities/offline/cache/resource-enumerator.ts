@@ -14,6 +14,10 @@ import type { TilePreparationTrace } from "../../../contracts/sync.contract.js";
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 import { layerDataPath } from "../../../utils/general/layer-data-path.js";
+import {
+    normalizeProfilesBasePath,
+    resolveProfileDataPath,
+} from "../../../utils/general/profiles-base-path.js";
 import { coreConfigGet } from "../config-seam.js";
 import { parseDataOrigins, prefetchVerdict, pullVerdict } from "../data-origins.js";
 import { CacheStorage } from "./storage.js";
@@ -283,7 +287,10 @@ const ResourceEnumerator = {
         trace?: TilePreparationTrace
     ): Promise<CacheResource[]> {
         const resources: CacheResource[] = [];
-        const profilesBasePath = coreConfigGet("data.profilesBasePath", "../profiles") as string;
+        const profilesBasePath = normalizeProfilesBasePath(
+            coreConfigGet("data.profilesBasePath", "../profiles"),
+            "../profiles"
+        );
 
         // Load user selection if not provided
         if (!selection) {
@@ -599,7 +606,13 @@ const ResourceEnumerator = {
                         0,
                         layer.configFile.lastIndexOf("/")
                     );
-                    const dataUrl = `${basePath}/${profileId}/${configDir}/${dataPath}`;
+                    // The boot loader's rule, so the cached key is the address the map asks.
+                    const dataUrl = resolveProfileDataPath(
+                        dataPath,
+                        basePath,
+                        profileId,
+                        configDir
+                    );
                     resources.push({
                         url: dataUrl,
                         type: layerConfig.type || "geojson",
@@ -733,7 +746,7 @@ const ResourceEnumerator = {
             return;
         }
         resources.push({
-            url: `${basePath}/${profileId}/layers/${layer.id}/${dataPath}`,
+            url: resolveProfileDataPath(dataPath, basePath, profileId, `layers/${layer.id}`),
             type: (layer.inlineConfig?.["type"] as string) || "geojson",
             priority: 3,
             ...layerIdPart,

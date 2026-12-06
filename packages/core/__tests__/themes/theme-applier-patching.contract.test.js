@@ -6,12 +6,11 @@
  * `kernel/themes/theme-applier/core.ts` declares `applyTheme()`, and
  * `applyTheme()` calls `this._hideAllLayers()`, `this._applyLayerConfig(cfg)`
  * and `self._syncLegendVisibility()` — **which it does not define**. These
- * 13 methods are grafted onto the SAME object, at import, by three sibling
+ * 12 methods are grafted onto the SAME object, at import, by three sibling
  * modules:
  *
  *   deferred.ts   → _scheduleLayerConfig, _schedulePendingCheck, _checkPendingLayerConfigs,
- *                   _setLayerVisibilityAndStyle, _resolveDataFilePath, _getProfilesBasePath,
- *                   _normalizeBasePath
+ *                   _setLayerVisibilityAndStyle, _resolveDataFilePath, _getProfilesBasePath
  *   ui-sync.ts    → _updateStyleSelector, _loadLegendForStyle, _syncLegendVisibility
  *   visibility.ts → _hideAllLayers, _applyLayerConfig
  *
@@ -56,7 +55,6 @@ const PATCHED = {
     "theme-applier/deferred.ts": [
         "_checkPendingLayerConfigs",
         "_getProfilesBasePath",
-        "_normalizeBasePath",
         "_resolveDataFilePath",
         "_scheduleLayerConfig",
         "_schedulePendingCheck",
@@ -79,7 +77,7 @@ const APPELEES_PAR_APPLY_THEME = [
 ];
 
 describe("ThemeApplierCore — les greffes d'import", () => {
-    test("les 13 méthodes greffées sont présentes après chargement de `globals`", () => {
+    test("les 12 méthodes greffées sont présentes après chargement de `globals`", () => {
         const manquantes = [];
         for (const [source, methodes] of Object.entries(PATCHED)) {
             for (const m of methodes) {
@@ -95,7 +93,7 @@ describe("ThemeApplierCore — les greffes d'import", () => {
 
     test("celles qu'`applyTheme()` appelle sans les définir existent", () => {
         // Subset redundant with the previous test, deliberately: if someone
-        // trims the list of 13 judging it too strict, these 4 stay, with the reason.
+        // trims the list of 12 judging it too strict, these 4 stay, with the reason.
         for (const m of APPELEES_PAR_APPLY_THEME) {
             expect(
                 typeof ThemeApplierCore[m],

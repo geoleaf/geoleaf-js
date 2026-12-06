@@ -65,6 +65,33 @@ describe("geojson/layer-config-manager", () => {
             expect(r).toBe("profiles/p1/layers/poi/data.json");
         });
 
+        it("joins an absolute base written with a trailing slash without doubling it", () => {
+            g.GeoLeaf = {
+                Config: {
+                    get: vi.fn((path) =>
+                        path === "data"
+                            ? { profilesBasePath: "https://cdn.test/geoleaf/", activeProfile: "p1" }
+                            : null
+                    ),
+                },
+            };
+            const r = LayerConfigManager.resolveDataFilePath(
+                "data/x.geojson",
+                { id: "p1" },
+                "layers/poi"
+            );
+            expect(r).toBe("https://cdn.test/geoleaf/p1/layers/poi/data/x.geojson");
+        });
+
+        it("passes an absolute http(s) dataFile through unchanged", () => {
+            const r = LayerConfigManager.resolveDataFilePath(
+                "https://open.data.test/x.geojson",
+                { id: "p1" },
+                "layers/poi"
+            );
+            expect(r).toBe("https://open.data.test/x.geojson");
+        });
+
         it("fallback relative to profile when no layerDirectory", () => {
             g.GeoLeaf = {
                 Config: {

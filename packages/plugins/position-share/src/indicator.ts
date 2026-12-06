@@ -6,7 +6,7 @@
  * the visible half of that contract: whenever the loop runs, it is on screen.
  * https://geoleaf.dev
  */
-import { createEl, tLabel } from "@geoleaf/host-runtime";
+import { announce, createEl, tLabel } from "@geoleaf/host-runtime";
 
 let _badge: HTMLElement | null = null;
 
@@ -28,6 +28,7 @@ function host(): HTMLElement | null {
  */
 export function setIndicator(active: boolean): void {
     if (!active) {
+        if (_badge) say(tLabel("position-share.status.stopped", "Position sharing stopped"));
         _badge?.remove();
         _badge = null;
         return;
@@ -42,10 +43,9 @@ export function setIndicator(active: boolean): void {
     // scans the sources for the strings it finds; a name built at runtime is invisible to it, so
     // the rule would be reported dead and deleted from the shipped stylesheet — the badge would
     // then render unstyled, with every gate still green.
-    const badge = createEl("div", "gl-position-share-badge", {
-        role: "status",
-        "aria-live": "polite",
-    });
+    // 🛑 NOT a live region: one created with its text already inside is not read — the badge
+    // said nothing. The start and the stop are said through the page's polite region instead.
+    const badge = createEl("div", "gl-position-share-badge");
     const dot = createEl("span", "gl-position-share-badge-dot");
     const text = createEl("span", "gl-position-share-badge-text");
     // `textContent`, never `innerHTML`: the label crosses the i18n seam and a profile can
@@ -56,6 +56,12 @@ export function setIndicator(active: boolean): void {
     badge.appendChild(text);
     parent.appendChild(badge);
     _badge = badge;
+    say(text.textContent);
+}
+
+/** Says a change of the sharing status, once, politely. */
+function say(text: string): void {
+    announce(text, { key: "position-share:status" });
 }
 
 /** Whether the badge is currently on screen. Exposed for tests. */

@@ -14,5 +14,12 @@
     .gl-fi-popup-ml .maplibregl-popup-content {
         background: var(--gl-color-bg-surface, #fff);
         backdrop-filter: none;
+        /* Half the map at most, the rest scrolled (popup.ts, _fitToMap): a popup taller than a
+           short map was cut by it, with nothing to bring the rest back (RGAA 10.11). */
+        /* The bound includes the padding: without it, 104 px asked made a 136 px box, whose
+           foot fell 26 px under a 256 px map. */
+        box-sizing: border-box;
+        max-height: var(--gl-fi-popup-max-height, none);
+        overflow-y: auto;
     }
 }

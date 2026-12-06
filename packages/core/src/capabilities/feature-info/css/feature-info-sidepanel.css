@@ -75,7 +75,12 @@
         color: var(--gl-color-text-main);
         box-shadow: var(--gl-shadow-panel);
         transform: translateX(100%);
-        transition: transform 0.28s ease;
+        /* Closed, it is not painted: slid aside only, a strip of it stayed drawn over the
+           toolbar at the right edge. Hidden once the slide-out ends, shown at once on opening. */
+        visibility: hidden;
+        transition:
+            transform 0.28s ease,
+            visibility 0s linear 0.28s;
         z-index: var(--gl-z-panel);
         display: flex;
         flex-direction: column;
@@ -83,6 +88,10 @@
     }
     .gl-poi-sidepanel.open {
         transform: translateX(0);
+        visibility: visible;
+        transition:
+            transform 0.28s ease,
+            visibility 0s;
     }
 
     .gl-poi-sidepanel__header {
@@ -222,6 +231,13 @@
     body.gl-poi-sidepanel-open .gl-map {
         right: var(--gl-sidepanel-width);
         transition: right 0.28s ease;
+    }
+
+    /* The integrator's map container, named by its id: Outside the accessibility floor, which reaches GeoLeaf's own elements only. */
+    @media (prefers-reduced-motion: reduce) {
+        body.gl-poi-sidepanel-open #geoleaf-map {
+            transition: none;
+        }
     }
 
     /* No rule for MapLibre's own control corners: they live inside the map container,

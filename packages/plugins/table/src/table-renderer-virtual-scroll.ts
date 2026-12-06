@@ -86,8 +86,58 @@ export function createTableBodyVirtual(
     return tbody;
 }
 
+/** The controls a row may hold the focus on, besides the row itself. */
+const ROW_FOCUSABLES = "input, button, select, a[href], [tabindex]";
+
+/** Where the focus stands among the rows: its row's id, and which of the row's controls. */
+interface RowFocus {
+    id: string;
+    /** Index among the row's focusable controls; `-1` for the row itself. */
+    control: number;
+}
+
+/**
+ * Where the focus stands among the rows under `root`, or `null` when it is elsewhere — read
+ * before a rebuild, for {@link restoreRowFocus} to give it back after.
+ *
+ * @param root - The body, or the whole table
+ * @returns The focused row's id and control, or `null`
+ */
+export function rowFocusIn(root: HTMLElement): RowFocus | null {
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !root.contains(active)) return null;
+    const tr = active.closest("tr[data-feature-id]");
+    const id = tr?.getAttribute("data-feature-id");
+    if (!tr || !id) return null;
+    if (active === tr) return { id, control: -1 };
+    return { id, control: [...tr.querySelectorAll(ROW_FOCUSABLES)].indexOf(active) };
+}
+
+/**
+ * Focuses again the row (or the same control in it) that {@link rowFocusIn} read, if the rebuilt
+ * rows still hold it. Without scrolling: the row is where the user left it.
+ *
+ * @param root - The body, or the whole table
+ * @param at - What {@link rowFocusIn} returned
+ */
+export function restoreRowFocus(root: HTMLElement, at: RowFocus | null): void {
+    if (!at) return;
+    const tr = [...root.querySelectorAll<HTMLElement>("tr[data-feature-id]")].find(
+        (row) => row.getAttribute("data-feature-id") === at.id
+    );
+    if (!tr) return;
+    const control =
+        at.control < 0 ? tr : (tr.querySelectorAll<HTMLElement>(ROW_FOCUSABLES)[at.control] ?? tr);
+    // No scroll: the row is already where the user put it, and a scroll would rebuild again.
+    control.focus({ preventScroll: true });
+}
+
 /**
  * Fills tbody with a top spacer, visible rows, and a bottom spacer based on scrollTop.
+ *
+ * A row that held the focus is focused again in the rebuilt window — the row itself, or the same
+ * control in it. Tabbing down the rows scrolls the body, and the rebuild used to drop the focus
+ * to `body` about every ten rows.
  * @param {HTMLElement} tbody - Virtual tbody element
  * @param rows - Every visible row, feature and identity together
  * @param columns - Column config
@@ -114,26 +164,31 @@ export function updateVirtualRows(
     const windowRows = rows.slice(startIndex, endIndex);
     const colCount = columns && columns.length ? columns.length + 1 : 2;
 
+    const focused = rowFocusIn(tbody);
     clearElementFast(tbody);
 
     const fragment = document.createDocumentFragment();
 
     if (startIndex > 0) {
         const spacerTop = $create("tr", { className: "gl-table-panel__spacer" });
+        spacerTop.setAttribute("aria-hidden", "true");
         const tdTop = $create("td", { colSpan: colCount });
         tdTop.style.height = startIndex * VIRTUAL_ROW_HEIGHT + "px";
         spacerTop.appendChild(tdTop);
         fragment.appendChild(spacerTop);
     }
 
-    windowRows.forEach((row: TableRow) => {
+    windowRows.forEach((row: TableRow, i: number) => {
         const tr = createRowFn(row, columns, selectedIds);
         tr.style.height = VIRTUAL_ROW_HEIGHT + "px";
+        // Rank among ALL the rows, the header being rank 1 — the table carries the count.
+        tr.setAttribute("aria-rowindex", String(startIndex + i + 2));
         fragment.appendChild(tr);
     });
 
     if (endIndex < total) {
         const spacerBottom = $create("tr", { className: "gl-table-panel__spacer" });
+        spacerBottom.setAttribute("aria-hidden", "true");
         const tdBottom = $create("td", { colSpan: colCount });
         tdBottom.style.height = (total - endIndex) * VIRTUAL_ROW_HEIGHT + "px";
         spacerBottom.appendChild(tdBottom);
@@ -141,6 +196,7 @@ export function updateVirtualRows(
     }
 
     tbody.appendChild(fragment);
+    restoreRowFocus(tbody, focused);
 }
 
 /**

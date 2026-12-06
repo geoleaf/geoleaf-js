@@ -89,6 +89,12 @@ describe("createOverlay — tooltip", () => {
         expect(container.querySelector("textarea")).not.toBeNull();
     });
 
+    it("names its text field: the placeholder goes once the text is typed", () => {
+        createOverlay(LNGLAT);
+        const ta = container.querySelector("textarea");
+        expect(ta?.getAttribute("aria-label")).toBe("measure.annotation.textLabel");
+    });
+
     it("ResizeObserver callback updates widthPx and heightPx on the feature", () => {
         let capturedCb: ResizeObserverCallback | null = null;
         const OrigRO = (globalThis as any).ResizeObserver;

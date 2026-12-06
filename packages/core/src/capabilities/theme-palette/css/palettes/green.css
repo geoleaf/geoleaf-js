@@ -36,7 +36,7 @@
         --gl-color-bg-surface: #e2f3e8; /* remplace le bleu clair par un vert très pâle */
         --gl-color-bg-surface-muted: #f1faf5;
         --gl-color-bg-overlay: rgba(255, 255, 255, 0.82);
-        --gl-color-text-muted: #64748b;
+        --gl-color-text-muted: #56657a; /* 4.96:1 on the tinted surface */
 
         /* Accent (boutons, icônes, toggles actifs) – VERT */
         --gl-color-accent: #16a34a; /* Vert principal (green-600) */
@@ -92,6 +92,7 @@
            the former `#15803d` left it at 4.02:1. `#020617` gives 8.9:1 on `#22c55e`. */
         --gl-color-accent-hover: #22c55e;
         --gl-color-accent-text: #166534;
+        --gl-color-state-indicator: var(--gl-color-accent-text);
 
         /* Aliases utilitaires pour harmoniser toutes les couches UI */
 
@@ -112,7 +113,7 @@
         --gl-color-bg-surface: #f3fbf6; /* surface vert très pâle */
         --gl-color-bg-surface-muted: #f3fbf6;
         --gl-color-bg-overlay: rgba(255, 255, 255, 0.82);
-        --gl-color-text-muted: #64748b;
+        --gl-color-text-muted: #56657a;
 
         /* Accent vert */
         --gl-color-accent: #16a34a;
@@ -171,6 +172,7 @@
         --gl-color-accent-contrast: #020617;
         --gl-color-accent-hover: #86efac;
         --gl-color-accent-text: #4ade80;
+        --gl-color-state-indicator: var(--gl-color-accent-text);
 
         --gl-color-route-line: #4ade80;
 

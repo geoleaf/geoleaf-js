@@ -1,12 +1,14 @@
 /*!
  * @geoleaf-plugins/routing — Step list rendering
  *
- * Builds the list of waypoints a user reorders, removes from, and reads distances off. Pure DOM:
- * it takes state and callbacks, and holds none of its own.
+ * Builds the list of waypoints a user reorders, removes from, and reads distances off. The rows
+ * outlive a redraw: a row is the same element before and after a move, so the focus stays on the
+ * button pressed, and the move is said — the shared reorderable list of `host-runtime` does both.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { createReorderableList } from "@geoleaf/host-runtime";
 import type { Waypoint, RouteResult } from "../model.js";
 import { roleAt } from "../composition.js";
 import { legSummaries } from "../legs.js";
@@ -19,200 +21,207 @@ import { legSummaries } from "../legs.js";
  * would fail them — rightly. The two move buttons are the primary mechanism; the pointer drag is
  * added on top for people who prefer it.
  *
- * ⚠️ The roadmap said to reuse `wireTouchDrag` from `host-runtime` for this. It cannot be:
+ * ⚠️ `wireTouchDrag` from `host-runtime` looks like the tool for this. It cannot be:
  * that helper repositions a floating MENU within the map container by writing CSS custom
  * properties. Wiring it here would produce a panel that moves when the user tries to move a step.
  *
- * ## Why the number and the role are read from the position at render time
+ * ## Why the rows are kept, and the number and the role read from the position
+
+ * Rebuilding the list on every change dropped the focus to the page after « move up »: the
+ * button pressed was gone. A row is therefore matched to its stop by IDENTITY across redraws
+ * (the same `Waypoint` object), and only moved — never rebuilt.
+ *
  *
  * Same reason as in `composition.ts`, and this is the place it would show: a stored number
  * survives a reorder and the list renders "1, 2, 2, 4" with nothing to explain it.
  */
 
-/** What the list needs to render itself, and what it calls back into. */
-export interface StepListProps {
-    /** The itinerary, in travel order. */
-    readonly waypoints: readonly Waypoint[];
-    /** The computed route, when there is one — carries the per-leg distances. */
-    readonly route: RouteResult | null;
-    /** Labels, resolved by the caller. This module holds no strings. */
-    readonly labels: StepListLabels;
-    /** Asked to move a step. */
-    onMove(from: number, to: number): void;
-    /** Asked to remove a step. */
-    onRemove(index: number): void;
-}
-
 /** The strings the list renders, resolved in the interface language by the caller. */
 export interface StepListLabels {
+    /** The list's accessible name. */
+    readonly list: string;
     readonly origin: string;
     readonly via: string;
     readonly destination: string;
-    readonly moveUp: string;
-    readonly moveDown: string;
-    readonly remove: string;
+    /** The move and remove buttons' names, each naming its stop. */
+    moveUp(name: string): string;
+    moveDown(name: string): string;
+    remove(name: string): string;
+    /** Said after a keyboard move: the stop, its new place from 1, and the number of stops. */
+    moved(name: string, rank: number, count: number): string;
     readonly empty: string;
     /** Formats a leg, e.g. `(d, s) => "12,3 km · 18 min"`. */
     leg(distanceMetres: number, durationSeconds: number): string;
 }
 
+/** What the list calls back into. */
+interface StepListHandlers {
+    /** Asked to move a step. The owner answers by calling {@link StepList.render}. */
+    onMove(from: number, to: number): void;
+    /** Asked to remove a step. The owner answers by calling {@link StepList.render}. */
+    onRemove(index: number): void;
+}
+
+/** A live step list. */
+export interface StepList {
+    /** The list element, to attach once. */
+    readonly element: HTMLElement;
+    /**
+     * Shows `waypoints`, keeping the row of every stop still there.
+     *
+     * @param waypoints The itinerary, in travel order.
+     * @param route The computed route, when there is one — carries the per-leg distances.
+     */
+    render(waypoints: readonly Waypoint[], route: RouteResult | null): void;
+}
+
+/** One stop's row, kept across redraws. */
+interface Row {
+    readonly id: string;
+    readonly wp: Waypoint;
+    readonly item: HTMLLIElement;
+    readonly role: HTMLElement;
+    readonly leg: HTMLElement;
+    readonly up: HTMLButtonElement;
+    readonly down: HTMLButtonElement;
+    readonly remove: HTMLButtonElement;
+}
+
 /**
- * Renders the step list into a fresh element.
+ * Creates the step list.
  *
- * @param props State and callbacks.
- * @returns The list element, ready to be attached.
+ * @param labels The strings.
+ * @param handlers What a move or a removal asks of the owner.
+ * @returns The list, empty until its first {@link StepList.render}.
  */
-export function renderStepList(props: StepListProps): HTMLElement {
+export function createStepList(labels: StepListLabels, handlers: StepListHandlers): StepList {
     const list = document.createElement("ol");
     list.className = "gl-routing-steps";
     // ⚠️ `role="list"` on an element that already IS one, and it is not redundant here: the
     // stylesheet sets `list-style: none` on this list, and WebKit drops list semantics from a
     // list whose computed `list-style-type` is `none` — the one case where restating the native
     // role is the accepted remedy rather than noise. Without it the rows stop being announced
-    // as "1 of 3", which is the very thing the next comment relies on.
+    // as "1 of 3". ⚠️ What is DRAWN is a CSS counter, not the `<ol>` marker.
     list.setAttribute("role", "list");
-    // The numbers are the list's own; a screen reader announces them without the markup
-    // repeating them, which is why no number is written into the text. ⚠️ What is DRAWN is a
-    // CSS counter, not the `<ol>` marker — see the stylesheet, which says why.
-    list.setAttribute("aria-label", props.labels.origin);
+    list.setAttribute("aria-label", labels.list);
+    // Focusable by script only: where the focus goes when the last stop is removed.
+    list.tabIndex = -1;
 
-    if (props.waypoints.length === 0) {
-        const empty = document.createElement("li");
-        empty.className = "gl-routing-steps__empty";
-        empty.textContent = props.labels.empty;
-        list.append(empty);
-        return list;
-    }
+    let rows: Row[] = [];
+    let seq = 0;
+    const empty = document.createElement("li");
+    empty.className = "gl-routing-steps__empty";
+    empty.textContent = labels.empty;
 
-    const legs = props.route ? legSummaries(props.route) : [];
+    const indexOf = (id: string): number => rows.findIndex((r) => r.id === id);
+    const reorder = createReorderableList({
+        list,
+        move: (id, toIndex) => handlers.onMove(indexOf(id), toIndex),
+        movedMessage: (id, rank, count) => labels.moved(nameOf(rows[indexOf(id)]?.wp), rank, count),
+    });
 
-    props.waypoints.forEach((wp, i) => {
-        const role = roleAt(i, props.waypoints.length);
+    const build = (wp: Waypoint): Row => {
+        const id = `s${++seq}`;
         const item = document.createElement("li");
-        item.className = `gl-routing-steps__item gl-routing-steps__item--${role}`;
-        item.dataset["index"] = String(i);
-        item.draggable = true;
-
-        const roleLabel = document.createElement("span");
-        roleLabel.className = "gl-routing-steps__role";
-        roleLabel.textContent = props.labels[role];
-        item.append(roleLabel);
-
-        const name = document.createElement("span");
-        name.className = "gl-routing-steps__name";
+        const role = span("gl-routing-steps__role");
+        const name = span("gl-routing-steps__name");
         // `textContent`, never `innerHTML`: the name comes from a feature property, which comes
         // from a profile, which comes from data nobody in this package controls.
-        name.textContent = wp.name ?? formatCoordinates(wp);
-        item.append(name);
-
-        // The leg ARRIVING at this step — so the figure sits beside the point it describes,
-        // which is what "distance since the previous point" means to a reader.
-        const arriving = legs[i - 1];
-        if (arriving) {
-            const leg = document.createElement("span");
-            leg.className = "gl-routing-steps__leg";
-            leg.textContent = props.labels.leg(arriving.distance, arriving.duration);
-            item.append(leg);
-        }
-
+        name.textContent = nameOf(wp);
+        const leg = span("gl-routing-steps__leg");
         // The three controls in ONE cluster, and that is a layout decision the stylesheet
         // cannot take back: a row whose name wraps over two or three lines must keep its
         // buttons beside the whole row, not interleaved with the lines of it.
-        const controls = document.createElement("span");
-        controls.className = "gl-routing-steps__controls";
-        controls.append(
-            moveButton(props.labels.moveUp, "\u2191", i > 0, () => props.onMove(i, i - 1)),
-            moveButton(props.labels.moveDown, "\u2193", i < props.waypoints.length - 1, () =>
-                props.onMove(i, i + 1)
-            ),
-            removeButton(props.labels.remove, () => props.onRemove(i))
-        );
-        item.append(controls);
+        const controls = span("gl-routing-steps__controls");
+        const up = glyphButton("gl-routing-steps__move", "\u2191", labels.moveUp(nameOf(wp)));
+        const down = glyphButton("gl-routing-steps__move", "\u2193", labels.moveDown(nameOf(wp)));
+        const remove = glyphButton("gl-routing-steps__remove", "\u00d7", labels.remove(nameOf(wp)));
+        remove.addEventListener("click", () => removeRow(id));
+        controls.append(up, down, remove);
+        item.append(role, name, controls);
+        reorder.wire(id, { item, up, down, handle: item });
+        return { id, wp, item, role, leg, up, down, remove };
+    };
 
-        list.append(item);
-    });
+    /** Removes a stop, the focus going to the row now in its place — or to the list. */
+    const removeRow = (id: string): void => {
+        const at = indexOf(id);
+        if (at < 0) return;
+        handlers.onRemove(at);
+        const next = rows[Math.min(at, rows.length - 1)];
+        (next ? next.remove : list).focus();
+    };
 
-    wirePointerDrag(list, props.onMove);
-    return list;
+    const render = (waypoints: readonly Waypoint[], route: RouteResult | null): void => {
+        // Each stop takes back the first unused row of the same object — a stop listed twice has
+        // two rows, matched in order.
+        const unused = [...rows];
+        rows = waypoints.map((wp) => {
+            const at = unused.findIndex((r) => r.wp === wp);
+            return at >= 0 ? (unused.splice(at, 1)[0] as Row) : build(wp);
+        });
+        for (const gone of unused) gone.item.remove();
+        reorder.arrange(rows.map((r) => r.id));
+
+        if (rows.length === 0) list.append(empty);
+        else empty.remove();
+
+        const legs = route ? legSummaries(route) : [];
+        rows.forEach((row, i) => {
+            const role = roleAt(i, rows.length);
+            row.item.className = `gl-routing-steps__item gl-routing-steps__item--${role}`;
+            row.role.textContent = labels[role];
+            // The leg ARRIVING at this step — so the figure sits beside the point it
+            // describes, which is what "distance since the previous point" means to a reader.
+            // Absent, not empty, where nothing arrives: the origin, or no route yet.
+            const arriving = legs[i - 1];
+            if (!arriving) {
+                row.leg.remove();
+                return;
+            }
+            row.leg.textContent = labels.leg(arriving.distance, arriving.duration);
+            if (!row.leg.isConnected) row.item.insertBefore(row.leg, row.item.lastElementChild);
+        });
+    };
+
+    return { element: list, render };
+}
+
+/** A stop's name, or its coordinates when it has none. */
+function nameOf(wp: Waypoint | undefined): string {
+    return wp ? (wp.name ?? formatCoordinates(wp)) : "";
+}
+
+/** An empty span of a class. */
+function span(className: string): HTMLElement {
+    const el = document.createElement("span");
+    el.className = className;
+    return el;
 }
 
 /**
- * One move button.
+ * A button that draws a glyph and is named by a sentence.
  *
- * @param label Accessible name.
- * @param glyph What is DRAWN — see the note in the body.
- * @param enabled Whether the move is possible from this position.
- * @param onClick What to do.
+ * 🛑 The sentence is the ACCESSIBLE NAME and the glyph is the drawing — two different jobs, and
+ * writing the sentence into both was a bug: three sentences on every row of a 320 px column
+ * pushed the stop's own name out of view. Text rather than an inline SVG: an arrow needs
+ * neither a sanitiser nor a sprite.
+ *
+ * ⚠️ A move button at an end is `disabled` (by the reorderable list), never hidden: a button that
+ * disappears makes the control count change per row, and a keyboard user loses their place.
+ *
+ * @param className Its class.
+ * @param glyph What is drawn.
+ * @param label Its accessible name.
  * @returns The button.
  */
-function moveButton(
-    label: string,
-    glyph: string,
-    enabled: boolean,
-    onClick: () => void
-): HTMLButtonElement {
+function glyphButton(className: string, glyph: string, label: string): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "gl-routing-steps__move";
-    // ⚠️ `disabled` rather than hidden: a button that disappears at the ends makes the control
-    // count change per row, and a keyboard user loses their place in the tab order.
-    b.disabled = !enabled;
+    b.className = className;
     b.setAttribute("aria-label", label);
-    // 🛑 The sentence is the ACCESSIBLE NAME and the glyph is the drawing — they are two
-    // different jobs, and writing the sentence into both was the bug. `aria-label` overrides
-    // the text content for the accessible name, so a screen reader still hears "Monter cette
-    // étape"; what changes is that the panel no longer prints three sentences on every row of
-    // a 320 px column, which pushed the stop's own name out of view. Same trade the header's
-    // "×" already makes, and text rather than an inline SVG for the same reason: an arrow
-    // needs neither a sanitiser nor a sprite.
     b.textContent = glyph;
-    b.addEventListener("click", onClick);
     return b;
-}
-
-/**
- * One remove button.
- *
- * @param label Accessible name.
- * @param onClick What to do.
- * @returns The button.
- */
-function removeButton(label: string, onClick: () => void): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "gl-routing-steps__remove";
-    b.setAttribute("aria-label", label);
-    // The glyph, not the sentence — see {@link moveButton}.
-    b.textContent = "\u00d7";
-    b.addEventListener("click", onClick);
-    return b;
-}
-
-/**
- * Adds pointer drag-and-drop on top of the buttons.
- *
- * @param list The list element.
- * @param onMove Called with the source and target positions.
- */
-function wirePointerDrag(list: HTMLElement, onMove: (from: number, to: number) => void): void {
-    let from = -1;
-
-    list.addEventListener("dragstart", (e) => {
-        const item = (e.target as HTMLElement)?.closest?.("li");
-        from = item ? Number(item.dataset["index"]) : -1;
-    });
-
-    // Without this, the browser refuses the drop and the gesture ends with nothing happening —
-    // the single most common way a drag-and-drop list is shipped broken.
-    list.addEventListener("dragover", (e) => e.preventDefault());
-
-    list.addEventListener("drop", (e) => {
-        e.preventDefault();
-        const item = (e.target as HTMLElement)?.closest?.("li");
-        const to = item ? Number(item.dataset["index"]) : -1;
-        if (from >= 0 && to >= 0 && from !== to) onMove(from, to);
-        from = -1;
-    });
 }
 
 /**

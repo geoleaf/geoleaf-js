@@ -10,7 +10,15 @@
 import type { MeasureConfig, MeasureMap, MeasureType, MeasureToolId, Units } from "./types.js";
 import { getMeasureConfig } from "./config.js";
 import { _getNativeMap, _el, _getLabel } from "./internal.js";
-import { wireDrag, wireTooltips, wireTouchDrag, positionMenuNear } from "@geoleaf/host-runtime";
+import {
+    wireDrag,
+    wireFloatingPanel,
+    wireTooltips,
+    wireTouchDrag,
+    positionMenuNear,
+    refreshTooltip,
+} from "@geoleaf/host-runtime";
+import type { FloatingPanel } from "@geoleaf/host-runtime";
 import { initRecapBox, setRecapMenuOpen, destroyRecapBox } from "./recap-box.js";
 import { nextUnit, unitButtonName, unitButtonText, type UnitButtonType } from "./unit-labels.js";
 
@@ -32,17 +40,26 @@ let _navDown: HTMLElement | null = null;
 let _resizeObserver: ResizeObserver | null = null;
 let _tooltipEl: HTMLDivElement | null = null;
 let _onToggle: ((open: boolean) => void) | undefined;
-let _onToolSelect: ((type: MeasureToolId | null) => void) | undefined;
+let _onToolSelect: ((type: MeasureToolId | null, keyboardOpener?: HTMLElement) => void) | undefined;
 let _onUnitsChange: ((u: Partial<Units>) => void) | undefined;
 let _onClearAll: (() => void) | undefined;
 let _onExport: (() => void) | undefined;
 let _submenuOpenListener: ((e: Event) => void) | null = null;
+/** The menu's keyboard: toolbar, roving focus, Escape, the handle's arrows. */
+let _keys: FloatingPanel | null = null;
+/** The control focused when the menu opened, for the focus to go back to. */
+let _opener: Element | null = null;
 
 /** Callbacks provided by the public API layer. */
 interface MenuCallbacks {
     /** Called when the menu opens (true) or closes (false). */
     onToggle?: (open: boolean) => void;
-    onToolSelect?: (type: MeasureToolId | null) => void;
+    /**
+     * A tool was armed or disarmed. `keyboardOpener` is the tool's button when the keyboard
+     * (or an assistive technology) pressed it — the tool then measures through the core's
+     * pointer instead of waiting for clicks.
+     */
+    onToolSelect?: (type: MeasureToolId | null, keyboardOpener?: HTMLElement) => void;
     onUnitsChange?: (u: Partial<Units>) => void;
     onClearAll?: () => void;
     onExport?: () => void;
@@ -103,6 +120,8 @@ function _syncUnitBtn(btn: HTMLButtonElement | null, type: UnitButtonType): void
     btn.textContent = unitButtonText(type, unit);
     btn.dataset.tooltip = unitButtonName(type, unit);
     btn.setAttribute("aria-label", btn.dataset.tooltip);
+    // Cycled from the keyboard, the button keeps the focus: its shown tooltip follows.
+    refreshTooltip(btn);
 }
 
 function _syncUnitBtns(): void {
@@ -139,6 +158,8 @@ export function initMenu(cfg: MeasureConfig, cbs: MenuCallbacks = {}): void {
  * Lazy-initialises the DOM if initMenu() was not called before.
  */
 export function toggleMeasureMenu(): void {
+    // The control that asked — the map toolbar's button — is the one focused right now.
+    if (!_isOpen) _opener = document.activeElement;
     if (!_root) {
         const map = _getNativeMap();
         if (!map) return;
@@ -171,10 +192,10 @@ export function setActiveTool(type: MeasureToolId | null): void {
  * (CDC finding #1). The two intents had drifted into two code paths — a click went
  * through `_onToolSelect`, the API did not.
  */
-export function selectTool(type: MeasureToolId | null): void {
+export function selectTool(type: MeasureToolId | null, keyboardOpener?: HTMLElement): void {
     _activeTool = type;
     _syncActiveButton();
-    _onToolSelect?.(type);
+    _onToolSelect?.(type, keyboardOpener);
 }
 
 /** Returns the currently armed tool, or null if none. */
@@ -237,6 +258,8 @@ export function destroyMenu(): void {
     destroyRecapBox();
     _root = null;
     _menuEl = null;
+    _keys = null;
+    _opener = null;
     _scrollEl = null;
     _navUp = null;
     _navDown = null;
@@ -341,24 +364,20 @@ function _buildDOM(map: MeasureMap, cfg: MeasureConfig): void {
     _tooltipEl.setAttribute("aria-hidden", "true");
     _root.appendChild(_tooltipEl);
 
+    // Role, name and keyboard come from `wireFloatingPanel`, below: a toolbar.
     _menuEl = _el("div", "gl-measure-menu gl-measure-menu--hidden");
-    _menuEl.setAttribute("role", "dialog");
-    _menuEl.setAttribute("aria-label", _getLabel("measure.menu.title"));
 
-    // Drag handle — outside scroll area, always visible.
-    // Decorative mouse/touch-only affordance (menu repositioning is a non-essential
-    // enhancement, not keyboard-operable). The menu dialog already carries the
-    // accessible name, so the grip is hidden from assistive tech — an aria-label on a
-    // role-less element is prohibited (WCAG 4.1.2 / axe aria-prohibited-attr).
+    // Drag handle — outside scroll area, always visible. `wireFloatingPanel` makes it a named,
+    // focusable control the arrows move the menu with: it was hidden from assistive technology
+    // as a mouse-only affordance, which left the keyboard no way to move the menu at all.
     const handle = _el("div", "gl-measure-menu__handle");
-    handle.setAttribute("aria-hidden", "true");
     const grip = _el("span", "gl-measure-menu__grip");
     grip.appendChild(_makeIcon(_SVG_GRIP));
     handle.appendChild(grip);
     _menuEl.appendChild(handle);
 
     // Nav up
-    _navUp = _buildNavBtn(_SVG_CHEVRON_UP, -1, "Scroll up");
+    _navUp = _buildNavBtn(_SVG_CHEVRON_UP, -1, _getLabel("measure.aria.scrollUp"));
     _menuEl.appendChild(_navUp);
 
     // Scrollable content area
@@ -396,7 +415,7 @@ function _buildDOM(map: MeasureMap, cfg: MeasureConfig): void {
     _menuEl.appendChild(_scrollEl);
 
     // Nav down
-    _navDown = _buildNavBtn(_SVG_CHEVRON_DOWN, 1, "Scroll down");
+    _navDown = _buildNavBtn(_SVG_CHEVRON_DOWN, 1, _getLabel("measure.aria.scrollDown"));
     _menuEl.appendChild(_navDown);
 
     _root.appendChild(_menuEl);
@@ -414,6 +433,22 @@ function _buildDOM(map: MeasureMap, cfg: MeasureConfig): void {
         _resizeObserver.observe(_scrollEl);
     }
 
+    _keys = wireFloatingPanel(_menuEl, {
+        label: _getLabel("measure.menu.title"),
+        onEscape: _close,
+        // The scroll arrows are a pointer affordance: walking the tools scrolls the focused one
+        // into view, so they stay out of the tab order.
+        isTool: (b) => !b.classList.contains("gl-measure-menu__nav"),
+        handle: {
+            element: handle,
+            label: _getLabel("measure.aria.dragMenu"),
+            container,
+            getRoot: () => _root,
+            varPrefix: "measure",
+        },
+    });
+    _navUp.tabIndex = -1;
+    _navDown.tabIndex = -1;
     wireDrag(handle, container, () => _root, "measure");
     wireTouchDrag(handle, container, () => _root, "measure");
     wireTooltips(
@@ -436,7 +471,10 @@ function _buildToolBtn(tool: ToolDef): HTMLButtonElement {
     btn.setAttribute("aria-label", _getLabel(tool.ak));
     btn.setAttribute("aria-pressed", "false");
     btn.appendChild(_makeIcon(tool.svg));
-    btn.addEventListener("click", () => _handleToolClick(tool.id));
+    // `detail === 0`: a click the keyboard or an assistive technology made, not a pointer.
+    btn.addEventListener("click", (e) =>
+        _handleToolClick(tool.id, e.detail === 0 ? btn : undefined)
+    );
     return btn;
 }
 
@@ -494,11 +532,15 @@ function _open(): void {
     document.dispatchEvent(
         new CustomEvent("geoleaf:submenu:open", { detail: { id: "measure" }, bubbles: false })
     );
+    // The focus goes in, on the current tool — it stayed on the map toolbar before.
+    _keys?.open(_opener);
 }
 
 function _close(): void {
     _isOpen = false;
     _menuEl?.classList.add("gl-measure-menu--hidden");
+    // …and back to what opened the menu, if it was inside (Escape).
+    _keys?.close();
     // Hide the box with the menu, but keep its rows: a measurement may still be running.
     setRecapMenuOpen(false);
     _onToggle?.(false);
@@ -513,10 +555,10 @@ function _close(): void {
 // Tool handling
 // ---------------------------------------------------------------------------
 
-function _handleToolClick(id: MeasureType): void {
+function _handleToolClick(id: MeasureType, keyboardOpener?: HTMLElement): void {
     // Clicking the armed tool disarms it; `selectTool` is the shared arming path, so a
     // click and `startMeasure()` can no longer diverge.
-    selectTool(_activeTool === id ? null : id);
+    selectTool(_activeTool === id ? null : id, keyboardOpener);
 }
 
 function _syncActiveButton(): void {

@@ -882,9 +882,9 @@ describe("tagsComponent — interaction", () => {
 describe("ratingComponent — star click onChange", () => {
     it("clicking a star fires onChange with the star index", () => {
         const onChange = vi.fn();
-        const el = ratingComponent.formRender(0, field(), onChange, CTX);
-        const stars = el.querySelectorAll<HTMLButtonElement>("[data-val]");
-        // Click the 3rd star
+        const el = document.body.appendChild(ratingComponent.formRender(0, field(), onChange, CTX));
+        const stars = el.querySelectorAll<HTMLInputElement>("input[type=radio]");
+        // Choose the 3rd star
         stars[2]?.click();
         expect(onChange).toHaveBeenCalledWith(3);
     });
@@ -1071,6 +1071,31 @@ describe("galleryComponent — remove thumbnail", () => {
     });
 });
 
+// The days, « Closed » and « Copy to all days » lived in tables of hours.ts: translated, but out
+// of the catalogue, so they were the only labels of the form a host could not override.
+describe("hoursComponent — its words come from the label catalogue", () => {
+    it("a host's own label wins, and the catalogue answers otherwise", () => {
+        const g = globalThis as { GeoLeaf?: unknown };
+        const prev = g.GeoLeaf;
+        g.GeoLeaf = {
+            I18n: {
+                getActiveLang: () => "de",
+                getLabel: (k: string) => (k === "form.hours.closed" ? "Ruhetag" : k),
+            },
+        };
+        try {
+            const el = hoursComponent.formRender({}, field({}), vi.fn(), { lang: "de" });
+            const text = el.textContent ?? "";
+            expect(text).toContain("Ruhetag");
+            expect(text).not.toContain("Geschlossen");
+            expect(text).toContain("Mo");
+            expect(text).toContain("Auf alle Tage kopieren");
+        } finally {
+            g.GeoLeaf = prev;
+        }
+    });
+});
+
 describe("hoursComponent — closed checkbox toggle", () => {
     it("checking Closed disables time inputs and fires onChange", () => {
         const onChange = vi.fn();
@@ -1209,10 +1234,10 @@ describe("ratingComponent — defaults and half-star", () => {
         expect(ratingComponent.defaults).toBe(0);
     });
 
-    it("formRender with halfStars renders buttons for each half", () => {
+    it("formRender with halfStars renders a choice for each half", () => {
         const el = ratingComponent.formRender(0, field({ halfStars: true }), () => {}, CTX);
         const btns = el.querySelectorAll("[data-val]");
-        // 5 full + 5 half = 10 buttons
+        // 5 full + 5 half = 10 star labels
         expect(btns.length).toBe(10);
     });
 });
@@ -1251,6 +1276,18 @@ describe("dropdownComponent — emptyLabel and required placeholder", () => {
         const el = dropdownComponent.formRender("", field({ options: OPTIONS }), () => {}, CTX);
         const placeholder = el.querySelector<HTMLOptionElement>("option[value='']")!;
         expect(placeholder.disabled).toBe(false);
+    });
+
+    it("placeholder option is never empty, with or without emptyLabel", () => {
+        const bare = dropdownComponent.formRender("", field({ options: OPTIONS }), () => {}, CTX);
+        expect(bare.querySelector("option[value='']")!.textContent!.trim()).not.toBe("");
+        const named = dropdownComponent.formRender(
+            "",
+            field({ options: OPTIONS, emptyLabel: "Pick one" }),
+            () => {},
+            CTX
+        );
+        expect(named.querySelector("option[value='']")!.textContent).toBe("Pick one");
     });
 });
 

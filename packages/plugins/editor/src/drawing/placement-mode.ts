@@ -306,15 +306,44 @@ async function _handleMapClick(e: EditorMapMouseEvent): Promise<void> {
         Log?.warn?.("[editor/placement] Map click carried no lngLat — ignored");
         return;
     }
-    const tap = { lat: lngLat.lat, lng: lngLat.lng };
-    const snapped = findNearbyFeature(tap, _state.snapMeters);
-
     // 🛑 CAPTURED BEFORE ANY DISARM. `deactivate()` nulls `_state.callback` AND `_state.map`,
     // and the marker is planted AFTER the question is answered — reading either back off the
     // shared state at that point yields null, so the marker silently never appears.
-    const callback = _state.callback;
-    const snapMeters = _state.snapMeters;
-    const map = _state.map;
+    await _place(
+        { lat: lngLat.lat, lng: lngLat.lng },
+        _state.map,
+        _state.callback,
+        _state.snapMeters
+    );
+}
+
+/**
+ * Resolves a placement at `tap` WITHOUT arming the click: the position was chosen otherwise —
+ * with the keyboard, through the core's pointer. Same duplicate guard, same question, same
+ * marker as a tap.
+ *
+ * @param tap - The chosen position.
+ * @param map - Map instance, or `null` to use the plugin's seam.
+ * @param callback - Receives the outcome, as {@link PlacementMode.activate}'s does.
+ * @param snapMeters - Snap radius in metres; `<= 0` disables the duplicate guard.
+ */
+export async function placeAt(
+    tap: { lat: number; lng: number },
+    map: unknown,
+    callback: (result: PlacementResult) => void,
+    snapMeters = DEFAULT_SNAP_METERS
+): Promise<void> {
+    await _place(tap, _resolveMap(map), callback, snapMeters);
+}
+
+/** The guard, the question and the marker, for a position however chosen. */
+async function _place(
+    tap: { lat: number; lng: number },
+    map: EditorMap | null,
+    callback: ((result: PlacementResult) => void) | null,
+    snapMeters: number
+): Promise<void> {
+    const snapped = findNearbyFeature(tap, snapMeters);
 
     if (!snapped) {
         // Disarm BEFORE calling back: the callback typically opens the capture form, and a

@@ -124,6 +124,39 @@ describe("capabilities/geolocation — control branch coverage", () => {
         });
     });
 
+    // The toggle changed a class only: a screen reader could not tell whether the position
+    // was being followed. It stays an `<a role="button">` (the `.geoleaf-ctrl-geolocation a`
+    // selector is read by other packages), and says its state with `aria-pressed`.
+    describe("toggle state exposed to assistive technology", () => {
+        function mountLink() {
+            const map = makeMockMap();
+            initGeolocationControl(map);
+            return map.addControl.mock.calls[0][0].querySelector("a");
+        }
+
+        it("starts not pressed, with its icon hidden", () => {
+            const link = mountLink();
+            expect(link.getAttribute("aria-pressed")).toBe("false");
+            expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+        });
+
+        it("is pressed from the first activation, and released by the second", () => {
+            const link = mountLink();
+            link.click();
+            expect(link.getAttribute("aria-pressed")).toBe("true");
+            link.click();
+            expect(link.getAttribute("aria-pressed")).toBe("false");
+        });
+
+        it("is released when the position fails", () => {
+            const link = mountLink();
+            link.click();
+            const onError = navigator.geolocation.watchPosition.mock.calls[0][1];
+            onError({ code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+            expect(link.getAttribute("aria-pressed")).toBe("false");
+        });
+    });
+
     describe("toggle geolocation start", () => {
         it("starts watching position on click", () => {
             const map = makeMockMap();

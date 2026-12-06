@@ -152,10 +152,12 @@
 /* Les commandes de session. 🛑 En HAUT à droite et non en bas : l'avertissement de début de
    session occupe le bas-centre, et une commande cachée derrière lui ne se trouve pas pendant
    qu'on conduit. La boîte se rabat sous le bandeau quand la largeur manque. */
+/* Left of the map's top-right column (10 px margin + 44 px compass), not over it: the compass
+   takes the focus, and « Arrêter le guidage » covered it ENTIRELY (WCAG 2.4.11). */
 .gl-nav-controls {
     position: absolute;
     top: 0.75rem;
-    right: 0.75rem;
+    right: calc(0.75rem + 54px);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -199,6 +201,12 @@
     display: none;
 }
 
+/* The voice toggle shows its state, not only says it: struck through while silenced. */
+.gl-nav-controls__voice[aria-pressed="false"] {
+    text-decoration: line-through;
+    font-weight: 400;
+}
+
 @media (max-width: 40rem) {
     /* The road gets its own line rather than being cut to a few letters. */
     .gl-nav-banner {
@@ -210,10 +218,14 @@
     }
 
     /* At the BOTTOM, above the mobile toolbar: at a fixed `top`, « Arrêter le guidage » and the
-       status line overlapped a banner whose height depends on the road name. */
+       status line overlapped a banner whose height depends on the road name.
+       🛑 And ABOVE the start-of-session notice, which sits at the bottom too and covered both
+       buttons: the notice publishes its height on the map container while it is shown
+       (`ui/session-notice.ts`); without it the variable is absent and 6rem stands. */
     .gl-nav-controls {
         top: auto;
-        bottom: 6rem;
+        right: 0.75rem;
+        bottom: max(6rem, calc(1rem + var(--gl-nav-notice-height, 0px) + 0.5rem));
     }
 }
 

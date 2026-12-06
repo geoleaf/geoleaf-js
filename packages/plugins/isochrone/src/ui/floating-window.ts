@@ -11,11 +11,15 @@
 
 import {
     createEl,
+    getMapAccess,
     isGeolocationEnabled,
+    MAP_ACCESS_CAPABILITY,
     positionMenuNear,
     requestUserPosition,
     wireDrag,
     wireTouchDrag,
+    warnCapabilityMissing,
+    type MapAccessSeam,
 } from "@geoleaf/host-runtime";
 
 import { getPluginConfig } from "../config.js";
@@ -39,7 +43,10 @@ import { label, modeLabel, refusalMessage } from "./messages.js";
 /**
  * What the window keeps, and why
  *
- * - **Two origins: a point placed on the map, or « my position ».** The second reads the
+ * - **Two origins: a point placed on the map, or « my position ».** The point is asked of the
+ *   core's keyboard pointer when the profile embarks it — arrows, typed coordinates (an
+ *   address too, when geocoding is loaded) or a click, all in one panel — so the origin is
+ *   chosen without a mouse and without the GPS. Without that capability the window arms its own click. The second reads the
  *   core's GPS through `@geoleaf/host-runtime` — switched on if it is off, never called directly
  *   — and is hidden where the profile turns the GPS off. A refusal, a missing device and a
  *   timeout all read « position unavailable »: the core tells them apart to nobody.
@@ -210,7 +217,6 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
             clearLayers();
             say(label("isochrone.status.cleared"));
         },
-        announce: say,
         leaveFocus: () => pick.focus(),
     });
 
@@ -235,11 +241,21 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
     // A position being sought counts as busy: one origin at a time.
     let locating = 0;
     let locatingNow = false;
+    // A browser drops the focus of a button it disables, and of one it hides: the focus moves to
+    // « Cancel » while busy — the one action left — and back to the button it came from after.
+    let resumeTo: HTMLElement | null = null;
     const sync = (): void => {
         const busy = isComputing() || locatingNow;
+        const focused = document.activeElement;
+        cancel.hidden = !busy;
+        if (busy && (focused === pick || focused === locate)) {
+            resumeTo = focused === pick ? pick : locate;
+            cancel.focus();
+        }
         pick.disabled = busy;
         locate.disabled = busy;
-        cancel.hidden = !busy;
+        if (!busy && focused === cancel) (resumeTo ?? pick).focus();
+        if (!busy) resumeTo = null;
         rows.update(listLayers());
     };
     const unsubscribe = onStackChange(sync);
@@ -285,6 +301,41 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
         pick.setAttribute("aria-pressed", "false");
         setFolded(keepFolded || foldedBeforePick);
     };
+    // A point placed: the window folds on a small screen, else unfolds as it was, then computes.
+    const placed = (origin: [lon: number, lat: number]): void => {
+        const small = isSmallScreen();
+        stopPicking(small);
+        // The pick button is in the folded part when the window stays folded.
+        (small || foldedBeforePick ? fold : pick).focus();
+        run(origin);
+    };
+    // The core's panel cannot be closed from here: a choice made after the picking was left —
+    // Escape, a second press, the window closed — is dropped by its ticket.
+    let pointerTicket = 0;
+    const pickWithPointer = (access: MapAccessSeam): void => {
+        const ticket = ++pointerTicket;
+        picking = { active: true, stop: () => void (pointerTicket += 1) };
+        foldedBeforePick = folded;
+        pick.setAttribute("aria-pressed", "true");
+        say(label("isochrone.status.pickingPointer"));
+        setFolded(true);
+        void access
+            .pickPoint({ prompt: label("isochrone.form.pickPrompt"), returnFocusTo: fold })
+            .then((point) => {
+                if (ticket !== pointerTicket) return;
+                if (point) return placed([point.lng, point.lat]);
+                stopPicking();
+                say("");
+                pick.focus();
+            })
+            .catch(() => {
+                if (ticket !== pointerTicket) return;
+                stopPicking();
+                say("");
+                fail(refusalMessage({ ok: false, reason: "no-map" }));
+                pick.focus();
+            });
+    };
     pick.addEventListener("click", () => {
         if (picking) {
             stopPicking();
@@ -293,13 +344,10 @@ export function createFloatingWindow(onClose: () => void): FloatingWindow {
             return;
         }
         fail("");
-        const mode = pickOriginOnMap((origin) => {
-            const small = isSmallScreen();
-            stopPicking(small);
-            // The pick button is in the folded part when the window stays folded.
-            (small || foldedBeforePick ? fold : pick).focus();
-            run(origin);
-        });
+        const access = getMapAccess();
+        if (access) return pickWithPointer(access);
+        warnCapabilityMissing("isochrone", MAP_ACCESS_CAPABILITY);
+        const mode = pickOriginOnMap(placed);
         if (!mode.active) {
             fail(refusalMessage({ ok: false, reason: "no-map" }));
             return;

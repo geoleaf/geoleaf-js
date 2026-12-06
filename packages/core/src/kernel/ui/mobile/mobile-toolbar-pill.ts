@@ -6,7 +6,8 @@
  */
 
 /**
- * GeoLeaf UI – Mobile toolbar: pill DOM creation, nav arrows, tooltip and filter state.
+ * GeoLeaf UI – Mobile toolbar: pill DOM creation, nav arrows and filter state. The tooltip
+ * lives in `toolbar-tooltip.ts`.
  */
 
 import { DOMSecurity } from "../../security/dom-security.js";
@@ -19,6 +20,7 @@ import {
     resolveUISlotVisibility,
     slotAvailabilityOptions,
     UI_SLOT_SVG_TAGS,
+    hideSlotIcons,
 } from "../ui-slot-builder.js";
 import type { IModuleUISlot } from "../../../contracts/core-module.contract.ts";
 
@@ -179,6 +181,8 @@ function _buildToolbarButton(
     if (b.action) btn.setAttribute("data-gl-toolbar-action", b.action);
     if ((b.id && !["geoloc", "proximity"].includes(b.id)) || b.action === "themes")
         btn.setAttribute("aria-expanded", "false");
+    // On / off buttons: they open nothing, they switch a state, and say which.
+    if (b.id === "geoloc" || b.action === "fullscreen") btn.setAttribute("aria-pressed", "false");
     btn.appendChild(createSvgIcon(b.path));
     scroll.appendChild(btn);
 }
@@ -241,17 +245,56 @@ function _createFilterGroup(): HTMLElement {
  * Implements roving tabindex on the toolbar (WCAG 2.1 §1.5.5).
  * Only the active button exposes tabindex=0; arrow keys cycle focus.
  */
-function _attachRovingTabindex(toolbar: HTMLElement): void {
-    const _btns = (): HTMLButtonElement[] =>
-        Array.from(
-            toolbar.querySelectorAll<HTMLButtonElement>(
-                ".gl-map-toolbar__btn:not([disabled]), .gl-map-toolbar__reset:not([disabled])"
-            )
-        ).filter((b) => b.offsetParent !== null);
+/** Every button of the toolbar, displayed or not. */
+const TOOLBAR_BUTTONS = ".gl-map-toolbar__btn, .gl-map-toolbar__reset";
 
-    // Initialise: first button focusable, others withdrawn from tab order
-    const initial = _btns();
-    initial.forEach((b, i) => b.setAttribute("tabindex", i === 0 ? "0" : "-1"));
+/** The toolbar's enabled, DISPLAYED buttons — a hidden one is no roving target. */
+function _rovingButtons(toolbar: HTMLElement): HTMLButtonElement[] {
+    return Array.from(
+        toolbar.querySelectorAll<HTMLButtonElement>(
+            ".gl-map-toolbar__btn:not([disabled]), .gl-map-toolbar__reset:not([disabled])"
+        )
+    ).filter((b) => b.offsetParent !== null);
+}
+
+/**
+ * Takes the buttons appended after installation out of the tab order. Capabilities and
+ * plugins (language, palette, theme toggle, a plugin's credential button) add theirs once
+ * the bar is built: without a `tabindex`, each one was a tab stop of its own. The arrows
+ * still reach them.
+ */
+function _adoptLateButtons(toolbar: HTMLElement): void {
+    toolbar.querySelectorAll<HTMLElement>(TOOLBAR_BUTTONS).forEach((b) => {
+        if (!b.hasAttribute("tabindex")) b.setAttribute("tabindex", "-1");
+    });
+    if (!toolbar.querySelector(`:is(${TOOLBAR_BUTTONS})[tabindex="0"]`)) {
+        syncToolbarTabStops(toolbar);
+    }
+}
+
+/**
+ * Makes the toolbar ONE tab stop: its first displayed button keeps `tabindex="0"`, every
+ * other one gets `-1`.
+ *
+ * ⚠️ Call it once the toolbar is IN the page. A detached button has no `offsetParent`, so
+ * on a detached toolbar this finds no button and sets nothing — which is what happened
+ * when it only ran at build time: every button stayed a tab stop until the first focus.
+ *
+ * @param toolbar - The `role="toolbar"` element.
+ */
+export function syncToolbarTabStops(toolbar: HTMLElement): void {
+    // A button hidden now (the filter reset) is shown later: it must not come back a tab stop.
+    toolbar
+        .querySelectorAll<HTMLElement>(TOOLBAR_BUTTONS)
+        .forEach((b) => b.setAttribute("tabindex", "-1"));
+    _rovingButtons(toolbar)[0]?.setAttribute("tabindex", "0");
+}
+
+function _attachRovingTabindex(toolbar: HTMLElement): void {
+    const _btns = (): HTMLButtonElement[] => _rovingButtons(toolbar);
+
+    // Initialise when already attached; `initMobileToolbar` runs it again after insertion.
+    syncToolbarTabStops(toolbar);
 
     toolbar.addEventListener("keydown", (e: KeyboardEvent) => {
         const btns = _btns();
@@ -319,6 +362,7 @@ function _buildMobileIconButton(
     if (opts.hasDesktopTabButton) btn.setAttribute("data-gl-desktop-slot", "");
     // @security Route module-provided SVG through sanitizer to strip scripts/handlers
     DOMSecurity.setSafeHTML(btn, icon.icon, UI_SLOT_SVG_TAGS);
+    hideSlotIcons(btn);
     return btn;
 }
 
@@ -416,8 +460,13 @@ export function createToolbarDom(): HTMLElement {
     navUp.type = "button";
     navUp.className = "gl-map-toolbar__nav";
     navUp.setAttribute("aria-label", getLabel("aria.toolbar.scroll_up"));
+    // Out of the Tab order, both arrows: they scroll for the pointer, while the keyboard moves
+    // through the toolbar with its arrow keys and each focused button scrolls itself into view.
+    // In the Tab order, an arrow that fades out once the end is reached kept the focus while
+    // hidden (WCAG 2.4.11).
+    navUp.tabIndex = -1;
     navUp.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>';
+        '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>';
     wrapper.appendChild(navUp);
     domState.navUp = navUp;
 
@@ -447,8 +496,9 @@ export function createToolbarDom(): HTMLElement {
     navDown.type = "button";
     navDown.className = "gl-map-toolbar__nav";
     navDown.setAttribute("aria-label", getLabel("aria.toolbar.scroll_down"));
+    navDown.tabIndex = -1;
     navDown.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+        '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
     wrapper.appendChild(navDown);
     domState.navDown = navDown;
 
@@ -469,68 +519,12 @@ export function createToolbarDom(): HTMLElement {
     // Roving tabindex for keyboard navigation within role=toolbar (1.5.5)
     toolbar.setAttribute("aria-orientation", "vertical");
     _attachRovingTabindex(toolbar);
+    if (typeof MutationObserver !== "undefined") {
+        const mo = new MutationObserver(() => _adoptLateButtons(toolbar));
+        mo.observe(toolbar, { childList: true, subtree: true });
+        // Held for the teardown, like the resize observer above.
+        domState.tabStopObserver = mo;
+    }
 
     return wrapper;
-}
-
-// ── Tooltip ──────────────────────────────────────────────────────────────────
-
-/** Creates the floating tooltip div (outside the pill, inside glMain). */
-export function createTooltipDom(): HTMLElement {
-    const tip = document.createElement("div");
-    tip.className = "gl-toolbar-tooltip";
-    tip.setAttribute("aria-hidden", "true");
-    domState.tooltipEl = tip;
-    return tip;
-}
-
-function _showTooltip(btn: HTMLElement, glMain: HTMLElement): void {
-    if (!domState.tooltipEl) return;
-    const label = btn.getAttribute("data-tooltip");
-    if (!label) return;
-    domState.tooltipEl.textContent = label;
-    domState.tooltipEl.style.display = "block";
-    const btnRect = btn.getBoundingClientRect();
-    const mainRect = glMain.getBoundingClientRect();
-    const top = btnRect.top - mainRect.top + btnRect.height / 2;
-    const left = btnRect.right - mainRect.left + 10;
-    domState.tooltipEl.style.top = `${top}px`;
-    domState.tooltipEl.style.left = `${left}px`;
-    requestAnimationFrame(() => {
-        if (domState.tooltipEl) domState.tooltipEl.classList.add("gl-is-visible");
-    });
-}
-
-function _hideTooltip(): void {
-    if (!domState.tooltipEl) return;
-    domState.tooltipEl.classList.remove("gl-is-visible");
-    domState.tooltipEl.addEventListener(
-        "transitionend",
-        () => {
-            if (domState.tooltipEl && !domState.tooltipEl.classList.contains("gl-is-visible")) {
-                domState.tooltipEl.style.display = "none";
-            }
-        },
-        { once: true }
-    );
-}
-
-/**
- * Wires the toolbar's tooltips, positioned against the map container.
- *
- * Tooltips are placed relative to `glMain` rather than the button, so they stay inside the
- * map on the edges of the screen — the case a pure CSS tooltip gets wrong.
- *
- * @param wrapper - The toolbar element carrying the buttons.
- * @param glMain - The map container, used as the positioning frame.
- */
-export function attachTooltipHandlers(wrapper: HTMLElement, glMain: HTMLElement): void {
-    const btns = wrapper.querySelectorAll<HTMLElement>("[data-tooltip]");
-    btns.forEach((btn) => {
-        btn.addEventListener("mouseenter", () => _showTooltip(btn, glMain));
-        btn.addEventListener("focusin", () => _showTooltip(btn, glMain));
-        btn.addEventListener("mouseleave", _hideTooltip);
-        btn.addEventListener("focusout", _hideTooltip);
-        btn.addEventListener("pointerleave", _hideTooltip);
-    });
 }

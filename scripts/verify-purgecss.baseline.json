@@ -1,6 +1,6 @@
 {
     "_comment": "Sélecteurs CSS non référencés CONNUS — état figé, pas une liste d'exemptions. Le gate ne bloque que sur un sélecteur ABSENT d'ici. Trois natures s'y mélangent volontairement : (a) surfaces offertes et assumées (utilitaires de ui-base.css, classes .gl-geojson-* — leurs en-têtes les revendiquent comme telles, S12 a refusé de les purger), (b) classes référencées uniquement depuis des sources exclues par conception (tests, __mocks__, docs générées) — une classe utilisée seulement par un test EST morte en prod, (c) vraie dette. Ce qui est dynamique par construction va dans SAFELIST (purgecss-config.cjs), PAS ici. Régénérer via `--update-baseline` après avoir purgé un lot : le plancher ne fait que descendre.",
-    "generatedCount": 76,
+    "generatedCount": 81,
     "selectors": [
         "packages/_plugin-template/src/css/geoleaf-__PLUGIN_NAME__.css::.gl-__PLUGIN_NAME__",
         "packages/core/src/capabilities/feature-info/css/feature-info-gallery.css::.gl-poi-sidepanel-overlay",
@@ -11,6 +11,11 @@
         "packages/core/src/capabilities/feature-info/css/feature-info-sidepanel.css::.gl-poi-list-ordered li",
         "packages/core/src/capabilities/feature-info/css/feature-info-sidepanel.css::.gl-poi-list-ordered li:last-child",
         "packages/core/src/capabilities/feature-info/css/feature-info-sidepanel.css::body.gl-poi-sidepanel-open .gl-layer-manager__wrapper",
+        "packages/core/src/css/geoleaf-a11y.css:::is( [class^=\"gl-\"], [class*=\" gl-\"], [class^=\"gc-\"], [class*=\" gc-\"], [id^=\"gl-\"], [data-gl-baselayer], .geoleaf-ctrl ):not(html, body)",
+        "packages/core/src/css/geoleaf-a11y.css:::is([class^=\"gl-\"], [class*=\" gl-\"], [class^=\"gc-\"], [class*=\" gc-\"]):focus-visible",
+        "packages/core/src/css/geoleaf-a11y.css:::is([class^=\"gl-\"], [class*=\" gl-\"], [class^=\"gc-\"], [class*=\" gc-\"]):where( [aria-pressed=\"true\"], [aria-selected=\"true\"], [aria-checked=\"true\"], [aria-current]:not([aria-current=\"false\"]), [class*=\"--active\"], [class*=\"--selected\"], [class$=\"--on\"], [class*=\"--on \"] )",
+        "packages/core/src/css/geoleaf-a11y.css::[aria-checked=\"true\"]",
+        "packages/core/src/css/geoleaf-a11y.css::[class*=\"--selected\"]",
         "packages/core/src/css/geoleaf-geojson.css::.gl-geojson-badge",
         "packages/core/src/css/geoleaf-geojson.css::.gl-geojson-badge--active",
         "packages/core/src/css/geoleaf-geojson.css::.gl-geojson-feature--highlight",

@@ -162,14 +162,28 @@ async function _scaleSymbolTextSizes(map: MaplibreGL.Map, dpi: number): Promise<
     }
 }
 
-/** Waits for MapLibre's 'idle' event; rejects after timeoutMs. */
+/**
+ * Waits for MapLibre's 'idle' event; rejects after timeoutMs.
+ *
+ * A tile that fails is marked errored and reported through `error`, without painting again —
+ * and `idle` is only fired at the end of a render. So when the last tiles in flight fail, the
+ * map is loaded and no `idle` comes: the composition waited for the backstop. On an `error` that
+ * leaves the map loaded, a repaint is asked for, and its render ends with the `idle` awaited
+ * here — the canvas is painted before it is copied.
+ */
 function _waitForIdle(map: MaplibreGL.Map, timeoutMs = IDLE_TIMEOUT_MS): Promise<void> {
     return new Promise<void>((resolve, reject) => {
+        const repaintIfLoaded = (): void => {
+            if (map.loaded()) map.triggerRepaint();
+        };
         const timer = setTimeout(() => {
+            map.off("error", repaintIfLoaded);
             reject(new Error("[GeoLeaf.Print] Off-screen render timed out."));
         }, timeoutMs);
+        map.on("error", repaintIfLoaded);
         void map.once("idle", () => {
             clearTimeout(timer);
+            map.off("error", repaintIfLoaded);
             resolve();
         });
     });

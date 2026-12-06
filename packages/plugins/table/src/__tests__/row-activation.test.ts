@@ -165,6 +165,30 @@ describe("row activation — geoleaf:table:rowActivated", () => {
         expect(onSelection).not.toHaveBeenCalled();
     });
 
+    // The entity's surface takes the focus during the keydown — on its close button for the side
+    // panel. Left to run, the browser's default action of that Enter then pressed the button the
+    // focus had just reached: the panel closed as it opened.
+    it("A3b — Enter that activates a row is consumed, the surface keeps the key", () => {
+        const container = mountLayer(5);
+        const row = rowOf(container, "f3");
+        const enter = new KeyboardEvent("keydown", {
+            key: "Enter",
+            bubbles: true,
+            cancelable: true,
+        });
+        row.dispatchEvent(enter);
+        expect(enter.defaultPrevented).toBe(true);
+
+        // Not an Enter the row does not act on: from its checkbox, it stays the checkbox's.
+        const fromCheckbox = new KeyboardEvent("keydown", {
+            key: "Enter",
+            bubbles: true,
+            cancelable: true,
+        });
+        row.querySelector<HTMLElement>(".gl-table-panel__checkbox")!.dispatchEvent(fromCheckbox);
+        expect(fromCheckbox.defaultPrevented).toBe(false);
+    });
+
     it("A4 — a feature without identifier is activated under its synthetic row id", () => {
         const container = mountLayer(3, { naturalId: false });
         const row = container.querySelectorAll<HTMLElement>("tr[data-feature-id]")[1]!;

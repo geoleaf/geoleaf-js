@@ -38,6 +38,7 @@ const langTemplateFr = {
     "navigation.maneuver.fork.right": "Prenez à droite à l'embranchement",
     "navigation.maneuver.roundabout": "Prenez le rond-point",
     "navigation.session.stop": "Arrêter le guidage",
+    "navigation.session.voice": "Annonces vocales",
     "navigation.session.finish": "Terminer",
     "navigation.session.continue": "Continuer",
     "navigation.session.arrived": "Vous êtes arrivé.",

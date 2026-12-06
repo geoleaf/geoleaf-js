@@ -15,6 +15,7 @@ import { getUINotifications } from "@geoleaf/host-runtime";
 import { confirmDialog } from "@geoleaf/host-runtime";
 import { tLabel as t } from "@geoleaf/host-runtime";
 
+import { setGlyphText } from "../ui/glyph-text.js";
 import { hideProgressBarLater } from "./progress-bar.js";
 import type {
     CacheControlState,
@@ -51,7 +52,8 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
 
         if (status && status.resourcesCount > 0) {
             if (stateEl) {
-                stateEl.textContent = ` \u2705 ${t("storage.layers.cached")}`;
+                setGlyphText(stateEl, "\u2705", t("storage.layers.cached"));
+                stateEl.prepend(" ");
                 stateEl.classList.add("gl-cache-state--ok");
                 stateEl.classList.remove("gl-cache-state--missing");
             }
@@ -61,7 +63,8 @@ export async function updateStatus(self: CacheControlState): Promise<void> {
             if (self._clearBtn) self._clearBtn.disabled = false;
         } else {
             if (stateEl) {
-                stateEl.textContent = ` \u274C ${t("storage.layers.notCached")}`;
+                setGlyphText(stateEl, "\u274C", t("storage.layers.notCached"));
+                stateEl.prepend(" ");
                 stateEl.classList.add("gl-cache-state--missing");
                 stateEl.classList.remove("gl-cache-state--ok");
             }
@@ -106,6 +109,7 @@ export function updateProgress(self: CacheControlState, progress: CacheProgressD
         percent = Math.round((cur / tot) * 100);
     }
     self._progressFill.style.width = percent + "%";
+    self._progressFill.parentElement?.setAttribute("aria-valuenow", String(percent));
 
     let text = `${cur} / ${tot} ${t("storage.download.resources")}`;
 
@@ -155,6 +159,13 @@ export function updatePullProgress(self: CacheControlState, progress: PullProgre
     if (progress.totalIsKnown && typeof progress.percentage === "number") {
         // Already scaled to 0-100 by the emitter — displayed, never recomputed.
         self._progressFill.style.width = `${progress.percentage}%`;
+        self._progressFill.parentElement?.setAttribute(
+            "aria-valuenow",
+            String(Math.round(progress.percentage))
+        );
+    } else {
+        // An unknown total: an indeterminate bar, which has no value to state.
+        self._progressFill.parentElement?.removeAttribute("aria-valuenow");
     }
 
     self._progressText.textContent = t("storage.download.pullProgress")
@@ -212,7 +223,9 @@ export function handleStop(self: CacheControlState): void {
 export function handleCancelled(self: CacheControlState): void {
     if (self._progressText)
         self._progressText.textContent = `\u23F9\uFE0F ${t("storage.download.stopped")}`;
-    if (self._progressFill) self._progressFill.style.backgroundColor = "#ef4444";
+    // The theme's danger colour, not a literal one: `#ef4444` read 3.76:1 on a light surface.
+    if (self._progressFill)
+        self._progressFill.style.backgroundColor = "var(--gl-color-danger, #b91c1c)";
 
     if (self._downloadBtn) {
         self._downloadBtn.disabled = false;

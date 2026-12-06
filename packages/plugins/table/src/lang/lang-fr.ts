@@ -23,6 +23,9 @@ const lang_fr: Record<string, string> = {
     "aria.table.hide": "Masquer le tableau",
     "aria.table.show": "Afficher le tableau",
     "aria.table.layerSelect": "Couche à afficher dans le tableau",
+    "aria.table.selectAll": "Sélectionner toutes les lignes",
+    "aria.table.selectRow": "Sélectionner la ligne {row}",
+    "aria.table.search": "Rechercher dans le tableau",
 };
 
 export default lang_fr;

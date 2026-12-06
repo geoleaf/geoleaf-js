@@ -11,6 +11,7 @@ import { getFeatureInfoConfig } from "./config.js";
 import { handleClick, destroyPopup } from "./surfaces/popup.js";
 import { handleHover, destroyTooltip, clearTooltip } from "./surfaces/tooltip.js";
 import { destroySidePanel } from "./surfaces/sidepanel.js";
+import { setReturnFocus } from "./surfaces/return-focus.js";
 import type { GeoLeafFeatureClickDetail, GeoLeafFeatureHoverDetail } from "./types.js";
 
 function onFeatureClick(e: Event): void {
@@ -18,6 +19,8 @@ function onFeatureClick(e: Event): void {
     if (!config.enabled) return;
     const detail = (e as CustomEvent<GeoLeafFeatureClickDetail>).detail;
     if (!detail || typeof detail.layerId !== "string") return;
+    // A pointer opening has no trigger to give the focus back to.
+    setReturnFocus(null);
     handleClick(detail);
 }
 

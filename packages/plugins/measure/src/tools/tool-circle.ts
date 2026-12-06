@@ -94,6 +94,15 @@ export function activateCircle(map: MeasureMap): void {
 }
 
 /**
+ * Adds the circle given by its centre and a point of its edge — the keyboard's two points.
+ * @param center - The centre, `[lng, lat]`.
+ * @param edge - A point on the circle, `[lng, lat]`.
+ */
+export function commitCircle(center: [number, number], edge: [number, number]): void {
+    _finishCircle(center, _radiusM(center, edge));
+}
+
+/**
  * Disarms the circle tool: removes event listeners and clears preview.
  */
 export function deactivateCircle(): void {

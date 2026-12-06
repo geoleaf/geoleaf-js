@@ -148,7 +148,10 @@ function _writeTag(group: HTMLElement, sf: SerializedFilterField | undefined): v
     const values = new Set(sf?.values ?? []);
     group.querySelectorAll<HTMLElement>(".gl-filter-panel__tag-badge").forEach((badge) => {
         const v = badge.getAttribute("data-tag-value");
-        badge.classList.toggle("gl-is-selected", v != null && values.has(v));
+        const selected = v != null && values.has(v);
+        badge.classList.toggle("gl-is-selected", selected);
+        // The state a screen reader reads must move with the painted one.
+        badge.setAttribute("aria-pressed", String(selected));
     });
 }
 
@@ -250,6 +253,7 @@ function resetPanelControls(panel: HTMLElement | null): void {
     });
     panel.querySelectorAll(".gl-filter-panel__tag-badge.gl-is-selected").forEach((el) => {
         el.classList.remove("gl-is-selected");
+        el.setAttribute("aria-pressed", "false");
     });
 }
 

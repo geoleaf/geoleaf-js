@@ -66,6 +66,9 @@ export type InputRefusal =
     /** The address search could not be reached. */
     | "search-failed";
 
+/** Numbers each message's id. The prefix is this plugin's own: no other bundle writes it. */
+let _seq = 0;
+
 /** A live input. */
 export interface WaypointInput {
     /** The element, for the caller to place. */
@@ -97,6 +100,9 @@ export function createWaypointInput(
     // A placeholder is not a label: it disappears the moment someone types, and a screen reader
     // may or may not announce it. Both, and the accessible name survives the first keystroke.
     field.setAttribute("aria-label", labels.field);
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    field.title = labels.field;
 
     const addBtn = button("gl-routing-add__submit", labels.add);
     const pickBtn = button("gl-routing-add__pick", labels.pickOnMap);
@@ -108,6 +114,7 @@ export function createWaypointInput(
     const message = document.createElement("p");
     message.className = "gl-routing-add__message";
     message.setAttribute("aria-live", "polite");
+    message.id = `gl-routing-add-message-${++_seq}`;
 
     element.append(field, addBtn, pickBtn, results, message);
 
@@ -121,6 +128,13 @@ export function createWaypointInput(
      */
     function say(reason: InputRefusal | null): void {
         message.textContent = reason ? labels.refusal(reason) : "";
+        // The refusal is tied to the field, so that coming back to it says why it was refused —
+        // the live region says it once, as it arrives. An unreachable search is not the
+        // entry's fault: described, not marked invalid.
+        if (reason) field.setAttribute("aria-describedby", message.id);
+        else field.removeAttribute("aria-describedby");
+        if (reason && reason !== "search-failed") field.setAttribute("aria-invalid", "true");
+        else field.removeAttribute("aria-invalid");
     }
 
     /** Empties the results list and hides it. */

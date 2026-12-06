@@ -61,7 +61,6 @@
 .gl-form-modal__btn:hover:not(:disabled),
 .gl-form-modal__btn:focus-visible:not(:disabled) {
     background: var(--gl-color-bg-surface-muted, #f3f4f6);
-    outline: none;
 }
 
 .gl-form-modal__btn:disabled {

@@ -378,7 +378,8 @@
     flex: 1 1 12rem;
     min-width: 0;
     padding: 0.35rem 0.5rem;
-    border: 1px solid var(--gl-color-border-strong, rgba(15, 23, 42, 0.22));
+    border: 1px solid
+        var(--gl-color-border-field, var(--gl-color-border-strong, rgba(15, 23, 42, 0.22)));
     border-radius: var(--gl-border-radius, 6px);
 
     /* `inherit`, not a figure: a form control does NOT inherit the page's font, so leaving this
@@ -406,7 +407,6 @@
 }
 
 .gl-routing-add__field:focus {
-    outline: none;
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
     box-shadow: 0 0 0 3px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }

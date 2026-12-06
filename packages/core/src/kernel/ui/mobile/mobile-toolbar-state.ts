@@ -104,6 +104,7 @@ export const domState = {
     proximitySlider: null as HTMLInputElement | null,
     proximityValidateBtn: null as HTMLButtonElement | null,
     proximityInstruction: null as HTMLElement | null,
+    proximityKeyboardBtn: null as HTMLButtonElement | null,
     proximityRadiusLabel: null as HTMLElement | null,
     // sheet restore
     restoreOnClose: [] as RestoreEntry[],
@@ -116,5 +117,6 @@ export const domState = {
     // `kernel/map/facade.ts`), and `runLifecycleTeardowns()` only warns on a throw.
     // The teardown would leak the listener AND abort halfway, with nothing going red.
     resizeObserver: null as ResizeObserver | null,
+    tabStopObserver: null as MutationObserver | null,
     geolocTarget: null as HTMLElement | null,
 };

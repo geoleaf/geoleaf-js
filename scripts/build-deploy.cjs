@@ -120,6 +120,7 @@ const { spawnSync } = require("node:child_process");
 // of the two goes unmaintained exits green measuring something else. One
 // corpus, two consumers — `lib/tsdoc-examples.cjs`'s pattern.
 const { profileContentFingerprint } = require("./lib/profile-fingerprint.cjs");
+const { patchRootConfig } = require("./lib/root-config-patch.cjs");
 const {
     APP_SHELL_DEPLOY_PATH,
     ROOT_CONFIG_DEPLOY_PATH,
@@ -1898,43 +1899,45 @@ function main({ fingerprint, patchServiceWorker }) {
         const rootConfig = path.join(PROFILES, "geoleaf.config.json");
         if (fs.existsSync(rootConfig)) {
             const cfgJson = JSON.parse(fs.readFileSync(rootConfig, "utf-8"));
-            // Patch profilesBasePath for flat deploy structure (profiles/ is at same level as index.html)
-            if (cfgJson.data) cfgJson.data.profilesBasePath = "./profiles";
-            // Inject the harvested profile list (see §6). Written on `data`, next to
-            // `activeProfile`, because it describes WHICH datasets exist — not how the
-            // switcher looks, which is `modules.profile-switcher`.
-            if (cfgJson.data) cfgJson.data.availableProfiles = availableProfiles;
-            // Content fingerprint of everything just copied under `profiles/`. It becomes the
-            // `?t=` of every profile resource request — profile, sections, layer configs AND
-            // the bundle. Without it the token is the literal `0`, a FIXED URL: a server
-            // sending a long `max-age` then pins the whole profile in an already-open browser
-            // for the lifetime of that header, and no server-side flush undoes it.
+            // Base (`./profiles`, the flat layout), switcher list (harvested at §6) and cache
+            // token, unless the source points at another server — see `root-config-patch.cjs`.
+            //
+            // The token is the content fingerprint of everything just copied under `profiles/`:
+            // the `?t=` of every profile resource request. Without it the token is the literal
+            // `0`, a FIXED URL: a server sending a long `max-age` then pins the whole profile in
+            // an already-open browser for the lifetime of that header.
             //
             // 🛑 Computed HERE and not earlier: it must cover the bundles written at 6b, and
             // this is the first point where the tree is complete. It excludes the file being
             // written — hashing it would make the input depend on the output — which is why
             // that one file must be served `no-cache` (SC-05, carried by both recipes).
             //
-            // ⚠️ A CONTENT hash, not a build id, and the difference is the point: a rebuild at
-            // identical sources yields the same token, so clients keep their cache. A clock
-            // here would defeat the browser cache AND the service worker on every deployment —
-            // the very cost this mechanism exists to avoid.
-            if (cfgJson.data) {
-                cfgJson.data.profileVersion = profileContentFingerprint(
-                    path.join(outDir, "profiles")
-                );
-            }
+            // ⚠️ A CONTENT hash, not a build id: a rebuild at identical sources yields the same
+            // token, so clients keep their cache.
+            const { remote } = patchRootConfig(cfgJson, {
+                availableProfiles,
+                fingerprint: () => profileContentFingerprint(path.join(outDir, "profiles")),
+            });
             ensureDir(path.join(outDir, "profiles"));
             fs.writeFileSync(
                 path.join(outDir, ROOT_CONFIG_DEPLOY_PATH),
                 JSON.stringify(cfgJson, null, 2),
                 "utf-8"
             );
-            log.ok(
-                `${ROOT_CONFIG_DEPLOY_PATH} (profilesBasePath → ./profiles, ` +
-                    `${availableProfiles.length} profils récoltés, ` +
-                    `empreinte ${cfgJson.data ? cfgJson.data.profileVersion : "—"})`
-            );
+            if (remote) {
+                log.warn(
+                    `${ROOT_CONFIG_DEPLOY_PATH} : profils servis par un autre serveur ` +
+                        `(${cfgJson.data.profilesBasePath}) — base, liste et empreinte gardées ` +
+                        `telles que la source les donne ; le serveur distant tient son propre ` +
+                        `contrat (SERVEUR.md §10)`
+                );
+            } else {
+                log.ok(
+                    `${ROOT_CONFIG_DEPLOY_PATH} (profilesBasePath → ./profiles, ` +
+                        `${availableProfiles.length} profils récoltés, ` +
+                        `empreinte ${cfgJson.data ? cfgJson.data.profileVersion : "—"})`
+                );
+            }
         } else {
             log.err("profiles/geoleaf.config.json not found!");
         }

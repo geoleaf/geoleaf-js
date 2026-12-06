@@ -39,8 +39,27 @@ export interface ModalShell {
     close(): void;
 }
 
-/** Shape of a modal: its ARIA role and the classes its panel carries. */
-export interface ModalShellOptions {
+/**
+ * The parts of the content a modal is named after, returned by its filler.
+ *
+ * The shell gives each part an id when it has none and points the panel at it — the caller only
+ * says WHICH element is the title, never spells an id: two plugins each inline their own copy of
+ * this library, so an id counter of one bundle would collide with the other's.
+ */
+export interface ModalParts {
+    /** The visible heading: the dialog's name (`aria-labelledby`). */
+    title?: HTMLElement;
+    /** The text that says what the dialog is about (`aria-describedby`). */
+    description?: HTMLElement;
+    /**
+     * The control to focus once the trap is armed. Omitted → the first focusable element, which
+     * callers must keep safe (a cancel, not a delete).
+     */
+    initialFocus?: HTMLElement;
+}
+
+/** What every modal declares, named or not. */
+interface ModalShellBase {
     /**
      * Extra classes on the panel, beyond `gl-form-modal-panel`.
      * Space-separated, as the DOM helper expects.
@@ -51,20 +70,82 @@ export interface ModalShellOptions {
      * decision rather than to present one — the distinction is read aloud by screen readers.
      */
     role?: "dialog" | "alertdialog";
-    /** Called when the focus trap requests dismissal (Escape). */
+    /**
+     * Called when the focus trap requests dismissal (Escape), BEFORE the shell closes.
+     *
+     * ⚠️ A caller that waits on an answer must settle it here: the shell closes itself on
+     * Escape either way, and a promise nobody settles leaves its caller waiting for ever.
+     */
     onDismiss?: () => void;
     /**
-     * Fills the panel. Called with the panel already attached, and BEFORE the focus trap is
-     * activated.
-     *
-     * 🛑 **This is a callback and not a step the caller performs afterwards, and the reason is
-     * an ordering bug this refactor nearly introduced.** Activating a trap on an empty panel
-     * focuses nothing: the trap picks the first focusable element at activation time, and the
-     * buttons do not exist yet. Handing the panel back for the caller to fill *and then* asking
-     * it to activate would work — and would fail silently the first time someone forgot. Taking
-     * the content as a callback makes both mistakes unrepresentable.
+     * Where the focus goes when the modal closes. Omitted → the element that had it when the
+     * modal opened, which is right unless that element is gone or was itself inside a closing
+     * surface.
      */
-    fill(panel: HTMLElement): void;
+    returnFocusTo?: HTMLElement;
+}
+
+/**
+ * Shape of a modal: its role, its classes, its content, and its NAME.
+ *
+ * 🛑 **A modal without a name does not compile.** Either the filler returns the `title` it
+ * created, or the caller gives a `label` for a modal that shows no heading. Every modal of the
+ * shell was anonymous — the screen reader said "dialog", and nothing else — because naming was
+ * left to each caller and none of them did it.
+ */
+export type ModalShellOptions = ModalShellBase &
+    (
+        | {
+              /** Accessible name of a modal with no visible heading (`aria-label`). */
+              label: string;
+              /**
+               * Fills the panel — see the unlabelled branch for the call order.
+               * @returns The parts to name and focus, if any.
+               */
+              fill(panel: HTMLElement): ModalParts | void;
+          }
+        | {
+              label?: undefined;
+              /**
+               * Fills the panel. Called with the panel already attached, and BEFORE the focus
+               * trap is activated.
+               *
+               * 🛑 **This is a callback and not a step the caller performs afterwards, and the
+               * reason is an ordering bug this refactor nearly introduced.** Activating a trap on
+               * an empty panel focuses nothing: the trap picks the first focusable element at
+               * activation time, and the buttons do not exist yet. Taking the content as a
+               * callback makes that mistake unrepresentable.
+               *
+               * @returns The parts to name and focus — `title` required, since there is no label.
+               */
+              fill(panel: HTMLElement): ModalParts & { title: HTMLElement };
+          }
+    );
+
+/**
+ * Suffix shared by the ids of one bundle; random so that two bundles never collide.
+ *
+ * 🛑 Drawn on first use, never at module scope: a `Math.random()` call there is a side effect
+ * rollup cannot remove, and it reached the bundle of every plugin that imports this library —
+ * a modal-less one included, whose published tarball it no longer matched.
+ */
+let _idSeed = "";
+let _idCount = 0;
+
+/** The element's id, given one first if it had none. */
+function _idOf(el: HTMLElement, part: string): string {
+    if (!_idSeed) _idSeed = Math.random().toString(36).slice(2, 8);
+    if (!el.id) el.id = `gl-modal-${_idSeed}-${++_idCount}-${part}`;
+    return el.id;
+}
+
+/** Points the panel at its name and description. */
+function _name(panel: HTMLElement, opts: ModalShellOptions, parts: ModalParts): void {
+    if (parts.title) panel.setAttribute("aria-labelledby", _idOf(parts.title, "title"));
+    else if (opts.label) panel.setAttribute("aria-label", opts.label);
+    if (parts.description) {
+        panel.setAttribute("aria-describedby", _idOf(parts.description, "desc"));
+    }
 }
 
 /**
@@ -94,10 +175,12 @@ export function adoptModalShellSheet(): void {
  * the duplicate-code gate passes on them because the clone is under its threshold, and each
  * copy reads as ordinary DOM assembly rather than as a repeated decision.
  *
- * 🛑 **What is repeated is not the markup, it is the ACCESSIBILITY CONTRACT.** Role,
+ * 🛑 **What is repeated is not the markup, it is the ACCESSIBILITY CONTRACT.** Role, a name,
  * `aria-modal`, a focus trap that dismisses, and a teardown that deactivates the trap *before*
- * removing the node. A fourth modal written by hand will get the markup right and drop one of
- * those four — and nothing would say so, because nothing compares modals with each other.
+ * removing the node and gives the focus back. A fourth modal written by hand will get the markup
+ * right and drop one of those clauses — and nothing would say so, because nothing compares
+ * modals with each other. The name is the clause all three copies had dropped: it is now
+ * required by the type (see {@link ModalShellOptions}).
  *
  * ⚠️ **The order in `close()` is load-bearing.** Deactivating the trap after removing the
  * overlay leaves it restoring focus to a detached element; the copies all had it right, and a
@@ -108,8 +191,22 @@ export function adoptModalShellSheet(): void {
  * boolean, one dispatches three branches, one builds a per-field merge list. What they share is
  * exactly what is here, and widening it would start the divergence again from the other end.
  *
- * @param opts - Panel classes, ARIA role, the content filler, and the dismissal callback.
+ * @param opts - Panel classes, ARIA role, the content filler, the name, and the dismissal callback.
  * @returns The attached shell. The overlay is in the document when this returns.
+ * @example
+ * const shell = createModalShell({
+ *     role: "alertdialog",
+ *     onDismiss: () => console.info("dismissed"),
+ *     fill(panel) {
+ *         const title = document.createElement("h2");
+ *         title.textContent = "Supprimer la couche ?";
+ *         const keep = document.createElement("button");
+ *         keep.textContent = "Garder";
+ *         panel.append(title, keep);
+ *         return { title, initialFocus: keep };
+ *     },
+ * });
+ * shell.close();
  */
 export function createModalShell(opts: ModalShellOptions): ModalShell {
     // 🛑 Adopted at CALL time, not at module scope. A module-scope injection is a side effect
@@ -127,7 +224,8 @@ export function createModalShell(opts: ModalShellOptions): ModalShell {
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
 
-    opts.fill(panel);
+    const parts: ModalParts = opts.fill(panel) ?? {};
+    _name(panel, opts, parts);
 
     let closed = false;
     const close = (): void => {
@@ -138,6 +236,7 @@ export function createModalShell(opts: ModalShellOptions): ModalShell {
         // three copies had it right; a fourth written by hand had every
         // chance of not.
         trap.deactivate();
+        if (opts.returnFocusTo?.isConnected) opts.returnFocusTo.focus();
         overlay.remove();
     };
 
@@ -146,6 +245,7 @@ export function createModalShell(opts: ModalShellOptions): ModalShell {
         close();
     });
     trap.activate();
+    parts.initialFocus?.focus();
 
     return { overlay, panel, close };
 }

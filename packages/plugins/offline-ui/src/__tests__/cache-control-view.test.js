@@ -635,7 +635,7 @@ describe("handleCancelled", () => {
         handleCancelled(self);
 
         expect(self._progressText.textContent).toContain("Download stopped");
-        expect(self._progressFill.style.backgroundColor).toBe("#ef4444");
+        expect(self._progressFill.style.backgroundColor).toBe("var(--gl-color-danger, #b91c1c)");
         expect(self._downloadBtn.disabled).toBe(false);
         expect(self._downloadBtn.querySelector(".gl-btn__text").textContent).toBe(
             "Download profile"

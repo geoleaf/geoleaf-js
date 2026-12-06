@@ -183,7 +183,22 @@ export interface ISidePanelRenderer {
     readonly isSidePanelOpen: () => boolean;
 }
 
-/** `GeoLeaf.FeatureInfo` public façade (5 methods, v2.1.0). */
+/**
+ * Options of a programmatic opening of an entity surface (`openPopup`, `openSidePanel`).
+ */
+export interface FeatureSurfaceOpenOptions {
+    /**
+     * The element the focus returns to when the surface closes — the list entry or the
+     * table row the user opened the entity from. When given, the popup also takes the
+     * focus on opening, so a keyboard user lands inside it.
+     *
+     * The focus goes back only if it was lost with the surface (still inside it, or on
+     * `<body>`), and only while the element is still in the document.
+     */
+    readonly returnFocusTo?: HTMLElement;
+}
+
+/** `GeoLeaf.FeatureInfo` public façade (6 methods, v2.2.0). */
 export interface FeatureInfoPublicApi {
     /** `true` when `modules.feature-info.enabled`. */
     readonly isEnabled: () => boolean;
@@ -206,11 +221,44 @@ export interface FeatureInfoPublicApi {
      * layer binding — used by callers with no `layers.<id>.capabilities.feature-info`
      * config of their own (POI injection). "Voir plus" reuses the
      * same override when opening the side-panel, so an overridden popup never
-     * falls back to a generic auto-resolved side-panel.
+     * falls back to a generic auto-resolved side-panel. `options.returnFocusTo` names the
+     * element the focus goes back to when the popup — or the side-panel it leads to — closes.
      */
-    readonly openPopup: (detail: GeoLeafFeatureClickDetail, layout?: SidePanelLayout) => void;
-    /** Opens the side-panel — programmatic call or POI injection. */
-    readonly openSidePanel: (detail: GeoLeafFeatureClickDetail, layout?: SidePanelLayout) => void;
+    readonly openPopup: (
+        detail: GeoLeafFeatureClickDetail,
+        layout?: SidePanelLayout,
+        options?: FeatureSurfaceOpenOptions
+    ) => void;
+    /**
+     * Opens the side-panel — programmatic call or POI injection. `options.returnFocusTo`
+     * names the element the focus goes back to when the panel closes.
+     */
+    readonly openSidePanel: (
+        detail: GeoLeafFeatureClickDetail,
+        layout?: SidePanelLayout,
+        options?: FeatureSurfaceOpenOptions
+    ) => void;
     /** Layer binding config, or `null` when the layer has no feature-info config. */
     readonly getConfig: (layerId: string) => FeatureInfoLayerBinding | null;
+    /**
+     * The entity an open surface shows — the side-panel's when it is open, else the popup's —
+     * by its layer and identifier. `null` when neither is open, or when the entity shown has
+     * no identifier. A plugin that acts on « the entity on screen » (edit it, for one) reads it
+     * at the moment of the gesture, whichever way the surface was opened: a click, the
+     * keyboard entity list, a table row.
+     *
+     * Not gated on `modules.feature-info.enabled`: it reads, and a disabled capability opens
+     * nothing.
+     *
+     * @returns `{ layerId, featureId }`, or `null`.
+     * @example
+     * ```ts
+     * const shown = GeoLeaf.FeatureInfo?.getOpenFeature();
+     * if (shown) console.log(`${shown.layerId} / ${shown.featureId}`);
+     * ```
+     */
+    readonly getOpenFeature: () => {
+        readonly layerId: string;
+        readonly featureId: string | number;
+    } | null;
 }

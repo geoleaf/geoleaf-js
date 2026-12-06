@@ -64,8 +64,10 @@
 /* État ON : utilise la couleur d'accent du thème, de manière discrète */
 .gl-layer-manager__item-toggle--on {
     background: var(--gl-color-accent-soft);
-    border-color: var(--gl-color-accent);
-    box-shadow: var(--gl-shadow-soft);
+    border-color: var(--gl-color-state-indicator);
+    box-shadow:
+        inset 0 0 0 1px var(--gl-color-state-indicator),
+        var(--gl-shadow-soft);
 }
 
 .gl-layer-manager__item-toggle--on::after {
@@ -78,7 +80,22 @@
 /* Hover pour l'état ON */
 .gl-layer-manager__item-toggle--on:hover {
     background: var(--gl-color-accent);
-    border-color: var(--gl-color-accent);
+    border-color: var(--gl-color-state-indicator);
+}
+
+/* Forced colours repaint the knob as the canvas, like the track: it vanishes, and the state is
+   left to the colour of the contour alone. The knob keeps its own paint — the text colour, the
+   selection colour once on — so its position still reads left (off) or right (on). */
+@media (forced-colors: active) {
+    .gl-layer-manager__item-toggle::after {
+        forced-color-adjust: none;
+        background: CanvasText;
+        box-shadow: none;
+    }
+
+    .gl-layer-manager__item-toggle--on::after {
+        background: SelectedItem;
+    }
 }
 
 /* État Loading : animation pulsation pendant le chargement d'une couche */
@@ -156,7 +173,7 @@
     flex: 1;
     font-size: 0.68rem;
     padding: 4px 6px;
-    border: 1px solid var(--gl-color-border-soft, rgba(15, 23, 42, 0.15));
+    border: 1px solid var(--gl-color-border-field);
     border-radius: 4px;
     background: var(--gl-color-bg-surface, #fff);
     color: var(--gl-color-text-main, #0f172a);
@@ -177,12 +194,11 @@
 }
 
 .gl-layer-manager__style-select:hover {
-    border-color: var(--gl-color-accent, #4a90d9);
+    border-color: var(--gl-color-state-indicator);
     background: var(--gl-color-bg-surface-muted, rgba(0, 0, 0, 0.4));
 }
 
 .gl-layer-manager__style-select:focus-visible {
-    outline: none;
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #4a90d9));
     box-shadow: 0 0 0 2px var(--gl-color-accent-soft, rgba(74, 144, 217, 0.25));
 }

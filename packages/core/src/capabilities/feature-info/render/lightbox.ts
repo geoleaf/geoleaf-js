@@ -16,6 +16,7 @@
  */
 
 import { i18n } from "./dom.js";
+import { imagePositionLabel } from "./media.js";
 import { handleFocusTrap } from "../../../utils/controls/focus-trap.js";
 
 /**
@@ -28,7 +29,7 @@ interface Lightbox {
      * Opens the lightbox on `imageSrc`. When `galleryImages` has more than one
      * entry, arrow navigation and a counter are enabled.
      */
-    open(imageSrc: string, galleryImages?: string[], startIndex?: number): void;
+    open(imageSrc: string, galleryImages?: string[], startIndex?: number, name?: string): void;
     /** Closes the active lightbox and restores focus to the trigger element. */
     close(): void;
     /** Returns `true` while a lightbox is mounted in the document. */
@@ -105,6 +106,8 @@ export class LightboxManager implements Lightbox {
     private currentLightbox: HTMLElement | null = null;
     private keyHandler: ((e: KeyboardEvent) => void) | null = null;
     private galleryImages: string[] = [];
+    /** The entity the photos show, named in every image's alternative. */
+    private galleryName = "";
     private currentIndex = 0;
     private imgElement: HTMLImageElement | null = null;
     private counterElement: HTMLElement | null = null;
@@ -121,8 +124,9 @@ export class LightboxManager implements Lightbox {
      * @param imageSrc URL of the image to display.
      * @param galleryImages Optional gallery URLs enabling navigation.
      * @param startIndex Optional initial index into `galleryImages`.
+     * @param name Optional name of the entity the photos show, said in each alternative.
      */
-    open(imageSrc: string, galleryImages?: string[], startIndex?: number): void {
+    open(imageSrc: string, galleryImages?: string[], startIndex?: number, name?: string): void {
         // 🛑 THE ORDER OF THESE THREE LINES IS THE FIX, AND THE OLD ONE CANCELLED ITSELF.
         // The previous version wrote `this.triggerElement = document.activeElement` THEN
         // called `this.close()` — but `close()` ends with `this.triggerElement = null`. The
@@ -135,6 +139,7 @@ export class LightboxManager implements Lightbox {
         const trigger = document.activeElement as HTMLElement | null;
         this.close();
         this.triggerElement = trigger;
+        this.galleryName = name ?? "";
 
         if (Array.isArray(galleryImages) && galleryImages.length > 1) {
             this.galleryImages = galleryImages;
@@ -167,8 +172,12 @@ export class LightboxManager implements Lightbox {
         document.body.appendChild(lightbox);
         this.currentLightbox = lightbox;
 
-        // Set the initial alt text to the counter position.
-        this.imgElement.alt = this.counterLabel();
+        // Set the initial alt text to the translated position (« Image 1 sur 3 — <name> »).
+        this.imgElement.alt = imagePositionLabel(
+            this.currentIndex,
+            this.galleryImages.length,
+            this.galleryName
+        );
 
         // Move focus to the close button.
         const initialFocusBtn = lightbox.querySelector<HTMLElement>(".gl-poi-lightbox__close");
@@ -247,7 +256,7 @@ export class LightboxManager implements Lightbox {
         this.updateImage();
     }
 
-    /** Builds the `N / M` counter label used for both the counter and alt text. */
+    /** Builds the visible `N / M` counter label; the alt text says it in words. */
     private counterLabel(): string {
         return `${this.currentIndex + 1} / ${this.galleryImages.length}`;
     }
@@ -261,7 +270,11 @@ export class LightboxManager implements Lightbox {
         const src = this.galleryImages[this.currentIndex];
         if (src === undefined) return;
         this.imgElement.src = src;
-        this.imgElement.alt = this.counterLabel();
+        this.imgElement.alt = imagePositionLabel(
+            this.currentIndex,
+            this.galleryImages.length,
+            this.galleryName
+        );
         this.updateNavState();
 
         if (typeof this.onIndexChange === "function") {
@@ -295,6 +308,7 @@ export class LightboxManager implements Lightbox {
         this.imgElement = null;
         this.counterElement = null;
         this.galleryImages = [];
+        this.galleryName = "";
         this.currentIndex = 0;
         this.onIndexChange = null;
     }
@@ -334,15 +348,20 @@ export function attachGalleryEvents(
     // Thumbnail navigation.
     const thumbs = panel.querySelectorAll(".gl-poi-gallery__thumb");
     const mainImg = panel.querySelector<HTMLImageElement>(".gl-poi-gallery__main img");
+    // ⚠️ Listen on the BUTTON that holds the image, not on the <img>: Enter and Space fire
+    // `click` on the focused button itself, which never reaches a listener on its child.
+    const mainButton = mainImg?.closest<HTMLElement>(".gl-poi-gallery__main") ?? null;
 
-    if (!mainImg) return;
+    if (!mainImg || !mainButton) return;
+    // The entity the photos show, laid by `renderGallery`; the viewer says it too.
+    const name = mainButton.closest<HTMLElement>(".gl-poi-gallery")?.dataset["galleryName"] ?? "";
 
     // ⚠️ One photo, no thumbnails — `media.ts` draws the strip only past one. This used to
     // return here, so the magnifier showed on the image and a click opened nothing: every
     // one-photo gallery had an unreachable viewer. The main image alone is the gallery.
     if (thumbs.length === 0) {
-        mainImg.addEventListener("click", () => {
-            lightboxManager?.open(mainImg.src, [mainImg.src], 0);
+        mainButton.addEventListener("click", () => {
+            lightboxManager?.open(mainImg.src, [mainImg.src], 0, name);
         });
         return;
     }
@@ -375,16 +394,15 @@ export function attachGalleryEvents(
 
             // Update the main image.
             mainImg.src = img.src;
-            mainImg.alt = `Image ${index + 1}`;
+            mainImg.alt = imagePositionLabel(index, navigable.length, name);
 
             // Update the active state of the thumbnails.
-            thumbs.forEach((t: Element) => t.classList.remove("active"));
-            thumb.classList.add("active");
+            markActive(thumbs, thumb);
         });
     });
 
-    // Clicking the main image opens the lightbox over the whole gallery.
-    mainImg.addEventListener("click", () => {
+    // Activating the main image opens the lightbox over the whole gallery.
+    mainButton.addEventListener("click", () => {
         if (!lightboxManager) return;
 
         // Determine the current index from the active thumbnail.
@@ -392,22 +410,37 @@ export function attachGalleryEvents(
         const currentIndex = (activeThumb && indexOfThumb.get(activeThumb)) ?? 0;
 
         // Open the lightbox with the full gallery.
-        lightboxManager.open(mainImg.src, galleryImages, currentIndex);
+        lightboxManager.open(mainImg.src, galleryImages, currentIndex, name);
 
         // Sync the thumbnails when navigating inside the lightbox.
         lightboxManager.onIndexChange = (newIndex: number) => {
-            thumbs.forEach((t: Element) => t.classList.remove("active"));
             // `newIndex` indexes `galleryImages`, i.e. the NAVIGABLE set — not the raw
             // `data-index` attribute, which still counts the rejected thumbnails.
             const target = navigable[newIndex];
             if (target) {
-                target.thumb.classList.add("active");
+                markActive(thumbs, target.thumb);
                 // Update the panel's main image too.
                 mainImg.src = target.img.src;
-                mainImg.alt = `Image ${newIndex + 1}`;
+                mainImg.alt = imagePositionLabel(newIndex, navigable.length, name);
             }
         };
     });
+}
+
+/**
+ * Moves the gallery's active marker — the `active` class and `aria-current` — onto
+ * `active`, clearing it from every other thumbnail.
+ *
+ * @param thumbs Every thumbnail of the gallery.
+ * @param active The thumbnail to mark.
+ */
+function markActive(thumbs: NodeListOf<Element>, active: Element): void {
+    thumbs.forEach((t: Element) => {
+        t.classList.remove("active");
+        t.removeAttribute("aria-current");
+    });
+    active.classList.add("active");
+    active.setAttribute("aria-current", "true");
 }
 
 /**

@@ -19,7 +19,7 @@
 import { Log } from "@geoleaf/host-runtime";
 import { $create } from "./utils/dom-helpers.js";
 import { getNestedValue } from "@geoleaf/host-runtime";
-import { clearElementFast } from "@geoleaf/host-runtime";
+import { clearElementFast, tLabel } from "@geoleaf/host-runtime";
 import { _g, tableState } from "./table-state.js";
 import { events as _events } from "./utils/events.js";
 import { TableContract } from "./table-seam.js";
@@ -30,6 +30,9 @@ import { _eventCleanups } from "./event-cleanups.js";
 import {
     VIRTUAL_THRESHOLD,
     createTableBodyVirtual,
+    rowFocusIn,
+    restoreRowFocus,
+    updateVirtualRows,
     initVirtualState,
     setupVirtualScroll,
 } from "./table-renderer-virtual-scroll.js";
@@ -98,6 +101,18 @@ function _getLayerTableConfig(layerId: string): TableLayerTableConfig | null {
     return (layerData?.config?.table as TableLayerTableConfig | undefined) ?? null;
 }
 
+/**
+ * The table's name: the layer it lists. Visually hidden — the layer selector above the table
+ * already shows it —, but a screen reader entering the table hears what it holds.
+ */
+function _buildCaption(layerId: string): HTMLElement {
+    const layer = _g.GeoLeaf.GeoJSON?.getLayerById?.(layerId) as
+        { label?: string; config?: { title?: string } } | null | undefined;
+    const caption = $create("caption", { className: "gl-table-panel__caption" }) as HTMLElement;
+    caption.textContent = layer?.label || layer?.config?.title || layerId;
+    return caption;
+}
+
 function _renderTableBody(
     container: HTMLElement,
     rows: TableRow[],
@@ -107,13 +122,24 @@ function _renderTableBody(
     table: HTMLElement
 ): void {
     if (rows.length > VIRTUAL_THRESHOLD) {
+        // Only a window of the rows is in the document: the count and each row's rank are
+        // said explicitly, header row included (rank 1).
+        table.setAttribute("aria-rowcount", String(rows.length + 1));
+        table.querySelector("thead tr")?.setAttribute("aria-rowindex", "1");
         const tbody = createTableBodyVirtual(rows, columns, selectedIds, createTableRow);
         _attachRowSelectionEvents(tbody);
         attachRowActivation(tbody);
         table.appendChild(tbody);
         initVirtualState(container, rows, columns, selectedIds, layerConfig, createTableRow);
         setupVirtualScroll(container);
+        // The new body starts at the first row, the wrapper may not: the window is drawn where
+        // the wrapper stands, so the rows on screen — and a focused one — are in the document.
+        const scrollTop = tbody.closest(".gl-table-panel__wrapper")?.scrollTop ?? 0;
+        if (scrollTop > 0) {
+            updateVirtualRows(tbody, rows, columns, selectedIds, scrollTop, createTableRow);
+        }
     } else {
+        table.removeAttribute("aria-rowcount");
         const tbody = createTableBody(rows, columns, selectedIds);
         _attachRowSelectionEvents(tbody);
         attachRowActivation(tbody);
@@ -175,8 +201,11 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
 
     Log.debug("[TableRenderer] Columns:", layerConfig.columns);
 
-    // Empty the table before rebuilding
+    // Empty the table before rebuilding. A refresh (a filter applied, the layer polled again) lands
+    // while a keyboard user may be on a row: the focus is read now and given back below.
+    const focused = rowFocusIn(table);
     clearElementFast(table);
+    table.appendChild(_buildCaption(layerId));
 
     // Create the thead
     const thead = createTableHead(layerConfig.columns, sortState);
@@ -189,6 +218,7 @@ _TableRenderer.render = function (container: HTMLElement | null, options: TableR
     const rows = viewModel.visibleRows();
 
     _renderTableBody(container, rows, layerConfig.columns, selectedIds, layerConfig, table);
+    restoreRowFocus(table, focused);
 
     Log.debug("[TableRenderer] Table rendered:", rows.length, "lines");
 };
@@ -200,8 +230,11 @@ function _buildCheckboxTh(): HTMLElement {
     const checkboxAll = $create("input", {
         type: "checkbox",
         className: "gl-table-panel__checkbox-all",
-        title: "Select all / Deselect all",
     }) as HTMLInputElement;
+    checkboxAll.setAttribute("aria-label", tLabel("aria.table.selectAll"));
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    checkboxAll.title = tLabel("aria.table.selectAll");
     const checkboxAllHandler = (e: Event) => {
         toggleAllRows((e.target as HTMLInputElement).checked);
     };
@@ -212,34 +245,67 @@ function _buildCheckboxTh(): HTMLElement {
     return thCheckbox;
 }
 
+/** The `aria-sort` value of a column, or null for a column the table is not sorted by. */
+function _ariaSort(field: string, sortState: SortState): "ascending" | "descending" | null {
+    if (sortState.field !== field) return null;
+    if (sortState.direction === "asc") return "ascending";
+    if (sortState.direction === "desc") return "descending";
+    return null;
+}
+
+/**
+ * Sorts by a column and gives the focus back to its header button.
+ *
+ * The header is rebuilt by the sort: without this, the button the user pressed leaves the
+ * document and the focus falls to `<body>`.
+ */
+function _sortAndKeepFocus(table: Element | null, field: string, hadFocus: boolean): void {
+    TableContract.sortByField(field);
+    if (!hadFocus || !table) return;
+    const again = [...table.querySelectorAll<HTMLElement>(".gl-table-panel__sort-btn")].find(
+        (b) => b.dataset["field"] === field
+    );
+    again?.focus();
+}
+
 function _buildSortableTh(col: TableColumnDef, sortState: SortState): HTMLElement {
     const th = $create("th", { className: "gl-table-panel__th" }) as HTMLElement;
-    th.textContent = col.label || col.field;
+    th.setAttribute("scope", "col");
+    const text = col.label || col.field;
     if (col.width) {
         th.style.width = col.width;
     }
-    const isSortable = col.sortable !== false;
-    if (isSortable) {
-        th.classList.add("gl-table-panel__th--sortable");
-        th.setAttribute("data-field", col.field);
-        const sortIcon = $create("span", { className: "gl-table-panel__sort-icon" }) as HTMLElement;
-        if (sortState.field === col.field) {
-            if (sortState.direction === "asc") {
-                sortIcon.textContent = " \u25b2"; // ▲
-                th.classList.add("is-sorted-asc");
-            } else if (sortState.direction === "desc") {
-                sortIcon.textContent = " \u25bc"; // ▼
-                th.classList.add("is-sorted-desc");
-            }
-        } else {
-            sortIcon.textContent = " \u2195"; // ↕
-        }
-        th.appendChild(sortIcon);
-        const sortHandler = () => {
-            TableContract.sortByField(col.field);
-        };
-        _eventCleanups.push(_events.on(th, "click", sortHandler, false, "TableRenderer.sort"));
+    if (col.sortable === false) {
+        th.textContent = text;
+        return th;
     }
+    th.classList.add("gl-table-panel__th--sortable");
+    th.setAttribute("data-field", col.field);
+    const sort = _ariaSort(col.field, sortState);
+    if (sort) {
+        th.setAttribute("aria-sort", sort);
+        th.classList.add(sort === "ascending" ? "is-sorted-asc" : "is-sorted-desc");
+    }
+    // A real button: reachable with Tab, pressed with Enter or Space. The header cell keeps
+    // the pointer listener, so a click anywhere in the cell still sorts.
+    const button = $create("button", { className: "gl-table-panel__sort-btn" }) as HTMLElement;
+    button.setAttribute("type", "button");
+    button.dataset["field"] = col.field;
+    button.textContent = text;
+    const sortIcon = $create("span", { className: "gl-table-panel__sort-icon" }) as HTMLElement;
+    sortIcon.setAttribute("aria-hidden", "true");
+    sortIcon.textContent =
+        sort === "ascending" ? " \u25b2" : sort === "descending" ? " \u25bc" : " \u2195";
+    button.appendChild(sortIcon);
+    th.appendChild(button);
+    const sortHandler = () => {
+        _sortAndKeepFocus(
+            th.closest(".gl-table-panel__table"),
+            col.field,
+            document.activeElement === button
+        );
+    };
+    _eventCleanups.push(_events.on(th, "click", sortHandler, false, "TableRenderer.sort"));
     return th;
 }
 
@@ -292,7 +358,7 @@ function createTableBody(
     return tbody;
 }
 
-function _buildRowCheckboxTd(): HTMLElement {
+function _buildRowCheckboxTd(rowName: string): HTMLElement {
     const tdCheckbox = $create("td", {
         className: "gl-table-panel__td gl-table-panel__td--checkbox",
     }) as HTMLElement;
@@ -300,6 +366,11 @@ function _buildRowCheckboxTd(): HTMLElement {
         type: "checkbox",
         className: "gl-table-panel__checkbox",
     }) as HTMLInputElement;
+    // Named after the row: twenty boxes all called "select" tell nothing apart.
+    checkbox.setAttribute("aria-label", tLabel("aria.table.selectRow").replace("{row}", rowName));
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    checkbox.title = checkbox.getAttribute("aria-label") ?? "";
     tdCheckbox.appendChild(checkbox);
     return tdCheckbox;
 }
@@ -383,14 +454,16 @@ function createTableRow(
     if (selectedIds.has(String(featureId))) {
         tr.classList.add("gl-is-selected");
     }
-    const tdCheckbox = _buildRowCheckboxTd();
+    const cells = columns.map((col: TableColumnDef) =>
+        formatValue(getNestedValue(feature, col.field), col.type)
+    );
+    const tdCheckbox = _buildRowCheckboxTd(cells.find((c) => c.trim() !== "") || featureId);
     const checkbox = tdCheckbox.querySelector(".gl-table-panel__checkbox") as HTMLInputElement;
     if (checkbox) checkbox.checked = selectedIds.has(String(featureId));
     tr.appendChild(tdCheckbox);
-    columns.forEach((col: TableColumnDef) => {
+    columns.forEach((col: TableColumnDef, i: number) => {
         const td = $create("td", { className: "gl-table-panel__td" }) as HTMLElement;
-        const value = getNestedValue(feature, col.field);
-        td.textContent = formatValue(value, col.type);
+        td.textContent = cells[i] ?? "";
         if (col.type === "number") {
             td.classList.add("gl-table-panel__td--number");
         }

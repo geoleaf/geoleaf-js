@@ -32,6 +32,7 @@ const langTemplateIt = {
     "navigation.maneuver.fork.right": "Al bivio tieni la destra",
     "navigation.maneuver.roundabout": "Entra nella rotatoria",
     "navigation.session.stop": "Interrompi la navigazione",
+    "navigation.session.voice": "Annunci vocali",
     "navigation.session.finish": "Termina",
     "navigation.session.continue": "Continua",
     "navigation.session.arrived": "Sei arrivato.",

@@ -94,4 +94,41 @@ describe("choice-popover — un bouton qui ouvre une courte liste de choix", () 
         l?.dispatchEvent(new FocusEvent("focusout", { relatedTarget: outside, bubbles: true }));
         expect(document.querySelectorAll('[role="group"]').length).toBe(0);
     });
+
+    // In a short window (a phone held sideways, a screen zoomed to 400 %), the list anchored to
+    // the bottom of a button near the top opened above the screen, its first entries unreachable.
+    describe("dans une fenêtre basse, la liste reste dans la fenêtre", () => {
+        /** A list whose box is drawn at [top, bottom] once inserted. */
+        const placed = (top: number, bottom: number) => () => {
+            const l = list();
+            l.getBoundingClientRect = () =>
+                ({ top, bottom, left: 0, right: 160, width: 160, height: bottom - top }) as DOMRect;
+            return l;
+        };
+        const shift = (btn: HTMLElement) =>
+            (btn.nextElementSibling as HTMLElement).style.getPropertyValue("--gl-choice-shift");
+
+        it("une liste qui dépasse en haut descend sous le bord, à 8 px", () => {
+            const btn = bar();
+            toggleChoicePopover(btn, placed(-64, 108));
+            expect(shift(btn)).toBe("72px");
+        });
+
+        it("une liste qui dépasse en bas remonte, sans passer le bord du haut", () => {
+            const btn = bar();
+            const h = window.innerHeight;
+            toggleChoicePopover(btn, placed(h - 100, h + 50));
+            expect(shift(btn)).toBe("-58px");
+        });
+
+        it("bornée à la hauteur de la fenêtre, et rien de décalé quand elle y tient", () => {
+            const btn = bar();
+            toggleChoicePopover(btn, placed(100, 200));
+            const l = btn.nextElementSibling as HTMLElement;
+            expect(l.style.getPropertyValue("--gl-choice-max-height")).toBe(
+                `${window.innerHeight - 16}px`
+            );
+            expect(shift(btn)).toBe("");
+        });
+    });
 });

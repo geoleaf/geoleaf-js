@@ -10,8 +10,37 @@
  * https://geoleaf.dev
  */
 
-import { el, safeUrl } from "./dom.js";
+import { el, i18n, safeUrl } from "./dom.js";
 import type { RenderField } from "./dom.js";
+
+/**
+ * Alternative text of the gallery image at `index` among `total`: "Image 2 of 3 — River
+ * museum" in English, the position through the `aria.lightbox.counter` key of the six
+ * dictionaries, then the entity the photos show. A position alone says nothing of the
+ * picture (RGAA 1.3): the entity's name is the one fact every photo of the gallery shares.
+ * Shared by the gallery, its thumbnails and the viewer, so the three never disagree.
+ *
+ * @param index Zero-based position of the image.
+ * @param total Number of images in the gallery.
+ * @param name The entity's name; the position alone when it is empty.
+ * @returns The translated alternative.
+ */
+export function imagePositionLabel(index: number, total: number, name?: string): string {
+    const position = i18n("aria.lightbox.counter", "Image {0} sur {1}")
+        .replace("{0}", String(index + 1))
+        .replace("{1}", String(total));
+    const entity = name?.trim();
+    return entity ? `${position} — ${entity}` : position;
+}
+
+/**
+ * Builds a `<button type="button">` carrying `className` and `attrs`: a gallery image is an
+ * action (open the viewer, show this photo), so it gets a native button — focusable, and
+ * activated by Enter and Space without a key handler of its own.
+ */
+function imageButton(className: string, attrs: Record<string, string>): HTMLElement {
+    return el("button", className, { type: "button", ...attrs });
+}
 
 /**
  * Renders a single image, hero or normal, matching the original
@@ -20,7 +49,7 @@ import type { RenderField } from "./dom.js";
  * The wrapper carries `gl-poi-sidepanel__photo`, plus the
  * `gl-poi-sidepanel__photo--hero` modifier when `config.variant === "hero"`.
  * The inner `<img>` is lazy-loaded and alt-labelled from `config.label`,
- * falling back to `"Photo"`.
+ * falling back to the translated `aria.feature_info.photo` (« Photo »).
  *
  * @param config Field configuration (`variant`, `label`).
  * @param value Candidate image URL (any type; only safe string URLs render).
@@ -40,7 +69,7 @@ export function renderImage(config: RenderField, value: unknown): HTMLElement | 
     const photoDiv = el("div", className);
     const img = el("img", undefined, {
         src: url,
-        alt: config.label || "Photo",
+        alt: config.label || i18n("aria.feature_info.photo", "Photo"),
         loading: "lazy",
     });
 
@@ -49,69 +78,82 @@ export function renderImage(config: RenderField, value: unknown): HTMLElement | 
 }
 
 /**
- * Builds the gallery's main image container (`gl-poi-gallery__main`).
+ * Builds the gallery's main image container (`gl-poi-gallery__main`), a `<button>` that
+ * opens the image viewer (wired by `attachGalleryEvents`).
  *
  * The container always carries `data-gallery-index="0"`; the `<img>` is only
  * appended when the URL passes {@link safeUrl}, so an unsafe first image yields
- * an empty (but structurally present) main container.
+ * an empty main container, hidden and out of the tab order (a button with nothing
+ * to open would be a dead tab stop).
  *
  * @param imageUrl Candidate URL for the first/main image.
- * @returns The main-image `<div>` element.
+ * @param total Number of images in the gallery, for the position label.
+ * @param name The entity's name, for the alternative.
+ * @returns The main-image `<button>` element.
  */
-function createMainImage(imageUrl: unknown): HTMLElement {
-    const mainDiv = el("div", "gl-poi-gallery__main", {
-        "data-gallery-index": "0",
-    });
+function createMainImage(imageUrl: unknown, total: number, name?: string): HTMLElement {
+    const mainDiv = imageButton("gl-poi-gallery__main", { "data-gallery-index": "0" });
 
     const url = safeUrl(imageUrl);
     if (url) {
         const mainImg = el("img", undefined, {
             src: url,
-            alt: "Image 1",
+            alt: imagePositionLabel(0, total, name),
             loading: "lazy",
         });
         mainDiv.appendChild(mainImg);
+    } else {
+        mainDiv.hidden = true;
     }
     return mainDiv;
 }
 
 /**
- * Builds a single thumbnail (`gl-poi-gallery__thumb`) and wires its click to
- * swap the gallery's main image and toggle the `active` class — the exact
- * behaviour of the original `_createThumbnail`.
+ * Builds a single thumbnail (`gl-poi-gallery__thumb`), a `<button>`, and wires its
+ * click to swap the gallery's main image and move the `active` class and
+ * `aria-current` — the behaviour of the original `_createThumbnail`, exposed to
+ * assistive technologies.
  *
- * The first thumbnail (`index === 0`) starts with the `active` modifier. An
- * unsafe thumbnail URL yields an empty, non-interactive thumbnail (no `<img>`,
- * no click handler) rather than an unsafe `img.src` sink.
+ * The first thumbnail (`index === 0`) starts active. An unsafe thumbnail URL
+ * yields an empty, hidden, non-interactive thumbnail (no `<img>`, no click
+ * handler) rather than an unsafe `img.src` sink.
  *
  * @param imgUrl Candidate thumbnail URL.
  * @param index Zero-based position of the thumbnail in the gallery.
  * @param mainImg The gallery's main `<img>` element (swap target), or `null`.
  * @param mainDiv The gallery's main-image container (carries `data-gallery-index`).
  * @param thumbsDiv The thumbnails container (used to clear sibling `active`).
- * @returns The thumbnail `<div>` element.
+ * @param total Number of images in the gallery, for the position label.
+ * @param name The entity's name, for the alternative.
+ * @returns The thumbnail `<button>` element.
  */
 function createThumbnail(
     imgUrl: unknown,
     index: number,
     mainImg: HTMLImageElement | null,
     mainDiv: HTMLElement,
-    thumbsDiv: HTMLElement
+    thumbsDiv: HTMLElement,
+    total: number,
+    name?: string
 ): HTMLElement {
-    const thumbDiv = el(
-        "div",
+    const thumbDiv = imageButton(
         index === 0 ? "gl-poi-gallery__thumb active" : "gl-poi-gallery__thumb",
-        { "data-index": index.toString() }
+        index === 0
+            ? { "data-index": index.toString(), "aria-current": "true" }
+            : { "data-index": index.toString() }
     );
 
     // Validate the thumbnail URL once; an unsafe URL yields an empty
     // (non-interactive) thumbnail rather than an unsafe img.src sink.
     const url = safeUrl(imgUrl);
-    if (!url) return thumbDiv;
+    if (!url) {
+        thumbDiv.hidden = true;
+        return thumbDiv;
+    }
 
     const imgThumb = el("img", undefined, {
         src: url,
-        alt: `Image ${index + 1}`,
+        alt: imagePositionLabel(index, total, name),
         loading: "lazy",
     });
 
@@ -124,17 +166,21 @@ function createThumbnail(
             e.preventDefault();
             e.stopPropagation();
 
-            // Remove the active class from every thumbnail.
+            // Remove the active marker from every thumbnail.
             const allThumbs = thumbsDiv.querySelectorAll(".gl-poi-gallery__thumb");
-            allThumbs.forEach((t: Element) => t.classList.remove("active"));
+            allThumbs.forEach((t: Element) => {
+                t.classList.remove("active");
+                t.removeAttribute("aria-current");
+            });
 
             // Mark the clicked thumbnail active.
             thumbDiv.classList.add("active");
+            thumbDiv.setAttribute("aria-current", "true");
 
             // Swap the main image (url already validated above).
             if (mainImg) {
                 mainImg.src = url;
-                mainImg.alt = `Image ${index + 1}`;
+                mainImg.alt = imagePositionLabel(index, total, name);
             }
             mainDiv.setAttribute("data-gallery-index", index.toString());
         },
@@ -150,14 +196,23 @@ function createThumbnail(
  *
  * @param gallery Array of candidate image URLs.
  * @param mainDiv The gallery's main-image container.
+ * @param name The entity's name, for the alternatives.
  * @returns The thumbnails `<div>` element.
  */
-function createThumbnails(gallery: unknown[], mainDiv: HTMLElement): HTMLElement {
+function createThumbnails(gallery: unknown[], mainDiv: HTMLElement, name?: string): HTMLElement {
     const thumbsDiv = el("div", "gl-poi-gallery__thumbnails");
     const mainImg = mainDiv.querySelector<HTMLImageElement>("img");
 
     gallery.forEach((imgUrl: unknown, index: number) => {
-        const thumbDiv = createThumbnail(imgUrl, index, mainImg, mainDiv, thumbsDiv);
+        const thumbDiv = createThumbnail(
+            imgUrl,
+            index,
+            mainImg,
+            mainDiv,
+            thumbsDiv,
+            gallery.length,
+            name
+        );
         thumbsDiv.appendChild(thumbDiv);
     });
 
@@ -170,24 +225,34 @@ function createThumbnails(gallery: unknown[], mainDiv: HTMLElement): HTMLElement
  * structure. Each URL is validated via {@link safeUrl}; unsafe URLs are skipped
  * at their sink.
  *
+ * Every image's alternative names the entity (`name`), and the gallery carries the name in
+ * `data-gallery-name` for the viewer, which reads it back ({@link attachGalleryEvents}).
+ *
  * @param _config Field configuration (unused; kept for a uniform renderer signature).
  * @param value Array of image URLs (`string[]`).
+ * @param name The entity's name; the alternatives say the position alone without it.
  * @returns The gallery `<div>` element, or `null` when the input is empty/invalid.
  */
-export function renderGallery(_config: RenderField, value: unknown): HTMLElement | null {
+export function renderGallery(
+    _config: RenderField,
+    value: unknown,
+    name?: string
+): HTMLElement | null {
     if (!Array.isArray(value) || value.length === 0) {
         return null;
     }
 
     const galleryDiv = el("div", "gl-poi-gallery");
+    const entity = name?.trim();
+    if (entity) galleryDiv.dataset["galleryName"] = entity;
 
     // Main image.
-    const mainDiv = createMainImage(value[0]);
+    const mainDiv = createMainImage(value[0], value.length, entity);
     galleryDiv.appendChild(mainDiv);
 
     // Thumbnails when there is more than one image.
     if (value.length > 1) {
-        const thumbsDiv = createThumbnails(value, mainDiv);
+        const thumbsDiv = createThumbnails(value, mainDiv, entity);
         galleryDiv.appendChild(thumbsDiv);
     }
 

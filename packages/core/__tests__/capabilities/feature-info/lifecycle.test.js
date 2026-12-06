@@ -113,12 +113,18 @@ describe("FeatureInfoLifecycle", () => {
         dispatchFeatureHover("move");
         expect(document.querySelector(".gl-fi-tooltip")).not.toBeNull();
     });
-    it("handles geoleaf:feature:hover leave \u2014 tooltip hidden", () => {
-        FeatureInfoLifecycle.init();
-        dispatchFeatureHover("move");
-        dispatchFeatureHover("leave");
-        const tt = document.querySelector(".gl-fi-tooltip");
-        if (tt) expect(tt.style.display).toBe("none");
+    it("handles geoleaf:feature:hover leave \u2014 tooltip hidden after the hover delay", () => {
+        vi.useFakeTimers();
+        try {
+            FeatureInfoLifecycle.init();
+            dispatchFeatureHover("move");
+            dispatchFeatureHover("leave");
+            vi.runAllTimers();
+            const tt = document.querySelector(".gl-fi-tooltip");
+            if (tt) expect(tt.style.display).toBe("none");
+        } finally {
+            vi.useRealTimers();
+        }
     });
     it("_reset() removes event listeners \u2014 no popup after reset", () => {
         FeatureInfoLifecycle.init();

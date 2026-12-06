@@ -457,9 +457,22 @@ describe("createResponsiveModal — save/cancel semantics (S10)", () => {
         const modal = createResponsiveModal(baseOpts);
         modal.open({ title: "New", schema, onSave });
         const btn = document.body.querySelector<HTMLButtonElement>(".gl-form-modal__btn-save")!;
+        btn.focus();
         btn.click();
         expect(btn.classList.contains("gl-form-modal__btn-save--busy")).toBe(true);
-        expect(btn.disabled).toBe(true);
+        // Busy, NOT disabled: the user has just pressed it, and a focused button that becomes
+        // disabled drops the focus to <body>. A second press is swallowed instead.
+        expect(btn.getAttribute("aria-busy")).toBe("true");
+        expect(btn.getAttribute("aria-disabled")).toBe("true");
+        expect(btn.disabled).toBe(false);
+        expect(document.activeElement).toBe(btn);
+        btn.click();
+        expect(onSave).toHaveBeenCalledOnce();
+        const cancel = document.body.querySelector<HTMLButtonElement>(
+            ".gl-form-modal__btn-cancel"
+        )!;
+        expect(cancel.getAttribute("aria-disabled")).toBe("true");
+        expect(cancel.disabled).toBe(false);
         resolveSave();
     });
 
@@ -474,6 +487,8 @@ describe("createResponsiveModal — save/cancel semantics (S10)", () => {
         expect(modal.isOpen()).toBe(true);
         expect(onCancel).not.toHaveBeenCalled();
         expect(btn.classList.contains("gl-form-modal__btn-save--busy")).toBe(false);
+        expect(btn.hasAttribute("aria-busy")).toBe(false);
+        expect(btn.hasAttribute("aria-disabled")).toBe(false);
         modal.close(true);
     });
 
@@ -489,7 +504,8 @@ describe("createResponsiveModal — save/cancel semantics (S10)", () => {
         clickSave();
 
         const cross = document.body.querySelector<HTMLButtonElement>(".gl-form-modal__btn--close")!;
-        expect(cross.disabled).toBe(true);
+        expect(cross.getAttribute("aria-disabled")).toBe("true");
+        cross.click();
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         document.body.querySelector<HTMLElement>(".gl-form-modal-overlay")!.click();
         modal.close();
@@ -519,7 +535,7 @@ describe("createResponsiveModal — save/cancel semantics (S10)", () => {
         clickSave();
         await flush();
         const cross = document.body.querySelector<HTMLButtonElement>(".gl-form-modal__btn--close")!;
-        expect(cross.disabled).toBe(false);
+        expect(cross.hasAttribute("aria-disabled")).toBe(false);
         cross.click();
         expect(modal.isOpen()).toBe(false);
         expect(onCancel).toHaveBeenCalledOnce();
@@ -602,11 +618,12 @@ describe("createResponsiveModal — save/cancel semantics (S10)", () => {
             btn.click();
             await flush();
             expect(modal.isOpen()).toBe(true);
-            expect(btn.disabled).toBe(false);
+            expect(btn.hasAttribute("aria-disabled")).toBe(false);
+            expect(btn.hasAttribute("aria-busy")).toBe(false);
             modal.close(true);
         });
 
-        it("disables the whole footer while onDelete is pending", async () => {
+        it("holds the whole footer while onDelete is pending — Delete busy, the rest held", async () => {
             let release: () => void = () => {};
             const onDelete = vi.fn(() => new Promise<void>((r) => (release = r)));
             const modal = createResponsiveModal(baseOpts);
@@ -621,9 +638,11 @@ describe("createResponsiveModal — save/cancel semantics (S10)", () => {
             const cancel = document.body.querySelector<HTMLButtonElement>(
                 ".gl-form-modal__btn-cancel"
             )!;
-            expect(deleteBtn()!.disabled).toBe(true);
-            expect(save.disabled).toBe(true);
-            expect(cancel.disabled).toBe(true);
+            expect(deleteBtn()!.getAttribute("aria-busy")).toBe("true");
+            expect(save.getAttribute("aria-disabled")).toBe("true");
+            expect(save.hasAttribute("aria-busy")).toBe(false);
+            expect(cancel.getAttribute("aria-disabled")).toBe("true");
+            for (const b of [deleteBtn()!, save, cancel]) expect(b.disabled).toBe(false);
 
             release();
             await flush();

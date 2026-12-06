@@ -1,0 +1,6 @@
+{
+    "_comment": "Contraste non textuel (WCAG 1.4.11) des bordures de champ et des signes d'état, à 3:1 contre la surface et la surface atténuée, dans chaque contexte de thème. Gel DÉCROISSANT, clé fichier :: sélecteur :: classe, valeur = pire ratio mesuré. Une clé neuve rougit, un ratio qui baisse rougit, une clé corrigée doit sortir du gel : --update-baseline la retire et refuse toute entrée neuve. Ce que le gel ne prouve PAS : qu'un état signalé par un autre élément que la règle (icône, texte) est perçu — seule la relecture du rendu le dit.",
+    "_generated": "node scripts/verify-css-accent-contrast.cjs --update-baseline",
+    "count": 0,
+    "entries": {}
+}

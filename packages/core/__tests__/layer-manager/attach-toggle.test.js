@@ -32,6 +32,12 @@ vi.mock("../../src/utils/notify/notify.primitive.js", () => ({
     notifyPrimitive: { notify: (...args) => mockNotify(...args) },
 }));
 
+// The polite live region: a lazy load is said when it starts and when it ends.
+const mockAnnounce = vi.fn();
+vi.mock("../../src/kernel/shared/live-announcer.js", () => ({
+    announce: (...args) => mockAnnounce(...args),
+}));
+
 // Capture the Log mock instance (same object used by attach-toggle.ts before any resetModules)
 import { Log as TopLog } from "../../src/utils/log/index.js";
 
@@ -211,9 +217,15 @@ describe("layer-manager/attach-toggle — branch coverage", () => {
         mockGetLayerById.mockReturnValue(null);
         const btn = makeToggleBtn();
         attachToggleHandler(btn, "lyrLazy", vi.fn());
+        btn.focus();
         btn.click();
         expect(btn.classList.contains("gl-layer-manager__item-toggle--loading")).toBe(true);
-        expect(btn.disabled).toBe(true);
+        // Busy, NOT disabled: the user has just pressed it, and a focused button that becomes
+        // disabled drops the focus to <body> — the layer list lost its place on every lazy load.
+        expect(btn.getAttribute("aria-busy")).toBe("true");
+        expect(btn.getAttribute("aria-disabled")).toBe("true");
+        expect(btn.disabled).toBe(false);
+        expect(document.activeElement).toBe(btn);
         cleanup(btn);
     });
 
@@ -327,7 +339,8 @@ describe("layer-manager/attach-toggle — branch coverage", () => {
             "lyrError",
             expect.any(Error)
         );
-        expect(btn.disabled).toBe(false);
+        expect(btn.hasAttribute("aria-busy")).toBe(false);
+        expect(btn.hasAttribute("aria-disabled")).toBe(false);
         cleanup(btn);
     });
 
@@ -342,8 +355,9 @@ describe("layer-manager/attach-toggle — branch coverage", () => {
         try {
             attachToggleHandler(btn, "lyrNoLoader", vi.fn());
             btn.click();
-            // disabled should be re-enabled immediately since no loader
-            expect(btn.disabled).toBe(false);
+            // released immediately since there is no loader
+            expect(btn.hasAttribute("aria-busy")).toBe(false);
+            expect(btn.hasAttribute("aria-disabled")).toBe(false);
         } finally {
             ThemeApplierCore._loadLayerFromProfile = origFn;
         }
@@ -435,5 +449,35 @@ describe("layer-manager/attach-toggle — branch coverage", () => {
             expect.any(Error)
         );
         cleanup(btn);
+    });
+});
+
+// `aria-busy` is read by almost no screen reader: a lazy load used to start and end in
+// silence, and only a failure was said (by its toast).
+describe("layer-manager/attach-toggle — annonce du chargement", () => {
+    it("annonce le début puis la fin d'un chargement à la demande, au nom de la couche", async () => {
+        mockAnnounce.mockClear();
+        mockGetLayerById.mockReturnValueOnce(null).mockReturnValue({ id: "lyr-x" });
+        mockLoadLayerFromProfile.mockResolvedValueOnce({ id: "lyr-x" });
+        const item = document.createElement("div");
+        item.setAttribute("data-layer-id", "lyr-x");
+        const label = document.createElement("span");
+        label.className = "gl-layer-manager__label";
+        label.textContent = "Musées";
+        item.appendChild(label);
+        const btn = document.createElement("button");
+        item.appendChild(btn);
+        document.body.appendChild(item);
+        attachToggleHandler(btn, "lyr-x", () => false);
+        btn.click();
+        expect(mockAnnounce).toHaveBeenCalledTimes(1);
+        expect(mockAnnounce.mock.calls[0][0]).toContain("Musées");
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(mockAnnounce).toHaveBeenCalledTimes(2);
+        expect(mockAnnounce.mock.calls[1][0]).toContain("Musées");
+        // One key per layer: the end replaces the start in the region, it does not pile up.
+        expect(mockAnnounce.mock.calls[0][1]?.key).toBe(mockAnnounce.mock.calls[1][1]?.key);
+        item.remove();
     });
 });

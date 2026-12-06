@@ -1,0 +1,38 @@
+{
+    "schemaVersion": 2,
+    "lot": "print-keyboard",
+    "scope": [
+        "packages/plugins/print/src/emprise-result.ts",
+        "packages/plugins/print/src/modal-export.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/print/src/emprise-result.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Une emprise en résultat d'impression — boîte, centre, orientation de la page, échelle verrouillée — pour les deux chemins : le rectangle tracé au pointeur, et l'emprise choisie au clavier par la capacité `map-access` (`empriseFromBounds`)",
+            "confidence": "haute",
+            "rationale": "Factorise le calcul de `_validate` du sélecteur, qui ne servait qu'au tracé ; tenu par `src/__tests__/modal-a11y.test.ts` et `flow-keyboard.test.ts`"
+        },
+        "packages/plugins/print/src/modal-export.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "L'export de la fenêtre d'aperçu : composition pleine qualité, exportateur du format, repli serveur sur canevas souillé, ligne d'échec, nom du fichier téléchargé",
+            "confidence": "haute",
+            "rationale": "Extrait de `modal-open.ts`, qui dépassait la limite douce ; tenu par `src/__tests__/modal-open.test.ts` et `export.test.ts`"
+        }
+    }
+}

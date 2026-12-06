@@ -71,7 +71,6 @@ beforeEach(() => {
             stack = [];
             list.update(stack);
         }),
-        announce: vi.fn(),
         leaveFocus: vi.fn(),
     };
     list = createLayerList(actions);
@@ -150,14 +149,19 @@ describe("moving a row", () => {
         expect(control<HTMLButtonElement>("b", "gl-isochrone__up").disabled).toBe(false);
     });
 
-    it("keeps the focus on the moved row's button, and says its new place", () => {
+    it("keeps the focus on the moved row's button, and says its new place", async () => {
         const down = control<HTMLButtonElement>("a", "gl-isochrone__down");
         down.focus();
         down.click();
         expect(actions.move).toHaveBeenCalledWith("a", 1);
         expect(rowIds()).toEqual(["b", "a", "c"]);
         expect(document.activeElement).toBe(down);
-        expect(actions.announce).toHaveBeenCalledWith("isochrone.list.moved");
+        // Said through the page's shared polite region, no longer through the window's status.
+        await vi.waitFor(() =>
+            expect(document.getElementById("gl-live-polite")?.textContent).toBe(
+                "isochrone.list.moved"
+            )
+        );
     });
 
     it("gives the focus to the other button when the row reached an end", () => {

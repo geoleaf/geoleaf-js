@@ -4,6 +4,7 @@ import {
     closeSidePanel,
     isSidePanelOpen,
     destroySidePanel,
+    getSidePanelFeature,
 } from "../../../src/capabilities/feature-info/surfaces/sidepanel.js";
 const BASE = {
     layerId: "l1",
@@ -398,5 +399,121 @@ describe("geoleaf:poi:panel:open / :close — les clés fantômes, branchées", 
             { type: "close", poiId: "f2" },
         ]);
         rec.stop();
+    });
+});
+
+describe("getSidePanelFeature() — the entity on screen", () => {
+    it("names the layer and identifier of the entity open, and nothing once closed", () => {
+        stubGeoLeaf();
+        expect(getSidePanelFeature()).toBeNull();
+        openSidePanel(BASE);
+        expect(getSidePanelFeature()).toEqual({ layerId: "l1", featureId: "f1" });
+        closeSidePanel();
+        expect(getSidePanelFeature()).toBeNull();
+    });
+    it("names nothing for an entity without identifier", () => {
+        stubGeoLeaf();
+        openSidePanel({ ...BASE, featureId: null });
+        expect(getSidePanelFeature()).toBeNull();
+    });
+    it("forgets the entity on teardown", () => {
+        stubGeoLeaf();
+        openSidePanel(BASE);
+        destroySidePanel();
+        expect(getSidePanelFeature()).toBeNull();
+    });
+});
+
+/**
+ * The panel is titled and named after its entity (RGAA 9.1, 6.1). Measured before: a profile
+ * that keeps its title for the popup and the tooltip — the common case — gave a panel with no
+ * heading, named « Panneau de détails » whatever it showed, so its « Website » link named no
+ * site. The layer's declared `titleField` now titles the panel when its own list has no title.
+ */
+describe("openSidePanel() — titled and named after its entity", () => {
+    function title() {
+        return document.querySelector(".gl-poi-sidepanel__title");
+    }
+
+    it("no title in the panel's list: the layer's `titleField` titles it, as a level-2 heading", () => {
+        stubGeoLeaf({ titleField: "name", sidepanel: [{ field: "area", type: "text" }] });
+        openSidePanel(BASE);
+
+        expect(title()?.tagName).toBe("H2");
+        expect(title()?.textContent).toBe("Lac des Cygnes");
+        // First in the body, before the details it titles.
+        expect(body()?.firstElementChild).toBe(title());
+    });
+
+    it("the root `attributes.titleField` wins over the legacy one", () => {
+        globalThis.GeoLeaf = {
+            GeoJSON: {
+                getLayerConfig: () => ({
+                    attributes: {
+                        titleField: "properties.name",
+                        fields: [
+                            {
+                                field: "properties.area",
+                                widget: "text",
+                                display: { surfaces: ["sidepanel"] },
+                            },
+                        ],
+                    },
+                    capabilities: { "feature-info": { titleField: "area" } },
+                }),
+            },
+        };
+        openSidePanel(BASE);
+
+        expect(title()?.textContent).toBe("Lac des Cygnes");
+    });
+
+    it("the panel is named by its title, not by the generic landmark name", () => {
+        stubGeoLeaf({ titleField: "name", sidepanel: [{ field: "area", type: "text" }] });
+        openSidePanel(BASE);
+
+        const p = panel();
+        expect(p?.getAttribute("aria-labelledby")).toBe(title()?.id);
+        expect(p?.hasAttribute("aria-label")).toBe(false);
+    });
+
+    it("the event names the entity by that same title", () => {
+        stubGeoLeaf({ titleField: "name", sidepanel: [{ field: "area", type: "text" }] });
+        const seen = [];
+        const on = (e) => seen.push(e.detail.poiName);
+        document.addEventListener("geoleaf:poi:panel:open", on);
+        openSidePanel(BASE);
+        document.removeEventListener("geoleaf:poi:panel:open", on);
+
+        expect(seen).toEqual(["Lac des Cygnes"]);
+    });
+
+    it("a list that already holds a title keeps its own, once", () => {
+        stubGeoLeaf({ titleField: "area", ...TITLED });
+        openSidePanel(BASE);
+
+        expect(document.querySelectorAll(".gl-poi-sidepanel__title")).toHaveLength(1);
+        expect(title()?.textContent).toBe("Lac des Cygnes");
+    });
+
+    it("no declared title, or an empty value: no heading, the generic name stays", () => {
+        stubGeoLeaf({ sidepanel: [{ field: "area", type: "text" }] });
+        openSidePanel(BASE);
+        expect(title()).toBeNull();
+        expect(panel()?.getAttribute("aria-label")).toBe("Panneau de détails");
+        expect(panel()?.hasAttribute("aria-labelledby")).toBe(false);
+
+        stubGeoLeaf({ titleField: "missing", sidepanel: [{ field: "area", type: "text" }] });
+        openSidePanel(BASE);
+        expect(title()).toBeNull();
+        expect(panel()?.getAttribute("aria-label")).toBe("Panneau de détails");
+    });
+
+    it("an empty title of the list itself does not name the panel", () => {
+        stubGeoLeaf({ sidepanel: [{ field: "missing", type: "text", style: "title" }] });
+        openSidePanel(BASE);
+
+        expect(panel()?.getAttribute("aria-label")).toBe("Panneau de détails");
+        expect(panel()?.hasAttribute("aria-labelledby")).toBe(false);
     });
 });

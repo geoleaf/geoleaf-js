@@ -134,13 +134,17 @@ async function fillAndSave(page, name) {
 }
 
 /**
- * Waits until the sync banner has taken its place and the map has followed.
+ * Waits until the sync banner has taken its place and the map is still.
  *
- * 🛑 A POINT PROJECTED BEFORE THAT IS STALE. A capture owed to the server shows the banner, which
- * shrinks the map (720 to 679 px) a moment after the capture is queued: the drawing slides by
- * 20 px, and a click on the position read just before falls beside the feature. Measured on two
- * cores: 3 failures out of 12 without this wait, 0 out of 30 with it; a click on the position the
- * point held before the banner fails every time, 8 out of 8.
+ * 🛑 A POINT PROJECTED BEFORE THAT WAS STALE. In the map's flow, the banner shrank the map (720 to
+ * 679 px) a moment after the capture was queued: the drawing slid by 20 px, and a click on the
+ * position read just before fell beside the feature — 3 failures out of 12 on two cores.
+ *
+ * Since the banner lies OVER the map (`position: absolute`, decided 02/12/2026), the map keeps
+ * its size and the drawing does not slide; what still moves is the banner's own arrival, which
+ * publishes its height in `--gl-map-top-inset` for the surfaces anchored to the top. Waiting for
+ * the map to shrink — the condition this helper held until then — never came true: three tests
+ * stood 20 s on it and failed.
  *
  * @param {import("@playwright/test").Page} page
  */
@@ -149,13 +153,9 @@ async function awaitBannerSettled(page) {
     await page.waitForFunction(
         () => {
             const map = /** @type {any} */ (window).GeoLeaf.Core.getMap().getNativeMap();
-            const box = map.getContainer();
-            // The container shrinks first, the engine's canvas follows on a later frame.
-            return (
-                box.clientHeight < window.innerHeight &&
-                Math.abs(map.getCanvas().clientHeight - box.clientHeight) <= 1 &&
-                !map.isMoving()
-            );
+            const host = document.querySelector(".gl-sync-banner")?.parentElement;
+            const inset = host?.style.getPropertyValue("--gl-map-top-inset") ?? "";
+            return inset !== "" && inset !== "0px" && !map.isMoving();
         },
         null,
         { timeout: WAIT_MS }

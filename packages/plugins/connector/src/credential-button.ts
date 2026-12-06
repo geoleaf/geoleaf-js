@@ -71,6 +71,8 @@ let _desktopBtn: HTMLButtonElement | null = null;
 let _desktopSeparator: HTMLElement | null = null;
 let _mobileBtn: HTMLButtonElement | null = null;
 let _styleInjected = false;
+/** The API whose session the buttons tell — `null` when they tell none (`getToken` mode). */
+let _sessionOf: string | null = null;
 
 // ─── Activation check ─────────────────────────────────────────────────────────
 
@@ -203,6 +205,62 @@ async function _onCredentialClick(config: ConnectorConfig): Promise<void> {
     }
 }
 
+// ─── Session state ────────────────────────────────────────────────────────────
+
+/**
+ * Names the buttons after the session: « sign in » without one, « session open » with one.
+ *
+ * 🛑 The name said « Connexion » whatever the state — in French, in every language — so a
+ * screen reader could not tell a signed-in user from one who was not, and the click that
+ * only reports an open session read as a broken one.
+ */
+function _label(btn: HTMLButtonElement | null, signedIn: boolean): void {
+    if (!btn) return;
+    const label = signedIn
+        ? tLabel("connector.button.signedIn", "Session ouverte")
+        : tLabel("connector.button.signIn", "Connexion");
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+}
+
+function _showState(signedIn: boolean): void {
+    _label(_desktopBtn, signedIn);
+    _label(_mobileBtn, signedIn);
+}
+
+/** The state of the session held for the buttons' API, as stored — nothing is renewed. */
+function _signedIn(): boolean {
+    return _sessionOf !== null && TokenStore.getTokenSync(_sessionOf) !== null;
+}
+
+function _onOpened(event: Event): void {
+    if ((event as CustomEvent<{ baseUrl?: string }>).detail?.baseUrl !== _sessionOf) return;
+    _showState(true);
+}
+
+function _onEnded(event: Event): void {
+    if ((event as CustomEvent<{ baseUrl?: string }>).detail?.baseUrl !== _sessionOf) return;
+    _showState(false);
+}
+
+const _OPENED = ["geoleaf:connector:authenticated", "geoleaf:connector:token-refreshed"] as const;
+const _ENDED = ["geoleaf:connector:signed-out", "geoleaf:connector:auth-error"] as const;
+
+function _watchSession(config: ConnectorConfig): void {
+    _unwatchSession();
+    // In `getToken` mode the session is the host's: the buttons do not claim to know it.
+    if (!config.auth?.endpoint?.trim() || config.getToken) return;
+    _sessionOf = config.baseUrl;
+    for (const name of _OPENED) document.addEventListener(name, _onOpened);
+    for (const name of _ENDED) document.addEventListener(name, _onEnded);
+}
+
+function _unwatchSession(): void {
+    for (const name of _OPENED) document.removeEventListener(name, _onOpened);
+    for (const name of _ENDED) document.removeEventListener(name, _onEnded);
+    _sessionOf = null;
+}
+
 // ─── Desktop injection ────────────────────────────────────────────────────────
 
 function _injectDesktop(config: ConnectorConfig): void {
@@ -215,8 +273,7 @@ function _injectDesktop(config: ConnectorConfig): void {
     separator.className = "gc-credential-separator";
 
     const btn = _buildButton(config, "desktop");
-    btn.setAttribute("aria-label", "Connexion");
-    btn.title = "Connexion";
+    _label(btn, _signedIn());
 
     tabs.appendChild(separator);
     tabs.appendChild(btn);
@@ -237,7 +294,7 @@ function _injectMobile(config: ConnectorConfig): void {
 
     const btn = _buildButton(config, "mobile");
     btn.classList.add("gl-map-toolbar__btn");
-    btn.setAttribute("aria-label", "Connexion");
+    _label(btn, _signedIn());
 
     scroll.appendChild(btn);
     _mobileBtn = btn;
@@ -270,6 +327,7 @@ export function installCredentialButton(config: ConnectorConfig): void {
     if (!_shouldEnable(config)) return;
 
     _injectStyles();
+    _watchSession(config);
 
     // Immediate attempt (DOM may already be ready)
     _tryInjectAll(config);
@@ -295,6 +353,7 @@ export function installCredentialButton(config: ConnectorConfig): void {
  */
 export function uninstallCredentialButton(): void {
     _stopObserving();
+    _unwatchSession();
     _desktopBtn?.remove();
     _desktopSeparator?.remove();
     _mobileBtn?.remove();

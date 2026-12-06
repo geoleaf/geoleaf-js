@@ -187,13 +187,16 @@
 .gl-map-toolbar__btn--active {
     background: var(--gl-color-accent-soft);
     color: var(--gl-color-accent-text);
+    box-shadow: inset 0 0 0 2px var(--gl-color-state-indicator);
 }
 
 .gl-map-toolbar__btn--active:hover {
     background: var(--gl-color-accent-soft);
     color: var(--gl-color-accent-text);
     transform: scale(1.12);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    box-shadow:
+        inset 0 0 0 2px var(--gl-color-state-indicator),
+        0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 /* État actif atténué — recherche appliquée mais barre fermée */
@@ -201,6 +204,8 @@
     background: transparent;
     color: var(--gl-color-accent-text, #2563eb);
     opacity: 0.55;
+    /* Thinner than the full state's ring: applied, but its bar is closed. */
+    box-shadow: inset 0 0 0 1px var(--gl-color-state-indicator);
 }
 
 .gl-map-toolbar__btn--active-muted:hover {
@@ -208,7 +213,9 @@
     color: var(--gl-color-accent-text);
     opacity: 1;
     transform: scale(1.12);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    box-shadow:
+        inset 0 0 0 1px var(--gl-color-state-indicator),
+        0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 .gl-map-toolbar__btn svg {

@@ -152,3 +152,22 @@ describe("desktop panel — a title passed in keeps priority over the default", 
         expect(tabTitles()).toEqual({ filters: "Recherche", layers: "Réseau", legend: "Symboles" });
     });
 });
+
+// The panel was a <div> with an `aria-label` and no role — a name nothing announces — and
+// its content came BEFORE the tabs that drive it: a keyboard user walked the open pane
+// before reaching the tab that chose it.
+describe("desktop panel — region and reading order", () => {
+    it("is a named region, and its tabs come before the content they control", async () => {
+        const { initDesktopPanel } = await boot();
+        initDesktopPanel({ glMain: makeGlMain() });
+        const panel = document.getElementById("gl-right-panel");
+        expect(panel?.getAttribute("role")).toBe("region");
+        expect(panel?.getAttribute("aria-label")).toBeTruthy();
+        const tabs = panel?.querySelector(".gl-rp-tabs");
+        const content = panel?.querySelector(".gl-rp-content");
+        expect(tabs && content).toBeTruthy();
+        expect(
+            tabs!.compareDocumentPosition(content!) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
+});

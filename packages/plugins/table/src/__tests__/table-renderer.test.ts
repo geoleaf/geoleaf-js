@@ -119,6 +119,31 @@ describe("modules/table/renderer", () => {
         expect(container.querySelector("tbody").querySelectorAll("tr").length).toBe(1);
     });
 
+    // A refresh (a filter applied, the layer's data polled again) re-renders the whole table:
+    // the focused row was destroyed with it, and a keyboard user tabbing down the rows was sent
+    // back to the page.
+    it("render gives the focus back to the control of the row that held it", () => {
+        getLayerById.mockReturnValue({
+            config: { table: { columns: [{ field: "name", label: "Name" }] } },
+        });
+        const options = {
+            layerId: "ly1",
+            features: ["f1", "f2", "f3"].map((id) => ({ properties: { name: id }, id })),
+            selectedIds: new Set<string>(),
+            sortState: { field: null, direction: "asc" },
+        };
+        document.body.appendChild(container);
+        TableRenderer.render(container, options);
+        // The row's checkbox: the stub `$create` above does not carry the row's `tabindex`.
+        const box = () =>
+            container.querySelector('tr[data-feature-id="f2"] input') as HTMLElement | null;
+        box()?.focus();
+        expect(document.activeElement, "the checkbox took the focus").toBe(box());
+        TableRenderer.render(container, options);
+        expect(document.activeElement).toBe(box());
+        container.remove();
+    });
+
     it("render creates sortable header with sortState asc/desc", () => {
         getLayerById.mockReturnValue({
             config: { table: { columns: [{ field: "name", label: "Name", sortable: true }] } },

@@ -184,7 +184,9 @@ describe("the write session, as its holder told the core", () => {
         const self = await mount();
         const line = sessionLine(self);
         expect(line?.getAttribute("data-session")).toBe("valid");
-        const clock = new Date(expiresAt).toLocaleString(undefined, {
+        // In the MAP's language — French with no core to say otherwise — not the browser's nor
+        // the host page's `<html lang>`.
+        const clock = new Date(expiresAt).toLocaleString("fr", {
             dateStyle: "short",
             timeStyle: "short",
         });

@@ -1,10 +1,19 @@
 // @ts-check
 // Shared axe-core configuration for all GeoLeaf E2E accessibility tests.
-// Uses @axe-core/playwright (AxeBuilder) — WCAG 2.1 A+AA tags, MapLibre canvas excluded.
+// Uses @axe-core/playwright (AxeBuilder), MapLibre canvas excluded.
+//
+// Tags: WCAG 2.0, 2.1 and 2.2, levels A and AA. axe files each rule under the WCAG version that
+// INTRODUCED its criterion, so `wcag2a`/`wcag2aa` alone never run the 2.1 and 2.2 rules
+// (`target-size`, `autocomplete-valid`, `css-orientation-lock`, `avoid-inline-spacing`).
+// The target is WCAG 2.2 AA, which covers RGAA 4.1.2 (WCAG 2.1 AA) and EN 301 549.
+//
+// ⚠️ axe sees roughly a third of the criteria: an empty result is not a conformance verdict.
+// Keyboard operation, focus order, announcements and names that read right are judged by
+// behavioural tests, not by this scan.
 
 import { AxeBuilder } from "@axe-core/playwright";
 
-const WCAG_TAGS = ["wcag2a", "wcag2aa"];
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /**
  * Selectors for MapLibre GL internals that cannot have accessible names by design.
@@ -72,7 +81,7 @@ async function waitAnimationsSettled(page, selector) {
 }
 
 /**
- * Runs a full-page WCAG 2.1 AA axe scan, excluding MapLibre GL internals.
+ * Runs a full-page WCAG 2.2 AA axe scan, excluding MapLibre GL internals.
  * Waits for in-flight animations to settle first (see {@link waitAnimationsSettled}).
  *
  * @param {import('@playwright/test').Page} page
@@ -88,7 +97,7 @@ async function scanPage(page) {
 }
 
 /**
- * Runs a WCAG 2.1 AA axe scan scoped to a single component by CSS selector.
+ * Runs a WCAG 2.2 AA axe scan scoped to a single component by CSS selector.
  * Useful for modal dialogs, panels, or toolbars in isolation — i.e.
  * precisely the surfaces that open with a fade, hence the stabilisation
  * wait.

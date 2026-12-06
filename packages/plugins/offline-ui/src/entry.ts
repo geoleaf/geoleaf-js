@@ -44,6 +44,7 @@ import "./css/cache-quarantine.css";
 import "./css/cache-log-export.css";
 import "./css/cache-simple.css";
 import "./css/sw-update-banner.css";
+import "./css/cache-a11y.css";
 // Offline UI only — the engine (IndexedDB / cache / download / sync / poi-restore) now
 // lives in-core (`@geoleaf/core` `capabilities/offline`) and is loaded on demand by the
 // capability loader (dynamic `import()` on `ensureLoaded`). S14 Phase B (B3).

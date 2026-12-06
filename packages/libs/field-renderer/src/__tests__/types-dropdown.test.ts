@@ -64,10 +64,12 @@ describe("dropdown.formRender — liste statique", () => {
         expect(el.querySelector("option")!.textContent).toBe("Choisir…");
     });
 
-    it("sans emptyLabel le placeholder reste vide", () => {
+    it("sans emptyLabel le placeholder dit « aucun choix », jamais vide", () => {
+        // An option with neither text nor `label` is invalid HTML, and read out as a blank.
         const el = dropdownComponent.formRender!("", field({ options: OPTIONS }), vi.fn(), CTX);
 
-        expect(el.querySelector("option")!.textContent).toBe("");
+        expect(el.querySelector("option")!.value).toBe("");
+        expect(el.querySelector("option")!.textContent!.trim()).not.toBe("");
     });
 
     it("un champ requis rend le placeholder inchoisissable", () => {

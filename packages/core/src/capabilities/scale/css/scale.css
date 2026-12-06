@@ -190,6 +190,7 @@
         color: var(--gl-color-text-main);
         border: none;
         padding: 0;
+        font-family: inherit;
         font-size: 10px;
         font-weight: 600;
         margin: 0;
@@ -210,7 +211,7 @@
         font-size: 10px;
         font-weight: 600;
         padding: 2px 4px;
-        border: 1px solid var(--gl-color-border-soft, #ddd);
+        border: 1px solid var(--gl-color-border-field);
         border-radius: 3px;
         background: var(--gl-color-bg-surface, #fff);
         color: var(--gl-color-text-main);

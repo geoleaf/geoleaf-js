@@ -23,7 +23,17 @@
  *
  * One list at a time: opening one closes the other. Escape closes it and returns the focus to
  * its button; a click outside, or the focus leaving both the button and the list, closes it.
+ *
+ * **Inside the window.** Each layout anchors the list to the BOTTOM of its button. In a short
+ * window — a phone held sideways, a screen zoomed to 400 % — a button near the top threw the list
+ * above the screen, its first entries out of reach. Once inserted, the list is measured: a list
+ * taller than the window is bounded and scrolls, and one that runs past an edge is shifted back
+ * inside. Both go through custom properties the stylesheets read (`--gl-choice-shift`,
+ * `--gl-choice-max-height`), so a host's own rule still wins.
  */
+
+/** Space kept between the list and the window's edges, in CSS pixels. */
+const EDGE = 8;
 
 /** The open disclosure, if any — one at a time across every caller. */
 let _open: {
@@ -55,6 +65,23 @@ export function closeChoicePopover(): void {
     list.remove();
     button.setAttribute("aria-expanded", "false");
     button.removeAttribute("aria-controls");
+}
+
+/**
+ * Keeps an inserted list inside the window: bounded to the window's height, and shifted back
+ * from the edge it runs past. Measured once, at opening.
+ */
+function _keepInWindow(list: HTMLElement): void {
+    if (typeof window === "undefined") return;
+    const room = Math.max(window.innerHeight - 2 * EDGE, 0);
+    list.style.setProperty("--gl-choice-max-height", `${room}px`);
+    const r = list.getBoundingClientRect();
+    let shift = 0;
+    if (r.top < EDGE) shift = EDGE - r.top;
+    else if (r.bottom > window.innerHeight - EDGE) {
+        shift = Math.max(window.innerHeight - EDGE - r.bottom, EDGE - r.top);
+    }
+    if (shift !== 0) list.style.setProperty("--gl-choice-shift", `${Math.round(shift)}px`);
 }
 
 /** The entry the focus lands on when the list opens: the active one, else the first. */
@@ -129,5 +156,6 @@ export function toggleChoicePopover(button: HTMLElement, build: () => HTMLElemen
     list.addEventListener("focusout", onFocusOut);
     _open = { button, list, onDocument, onFocusOut };
 
+    _keepInWindow(list);
     _initialFocus(list)?.focus();
 }

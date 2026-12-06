@@ -99,6 +99,16 @@
        it measures 2.80:1 here and 1.46:1 in the light theme. This is its text counterpart —
        4.5:1 or more on the surface, the muted surface and the accent's own soft veil. */
     --gl-color-accent-text: #b93b0b;
+    /* The sign of a state (pressed, selected, on, current) and of a field being hovered or
+       filled: a contour, held to 3:1 on the surfaces (WCAG 1.4.11). It follows the accent's
+       text colour, so it is REDECLARED beside each `--gl-color-accent-text`: a `var()` resolves
+       on the element that declares it, and a value inherited from the root would keep the
+       root's colour under a theme on the body. */
+    --gl-color-state-indicator: var(--gl-color-accent-text);
+    /* The border of a text-entry control: the only edge that says where to type, 3:1 on every
+       surface of every theme and palette (3.24:1 at worst, blue palette's surface). The soft
+       and strong borders stay what they are — decoration. */
+    --gl-color-border-field: #7a828f;
 
     /* Aliases utilitaires pour harmoniser toutes les couches UI.
 
@@ -308,6 +318,7 @@ body.gl-theme-dark,
     --gl-color-accent-contrast: #ffffff;
     /* The accent as a text colour, on the dark surfaces: 9.3:1 on black. */
     --gl-color-accent-text: #fb923c;
+    --gl-color-state-indicator: var(--gl-color-accent-text);
     /* The hover goes DARKER here: the text on it is white, and the root hover (a lighter
        orange, meant for dark text) left it at 2.1:1. White gives 6.3:1 on #9a4a07. */
     --gl-color-accent-hover: #9a4a07;

@@ -12,6 +12,7 @@
 import type { TilePreparationTrace } from "../../../contracts/sync.contract.js";
 import { Log } from "../../../utils/log/index.js";
 import { fetchBounded, BoundedFetchError } from "../../../utils/general/fetch-bounded.js";
+import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
 import { coreConfigGet } from "../config-seam.js";
 import { resolveProfileLayers, type ProfileWithLayers } from "../../../kernel/config/index.js";
@@ -49,7 +50,10 @@ const CacheStorage = {
      * const profile = await GeoLeaf.Storage.Cache.Storage.loadProfileConfig('tourism');
      */
     async loadProfileConfig(profileId: string): Promise<Record<string, unknown>> {
-        const profilesBasePath = coreConfigGet("data.profilesBasePath", "../profiles") as string;
+        const profilesBasePath = normalizeProfilesBasePath(
+            coreConfigGet("data.profilesBasePath", "../profiles"),
+            "../profiles"
+        );
         const profileUrl = `${profilesBasePath}/${profileId}/profile.json`;
         validateFetchUrl(profileUrl);
 

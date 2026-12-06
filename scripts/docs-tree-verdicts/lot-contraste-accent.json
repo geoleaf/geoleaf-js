@@ -1,7 +1,11 @@
 {
     "schemaVersion": 2,
     "lot": "contraste-accent",
-    "scope": ["scripts/verify-css-accent-contrast.cjs"],
+    "scope": [
+        "scripts/verify-css-accent-contrast.cjs",
+        "scripts/lib/css-contrast.cjs",
+        "scripts/lib/css-nontext-contrast.cjs"
+    ],
     "verdicts": {
         "scripts/verify-css-accent-contrast.cjs": {
             "kind": "file",
@@ -13,9 +17,37 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Gate : un texte écrit sur un fond d'accent atteint 4,5:1 dans chaque thème et chaque palette — le contraste est calculé, bloc par bloc",
+            "description": "Gate : un texte écrit sur un fond d'accent atteint 4,5:1, une bordure de champ ou un signe d'état 3:1, dans chaque thème et chaque palette — le contraste est calculé, bloc par bloc",
             "confidence": "haute",
-            "rationale": "Née d'un défaut mesuré : le bouton primaire de la fenêtre hors-ligne se lisait à 1,39:1 en thème clair, vert à travers toutes les gates. `verify-css-tokens.cjs` juge qu'un jeton existe, pas qu'il se lit sur son fond ; une règle par nom de jeton aurait manqué la moitié des cas, écrits en `#fff`. Résout les blocs de thème par élément porteur, pas par ordre de cascade — c'est ce qui a montré les palettes sombres. Vue rouge sur 138 paires avant correctif. Plancher zéro, sans gel ; câblée dans ci-local et ci.yml, déclarée à l'hygiène. Ce qu'elle ne juge pas est imprimé"
+            "rationale": "Née d'un défaut mesuré : le bouton primaire de la fenêtre hors-ligne se lisait à 1,39:1 en thème clair, vert à travers toutes les gates. `verify-css-tokens.cjs` juge qu'un jeton existe, pas qu'il se lit sur son fond ; une règle par nom de jeton aurait manqué la moitié des cas, écrits en `#fff`. Résout les blocs de thème par élément porteur, pas par ordre de cascade — c'est ce qui a montré les palettes sombres. Vue rouge sur 138 paires avant correctif. Plancher zéro, sans gel, pour le texte et l'anneau de focus ; la classe non textuelle (bordures de champ, signes d'état, 3:1) est née avec ses écarts, gelés dans un gel qui ne fait que décroître, vue rouge sur une bordure dégradée et sur une entrée retirée du gel ; câblée dans ci-local et ci.yml, déclarée à l'hygiène. Ce qu'elle ne juge pas est imprimé"
+        },
+        "scripts/lib/css-contrast.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Module de la gate de contraste : contextes de thème (palette × aucun, clair, sombre) et arithmétique des couleurs",
+            "confidence": "haute",
+            "rationale": "Extrait de la gate quand la classe non textuelle l'aurait portée au-delà du plafond de taille ; ne juge rien, la gate garde ses verdicts. Sortie de la gate identique avant et après l'extraction, mesurée par diff"
+        },
+        "scripts/lib/css-nontext-contrast.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Module de la gate de contraste : trouve les bordures de champ et les signes d'état, focus compris, et calcule leur contraste à 3:1 (WCAG 1.4.11, 2.4.7)",
+            "confidence": "haute",
+            "rationale": "Une bordure en général est une décoration ; deux cas se reconnaissent au sélecteur, le champ de saisie et la règle qui porte un état. Un état se juge sur son meilleur signe, et un signe qui n'est pas une couleur (graisse, soulignement) suffit. Le focus y est un état : un focus qui retire l'outline sans signe à sa place est un écart à 1:1, ce qui tient la classe « outline: none sans remplacement » sans gate à elle"
         }
     }
 }

@@ -70,6 +70,24 @@ export function getLayerBinding(layerId: string): FeatureInfoLayerBinding | null
 }
 
 /**
+ * The field that names a layer's entities: the root `attributes.titleField`, else the
+ * legacy binding's `titleField`.
+ *
+ * A surface whose own field list carries no title still has a name to give its entity —
+ * the side panel, which a profile commonly fills with details only, titles itself with it.
+ *
+ * @param layerId - The layer to read.
+ * @returns The field path, or `null` when the layer declares no title.
+ */
+export function resolveTitleField(layerId: string): string | null {
+    const attributes = asLayerAttributes(coreLayerConfigGet(layerId)?.["attributes"]);
+    const fromAttributes = attributes?.titleField;
+    if (typeof fromAttributes === "string" && fromAttributes) return fromAttributes;
+    const legacy = getLayerBinding(layerId)?.titleField;
+    return typeof legacy === "string" && legacy ? legacy : null;
+}
+
+/**
  * Resolves the legacy surface list, minus `"all"`.
  *
  * A legacy surface that is absent, `null` or `"all"` now yields `null` — "this

@@ -514,8 +514,10 @@ subscribe to one of the two, not both:
 | `geoleaf:table:exportLayer`        | `{ layerId, format, count }`             | Whole layer exported                                    |
 | `geoleaf:table:rowActivated`       | `{ layerId, featureId, properties }`     | Row double-clicked, or Enter pressed on the focused row |
 
-`geoleaf:table:rowActivated` states an intention and opens nothing: the subscriber decides
-what an activation means. `featureId` is the identifier `selectionChanged` lists in
+Activating a row opens the feature's info surface, as a click on the map would, through the
+core's keyboard map access (`GeoLeaf.MapAccess.openFeature`); closing the surface gives the
+focus back to the row. Without the `map-access` capability nothing opens, and the console says
+so once. `geoleaf:table:rowActivated` is emitted in both cases. `featureId` is the identifier `selectionChanged` lists in
 `selectedIds` (a string, synthetic — `__gl_row_<n>` — when the feature has no identifier of
 its own), and `properties` are the feature's complete properties. A double-click leaves the
 selection as it was: its first click toggles it, the activation restores it, so two

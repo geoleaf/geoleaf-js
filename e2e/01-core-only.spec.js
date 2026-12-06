@@ -22,7 +22,7 @@ test.describe("01-core-only", () => {
         expect(box.height).toBeGreaterThan(100);
     });
 
-    test("[a11y] page passes WCAG 2.1 AA axe scan", async ({ page }) => {
+    test("[a11y] page passes WCAG 2.2 AA axe scan", async ({ page }) => {
         await page.goto("/");
         await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
         const results = await scanPage(page);

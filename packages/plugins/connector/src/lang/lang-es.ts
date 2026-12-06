@@ -20,9 +20,17 @@ const langConnectorEs = {
     "connector.error.invalidResponse":
         "El servidor respondió sin token de sesión. Contacte con el administrador.",
     "connector.session.hostManaged": "La sesión la gestiona la aplicación.",
+    "connector.session.expiringTitle": "Su sesión va a caducar",
+    "connector.session.expiringText":
+        "Termina a las {time}. Vuelva a iniciar sesión para prolongarla.",
+    "connector.session.extend": "Prolongar la sesión",
+    "connector.session.later": "Más tarde",
+    "connector.button.signIn": "Iniciar sesión",
+    "connector.button.signedIn": "Sesión abierta",
     "connector.error.generic": "Error: ",
     "connector.error.unexpected": "Se ha producido un error inesperado.",
     "connector.error.tooManyAttempts": "Demasiados intentos. Vuelva a intentarlo en {seconds} s.",
+    "connector.error.retryNow": "Puede volver a intentarlo.",
     "connector.error.tooManyAttemptsLater": "Demasiados intentos. Vuelva a intentarlo más tarde.",
 } satisfies Record<string, string>;
 

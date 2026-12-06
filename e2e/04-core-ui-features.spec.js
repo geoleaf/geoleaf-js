@@ -104,7 +104,7 @@ test("[labels] label toggle button present for at least one layer", async ({ pag
     });
 });
 
-test("[a11y] page passes WCAG 2.1 AA axe scan once the capabilities have mounted", async ({
+test("[a11y] page passes WCAG 2.2 AA axe scan once the capabilities have mounted", async ({
     page,
 }) => {
     // The eager capabilities mount on geoleaf:app:ready; give them time to attach their DOM.

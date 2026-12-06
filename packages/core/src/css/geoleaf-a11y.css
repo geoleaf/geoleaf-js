@@ -1,0 +1,175 @@
+/*!
+ * GeoLeaf — accessibility floor: visible focus, forced colours, reduced motion
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/* ----------------------------------------------------------------------------
+   Why a FLOOR, and why in the LOWEST layer
+
+   Six packages wrote `outline: none` on their focus rules and drew a
+   `box-shadow` instead. Two defects came with it: seven of those rings were
+   identical to the hover state (1.00:1 against it), and a box-shadow is
+   dropped in forced-colours mode — Windows High Contrast showed no focus at
+   all. Nothing said what the focus of a GeoLeaf control is by default.
+
+   This sheet says it once: every GeoLeaf element that shows a keyboard focus
+   draws a real outline in the focus-ring token. It is imported into
+   `gl.reset`, the FIRST layer, on purpose: any focus rule a component writes —
+   in a later layer, or unlayered in a plugin — wins over it. A floor, not a
+   ceiling: the core's inset rings (inside containers that clip) keep their
+   offsets. What it cannot survive is `outline: none` on a control, so no
+   control writes that any more; a composite field (a pill holding its input)
+   rings its wrapper on `:focus-within` and keeps a transparent outline there,
+   which forced colours paint.
+
+   🛑 Unlayered, this rule would have beaten every layered core rule
+   regardless of specificity, and re-drawn the inset rings outside their
+   clipping containers — invisible again.
+   ---------------------------------------------------------------------------- */
+
+:is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"]):focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, #2684ff);
+}
+
+/* Forced colours: the system draws the outline in its own colour; a focus
+   shown only by a shadow or a background is gone, so the outline is the one
+   signal left — never `none`. */
+@media (forced-colors: active) {
+    /* A state (pressed, selected, on, current) is drawn by the components as a fill and an
+       inset `box-shadow` contour: forced colours drop both, and the state is gone. An inset
+       outline in the system's selection colour stands in. The states sit in `:where()`, so the
+       rule weighs less than the focus rule below: a focused control shows its focus. `--on` is
+       matched as a whole modifier: `--on-ramp` is a name, not a state. */
+    :is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"]):where(
+        [aria-pressed="true"],
+        [aria-selected="true"],
+        [aria-checked="true"],
+        [aria-current]:not([aria-current="false"]),
+        [class*="--active"],
+        [class*="--selected"],
+        [class$="--on"],
+        [class*="--on "]
+    ) {
+        outline: 2px solid SelectedItem;
+        outline-offset: -2px;
+    }
+    :is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"]):focus-visible {
+        outline: 2px solid Highlight;
+    }
+    /* Signs drawn by a fill alone, which forced colours repaint as the canvas — gone.
+       · A swatch IS a colour (a palette, a layer's colour): it keeps its own.
+       · A status dot and a progress fill are shapes: they take the text colour and the
+         selection colour, and their meaning is carried by the text beside them.
+       `!important`, as for the reduced motion: in this first layer, a component's own fill in
+       a later layer would win the cascade, and forced colours would then repaint it away. */
+    :is([class^="gl-"], [class*=" gl-"])[class*="__swatch"] {
+        forced-color-adjust: none;
+    }
+    :is([class^="gl-"], [class*=" gl-"])[class*="__dot"] {
+        background: CanvasText !important;
+    }
+    :is([class^="gl-"], [class*=" gl-"])[class*="progress__fill"] {
+        background: Highlight !important;
+    }
+
+    :is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"])[aria-disabled="true"] {
+        color: GrayText;
+    }
+}
+
+/* Reduced motion: GeoLeaf's own transitions and animations collapse to an
+   instant. `!important` in the first layer wins over every normal
+   declaration of the later ones — the one place it is the rule and not a
+   workaround. Map camera moves are JavaScript, outside this sheet.
+   What it reaches: a `gl-`/`gc-` class or a `gl-` id, the GeoLeaf controls (`.geoleaf-ctrl`),
+   a base-layer thumbnail, and everything INSIDE them — an image of the gallery, an icon of a
+   control, a row of the table move as their parent does. `html` and `body` are left out even
+   when they carry a theme class: their descendants are the host's page, not GeoLeaf. What it
+   does not reach (MapLibre's control corners, the integrator's map container) is stopped in
+   the sheet that moves it; `reduced-motion-floor.guard.test.ts` holds both. */
+@media (prefers-reduced-motion: reduce) {
+    :is(
+        [class^="gl-"],
+        [class*=" gl-"],
+        [class^="gc-"],
+        [class*=" gc-"],
+        [id^="gl-"],
+        [data-gl-baselayer],
+        .geoleaf-ctrl
+    ):not(html, body),
+    :is(
+            [class^="gl-"],
+            [class*=" gl-"],
+            [class^="gc-"],
+            [class*=" gc-"],
+            [id^="gl-"],
+            [data-gl-baselayer],
+            .geoleaf-ctrl
+        ):not(html, body)
+        *,
+    :is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"], [id^="gl-"])::before,
+    :is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"], [id^="gl-"])::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Placeholder: text, at 4.5:1. The browsers' own is a light grey (2.3:1 on white) or a 54 %
+   opacity, and a GeoLeaf field that writes no placeholder rule would take it. The muted text
+   colour, at full opacity, reads at 4.5:1 or more on every surface of every theme and palette. */
+:is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"])::placeholder {
+    color: var(--gl-color-text-muted, #6b7280);
+    opacity: 1;
+}
+
+/* A control held or busy (`aria-disabled`, see `kernel/ui/button-hold.ts` and
+   host-runtime's `setBusy`): it keeps the focus, and reads as unavailable. */
+[aria-disabled="true"]:is([class^="gl-"], [class*=" gl-"], [class^="gc-"], [class*=" gc-"]) {
+    cursor: not-allowed;
+}
+
+/* Visually hidden, still read: a level-one heading or a label the page needs and the map has no
+   room to show. `clip-path` alone, not the legacy `clip: rect()`; the 1px box keeps it in the
+   accessibility tree, which `display: none` and `visibility: hidden` would not. */
+.gl-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Skip link: off-screen until it holds the focus, then drawn above everything, where the eye
+   starts. Moved with `transform` rather than hidden: a link hidden by `display` or by the
+   visually-hidden recipe would take the focus while staying invisible to the sighted keyboard
+   user it is first meant for. Above the signal layer, so a banner cannot cover it. */
+.gl-skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: calc(var(--gl-z-signal, 1090) + 1);
+    padding: 8px 16px;
+    background: var(--gl-color-bg-surface, #fff);
+    color: var(--gl-color-text-main, #0f172a);
+    font-family: var(--gl-font-family, system-ui, sans-serif);
+    font-size: var(--gl-font-size-base, 14px);
+    font-weight: 600;
+    text-decoration: underline;
+    border-radius: 4px;
+    box-shadow: var(--gl-shadow-medium);
+    transform: translateY(calc(-100% - 16px));
+}
+
+.gl-skip-link:focus,
+.gl-skip-link:focus-visible {
+    transform: none;
+    outline: 2px solid var(--gl-color-focus-ring, #2684ff);
+    outline-offset: 2px;
+}

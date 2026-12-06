@@ -16,6 +16,7 @@ const LABELS = {
     stopReached: "Étape atteinte",
     reroute: (reason: string) => `refus:${reason}`,
     position: (reason: string) => `position:${reason}`,
+    voice: "Annonces vocales",
 };
 
 describe("createSessionControls", () => {
@@ -85,5 +86,34 @@ describe("createSessionControls", () => {
         controls.destroy();
         controls.destroy();
         expect(container.children).toHaveLength(0);
+    });
+
+    describe("la voix — une bascule, pas deux libellés", () => {
+        it("n'est pas offerte quand la plateforme ne parle pas", () => {
+            build();
+            expect(container.querySelector(".gl-nav-controls__voice")).toBeNull();
+        });
+
+        it("garde son nom, dit son état par aria-pressed, et commande la voix", () => {
+            const set = vi.fn();
+            const controls = createSessionControls(LABELS, {
+                onStop: vi.fn(),
+                onContinue: vi.fn(),
+                voice: { enabled: true, set },
+            });
+            const btn =
+                controls.element.querySelector<HTMLButtonElement>(".gl-nav-controls__voice")!;
+            expect(btn.textContent).toBe("Annonces vocales");
+            expect(btn.getAttribute("aria-pressed")).toBe("true");
+            btn.click();
+            expect(set).toHaveBeenLastCalledWith(false);
+            expect(btn.getAttribute("aria-pressed")).toBe("false");
+            expect(btn.textContent).toBe("Annonces vocales");
+            btn.click();
+            expect(set).toHaveBeenLastCalledWith(true);
+            // Switched from the public API: the button follows.
+            controls.showVoice(false);
+            expect(btn.getAttribute("aria-pressed")).toBe("false");
+        });
     });
 });

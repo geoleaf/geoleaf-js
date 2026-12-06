@@ -15,12 +15,311 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ### Added
 
+- **Keyboard access to the map — the `map-access` capability, active by default**
+  (`@geoleaf/core` 3.23.0). A toolbar action "Map entities" opens a named list of the entities drawn
+  in the view, grouped by layer and searchable; Enter opens an entity's info surface as a click
+  would, and closing it gives the focus back to the entry; a cluster zooms until it splits.
+  `GeoLeaf.MapAccess.pickPoint`, `pickExtent` and `startPointSession` designate positions with the
+  keyboard — crosshair, arrows (Shift for large steps), `+`/`-`, typed coordinates or an address —
+  and a compass appears whenever the view is turned or tilted, to put north up and the view flat.
+  Turn it off with `modules.map-access.enabled: false`.
+- **`MapAccess.openFeature` takes `{ feature }`** (`@geoleaf/core` 3.23.0): the entity itself,
+  used when the layer holds none under the identifier given — a layer knows an entity by
+  `feature.id` or `properties.id` only. The table passes it, so a row identified by another
+  property, or by its rank, opens too.
+- **`FeatureInfo.openPopup` and `openSidePanel` take `{ returnFocusTo }`** (`@geoleaf/core` 3.23.0):
+  the element the focus returns to when the surface closes.
+- **`Filter.proximity.pickWithKeyboard()`** (`@geoleaf/core` 3.23.0): the proximity bar offers
+  "Designate with the keyboard" next to the click and the GPS.
+- **`IMapAdapter` gains six optional members** (`@geoleaf/core` 3.23.0): `queryRenderedEntities`,
+  `getClusterExpansionZoom`, `getBearing`, `getPitch`, `resetNorthPitch`, `panBy`; `MapEvent` gains
+  `idle`, `rotate` and `pitch`.
 - **`GeoLeafMarkerOptions.pitchAlignment`** (`@geoleaf/core` 3.23.0). `"map"` lays a marker flat on a
   tilted map, foreshortened with it; `"viewport"` keeps it facing the screen. Decided at creation,
   like `rotationAlignment`. The guidance's position marker uses it.
+- **Two theme tokens, `--gl-color-border-field` and `--gl-color-state-indicator`**
+  (`@geoleaf/core` 3.23.0). The first is the border of a text-entry control, at 3:1 or more on
+  every surface of every theme and palette (WCAG 1.4.11); the soft and strong borders stay
+  decoration. The second is the contour of a state — pressed, selected, on, current — and of a
+  field hovered or filled; it follows `--gl-color-accent-text`. A theme or palette that redeclares
+  `--gl-color-accent-text` on its own block should redeclare
+  `--gl-color-state-indicator: var(--gl-color-accent-text)` beside it: a `var()` resolves on the
+  element that declares it. Plugins read both with the former token as fallback.
+
+### Changed
+
+- **The profile selector shows each profile by its name alone** (`@geoleaf/core` 3.23.0). The
+  profile's `icon` was prefixed to its option, and an option holds text only: a screen reader
+  spelled the emoji out before every name, and nothing could hide it there. `icon` is still
+  harvested into `data.availableProfiles`.
+
+- **Every interface word follows the map's language, and the map says which one it speaks**
+  (`@geoleaf/core` 3.23.0, `@geoleaf-plugins/print` 1.4.1, `measure` 1.0.16, `offline-ui` 1.8.3,
+  `@geoleaf/field-renderer` 1.4.7). The map's container now carries `lang`, whatever
+  `ui.syncDocumentLang` says: embedded in a host page that keeps its own `<html lang>`, it was the
+  only element that could tell a screen reader the map's language, and nothing did. Words that were
+  written in one language are read from the dictionaries, in the six languages: the coordinates
+  readout (`coordinates.display`, « Lat : …, Long : … » in French), the name of the filter toggle
+  `#gl-filter-toggle` (`aria.filter_panel.toggle`, which replaces the page's own label), print's « OK »
+  (« Aceptar » in Spanish, as its hint already said), measure's scroll arrows, offline-ui's zoom range
+  and its download sizes (« Mo » in French, no longer « MB »), and the form's opening hours — days,
+  « Closed », « Copy to all days » — now in the form's catalogue, so a host's labels override them
+  like any other. offline-ui formats its dates in the map's language rather than the page's. A
+  read-only star rating is an image named in words (« 3,5 sur 5 »), no longer a bare « 3.5/5 ».
+
+- **The application page has a skip link, a level-one heading and the profile's title**
+  (`apps/geoleaf-app`). The first Tab offers « Skip to map »; the page's `<h1>`, hidden visually,
+  names the main landmark; `<title>` reads the profile's title followed by « — GeoLeaf ». The core ships the two
+  classes they use, `.gl-skip-link` and `.gl-sr-only`, for any host page.
+
+- **`MapAccess.openFeature` brings an entity outside the view into it** (`@geoleaf/core` 3.23.0):
+  the map is centred on the entity, at the same zoom and without animation, before its surface
+  opens. A table row naming an entity off screen opened a popup out of sight, and the keyboard's
+  focus went with it. An entity the map's limits (`maxBounds`) keep out of view opens in the side
+  panel instead, the view left where it was. An entity in view but too close to an edge for its
+  popup to fit is centred too: at 320 px, one 49 px from the left edge opened a popup that began
+  off the map, its title cut. Once closed, the side panel is no longer painted: slid
+  aside only, a strip of it stayed drawn over the right-hand tool strip.
+
+- **The table is an alternative to the map, on the keyboard and to a screen reader**
+  (`@geoleaf-plugins/table` 1.2.5). Activating a row (Enter, or a double-click) now opens the
+  feature's info surface through `GeoLeaf.MapAccess.openFeature`, the focus coming back to the row
+  (the Enter that activates is consumed: it pressed the side panel's close button as it opened);
+  `geoleaf:table:rowActivated` is still emitted. Sort headers are buttons with `aria-sort`, the
+  table has a caption (the layer's name), row checkboxes and the search field are named, the Export
+  menus open, move and close on the keyboard, and the virtual window states `aria-rowcount` and
+  `aria-rowindex`. Tabbing down a long table keeps the focus: the virtual window, rebuilt on each
+  scroll, destroyed the focused row, and Tab started again at the first row about every ten rows. An integrator who opened a surface of their own on `rowActivated` should drop that
+  listener, or the surface opens twice.
+
+- **Printing works from the keyboard** (`@geoleaf-plugins/print` 1.4.1). When the `map-access`
+  capability is there, the area selector offers a "choose the area with the keyboard" button,
+  focused when it opens: the current view first, or two corners designated with the keyboard. The
+  preview is a modal dialog — named by its heading, focus kept inside, Escape closes, the focus
+  coming back to the control that started the flow — whose close button is named in the active
+  language, whose page elements are grouped under a legend, and whose preview image says which
+  page it shows. "Redefine the extent" is a button. The `#gl-print-modal` id now belongs to the
+  dialog's overlay. The print is centred on what the screen shows in the middle of the chosen area:
+  on a pitched map, the middle of the area's degrees lies toward the horizon, and "the current view"
+  printed a region far north of the one on screen.
+
+- **The sign-in window reads right to a screen reader, and a `"pair"` session warns before it
+  ends** (`@geoleaf-plugins/connector` 1.6.2). The fields a refusal concerns are marked invalid and
+  described by the error line, which is an alert and nothing else; a `429` countdown is announced
+  when it starts and when it ends instead of at every second; the form mounted in the host gives
+  the focus back when it leaves. The credential button is named in the active language and says
+  whether a session is open. Five minutes before a `"pair"` session's refresh token expires, a
+  dialog says when it ends and offers to extend it by signing in again.
+- **The offline window reads right to a screen reader** (`@geoleaf-plugins/offline-ui` 1.8.3).
+  "Import" and "Export" are tabs — selected one stated, arrows to move between them — over the panel
+  they switch; the window opens on its first control instead of its close button. Each collapsible
+  section says whether it is open and what it opens; the download bar is a progress bar with its
+  value; a cache cell says its state in words, not by a glyph; the sync status is announced without
+  its button. The stopped bar and a failed status take the theme's danger colour.
+- **The form's fields work from the keyboard and read right** (`@geoleaf/field-renderer` 1.4.7,
+  embedded by `@geoleaf-plugins/editor` 1.6.8). A required field says so to a screen reader
+  (`aria-required`, and the word "required" in its label). A rating is a group of real radios —
+  arrows to move, each named "3 out of 5" in the active language — no longer rebuilt at each click
+  and hover. A gallery adds photos with a real button and moves them with "back" and "forward"
+  buttons, the focus following the photo. The hours are a group under their legend, with ids of
+  their own and times named in the active language, each "closed" box named with its day; "copy to
+  all days" keeps the focus. A tag's
+  cross names the tag, in the active language, and gives the focus back to the input. Pointer
+  targets reach 24 px.
+- **The address search reads right to a screen reader** (`@geoleaf-plugins/geocoding` 1.3.0,
+  `@geoleaf/core` 3.23.0). The input is an ARIA 1.2 combobox: it controls its list, whose id is its
+  own and which is named like the input, and names the option the arrows reached
+  (`aria-activedescendant`). The first Escape closes
+  the list, the next one clears. The number of results is said; one search landmark instead of
+  two; the icons of the clear and submit buttons are hidden from assistive technology, in the
+  core's search pill too.
+
+- **An error toast stays until it is closed** (WCAG 2.2.1; `@geoleaf/core` 3.23.0). Errors used to
+  fade after 5 s. Any other toast stops its clock while hovered or focused, and starts it again
+  from zero once left. A `duration` or `persistent: false` passed to the call, or
+  `durations.error` given to `Notifications.init()`, keeps an error temporary — the integrator's
+  choice, which shortens the reader's time. A persistent error no longer evicts a temporary toast
+  to get through: it waits for a slot of its own budget (`maxPersistent`).
+- **The share dialog's QR code is one named image, and the copy outcome is announced**
+  (`@geoleaf/core` 3.23.0). The code sat in an `aria-live` container, which read its markup or
+  nothing; « Copied » changed the button's text only.
+- **The profile selector switches on « Apply », no longer on choice** (WCAG 3.2.2;
+  `@geoleaf/core` 3.23.0). Choosing in the list only selects; an « Apply » button beside it reloads
+  onto the selected profile, and stays inactive (`aria-disabled`) while the active profile is
+  selected. A keyboard user browsing a closed list with the arrows used to leave the app on the
+  first press. Scripts that drove the `<select>` by `change` must now click
+  `.gl-profile-switcher__apply`.
+- **MapLibre's own labels follow the page's language** (`@geoleaf/core` 3.23.0): the map's
+  accessible name — with the profile's title —, the popup's close button, the attribution toggle
+  and the engine's controls, from `maplibre.*` keys in the six dictionaries. They were English.
+- **Tooltips can be hovered and dismissed** (WCAG 1.4.13; `@geoleaf/core` 3.23.0,
+  `@geoleaf-plugins/editor` 1.6.8, `@geoleaf-plugins/measure` 1.0.16): Escape hides the info
+  tooltip, the toolbar's and the tool menus' without moving the pointer or the focus, and the pointer
+  can move onto a tooltip without it vanishing. The info tooltip now takes pointer events while
+  shown. A focused entry of the entity list shows its entity's tooltip too.
+- **`@geoleaf-plugins/routing` reads typed coordinates with the core's parser** (1.1.3), bundled
+  from the core subpath above; its accepted forms are unchanged.
+- **Status messages reach screen readers through two persistent live regions**
+  (`@geoleaf/core` 3.23.0). The boot creates `#gl-live-polite` and `#gl-live-assertive`, empty and
+  visually hidden, before anything is said; a toast is said there (assertive for an error) and is no
+  longer a `role="alert"` region of its own — inserted already filled, it was often not read at all.
+  A host that styled or queried `.gl-toast[role="alert"]` should drop the attribute from its selector.
+- **Every GeoLeaf control shows its keyboard focus with a real outline**, also in forced-colours
+  mode, and GeoLeaf's transitions collapse under `prefers-reduced-motion` (`@geoleaf/core` 3.23.0 and
+  every plugin that wrote `outline: none` on a focus). The floor is in the lowest cascade layer
+  (`gl.reset`): an integrator's focus rule, in `gl.overrides` or unlayered, still wins.
+- **A state is drawn with a contour, not only a tint** (WCAG 1.4.1, 1.4.11; `@geoleaf/core`
+  3.23.0, `@geoleaf-plugins/editor` 1.6.8, `geocoding` 1.3.0, `isochrone` 1.0.5, `measure` 1.0.16).
+  An active toolbar button, a layer or label toggle that is on, the active theme of the primary
+  bar, a selected feature or search result, a pressed isochrone pick: each carries an inset
+  contour in `--gl-color-state-indicator`. The light theme's pale accent left them at 1.15 to
+  1.97:1 against the surface. In forced-colours mode, where fills and shadows are repainted, the
+  core draws a state with an inset outline in the system's selection colour, keeps a colour swatch
+  in its own colour, paints a status dot and a progress fill in system colours, keeps the knob of a
+  layer toggle visible (text colour off, selection colour on) and draws the compass needle in
+  system colours.
+- **Field borders reach 3:1** (`@geoleaf/core` 3.23.0, `@geoleaf/field-renderer` 1.4.7,
+  `@geoleaf-plugins/offline-ui` 1.8.3, `print` 1.4.1, `routing` 1.1.3, `table` 1.2.5): text inputs
+  and selects read `--gl-color-border-field` (1.17 to 1.59:1 before).
+- **Placeholders reach 4.5:1** (`@geoleaf/core` 3.23.0, `@geoleaf-plugins/geocoding` 1.3.0): no more
+  `opacity` on them, and a GeoLeaf field with no placeholder rule of its own takes the muted text
+  colour at full opacity rather than the browser's light grey. The blue and green palettes' muted
+  text goes from `#64748b` to `#56657a`: it read 3.98:1 on the blue palette's tinted surface.
+- **offline-ui's danger buttons, errors and cache status read the core's status tokens**
+  (`@geoleaf-plugins/offline-ui` 1.8.3): `--gl-color-danger`, `-danger-contrast`, `-danger-alpha`
+  and `--gl-color-success`, with the core's values as fallback. White on the former `#ef4444`
+  read 3.76:1.
+- **Reduced motion reaches GeoLeaf's ids, controls and their content** (`@geoleaf/core` 3.23.0,
+  `@geoleaf-plugins/table` 1.2.5): the floor now stops what moves inside a GeoLeaf element (a
+  gallery image, a control's icon, a table row), the `gl-` ids (loader, recentre button) and the
+  MapLibre control corners and map container that GeoLeaf shifts when a panel opens. The host's own
+  page is left alone.
+- **The edit and measure menus are toolbars the keyboard can use** (`@geoleaf-plugins/editor` 1.6.8,
+  `@geoleaf-plugins/measure` 1.0.16). Opening one moves the focus to its first tool; the arrows,
+  Home and End walk the tools; Escape closes it and gives the focus back to the button that opened
+  it; the handle moves the menu with the arrow keys.
 
 ### Fixed
 
+- **The info popup is readable in the dark theme** (`@geoleaf/core` 3.23.0). Its tint was laid on
+  nothing, so the engine's background showed through and four of its texts fell under 4.5:1; it now
+  sits on the theme's opaque surface. "See more" no longer reads its chevrons.
+- **The side panel has a title and a name** (`@geoleaf/core` 3.23.0). A field list without a title
+  gets the layer's `titleField` first, when the entity has a value for it, and the panel is named
+  after that title ("Details panel" otherwise).
+- **The popup stays within a short map** (`@geoleaf/core` 3.23.0). It is bounded to half the map's
+  height and scrolls beyond; at 320 × 256 (a 400 % zoom) its address, badge and "See more" fell
+  under the map's lower edge, out of reach.
+- **The editor's tools arm when basemap tiles fail** (`@geoleaf-plugins/editor` 1.6.8). A tool
+  picked while tiles were loading waited for the map's next `idle`; when those tiles then failed —
+  offline, or refused by the tile server — the map settled without painting again, no `idle` came,
+  and the tool never armed. The wait now ends as soon as the map is loaded, failed tiles included.
+- **The print preview is composed when basemap tiles fail** (`@geoleaf-plugins/print` 1.4.1). A
+  failed tile is reported without the map painting again, and `idle` only follows a render: when the
+  last tiles of a composition failed, it waited for its timeout and the preview never came. A repaint
+  is now asked for, and the composition settles on the `idle` that ends it.
+- **Gallery photos name their entity** (`@geoleaf/core` 3.23.0): `Image 1 of 2 — <title>`, on the
+  main image, the thumbnails and the viewer. A layer without a `titleField` keeps the position.
+- **A destroy from an `app:ready` listener leaves no error behind** (`@geoleaf/core` 3.23.0). The
+  keyboard access to the map kept watching the view's orientation of a destroyed map: its teardown
+  stopped on the engine's refusal, and the check still to run read the map, uncaught.
+- **The map points to its description** (`@geoleaf/core` 3.23.0). A visually hidden text next to
+  the map's canvas, referenced by its `aria-describedby`, says the entity list describes it and
+  which button opens it.
+- **`MapAccess.openFeature` returns `false` on a layer the map does not hold** (`@geoleaf/core`
+  3.23.0). It returned `true` while opening a popup the map could not show.
+- **No focused control is entirely hidden** (`@geoleaf/core` 3.23.0, `@geoleaf-plugins/table`
+  1.2.5, `@geoleaf-plugins/navigation` 1.1.0, `@geoleaf-plugins/print` 1.4.1). On the desktop the
+  entity list no longer covers the fullscreen button, the address field and the scale; with the
+  table open, the scale, the credits and the focused row stay in view; the compass is clear of
+  "Stop guidance"; the toolbar's fading scroll arrows are out of the Tab order. From 769 to 1024 px
+  the print extent instruction sits below both theme rows; from 769 to 1439 px the proximity bar
+  starts after the top-left address search instead of under it (`@geoleaf-plugins/geocoding`
+  1.3.0).
+- **The theme bar no longer runs under the address search** (`@geoleaf/core` 3.23.0,
+  `@geoleaf-plugins/geocoding` 1.3.0, `@geoleaf-plugins/print` 1.4.1). From 769 to 1439 px the
+  two shared the top row: the search covered the start of the bar, and a focused theme was
+  entirely hidden at 900 px and below. The search now declares the row it holds
+  (`--gl-map-search-band`); the theme bar, and the print extent instruction under it, start
+  below that row. The open entity list declares its column (`--gl-map-left-column`), and the
+  theme bars centre in what is left of the map; narrower than that room (less a margin that
+  keeps the compass of a turned map clear), the primary bar scrolls sideways instead of running
+  over the list, and a theme taking the focus is scrolled whole into view. Up to 1079 px (1024 before) the secondary bar sits
+  under the primary one: from 1025 to 1055 px the two overlapped.
+- **The popup's title no longer skips a heading level** (`@geoleaf/core` 3.23.0). It was an `h3`
+  right under the page's `h1`; it is an `h2`, like the side panel's.
+- **Every field has a visible label** (`@geoleaf/core` 3.23.0, `@geoleaf-plugins/table` 1.2.5,
+  `@geoleaf-plugins/print` 1.4.1, `@geoleaf-plugins/routing` 1.1.3, `@geoleaf-plugins/geocoding`
+  1.3.0, `@geoleaf-plugins/offline-ui` 1.8.3). A field named by `aria-label` alone now carries a
+  `title` too, or is labelled by the text next to it.
+- **Decorative icons and emojis are no longer read** (`@geoleaf/core` 3.23.0,
+  `@geoleaf-plugins/offline-ui` 1.8.3, `@geoleaf-plugins/print` 1.4.1,
+  `@geoleaf/field-renderer` 1.4.7). SVGs inside a named control are hidden from assistive
+  technologies, and the offline window's pictograms sit in hidden spans; its sync warning is in
+  words.
+- **The generated markup validates** (`@geoleaf-plugins/geocoding` 1.3.0,
+  `@geoleaf-plugins/connector` 1.6.2, `@geoleaf-plugins/print` 1.4.1, `@geoleaf/field-renderer`
+  1.4.7). The address field is a `type="text"` combobox; the account links get their `target` with
+  their `href`; the print preview enters with its first picture; an empty choice reads
+  "— No choice —".
+- **The address search comes first in the Tab order** (`@geoleaf-plugins/geocoding` 1.3.0). It was
+  mounted last inside the map, after the scale and the credits; it now enters the map's host after
+  its heading, before the theme bars and the map, where it is drawn.
+
+- **The open proximity bar no longer covers the theme bar between 769 and 1439 px**
+  (`@geoleaf/core` 3.23.0). Below 1440 px the bar is one row at the top centre of the map, where
+  the theme bars sit; only the phone layout moved them down, so on a tablet it lay over the
+  primary themes. Both theme bars now move down while it is open, at any width below 1440 px.
+- **The layer manager's basemap list shows the basemap that is on** (`@geoleaf/core` 3.23.0). The
+  first basemap is applied once the style has loaded, without the public event: the list, drawn
+  before, kept showing its first option while another basemap was on.
+- **Closing a surface or a toast keeps the keyboard where it was** (`@geoleaf/core` 3.23.0). A side
+  panel opened through `FeatureInfo.openSidePanel` names no trigger: closing it now gives the focus
+  to the map rather than to the page. Closing a toast with its button moves the focus to the next
+  toast shown, else back to where it came from.
+- **Folded legend sections are no longer read** (`@geoleaf/core` 3.23.0). Folded, a section's body
+  was only clipped: a screen reader still read the entries of a section it was told was closed.
+- **A theme button is named by its label at every width** (`@geoleaf/core` 3.23.0). On a phone,
+  where the label is hidden, the name came from the description, which two themes may share.
+- **The gallery's main image is named by its position only** (`@geoleaf/core` 3.23.0): the
+  magnifier drawn over it is no longer part of its name.
+- **The offline badge moves down with the sync strip** (`@geoleaf/core` 3.23.0). It was the one
+  surface anchored to the top that ignored the strip's height: on a phone, where the strip takes
+  two rows, the badge sat partly under it and the theme bar lay over the badge.
+- **A toolbar tooltip no longer stays on after the focus has moved on** (`@geoleaf/core` 3.23.0).
+  Tabbing quickly through the toolbar could leave the tooltip of a button already left on screen:
+  it was lit one frame after the focus arrived, even when the focus had gone by then.
+- **A button pressed while its work runs keeps the focus** (`@geoleaf/core` 3.23.0,
+  `@geoleaf-plugins/connector` 1.6.2, `@geoleaf-plugins/editor` 1.6.8). Signing in, saving a form, or
+  turning on a layer loaded on demand disabled the focused button, and the keyboard focus fell to the
+  top of the page — out of the dialog, for a modal. The button is now `aria-busy` and
+  `aria-disabled`, and swallows a second press. A modal's focus trap also holds when its focused
+  control is disabled under it.
+- **Every dialog has an accessible name** (`@geoleaf-plugins/editor` 1.6.8 and every plugin using the
+  shared confirmation). A screen reader announced "dialog" and nothing else. Escape on the editor's
+  conflict prompt now settles it (nothing is written) instead of leaving the save waiting for ever.
+- **Every surface stays inside a short or narrow window** (WCAG 1.4.10, 1.4.4, 1.4.12;
+  `@geoleaf/core` 3.23.0, `@geoleaf-plugins/editor` 1.6.8, `measure` 1.0.16, `connector` 1.6.2,
+  `print` 1.4.1, `table` 1.2.5, `@geoleaf/field-renderer` 1.4.7). Measured at 320 × 256 CSS px — a
+  1280 px screen zoomed to 400 % — and at 200 % zoom: the language and palette lists opened above
+  the screen; the edit and measure menus, the measure recap and the sign-in window ran below it,
+  out of reach; the table panel, at 40 % of the window, hid its own toolbar; the print dialog cut
+  its last export button; the form title ended in an ellipsis nothing completed. The lists are now
+  placed and bounded inside the window, the menus and the sign-in window scroll, the table panel
+  keeps room for its toolbar, the print footer wraps and the form title wraps.
+- **A profile can live on another server than the application** (`@geoleaf/core` 3.23.0,
+  `@geoleaf-plugins/flatgeobuf` 1.0.7, `@geoleaf-plugins/offline-ui` 1.8.3). `data.profilesBasePath`
+  set to an absolute URL already pointed the profile there, but the path broke on the way. A base written
+  with its trailing slash asked `…/geoleaf//<profile>/…`, a 404 on an object store: the slash is now
+  ignored everywhere, plugins included. A layer whose `data.file` is an absolute URL (an open-data
+  link) was glued under the profile folder: it is now fetched where it points. A layer shown by a
+  theme after the boot could resolve elsewhere than at the boot — blind to `../` and to absolute
+  URLs, and taking the tile template of a layer whose vector tiles are disarmed for its GeoJSON: it
+  now follows the boot loader's rule. The legacy `themes.json` was asked under a hard-coded
+  `profiles/`: it follows the configured base. On the deploy side, an absolute base in the source
+  configuration is kept, and neither the switcher list nor the cache token is derived from the
+  local profiles; the server contract written next to each deliverable gains a §10 on what the remote server must answer
+  (HTTPS, CORS, `application/json`, cache).
 - **`boot({ beforeBoot })` called right after `unmount()`, without awaiting it, runs the gate again**
   (`@geoleaf/core` 3.23.0). The boot waited for the unmount, which forgot the gate on its way out:
   the application opened without asking the host. The gate is now handed over when the boot really
@@ -262,6 +561,13 @@ localId: "host-42" })` took `host-42` for the row's server id, and the next upda
 - **`@geoleaf-plugins/offline-ui` 1.8.3: an unknown storage quota reads « Unknown », not « 0 B / 0 B
   (0 %) ».** A browser that cannot estimate its storage, as under WebKit, showed a quota that looked
   full. One label in the six dictionaries.
+
+### Security
+
+- **`@geoleaf-plugins/print` 1.4.1: the bundled DOMPurify moves to 3.5.1.** `print` ships jsPDF's
+  optional sanitizer in a lazy chunk, loaded on the first PDF export. 1.4.0 carried DOMPurify
+  3.4.17, covered by two high-severity advisories fixed in the 3.5 line: GHSA-qm7q-q8h9-jg8q and
+  GHSA-hrxw-jjj6-2g2j.
 
 ## [3.22.1] - 2026-12-01
 

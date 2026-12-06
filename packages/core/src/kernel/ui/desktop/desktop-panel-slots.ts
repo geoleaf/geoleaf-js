@@ -21,6 +21,7 @@ import {
     resolveUISlotVisibility,
     slotAvailabilityOptions,
     UI_SLOT_SVG_TAGS,
+    hideSlotIcons,
 } from "../ui-slot-builder.js";
 import type { IModuleUISlot } from "../../../contracts/core-module.contract.ts";
 
@@ -101,11 +102,13 @@ function _buildDesktopTabButton(
         btn.className = "gl-rp-tab gl-rp-tab--icon gl-rp-registry-tab-btn";
         // @security Route module-provided SVG through sanitizer
         DOMSecurity.setSafeHTML(btn, btnDef.icon, UI_SLOT_SVG_TAGS);
+        hideSlotIcons(btn);
     } else {
         // Default: icon button in the bottom stack.
         btn.className = "gl-rp-tab-btn gl-rp-registry-tab-btn";
         // @security Route module-provided SVG through sanitizer
         DOMSecurity.setSafeHTML(btn, btnDef.icon, UI_SLOT_SVG_TAGS);
+        hideSlotIcons(btn);
     }
     return btn;
 }

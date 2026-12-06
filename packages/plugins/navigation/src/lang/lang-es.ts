@@ -32,6 +32,7 @@ const langTemplateEs = {
     "navigation.maneuver.fork.right": "Manténgase a la derecha en la bifurcación",
     "navigation.maneuver.roundabout": "Tome la rotonda",
     "navigation.session.stop": "Detener el guiado",
+    "navigation.session.voice": "Avisos de voz",
     "navigation.session.finish": "Terminar",
     "navigation.session.continue": "Continuar",
     "navigation.session.arrived": "Ha llegado.",

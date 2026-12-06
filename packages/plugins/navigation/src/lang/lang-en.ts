@@ -38,6 +38,7 @@ const langTemplateEn = {
     "navigation.maneuver.fork.right": "Keep right at the fork",
     "navigation.maneuver.roundabout": "Take the roundabout",
     "navigation.session.stop": "Stop guidance",
+    "navigation.session.voice": "Spoken announcements",
     "navigation.session.finish": "Finish",
     "navigation.session.continue": "Continue",
     "navigation.session.arrived": "You have arrived.",

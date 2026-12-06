@@ -43,9 +43,10 @@ title: "GeoLeaf-JS — API Reference"
 27. [Popup — popup action buttons](#popup--popup-action-buttons)
 28. [PWA — install prompt](#pwa--install-prompt)
 29. [Labels — layer labels](#labels--layer-labels)
-30. [Composing a lighter bundle](#composing-a-lighter-bundle)
-31. [Global namespace (window.GeoLeaf.\*)](#global-namespace-windowgeoleaf)
-32. [TypeScript types](#typescript-types)
+30. [MapAccess — keyboard access to the map](#mapaccess--keyboard-access-to-the-map)
+31. [Composing a lighter bundle](#composing-a-lighter-bundle)
+32. [Global namespace (window.GeoLeaf.\*)](#global-namespace-windowgeoleaf)
+33. [TypeScript types](#typescript-types)
 
 ---
 
@@ -805,16 +806,16 @@ Configured under `modules.filter` (`config/plugins/filter.json`), **opt-out** (a
 `modules.filter.enabled: false`). Field kinds: `taxonomy` / `tag` / `range` / `text` / `boolean` /
 `proximity`.
 
-| Method             | Signature               | Description                                                     |
-| ------------------ | ----------------------- | --------------------------------------------------------------- |
-| `isEnabled`        | `() => boolean`         | Whether the capability is active.                               |
-| `getConfig`        | `() => object`          | The resolved `modules.filter` block.                            |
-| `getActiveFilter`  | `() => object`          | The active filter state — **serialisable** (used by permalink). |
-| `applyFilter`      | `(state) => void`       | Writes a state onto the panel's controls, then applies it.      |
-| `applyNow`         | `() => void`            | Applies the current panel state immediately.                    |
-| `reset`            | `() => void`            | Clears all filters.                                             |
-| `hasActiveFilters` | `() => boolean`         | Whether any filter is currently narrowing the display.          |
-| `proximity`        | `{ setRadius, toggle }` | Geographic proximity sub-controls.                              |
+| Method             | Signature                                 | Description                                                                                          |
+| ------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `isEnabled`        | `() => boolean`                           | Whether the capability is active.                                                                    |
+| `getConfig`        | `() => object`                            | The resolved `modules.filter` block.                                                                 |
+| `getActiveFilter`  | `() => object`                            | The active filter state — **serialisable** (used by permalink).                                      |
+| `applyFilter`      | `(state) => void`                         | Writes a state onto the panel's controls, then applies it.                                           |
+| `applyNow`         | `() => void`                              | Applies the current panel state immediately.                                                         |
+| `reset`            | `() => void`                              | Clears all filters.                                                                                  |
+| `hasActiveFilters` | `() => boolean`                           | Whether any filter is currently narrowing the display.                                               |
+| `proximity`        | `{ setRadius, toggle, pickWithKeyboard }` | Geographic proximity sub-controls; `pickWithKeyboard()` places the centre with the keyboard pointer. |
 
 **The state `getActiveFilter()` returns** is `{ fields: [...] }`: one entry per constrained field,
 `{ id, kind }` plus the payload of its kind (`text`, `values`, `range`, `bool`, `proximity`). A
@@ -1229,17 +1230,17 @@ Displays non-blocking toast messages. Queued automatically when the DOM is not y
 
 `Toast` below is `HTMLElement | null | undefined` — the toast element, `null` when the queue rejected the notification, `undefined` when the renderer is not initialised.
 
-| Method      | Signature                          | Description                                        |
-| ----------- | ---------------------------------- | -------------------------------------------------- |
-| `notify`    | `(msg, typeOrOpts?, ms?) => Toast` | Display a toast (generic)                          |
-| `show`      | `(msg, typeOrOpts?, ms?) => Toast` | Alias of `notify`                                  |
-| `success`   | `(msg, msOrOpts?) => Toast`        | Green success toast                                |
-| `error`     | `(msg, msOrOpts?) => Toast`        | Red error toast (5 s default, persistent option)   |
-| `warning`   | `(msg, msOrOpts?) => Toast`        | Yellow warning toast                               |
-| `info`      | `(msg, msOrOpts?) => Toast`        | Blue informational toast                           |
-| `dismiss`   | `(toastEl: HTMLElement) => void`   | Dismiss a specific toast                           |
-| `clearAll`  | `() => void`                       | Remove all toasts and clear the queue              |
-| `getStatus` | `() => NotifyStatus`               | Return current system state (activeToasts, queued) |
+| Method      | Signature                          | Description                                                    |
+| ----------- | ---------------------------------- | -------------------------------------------------------------- |
+| `notify`    | `(msg, typeOrOpts?, ms?) => Toast` | Display a toast (generic)                                      |
+| `show`      | `(msg, typeOrOpts?, ms?) => Toast` | Alias of `notify`                                              |
+| `success`   | `(msg, msOrOpts?) => Toast`        | Green success toast                                            |
+| `error`     | `(msg, msOrOpts?) => Toast`        | Red error toast, stays until closed unless a duration is given |
+| `warning`   | `(msg, msOrOpts?) => Toast`        | Yellow warning toast                                           |
+| `info`      | `(msg, msOrOpts?) => Toast`        | Blue informational toast                                       |
+| `dismiss`   | `(toastEl: HTMLElement) => void`   | Dismiss a specific toast                                       |
+| `clearAll`  | `() => void`                       | Remove all toasts and clear the queue                          |
+| `getStatus` | `() => NotifyStatus`               | Return current system state (activeToasts, queued)             |
 
 The second argument is **either** a duration in milliseconds **or** an options object — never both. The third argument only applies to `notify` / `show`, and only when the second one is a type string.
 
@@ -1405,6 +1406,37 @@ synchronous, and a no-op on a layer with no row on screen.
 
 `refreshLabels` is not a substitute — it re-renders the labels on the map, never the toggle.
 
+## MapAccess — keyboard access to the map
+
+```js
+const origin = await GeoLeaf.MapAccess?.pickPoint({ prompt: "Starting point" });
+if (origin) startFrom(origin.lng, origin.lat);
+```
+
+`GeoLeaf.MapAccess` gives a keyboard or screen-reader user what a pointer user gets by looking at
+the map and clicking it. Active by default; gated by `modules.map-access` (turning it off removes
+keyboard access to the map).
+
+| Method              | Signature                                                                      | Description                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `isEnabled`         | `() => boolean`                                                                | `true` unless `modules.map-access.enabled` is `false`.                                          |
+| `getConfig`         | `() => object`                                                                 | The resolved `modules.map-access` block (`enabled`, `maxListed`, `panStepPx`).                  |
+| `openFeature`       | `(layerId, featureId, { returnFocusTo? }) => boolean`                          | Opens an entity's info surface as a click would; the focus returns to `returnFocusTo` on close. |
+| `openList`          | `(returnFocusTo?) => Promise<void>`                                            | Opens the list of the entities drawn in the view — what the toolbar action does.                |
+| `closeList`         | `() => Promise<void>`                                                          | Closes that list.                                                                               |
+| `pickPoint`         | `({ prompt?, returnFocusTo? }) => Promise<{lng, lat} \| null>`                 | Asks for one point: crosshair, arrows, `+`/`-`, typed coordinates or an address, Enter, Escape. |
+| `pickExtent`        | `({ prompt?, returnFocusTo? }) => Promise<bounds \| null>`                     | Asks for an extent: "the current view" first, or two corners.                                   |
+| `startPointSession` | `({ onPoint, onUndo?, onFinish?, onCancel?, … }) => Promise<{ points, stop }>` | Asks for a run of points; Backspace undoes the last one.                                        |
+
+**One pointer for every tool.** The three `pick*` members open the same keyboard pointer, so a
+keyboard user learns one set of keys for printing, editing, measuring or any host tool. A click on
+the map still designates the clicked point; layer clicks and hover popups stand aside while it runs.
+Without a map, `pickPoint` and `pickExtent` resolve `null`.
+
+**Typed positions are `latitude, longitude`** — the order every consumer tool prints. The same
+reader is published as `@geoleaf/core/capabilities/map-access/coordinate-parser.js`
+(`parseCoordinates(text)` → `{ ok: true, lngLat }` or `{ ok: false, reason }`).
+
 ## Composing a lighter bundle
 
 > **REMOVED in v3** — `GeoLeaf._loadModule()` and `GeoLeaf._loadAllSecondaryModules()` no
@@ -1455,17 +1487,18 @@ internal v2.x refactor had silently removed: the surface available at import wen
 Each is posted by its capability's installer and **only if its gate is open** (`modules.<id>.enabled`).
 Most are opt-out (active unless set to `false`); check the individual section.
 
-| Property                | Gate                      | Description                                        |
-| ----------------------- | ------------------------- | -------------------------------------------------- |
-| `GeoLeaf.Taxonomy`      | `modules.taxonomy`        | [The point symbol](#taxonomy--the-point-symbol)    |
-| `GeoLeaf.Filter`        | `modules.filter`          | [Filter panel](#filter--the-filter-panel-singular) |
-| `GeoLeaf.Cluster`       | `modules.cluster`         | Point clustering (read-only)                       |
-| `GeoLeaf.Legend`        | `modules.legend`          | Legend panel                                       |
-| `GeoLeaf.Permalink`     | `modules.permalink`       | URL deep linking                                   |
-| `GeoLeaf.Share`         | `modules.permalink.share` | Share dialog                                       |
-| `GeoLeaf.Notifications` | `modules.toast-renderer`  | Rich toast surface                                 |
-| `GeoLeaf.PWA`           | `modules.pwa`             | PWA install prompt                                 |
-| `GeoLeaf.Labels`        | `modules.labels`          | [Layer labels](#labels--layer-labels)              |
+| Property                | Gate                      | Description                                                          |
+| ----------------------- | ------------------------- | -------------------------------------------------------------------- |
+| `GeoLeaf.Taxonomy`      | `modules.taxonomy`        | [The point symbol](#taxonomy--the-point-symbol)                      |
+| `GeoLeaf.Filter`        | `modules.filter`          | [Filter panel](#filter--the-filter-panel-singular)                   |
+| `GeoLeaf.Cluster`       | `modules.cluster`         | Point clustering (read-only)                                         |
+| `GeoLeaf.Legend`        | `modules.legend`          | Legend panel                                                         |
+| `GeoLeaf.Permalink`     | `modules.permalink`       | URL deep linking                                                     |
+| `GeoLeaf.Share`         | `modules.permalink.share` | Share dialog                                                         |
+| `GeoLeaf.Notifications` | `modules.toast-renderer`  | Rich toast surface                                                   |
+| `GeoLeaf.PWA`           | `modules.pwa`             | PWA install prompt                                                   |
+| `GeoLeaf.Labels`        | `modules.labels`          | [Layer labels](#labels--layer-labels)                                |
+| `GeoLeaf.MapAccess`     | `modules.map-access`      | [Keyboard access to the map](#mapaccess--keyboard-access-to-the-map) |
 
 **3. Plugin namespaces — after their script has loaded**
 

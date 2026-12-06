@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "field-renderer-a11y",
+    "scope": ["packages/libs/field-renderer/src/css/form-a11y.css"],
+    "verdicts": {
+        "packages/libs/field-renderer/src/css/form-a11y.css": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "L'accessibilité des champs du formulaire : texte réservé au lecteur d'écran, radios de la notation et demi-étoiles, groupes de la galerie et des horaires, boutons de déplacement des photos, cibles de 24 px au pointeur fin",
+            "confidence": "haute",
+            "rationale": "Feuille à part, chargée avant `form-touch.css` pour que les tailles tactiles gagnent au doigt. Tenue par `src/__tests__/field-a11y.test.ts`, vu rougir"
+        }
+    }
+}

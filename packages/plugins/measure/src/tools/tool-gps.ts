@@ -6,7 +6,8 @@
  * GeoLeaf geolocation control (.geoleaf-ctrl-geolocation a).
  * Collects filtered GPS vertices via a separate watchPosition.
  * A tap on the map adds a manual waypoint.
- * Stopping: Space key, re-click GPS button, or external geoloc deactivation.
+ * Stopping: Space with the focus on the map, re-click GPS button, or external geoloc
+ * deactivation.
  * https://geoleaf.dev
  */
 import {
@@ -18,6 +19,7 @@ import {
 } from "@geoleaf/host-runtime";
 import type { MeasureConfig, MeasureMap, MeasureMapMouseEvent } from "../types.js";
 import { getMeasureConfig } from "../config.js";
+import { isMapKeystroke } from "./tool-shared.js";
 import { _el, _getLabel } from "../internal.js";
 import { segmentLengths, isLastVertex } from "../compute.js";
 import {
@@ -210,7 +212,7 @@ function _onMapClick(e: MeasureMapMouseEvent): void {
 }
 
 function _onKeyDown(e: KeyboardEvent): void {
-    if (!_active) return;
+    if (!_active || !isMapKeystroke(e, _map)) return;
     if (e.key === " " || e.code === "Space") {
         e.preventDefault();
         _triggerStop();

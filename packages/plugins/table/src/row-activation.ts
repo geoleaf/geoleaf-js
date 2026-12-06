@@ -8,9 +8,14 @@
 /**
  * GeoLeaf Table — row activation
  *
- * Emits `geoleaf:table:rowActivated` when the user activates a row: a double-click on it,
- * or Enter while the row itself has the focus. The table opens nothing — it states the
- * intention and the subscriber decides what it means.
+ * When the user activates a row — a double-click on it, or Enter while the row itself has
+ * the focus —, the table opens the entity's info surface through the core's keyboard map
+ * access (`openFeature`), the focus coming back to the row when the surface closes, and emits
+ * `geoleaf:table:rowActivated` either way. That is what makes the table an alternative to
+ * the map: without it, a keyboard user could list the entities and open none.
+ *
+ * Without the `map-access` capability (absent from the bundle, or switched off by the profile)
+ * nothing opens: the event alone is emitted, and the console says once why.
  *
  * ## Two listeners on the tbody, none on the rows
  *
@@ -31,6 +36,7 @@
  * selection and the range anchor remembered just before the first click.
  */
 
+import { getMapAccess, MAP_ACCESS_CAPABILITY, warnCapabilityMissing } from "@geoleaf/host-runtime";
 import { _eventCleanups } from "./event-cleanups.js";
 import { updateToolbarButtonsState } from "./selection-actions.js";
 import { fireEvent, tableState } from "./table-state.js";
@@ -93,9 +99,39 @@ function activatableRow(target: EventTarget | null): HTMLElement | null {
     return target.closest<HTMLElement>("tr[data-feature-id]");
 }
 
-function emitRowActivated(featureId: string): void {
+/**
+ * Opens the row's entity, the focus returning to the row when its surface closes.
+ *
+ * The row's feature travels with its id: the table names a feature by `id`, `fid`, `OBJECTID`…
+ * or by its rank, while the layer knows it by `feature.id` or `properties.id` only — without
+ * the feature, a province identified by its `fid` could not be opened.
+ */
+function openRowFeature(
+    layerId: string | null,
+    featureId: string,
+    feature: viewModel.TableRow["feature"],
+    tr: HTMLElement
+): void {
+    if (!layerId) return;
+    const access = getMapAccess();
+    if (!access) {
+        warnCapabilityMissing("table", MAP_ACCESS_CAPABILITY);
+        return;
+    }
+    access.openFeature(layerId, featureId, {
+        returnFocusTo: tr,
+        feature: {
+            type: "Feature",
+            geometry: feature.geometry ?? null,
+            properties: feature.properties ?? null,
+        },
+    });
+}
+
+function emitRowActivated(featureId: string, tr: HTMLElement): void {
     const row = viewModel.rowById(featureId);
     if (!row) return;
+    openRowFeature(tableState._currentLayerId, featureId, row.feature, tr);
     fireEvent("geoleaf:table:rowActivated", {
         layerId: tableState._currentLayerId,
         featureId,
@@ -117,7 +153,7 @@ export function attachRowActivation(tbody: HTMLElement): void {
         const featureId = tr?.getAttribute("data-feature-id");
         if (!featureId) return;
         restoreSelectionBeforeClick(featureId);
-        emitRowActivated(featureId);
+        if (tr) emitRowActivated(featureId, tr);
     };
 
     const onKeyDown = (e: Event) => {
@@ -129,7 +165,10 @@ export function attachRowActivation(tbody: HTMLElement): void {
         if (!tr || tr !== key.target) return;
         const featureId = tr.getAttribute("data-feature-id");
         if (!featureId) return;
-        emitRowActivated(featureId);
+        // The entity's surface takes the focus during this keydown — the side panel on its close
+        // button. Not consumed, the key's default action then pressed that button.
+        key.preventDefault();
+        emitRowActivated(featureId, tr);
     };
 
     _eventCleanups.push(

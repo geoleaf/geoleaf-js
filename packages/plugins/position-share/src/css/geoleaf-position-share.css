@@ -16,7 +16,8 @@
     gap: 8px;
     padding: 6px 12px;
     border-radius: 16px;
-    background: rgba(20, 20, 20, 0.82);
+    /* Opaque: over the map's canvas a translucent fill leaves the text's contrast unmeasurable. */
+    background: rgb(20, 20, 20);
     color: #fff;
     font-size: 13px;
     line-height: 1.2;

@@ -78,7 +78,6 @@
     .gl-share-modal__close:focus-visible {
         background: color-mix(in srgb, var(--gl-color-accent, #0a7) 12%, transparent);
         color: var(--gl-color-accent-text, #0a7);
-        outline: none;
     }
 
     /* URL row */

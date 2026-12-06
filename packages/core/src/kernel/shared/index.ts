@@ -85,6 +85,13 @@ export { registerLifecycleTeardown } from "./lifecycle.js";
 // capability waits for the application; it never declares it ready.
 export { whenAppReady } from "./app-ready.js";
 
+// Status messages for screen readers (accessibility, 03/12/2026) — re-exported because the
+// boundary requires it: the toasts (`capabilities/toast-renderer/`) say their message through the
+// two live regions the boot creates, and cannot import deep under `kernel/**`. Only `announce`
+// crosses: creating the regions is the boot's job (`app/boot-core.ts`, outside `capabilities/`),
+// which imports the file directly.
+export { announce } from "./live-announcer.js";
+
 // The legend slot (core 3.13.0) — re-exported because the boundary requires it: the legend
 // capability's installer fills it, and cannot import deep under `kernel/**`. Again the gesture
 // the rule DESIGNATES. The motive is an architecture defect: the style selector and the theme

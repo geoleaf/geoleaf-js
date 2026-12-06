@@ -15,7 +15,7 @@ Configuration partagée de `@axe-core/playwright` pour les tests d'accessibilit�
 ```javascript
 const { scanPage, scanComponent } = require("./helpers/axe-config");
 
-// Scan WCAG 2.1 AA complet sur la page entière
+// Scan WCAG 2.2 AA complet sur la page entière
 const results = await scanPage(page);
 expect(results.violations).toHaveLength(0);
 
@@ -28,12 +28,15 @@ expect(results.violations).toHaveLength(0);
 
 | Fonction                        | Signature                              | Description                                                 |
 | ------------------------------- | -------------------------------------- | ----------------------------------------------------------- |
-| `scanPage(page)`                | `(Page) → Promise<AxeResults>`         | Scan WCAG 2.1 AA complet — exclut les internals MapLibre GL |
+| `scanPage(page)`                | `(Page) → Promise<AxeResults>`         | Scan WCAG 2.2 AA complet — exclut les internals MapLibre GL |
 | `scanComponent(page, selector)` | `(Page, string) → Promise<AxeResults>` | Scan ciblé sur un sélecteur CSS                             |
 
 **Configuration appliquée :**
 
-- Tags WCAG : `wcag2a`, `wcag2aa`
+- Tags WCAG : `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa` — axe range chaque règle sous la
+  version qui a introduit son critère : sans les trois derniers, `target-size` ou `autocomplete-valid`
+  ne tournent jamais
+- axe ne voit qu'une partie des critères : un résultat vide n'est pas un verdict de conformité
 - Exclusions MapLibre (faux positifs par design) : `.maplibregl-canvas`, `.maplibregl-canvas-container`
 - Règles désactivées globalement : `svg-img-alt` (sprites SVG MapLibre sans alternative textuelle, attendu)
 
@@ -79,6 +82,17 @@ redémarrerait les quatre serveurs.
 
 ⚠️ Les deux cibles ne sont pas isomorphes (CORS, `X-Frame-Options`, CSP, HTTP/2, HTTPS) :
 un rouge vu seulement sous nginx se re-joue sur `ports` avant d'être qualifié.
+
+### `keyboard.js`
+
+Parcourir une page au clavier seul, comme un utilisateur du clavier : jamais de clic ni
+d'`element.focus()`, sinon le parcours ne prouve rien du clavier. Partagé par les specs de
+parcours (`113-map-access-keyboard`, `114-core-keyboard-journeys`).
+
+| Fonction                       | Signature                                  | Description                                                                                                |
+| ------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `tabTo(page, target, max?)`    | `(Page, Locator, number?) → Promise<void>` | Tab jusqu'à ce que `target` ait le focus ; échoue en nommant le nombre de pressions                        |
+| `tabToTab(page, target, max?)` | `(Page, Locator, number?) → Promise<void>` | Tab jusqu'à la liste d'onglets, puis flèche droite jusqu'à l'onglet : une liste itinérante n'a qu'un arrêt |
 
 ### `launch-options.js`
 

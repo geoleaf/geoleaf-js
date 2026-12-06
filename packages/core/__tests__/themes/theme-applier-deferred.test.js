@@ -158,13 +158,6 @@ describe("theme-applier/deferred", () => {
         });
     });
 
-    describe("_normalizeBasePath", () => {
-        it("trims and removes trailing slash", () => {
-            expect(TA._normalizeBasePath("  profiles/  ")).toBe("profiles");
-            expect(TA._normalizeBasePath("profiles/")).toBe("profiles");
-        });
-    });
-
     describe("_resolveDataFilePath", () => {
         it("returns null when dataFile or _layerDirectory missing", () => {
             expect(TA._resolveDataFilePath({})).toBeNull();
@@ -194,9 +187,56 @@ describe("theme-applier/deferred", () => {
             expect(path).toBe("profiles/profile1/my-layer/data.json");
         });
 
+        // 🛑 A layer shown by a theme after the boot must resolve to the SAME address as at the
+        // boot. These cases used to diverge: this path joined `dataFile` after the layer
+        // directory whatever it said, and preferred the vector-tile template to the data file.
+        it("resolves a ../ dataFile against the profile folder, as the boot loader does", () => {
+            mockGetActiveProfile.mockReturnValue({ id: "p3" });
+            mockConfigGet.mockReturnValue(undefined);
+            const path = TA._resolveDataFilePath({
+                dataFile: "../raw/x.json",
+                _layerDirectory: "layers/a",
+            });
+            expect(path).toBe("profiles/p3/raw/x.json");
+        });
+
+        it("passes an absolute http(s) dataFile through unchanged", () => {
+            mockGetActiveProfile.mockReturnValue({ id: "p3" });
+            mockConfigGet.mockReturnValue(undefined);
+            const path = TA._resolveDataFilePath({
+                dataFile: "https://open.data.test/x.geojson",
+                _layerDirectory: "layers/a",
+            });
+            expect(path).toBe("https://open.data.test/x.geojson");
+        });
+
+        it("a layer whose vector tiles are disarmed resolves to its data file, not the tile template", () => {
+            mockGetActiveProfile.mockReturnValue({ id: "p3" });
+            mockConfigGet.mockReturnValue(undefined);
+            const path = TA._resolveDataFilePath({
+                dataFile: "data/x.geojson",
+                _layerDirectory: "layers/a",
+                data: {
+                    vectorTiles: { enabled: false, tilesUrl: "https://t.test/{z}/{x}/{y}.pbf" },
+                },
+            });
+            expect(path).toBe("profiles/p3/layers/a/data/x.geojson");
+        });
+
+        it("reads the profile id as the boot loader does: data.activeProfile first", () => {
+            mockGetActiveProfile.mockReturnValue({ id: "stale" });
+            mockConfigGet.mockImplementation((key) =>
+                key === "data.activeProfile" ? "current" : undefined
+            );
+            const path = TA._resolveDataFilePath({ dataFile: "d.json", _layerDirectory: "ly" });
+            expect(path).toBe("profiles/current/ly/d.json");
+        });
+
         it("uses Config.get data.profilesBasePath when set", () => {
             mockGetActiveProfile.mockReturnValue({ id: "p2" });
-            mockConfigGet.mockReturnValue("data/profiles");
+            mockConfigGet.mockImplementation((key) =>
+                key === "data.profilesBasePath" ? "data/profiles" : undefined
+            );
             const path = TA._resolveDataFilePath({
                 dataFile: "f.geojson",
                 _layerDirectory: "ly",

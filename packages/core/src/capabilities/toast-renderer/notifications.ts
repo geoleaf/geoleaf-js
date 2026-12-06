@@ -27,6 +27,7 @@ import { events } from "../../utils/general/event-listener-manager.js";
 import type { EventListenerManager } from "../../utils/general/event-listener-manager.js";
 import { TimerManager } from "../../utils/general/timer-manager.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
+import { announce } from "../../kernel/shared/index.js";
 import { getToastRendererConfig } from "./config.js";
 import type {
     NotifyType,
@@ -52,6 +53,9 @@ const PRIORITY = {
     INFO: 1,
 };
 
+/** Where the focus came from into each toast; the entry dies with the toast. */
+const _focusOrigins = new WeakMap<HTMLElement, HTMLElement>();
+
 /**
  * Console fallback of a switched-off renderer — the same channel, prefix and levels as the
  * `GeoLeaf.notify` primitive's own fallback (`utils/notify/notify.primitive.ts`).
@@ -72,6 +76,8 @@ class NotificationSystem {
     _timerManager: TimerManager | null;
     _queue: INotificationQueueEntry[];
     _maxQueueSize: number;
+    /** `durations.error` was given to `init()`: errors then fade, as configured. */
+    _errorDurationSet: boolean;
 
     constructor() {
         this.container = null;
@@ -90,6 +96,7 @@ class NotificationSystem {
 
         this._queue = [];
         this._maxQueueSize = DEFAULT_MAX_QUEUE_SIZE;
+        this._errorDurationSet = false;
     }
 
     /**
@@ -134,6 +141,7 @@ class NotificationSystem {
         this.maxVisible = config.maxVisible ?? DEFAULT_MAX_VISIBLE;
         this.maxPersistent = config.maxPersistent ?? DEFAULT_MAX_PERSISTENT;
         this.durations = { ...DEFAULT_DURATIONS, ...config.durations };
+        this._errorDurationSet = config.durations?.error !== undefined;
 
         this.container = document.querySelector(config.container || "#gl-notifications");
 
@@ -258,7 +266,9 @@ class NotificationSystem {
     }
 
     /**
-     * Displays an error toast (highest priority, longest default duration: 5 s).
+     * Displays an error toast (highest priority). It stays until closed, unless a `duration`
+     * is given here or `durations.error` was given to `init()`: a reader may need longer
+     * than any clock allows (WCAG 2.2.1).
      *
      * @param message - Text to display.
      * @param durationOrOptions - Duration (ms) or an options object.
@@ -351,7 +361,9 @@ class NotificationSystem {
             options: {
                 type,
                 duration: options.duration,
-                persistent: options.persistent ?? false,
+                persistent:
+                    options.persistent ??
+                    this._persistsByDefault(type, options.duration, options.dismissible),
                 dismissible: options.dismissible !== false, // true unless explicitly false
             },
             priority,
@@ -405,13 +417,17 @@ class NotificationSystem {
      * therefore updated here, so a burst of errors handled in a single pass cannot
      * re-target the same toast over and over and overflow `maxVisible`.
      *
+     * A persistent error never evicts: the slot it would free is a TEMPORARY one, not the
+     * persistent budget it waits on — it would show past `maxPersistent`. It waits for one of
+     * its own budget to be closed.
+     *
      * @returns `true` only when a slot was genuinely freed.
      */
     _makeSpaceForPriority(
         nextItem: INotificationQueueEntry,
         temporaryToasts: HTMLElement[]
     ): boolean {
-        if (nextItem.priority !== PRIORITY.ERROR) return false;
+        if (nextItem.priority !== PRIORITY.ERROR || nextItem.options.persistent) return false;
 
         const isEvictable = (t: HTMLElement) => !t.classList.contains("gl-toast--removing");
         // Prefer the least important toast; fall back to the oldest evictable one.
@@ -504,13 +520,15 @@ class NotificationSystem {
         const persistent = !!options.persistent;
         const dismissible = options.dismissible !== false;
 
-        const toast = createElement("div", {
-            className: `gl-toast gl-toast--${type}`,
-            attributes: {
-                role: "alert",
-                // Errors interrupt the screen reader; the rest waits its turn.
-                "aria-live": type === "error" ? "assertive" : "polite",
-            },
+        // 🛑 The toast is NOT a live region: it is said through the page's persistent regions,
+        // created empty at boot. A `role="alert"` node inserted already filled — what each toast
+        // was — is a new node to a screen reader, not a change, and was often not read at all.
+        // Errors interrupt the reader; the rest waits its turn. The key fuses the same message
+        // repeated by a burst.
+        const toast = createElement("div", { className: `gl-toast gl-toast--${type}` });
+        announce(message, {
+            politeness: type === "error" ? "assertive" : "polite",
+            key: `toast:${type}:${message}`,
         });
 
         if (persistent) {
@@ -539,24 +557,91 @@ class NotificationSystem {
             toast.classList.add("gl-toast--visible");
         }
 
-        // Schedule auto-dismissal (temporary toasts only).
-        // Perf 6.2.6: a single timer — the manager when available, a bare setTimeout otherwise.
+        // Schedule auto-dismissal (temporary toasts only), held while the toast is read.
         if (!persistent) {
-            if (this._timerManager) {
-                toast.dataset.timerId = String(
-                    this._timerManager.setTimeout(() => {
-                        this._remove(toast, false);
-                    }, duration)
-                );
-            } else {
-                const autoRemove = setTimeout(() => {
-                    this._remove(toast, false);
-                }, duration);
-                toast.dataset.timeoutId = String(autoRemove);
-            }
+            this._armTimer(toast, duration);
+            this._holdWhileRead(toast, duration);
         }
 
         return toast;
+    }
+
+    /**
+     * Whether a toast with no explicit `persistent` stays until closed (WCAG 2.2.1). An error
+     * does — a reader may need longer than any clock allows — unless the call gave a
+     * `duration`, `init()` gave `durations.error`, or nothing could close it (`dismissible:
+     * false`). Those explicit choices are the integrator's, and stay honoured.
+     */
+    _persistsByDefault(
+        type: string,
+        duration: number | undefined,
+        dismissible: boolean | undefined
+    ): boolean {
+        return (
+            type === "error" &&
+            duration === undefined &&
+            dismissible !== false &&
+            !this._errorDurationSet
+        );
+    }
+
+    /**
+     * Starts the toast's auto-dismiss clock from zero.
+     * Perf 6.2.6: a single timer — the manager when available, a bare setTimeout otherwise.
+     */
+    _armTimer(toast: HTMLElement, duration: number): void {
+        this._disarmTimer(toast);
+        if (this._timerManager) {
+            toast.dataset.timerId = String(
+                this._timerManager.setTimeout(() => this._remove(toast, false), duration)
+            );
+        } else {
+            const autoRemove = setTimeout(() => this._remove(toast, false), duration);
+            toast.dataset.timeoutId = String(autoRemove);
+        }
+    }
+
+    /** Stops the toast's auto-dismiss clock. Idempotent. */
+    _disarmTimer(toast: HTMLElement): void {
+        if (toast.dataset.timeoutId) {
+            clearTimeout(Number.parseInt(toast.dataset.timeoutId, 10));
+            delete toast.dataset.timeoutId;
+        }
+        if (toast.dataset.timerId && this._timerManager) {
+            this._timerManager.clearTimeout(Number.parseInt(toast.dataset.timerId, 10));
+            delete toast.dataset.timerId;
+        }
+    }
+
+    /**
+     * Stops the clock while the pointer rests on the toast or the focus is inside it, and
+     * restarts it from zero once both have left (WCAG 2.2.1). The listeners sit on the toast
+     * itself and are released with it.
+     */
+    _holdWhileRead(toast: HTMLElement, duration: number): void {
+        let hovered = false;
+        let focused = false;
+        const resume = () => {
+            if (hovered || focused || toast.classList.contains("gl-toast--removing")) return;
+            this._armTimer(toast, duration);
+        };
+        toast.addEventListener("mouseenter", () => {
+            hovered = true;
+            this._disarmTimer(toast);
+        });
+        toast.addEventListener("mouseleave", () => {
+            hovered = false;
+            resume();
+        });
+        toast.addEventListener("focusin", () => {
+            focused = true;
+            this._disarmTimer(toast);
+        });
+        toast.addEventListener("focusout", (e: FocusEvent) => {
+            if (toast.contains(e.relatedTarget as Node | null)) return;
+            focused = false;
+            resume();
+        });
     }
 
     /**
@@ -599,6 +684,32 @@ class NotificationSystem {
         }
 
         toast.appendChild(closeBtn);
+        // Where the focus came from when it entered the toast: the way back once it closes.
+        toast.addEventListener("focusin", (e: FocusEvent) => {
+            const from = e.relatedTarget;
+            if (from instanceof HTMLElement && !toast.contains(from)) {
+                _focusOrigins.set(toast, from);
+            }
+        });
+    }
+
+    /**
+     * Moves the focus out of a toast that is about to go, when it holds it: to the next toast
+     * still shown, else back where the user came into the toast from. Left alone, it fell to
+     * `<body>` and the next Tab started the page over (WCAG 2.4.3).
+     */
+    _handOffFocus(toast: HTMLElement): void {
+        if (typeof document === "undefined" || !toast.contains(document.activeElement)) return;
+        const next = Array.from(
+            this.container?.querySelectorAll<HTMLElement>(
+                ".gl-toast:not(.gl-toast--removing) .gl-toast__close"
+            ) ?? []
+        ).find((btn) => !toast.contains(btn));
+        const target = next ?? _focusOrigins.get(toast);
+        if (target?.isConnected) target.focus();
+        if (toast.contains(document.activeElement)) {
+            (document.activeElement as HTMLElement | null)?.blur();
+        }
     }
 
     /**
@@ -626,14 +737,9 @@ class NotificationSystem {
         }
 
         // Cancel the pending auto-dismiss when closed early.
-        if (toast.dataset.timeoutId) {
-            clearTimeout(Number.parseInt(toast.dataset.timeoutId, 10));
-            delete toast.dataset.timeoutId;
-        }
-        if (toast.dataset.timerId && this._timerManager) {
-            this._timerManager.clearTimeout(Number.parseInt(toast.dataset.timerId, 10));
-            delete toast.dataset.timerId;
-        }
+        this._disarmTimer(toast);
+        // Before the toast is marked: the next one is found among those not leaving.
+        this._handOffFocus(toast);
 
         // Exit animation.
         toast.classList.add("gl-toast--removing");

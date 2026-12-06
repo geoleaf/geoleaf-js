@@ -31,6 +31,7 @@ import { expandActiveFilter } from "./taxonomy-options.js";
 import { serializeActiveFilter, deserializeActiveFilter } from "./serialize.js";
 import { writePanelControls, resetFilterControls, writePanelMatchStatus } from "./panel/write.js";
 import { FilterPanelProximity } from "./panel/proximity/proximity.js";
+import { pickProximityPointWithKeyboard } from "./panel/proximity/proximity-keyboard.js";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.js";
 import type { FilterProximityApi, FilterPublicApi, SerializedFilterState } from "./types.js";
 
@@ -53,6 +54,7 @@ const _proximity: FilterProximityApi = {
         getFilterConfig().enabled === false
             ? false
             : FilterPanelProximity.toggleProximityToolbar(map, radiusKm, options),
+    pickWithKeyboard: (): Promise<boolean> => pickProximityPointWithKeyboard(),
 };
 
 /** Builds the object mounted on `GeoLeaf.Filter`. */

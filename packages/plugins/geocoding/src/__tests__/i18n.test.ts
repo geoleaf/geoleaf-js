@@ -42,6 +42,8 @@ const REQUESTED_KEYS = [
     "geocoding.control.submitAriaLabel",
     "geocoding.control.clearAriaLabel",
     "geocoding.control.noResults",
+    "geocoding.control.resultOne",
+    "geocoding.control.resultMany",
     // `provider.ts` builds `geocoding.kind.<kind>` from the provider's own kind word, and leaves a
     // kind without a key out of the result detail: these are the kinds it can show — the ones an
     // ADDRESS search returns (BAN, Nominatim); the boot budget leaves no room for the others.

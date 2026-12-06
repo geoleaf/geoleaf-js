@@ -50,7 +50,7 @@
  * click on the map, which its instruction says.
  *
  * **Left out:** `branding`, `coordinates`, `geolocation`, `language-switcher`, `permalink`,
- * `profile-switcher`, `route`, `scale`, `theme-palette`, `theme-toggle`,
+ * `map-access`, `profile-switcher`, `route`, `scale`, `theme-palette`, `theme-toggle`,
  * `vector-tiles`. Not one line
  * of them reaches the bundle — that is what the gate checks. `route` is the honest
  * edge of this exercise: it mounts no namespace symbol at all, so no contract could ever have

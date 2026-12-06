@@ -39,7 +39,7 @@ Documentation for the **GeoLeaf Core** library (MIT only). This index covers the
 - [CDN / ESM usage](usage-cdn.md) — NPM and CDN integration — v3.0.0
 - [FAQ](FAQ.md) — Common questions and troubleshooting — v3.0.0
 - [Cookbook](COOKBOOK.md) — Practical recipes — v3.0.0
-- [Accessibility](ACCESSIBILITY.md) — RGAA 4.1 compliance — v3.0.0
+- [Accessibility](ACCESSIBILITY.md) — integrator guide: what GeoLeaf does, what stays yours, statement templates — not conformant, audit to come — v3.x
 - [PWA](pwa.md) — Progressive Web App: configuration, deployment, install prompt
 
 ---

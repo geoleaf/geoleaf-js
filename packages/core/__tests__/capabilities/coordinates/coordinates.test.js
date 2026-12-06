@@ -57,6 +57,21 @@ describe("capabilities/coordinates", () => {
         });
     });
 
+    // The readout was written in English (« Lat: …, Lng: … ») whatever the language: it is
+    // the dictionary's `coordinates.display`, French by default.
+    it("the readout is worded by the dictionary, before and after the pointer moves", async () => {
+        await withWrapper(async () => {
+            const map = { on: vi.fn(), off: vi.fn(), addControl: vi.fn() };
+            CoordinatesDisplay.init(map);
+            expect(CoordinatesDisplay._coordsElement.textContent).toBe("Lat : --, Long : --");
+            CoordinatesDisplay._onMouseMove({ latlng: { lat: 48.5, lng: 2.3 } });
+            await nextFrame();
+            expect(CoordinatesDisplay._coordsElement.textContent).toMatch(
+                /^Lat : 48\.5\d*, Long : 2\.3\d*$/
+            );
+        });
+    });
+
     it("coalesce N mousemove en UNE écriture, sur la dernière position", async () => {
         await withWrapper(async () => {
             const map = { on: vi.fn(), off: vi.fn(), addControl: vi.fn() };

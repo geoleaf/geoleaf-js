@@ -545,6 +545,44 @@ Le \`.htaccess\` fourni couvre les mêmes points. Deux réserves :
 
 ---
 
+## 10. Profils servis par un autre serveur — optionnel
+
+Les profils peuvent vivre ailleurs que l'application : un dossier de profil se copie tel quel sur
+un autre serveur, et \`profiles/geoleaf.config.json\` (ici) le désigne par une adresse absolue :
+
+\`\`\`json
+{ "data": { "activeProfile": "amerique", "profilesBasePath": "https://profils.example.org/geoleaf" } }
+\`\`\`
+
+Le profil est alors lu à \`<profilesBasePath>/<activeProfile>/profile.json\` : le dossier distant
+porte **le nom exact de l'identifiant du profil**, et **une seule base** vaut pour tous les profils
+de l'application. Les chemins des couches restent relatifs, rien n'est à réécrire. Le slash final de
+la base est indifférent.
+
+Ce que le serveur **distant** doit tenir :
+
+- 🛑 **CORS** : \`Access-Control-Allow-Origin\` sur **tous** ses fichiers, avec l'origine de
+  l'application (ou \`*\`). Sans lui, le navigateur refuse la réponse et le profil échoue au
+  démarrage, écran d'échec à l'appui.
+- 🛑 **HTTPS** : la politique de contenu de la page n'autorise que \`connect-src 'self' https:\`.
+  Un serveur de profils en \`http:\` est refusé.
+- **\`application/json\`** pour les \`.json\` : un autre type est refusé, pour qu'une page HTML
+  servie à la place d'un JSON ne passe jamais pour une configuration.
+- **Le cache** : \`data.profileVersion\` n'est pas calculé pour une base distante — le déploiement
+  ne connaît pas ces fichiers. Posez-le vous-même dans ce fichier à chaque modification du profil
+  (une empreinte, un numéro de révision), ou servez les fichiers du profil en \`no-cache\`. Sinon,
+  un \`max-age\` long fige le profil dans les navigateurs déjà ouverts.
+- **Le sélecteur de profils** : la liste \`data.availableProfiles\` n'est pas récoltée pour une
+  base distante. Écrivez-la ici à la main si le sélecteur doit proposer un choix.
+- **Hors ligne** : si le profil déclare ses origines de données, l'origine du serveur de profils
+  doit y figurer, sinon le service worker ne met pas ses fichiers en cache.
+
+Un lien de données vers une autre source s'écrit en URL absolue dans \`data.file\` ou
+\`data.dataUrl\` : il est utilisé tel quel. Un chemin commençant par \`/\` vise la racine du
+serveur **de l'application**, pas celle du serveur de profils.
+
+---
+
 ## Ordre de diagnostic recommandé
 
 Si l'application ne démarre pas, dans cet ordre — chaque étape rend la suivante lisible :

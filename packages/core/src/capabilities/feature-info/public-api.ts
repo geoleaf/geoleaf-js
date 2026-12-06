@@ -6,8 +6,8 @@
  * delegate to internal modules — no business logic here.
  * https://geoleaf.dev
  */
-import { closePopup, handleClick } from "./surfaces/popup.js";
-import { openSidePanel, closeSidePanel } from "./surfaces/sidepanel.js";
+import { closePopup, getPopupFeature, handleClick } from "./surfaces/popup.js";
+import { openSidePanel, closeSidePanel, getSidePanelFeature } from "./surfaces/sidepanel.js";
 import { getLayerBinding } from "./convert.js";
 import { getFeatureInfoConfig } from "./config.js";
 import type { FeatureInfoLayerBinding, FeatureInfoPublicApi } from "./types.js";
@@ -25,18 +25,23 @@ export function buildPublicApi(): FeatureInfoPublicApi {
             closeSidePanel();
         },
 
-        openPopup(detail, layout): void {
+        openPopup(detail, layout, options): void {
             if (!getFeatureInfoConfig().enabled) return;
-            handleClick(detail, layout);
+            handleClick(detail, layout, options);
         },
 
-        openSidePanel(detail, layout): void {
+        openSidePanel(detail, layout, options): void {
             if (!getFeatureInfoConfig().enabled) return;
-            openSidePanel(detail, layout);
+            openSidePanel(detail, layout, options);
         },
 
         getConfig(layerId): FeatureInfoLayerBinding | null {
             return getLayerBinding(layerId);
+        },
+
+        getOpenFeature() {
+            // The panel first: « see more » opens it over a popup that may linger.
+            return getSidePanelFeature() ?? getPopupFeature();
         },
     };
 }

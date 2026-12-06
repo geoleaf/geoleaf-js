@@ -4,8 +4,8 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5c21c526a
-date: 27 novembre 2026
+verifie_contre: 1f2fbb7b2
+date: 05 décembre 2026
 ---
 
 # isochrone — les zones atteignables depuis un point, demandées à un moteur de routage
@@ -497,6 +497,11 @@ quand aucune carte n'est montée. La carte reste visible et manipulable.
   sont inactifs et « Annuler » est affiché ; pendant une recherche de position, il l'abandonne comme
   Échap ou la fermeture — une position arrivée ensuite ne calcule rien (1.0.5 : il ne faisait rien,
   aucun calcul ne tournant encore).
+- **Le focus tenu pendant le calcul.** Un navigateur retire le focus d'un bouton qu'il désactive :
+  laissé sur « Placer le point » pendant la réponse du moteur, l'utilisateur au clavier repartait du
+  haut de la page. Quand le calcul ou la recherche de position commence et que le focus est sur
+  « Placer le point » ou « Ma position », il passe sur « Annuler », seule action restante ; s'il y est
+  encore à la fin, il revient au bouton d'où il venait (`sync`, dans `src/ui/floating-window.ts`).
 - 🛑 **« Ma position » lit le GPS du cœur, jamais `navigator.geolocation`** : par
   `requestUserPosition()` de `@geoleaf/host-runtime`, qui rend la position tenue si la veille du
   cœur en a une, et sinon allume le GPS en cliquant le contrôle du cœur — seul chemin de demande
@@ -507,8 +512,8 @@ quand aucune carte n'est montée. La carte reste visible et manipulable.
   propre bouton éteint. « Depuis le centre de la carte » a été retiré le 15/10/2026 : le centre ne
   désignait rien pour l'utilisateur.
 - **L'état et les échecs** : une ligne d'état (`role="status"`, `aria-live="polite"`) et une ligne
-  d'échec (`role="alert"`), toutes deux **hors de la partie repliable**, pour que « cliquez sur la
-  carte » reste lu pendant le pointage. Un message par motif (`src/ui/messages.ts`) ; `http` dit
+  d'échec (`role="alert"`), toutes deux **hors de la partie repliable**, pour que la consigne du
+  pointage reste lue pendant qu'il dure. Un message par motif (`src/ui/messages.ts`) ; `http` dit
   son statut et, s'il est lisible, son code ; `too-long` et `cap-reached` leur limite ; une
   annulation demandée ne dit qu'« annulé ». Un motif que la fenêtre ne connaît pas se lit comme une
   réponse illisible, jamais « une erreur est survenue ».
@@ -517,7 +522,7 @@ quand aucune carte n'est montée. La carte reste visible et manipulable.
   sinon annule le calcul, sinon ferme la fenêtre — ce dernier geste seulement si le focus
   est dans la fenêtre, pour qu'un Échap destiné à autre chose de la page ne la ferme pas.
 - **Repli** : sur sa barre de titre, et de lui-même pendant le pointage, pour rendre la carte au
-  clic ; elle se déplie ensuite **comme elle était** — sauf **sur petit écran** (480 px au plus,
+  pointage ; elle se déplie ensuite **comme elle était** — sauf **sur petit écran** (480 px au plus,
   le seuil de la feuille), où elle **reste repliée une fois le point placé**, et **se replie
   une fois « Ma position » obtenue** : dépliée, elle couvrirait le point et les zones demandées. Le focus va alors au bouton de dépli, la partie
   repliée étant cachée. Un pointage quitté sans point la déplie comme avant.
@@ -532,9 +537,21 @@ quand aucune carte n'est montée. La carte reste visible et manipulable.
   contrôleur, interne au paquet — le plugin n'émet rien sur le bus de l'application. Un appel de
   l'API pendant qu'elle est ouverte se voit dans ses lignes.
 
-### Le pointage — par l'adaptateur, comme le reste (1.0.1)
+### Le pointage — par le pointeur clavier du cœur, à défaut par l'adaptateur
 
-`src/pick-on-map.ts`. Le clic passe par **l'adaptateur** (`on`/`off("click")`, qui ajoute `latlng`
+**Avec la capacité `map-access`**, « Placer le point » demande l'origine au pointeur du cœur
+(`pickPoint`, par `getMapAccess()` de `@geoleaf/host-runtime`) : flèches, coordonnées saisies ou
+clic, dans un seul panneau — l'origine se désigne donc sans souris et sans GPS. La fenêtre se replie,
+sa ligne d'état dit la consigne (`isochrone.status.pickingPointer`), et le panneau du cœur porte le
+titre `isochrone.form.pickPrompt`. Un point rendu se
+traite comme un clic (repli ou dépli, focus, calcul) ; un abandon rend le focus à « Placer le
+point ». Le panneau du cœur ne se ferme pas d'ici : un choix rendu après que le pointage a été
+quitté — Échap, second appui sur « Placer le point », fenêtre fermée — est écarté par son ticket.
+
+**Sans la capacité**, la fenêtre arme son propre clic sur la carte, ci-dessous, et le dit une fois
+en console (`warnCapabilityMissing`).
+
+`src/pick-on-map.ts`, le clic sur la carte (1.0.1). Le clic passe par **l'adaptateur** (`on`/`off("click")`, qui ajoute `latlng`
 à l'évènement), et le mode aussi : `enterExclusiveMode("crosshair")` à l'armement,
 `exitExclusiveMode()` à la sortie (core 3.17.0, d'où la plage `^3.17.0`). Le premier peint la croix
 et garde le curseur trouvé ; tant que le mode tient, un clic n'ouvre la fiche d'aucun objet. Le
@@ -560,7 +577,10 @@ contrôle porte un nom qui inclut le libellé de sa ligne.
   d'écran ; aux extrémités ils sont **désactivés**, pas masqués. Le glisser — HTML5, par la
   poignée — appelle le même déplacement.
 - **Le focus suit la ligne déplacée** — sur le même bouton, sur l'autre quand la ligne atteint une
-  extrémité —, et sa nouvelle place est annoncée. Après une suppression, il va à la ligne qui a
+  extrémité —, et sa nouvelle place est annoncée par la région polie partagée de la page
+  (`announce`), plus par la ligne de statut de la fenêtre. Ces deux règles et le glisser sont ceux de
+  `createReorderableList` (`@geoleaf/host-runtime`), extraite de ce fichier le 03/12/2026 ; ce
+  qu'une ligne montre reste ici. ⚠️ Le dépôt par glisser n'annonce encore rien. Après une suppression, il va à la ligne qui a
   pris la place ; sans ligne restante, à « Placer le point ».
 - 🛑 **La liste est mise à jour, jamais reconstruite** : les lignes sont gardées par zone et
   déplacées en place ; un contrôle qui a le focus n'est pas réécrit, et les réglages de couleur et
@@ -572,6 +592,32 @@ Six dictionnaires plats sous `src/lang/`, mêmes clés. Toute clé est écrite e
 l'appel : `src/__tests__/lang-catalogue.test.ts` trouve les clés en lisant les sources, et exige
 de chaque langue chaque clé lue, aucune clé morte, aucun libellé vide, et les mêmes paramètres
 `{nom}` que le français.
+
+---
+
+## Accessibilité
+
+Ce que le plugin doit à un utilisateur au clavier seul ou au lecteur d'écran, et la garde qui le
+tient. Le détail est dans les sections citées.
+
+- **Clavier — l'origine.** « Placer le point » demande l'origine au pointeur clavier du core
+  (`pickPoint`) : l'origine se désigne sans souris et sans GPS (§Le pointage). Sans la capacité
+  `map-access`, la fenêtre arme son propre clic sur la carte et le dit une fois en console.
+- **Clavier — la fenêtre.** Une fenêtre non modale (`role="dialog"`, sans `aria-modal`) ; le
+  focus passe sur « Annuler » pendant un calcul et revient au bouton d'où il venait ; un seul
+  écouteur d'Échap, un geste à la fois (§La fenêtre). Repliée sur petit écran une fois le point
+  placé, elle donne le focus au bouton de dépli.
+- **Annonces.** Une ligne d'état (`role="status"`) et une ligne d'échec (`role="alert"`), hors de
+  la partie repliable ; un message par motif d'échec (§La fenêtre).
+- **Reflow.** Elle commence à droite de la colonne de la barre, s'arrête au-dessus de la bande du
+  bas, fait défiler son corps ; le nom d'une zone passe à la ligne (§La fenêtre).
+- **Langue.** Chaque libellé vient du dictionnaire du paquet (six langues, catalogue gardé par
+  `src/__tests__/lang-catalogue.test.ts`).
+- **Ce que le socle porte.** `pickPoint` de la capacité `map-access` du core, par `getMapAccess()`
+  (`@geoleaf/host-runtime`) ; `requestUserPosition()` pour « Ma position ».
+- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.js` (calculer une isochrone d'une origine
+  saisie), `e2e/112-a11y-surfaces.spec.js`, `e2e/118-reflow-and-spacing.spec.js` ;
+  `src/__tests__/floating-window.test.ts`.
 
 ---
 

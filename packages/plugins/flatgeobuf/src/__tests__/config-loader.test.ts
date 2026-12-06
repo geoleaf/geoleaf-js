@@ -184,8 +184,12 @@ describe("loadLayerFromConfig", () => {
     });
 
     it("resolves a profile-relative data.url against profilesBasePath + _profileId", async () => {
+        // A distinctive base: the default "profiles" would let a read that never happened pass.
         (globalThis as any).GeoLeaf = {
-            Config: { get: () => ({ profilesBasePath: "profiles" }) },
+            Config: {
+                get: (key: string) =>
+                    key === "data.profilesBasePath" ? "geo/profiles" : undefined,
+            },
         };
         const config = makeConfig({
             _profileId: "france-rail",
@@ -195,10 +199,40 @@ describe("loadLayerFromConfig", () => {
         await loadLayerFromConfig(config);
 
         expect(loadAsLayer).toHaveBeenCalledWith(
-            expect.stringContaining("profiles/france-rail/data/zones.fgb"),
+            expect.stringContaining("geo/profiles/france-rail/data/zones.fgb"),
             expect.any(Object)
         );
         (globalThis as any).GeoLeaf = undefined;
+    });
+
+    // A base copied with its trailing slash — the way an integrator writes a remote server's
+    // address — used to double it: `…/geoleaf//france-rail/…`, a 404 on an object store.
+    it("joins an absolute profilesBasePath written with a trailing slash without doubling it", async () => {
+        (globalThis as any).GeoLeaf = {
+            Config: {
+                get: (key: string) =>
+                    key === "data.profilesBasePath"
+                        ? "https://cdn.test/geoleaf/"
+                        : key === "data"
+                          ? { profilesBasePath: "https://cdn.test/geoleaf/" }
+                          : undefined,
+            },
+        };
+        const config = makeConfig({
+            _profileId: "france-rail",
+            data: { url: "data/zones.fgb" },
+        });
+
+        try {
+            await loadLayerFromConfig(config);
+
+            expect(loadAsLayer).toHaveBeenCalledWith(
+                "https://cdn.test/geoleaf/france-rail/data/zones.fgb",
+                expect.any(Object)
+            );
+        } finally {
+            (globalThis as any).GeoLeaf = undefined;
+        }
     });
 
     it("leaves an absolute data.url unchanged", async () => {

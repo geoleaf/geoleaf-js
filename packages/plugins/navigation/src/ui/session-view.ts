@@ -131,9 +131,16 @@ export function attachSessionView(
             stopReached: tLabel("navigation.session.stopReached", ""),
             reroute: (reason) => tLabel(`navigation.reroute.${reason}`, ""),
             position: (reason) => tLabel(`navigation.position.${reason}`, ""),
+            voice: tLabel("navigation.session.voice", ""),
         },
         {
             onStop,
+            ...(announcer.available && {
+                voice: {
+                    enabled: announcer.enabled,
+                    set: (on: boolean) => announcer.setEnabled(on),
+                },
+            }),
             onContinue: () => {
                 source.continueToNextLeg();
                 // ⚠️ Redrawn here: the samples follow the fixes, and a vehicle at a standstill
@@ -189,6 +196,7 @@ export function attachSessionView(
 
         setVoiceEnabled(on: boolean): void {
             announcer.setEnabled(on);
+            controls.showVoice(on);
         },
 
         detach(): void {
@@ -239,8 +247,19 @@ export function attachSessionView(
  */
 function namedStep(view: GuidanceView): GuidanceView["step"] {
     const { step } = view;
-    return step?.maneuver === "arrive" && !view.finalLeg ? { ...step, maneuver: "stop" } : step;
+    if (step?.maneuver !== "arrive" || view.finalLeg) return step;
+    // 🛑 The SAME renamed object for the same step, fix after fix: the banner and the voice
+    // tell a new manoeuvre by reference, and a fresh copy each fix was said again each fix.
+    let renamed = _renamed.get(step);
+    if (!renamed) _renamed.set(step, (renamed = { ...step, maneuver: "stop" }));
+    return renamed;
 }
+
+/** Each intermediate `arrive`, renamed once. */
+const _renamed = new WeakMap<
+    NonNullable<GuidanceView["step"]>,
+    NonNullable<GuidanceView["step"]>
+>();
 
 /**
  * Places the banner inside the map container.

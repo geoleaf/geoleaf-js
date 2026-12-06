@@ -8,6 +8,9 @@ import type { EditorConfig } from "../types.js";
 import { _el, _getLabel } from "../internal.js";
 import { getEditableLayers } from "../config.js";
 
+/** Numbers each menu's id. The prefix is this plugin's own: no other bundle writes it. */
+let _seq = 0;
+
 interface LayerDropdown {
     /** .gl-form-field wrapper containing the label + select. */
     el: HTMLElement;
@@ -28,6 +31,9 @@ export function createLayerDropdown(cfg: EditorConfig, geometryType?: string): L
     label.textContent = _getLabel("editor.modal.layer.dropdown");
 
     const select = _el("select", "gl-form-input");
+    // Tied to its label, which a screen reader then says on the menu: it was a label of nothing.
+    select.id = `gl-editor-layer-select-${++_seq}`;
+    label.htmlFor = select.id;
 
     if (layers.length === 0) {
         const opt = _el("option");

@@ -41,11 +41,20 @@ describe("emission indicator", () => {
         expect(text?.innerHTML).not.toContain("<");
     });
 
-    it("announces itself to assistive technology", () => {
+    // 🛑 A live region created with its text inside is not read: the badge's role and
+    // aria-live looked like an announcement and produced none. The start and the stop are said.
+    it("says the start and the stop, through the page's polite region", () => {
+        const said = (): string | undefined =>
+            document.querySelector<HTMLElement>(
+                '#gl-live-polite [data-gl-key="position-share:status"]'
+            )?.dataset["glText"];
         setIndicator(true);
         const badge = document.querySelector(".gl-position-share-badge");
-        expect(badge?.getAttribute("role")).toBe("status");
-        expect(badge?.getAttribute("aria-live")).toBe("polite");
+        expect(badge?.hasAttribute("aria-live")).toBe(false);
+        expect(said()).toBe(document.querySelector(".gl-position-share-badge-text")?.textContent);
+        setIndicator(false);
+        expect(said()).toBeTruthy();
+        expect(said()).not.toBe(langFr["position-share.status.emitting"]);
     });
 });
 

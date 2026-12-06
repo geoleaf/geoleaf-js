@@ -157,6 +157,37 @@ une exemption.
 
 ---
 
+## Les mots de la page — évitement, titre, langue
+
+La page doit à l'utilisateur au clavier et au lecteur d'écran ce qu'aucun composant ne peut lui
+donner, parce que c'est la **page** : un lien d'évitement, un titre, un titre de niveau 1 et un
+repère principal nommé. La coquille les porte ; un intégrateur qui monte la carte dans sa propre
+page les écrit dans la sienne.
+
+| Élément                                           | Où                         | Valeur initiale (`index.html`) | Valeur servie                                          |
+| ------------------------------------------------- | -------------------------- | ------------------------------ | ------------------------------------------------------ |
+| Lien d'évitement `.gl-skip-link` → `#geoleaf-map` | premier élément du `body`  | « Aller à la carte »           | traduit par `init.js` (`app.skip_to_map`, six langues) |
+| `<h1 id="gl-app-title" class="gl-sr-only">`       | premier enfant de `<main>` | « GeoLeaf »                    | titre du profil (`displayLabel`, sinon `label`)        |
+| `<main aria-labelledby="gl-app-title">`           | —                          | nommé par le `<h1>`            | idem                                                   |
+| `<title>`                                         | `<head>`                   | « GeoLeaf »                    | « <titre du profil> — GeoLeaf »                        |
+| `#gl-filter-toggle` (`aria-label`, `title`)       | `<main>`                   | « Filtres »                    | nommé par le core (`aria.filter_panel.toggle`)         |
+
+- **Les valeurs initiales sont en français**, comme `<html lang="fr">` : elles tiennent la fenêtre
+  de démarrage, JavaScript absent compris. `init.js` les remplace à `geoleaf:app:ready`, une fois
+  la langue et le profil résolus ; changer de langue recharge la page (`packages/core/src/capabilities/language-switcher/language-switch.ts`).
+- **Le titre se lit comme le nom du canevas de la carte** (`packages/core/src/adapters/maplibre/maplibre-locale.ts` → `_profileTitle`) :
+  la page et la carte nomment la même chose.
+- `#geoleaf-map` porte `tabindex="-1"` : c'est la cible du lien d'évitement, qui doit pouvoir
+  recevoir le focus sans entrer dans l'ordre de tabulation.
+- Le style (`.gl-skip-link`, `.gl-sr-only`) est celui du core (`packages/core/src/css/geoleaf-a11y.css`), à la
+  disposition de toute page hôte.
+- ⚠️ `#gl-filter-toggle` est masqué par la feuille du filtre dans toutes les dispositions de
+  l'application livrée (l'icône de la barre le remplace) ; il reste le bouton d'une page hôte
+  sans barre, et c'est là que son nom compte.
+- Gardé par `e2e/117-app-shell.spec.js`.
+
+---
+
 ## Politique de sécurité du contenu
 
 La CSP d'`index.html` est validée pour **MapLibre GL JS v6**, sans `unsafe-eval` et sans aucune

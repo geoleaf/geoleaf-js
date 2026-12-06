@@ -44,13 +44,19 @@
  *    must remove it, otherwise it stays on the map designating nothing.
  */
 import type { Geometry } from "geojson";
-import { getGeoLeaf } from "@geoleaf/host-runtime";
+import {
+    getGeoLeaf,
+    getMapAccess,
+    MAP_ACCESS_CAPABILITY,
+    warnCapabilityMissing,
+} from "@geoleaf/host-runtime";
 import type { ModalOpenOptions } from "../modal/editor-form-modal.js";
 import type { EditorWiringContext } from "../events.js";
 import { buildSubmitContext } from "../events.js";
 import { submitFeature } from "../persistence/submit.js";
 import { applyComputedFields } from "../drawing/geo-compute.js";
-import { PlacementMode } from "../drawing/placement-mode.js";
+import { DEFAULT_SNAP_METERS, PlacementMode, placeAt } from "../drawing/placement-mode.js";
+import type { PlacementResult } from "../drawing/placement-mode.js";
 import { buildPlacementApi } from "../drawing/placement-api.js";
 import { getEditorConfig, accuracyFieldOf } from "../config.js";
 import { _getLabel, _notify } from "../internal.js";
@@ -212,11 +218,20 @@ export function openAddForm(latlng: LatLng): void {
  * `_handlePoiAdd`). There it forced the kernel to know a plugin's geolocation
  * AND form; here it sits next to the placement mode it arms.
  *
+ * Activated from the keyboard (`keyboardOpener` given), the position is asked of the core's
+ * pointer — reticle, typed coordinates or a click — instead of waiting for a tap no keyboard
+ * can give; the duplicate guard and the form follow as for a tap.
+ *
  * @param map - Map instance to arm placement on; `null` lets the plugin resolve its own.
  * @param onSettled - Called when the flow ends without opening the form (cancelled tap),
  *                    so a caller can restore its button state.
+ * @param keyboardOpener - The control activated from the keyboard, for the focus to go back to.
  */
-export function startPoiCapture(map?: unknown, onSettled?: () => void): void {
+export function startPoiCapture(
+    map?: unknown,
+    onSettled?: () => void,
+    keyboardOpener?: HTMLElement
+): void {
     const cfg = getEditorConfig();
     // ⚠️ Read through the CORE's shape, `accuracy` included. Re-typing the snapshot to
     // `{ lat; lng }` here is what silently dropped the precision of every GPS-sourced
@@ -232,7 +247,7 @@ export function startPoiCapture(map?: unknown, onSettled?: () => void): void {
         return;
     }
 
-    buildPlacementApi().activate(map ?? null, (result) => {
+    const settle = (result: PlacementResult | null): void => {
         // 🛑 THE THREE OUTCOMES ARE HANDLED SEPARATELY, and that is the fix. This callback
         // used to read `result?.latlng` alone and open a CREATION form on it — including
         // when the placement had been snapped onto an existing feature, which manufactured
@@ -249,7 +264,22 @@ export function startPoiCapture(map?: unknown, onSettled?: () => void): void {
             return;
         }
         onSettled?.();
-    });
+    };
+
+    const access = keyboardOpener ? getMapAccess() : null;
+    if (keyboardOpener && !access) warnCapabilityMissing("editor", MAP_ACCESS_CAPABILITY);
+    if (!access || !keyboardOpener) {
+        buildPlacementApi().activate(map ?? null, settle);
+        return;
+    }
+    void access
+        .pickPoint({ prompt: _getLabel("editor.toolbar.poi_add"), returnFocusTo: keyboardOpener })
+        .then((p) =>
+            p
+                ? placeAt(p, map ?? null, settle, cfg.poiSnapMeters ?? DEFAULT_SNAP_METERS)
+                : settle(null)
+        )
+        .catch(() => settle(null));
 }
 
 /** Routes the duplicate guard's "modify the existing one" to the editor, or says it failed. */

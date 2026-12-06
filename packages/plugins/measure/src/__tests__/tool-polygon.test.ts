@@ -198,6 +198,24 @@ describe("dblclick events", () => {
 // ---------------------------------------------------------------------------
 
 describe("keydown C", () => {
+    it("leaves C to a text field: typing it does not close the polygon", () => {
+        vi.spyOn(map, "project").mockImplementation((ll: any) => ({
+            x: ll.lng * 1000,
+            y: ll.lat * 100,
+        }));
+        activatePolygon(map);
+        map._fireEvent("click", { lngLat: makeLngLat(2.3, 48.85) });
+        map._fireEvent("click", { lngLat: makeLngLat(2.4, 48.85) });
+        map._fireEvent("click", { lngLat: makeLngLat(2.35, 48.9) });
+        const field = document.createElement("textarea");
+        document.body.append(field);
+        const ev = new KeyboardEvent("keydown", { key: "c", bubbles: true, cancelable: true });
+        field.dispatchEvent(ev);
+        expect(ev.defaultPrevented).toBe(false);
+        expect(getEngineCollection().features).toHaveLength(0);
+        field.remove();
+    });
+
     it("closes the polygon when C is pressed with ≥3 vertices", () => {
         vi.spyOn(map, "project").mockImplementation((ll: any) => ({
             x: ll.lng * 1000,

@@ -6,7 +6,15 @@
 import type { EditorConfig, EditorMap, EditorTool } from "../types.js";
 import { getEditableLayers, getEditorConfig } from "../config.js";
 import { _getNativeMap, _el, _getLabel } from "../internal.js";
-import { wireDrag, wireTooltips, wireTouchDrag, positionMenuNear } from "@geoleaf/host-runtime";
+import {
+    wireDrag,
+    wireFloatingPanel,
+    wireTooltips,
+    wireTouchDrag,
+    positionMenuNear,
+    refreshTooltip,
+} from "@geoleaf/host-runtime";
+import type { FloatingPanel } from "@geoleaf/host-runtime";
 
 // ---------------------------------------------------------------------------
 // Module state
@@ -22,17 +30,25 @@ let _undoBtn: HTMLButtonElement | null = null;
 let _redoBtn: HTMLButtonElement | null = null;
 let _queueBadge: HTMLButtonElement | null = null;
 let _onToggle: ((open: boolean) => void) | undefined;
-let _onToolSelect: ((tool: EditorTool | null) => void) | undefined;
+let _onToolSelect: EditorMenuCallbacks["onToolSelect"];
 let _onUndo: (() => void) | undefined;
 let _onRedo: (() => void) | undefined;
 let _onDelete: (() => void) | undefined;
 let _onPendingBadgeClick: (() => void) | undefined;
 let _submenuOpenListener: ((e: Event) => void) | null = null;
+/** The menu's keyboard: toolbar, roving focus, Escape, the handle's arrows. */
+let _keys: FloatingPanel | null = null;
+/** The control that opened the menu, for the focus to go back to. */
+let _opener: Element | null = null;
 
 /** Callbacks wired by the public API layer. */
 interface EditorMenuCallbacks {
     onToggle?: (open: boolean) => void;
-    onToolSelect?: (tool: EditorTool | null) => void;
+    /**
+     * A tool armed or disarmed. `keyboardOpener` is the tool's button when it was activated
+     * from the keyboard — a click with `detail` 0 — so the tool can run without a pointer.
+     */
+    onToolSelect?: (tool: EditorTool | null, keyboardOpener?: HTMLElement) => void;
     onUndo?: () => void;
     onRedo?: () => void;
     onDelete?: () => void;
@@ -138,6 +154,7 @@ export function initEditorMenu(cfg: EditorConfig, cbs: EditorMenuCallbacks = {})
  * Lazy-initialises the DOM if initEditorMenu() was not called before.
  */
 export function toggleEditorMenu(_anchorEl?: Element | null): void {
+    _opener = _anchorEl ?? null;
     if (!_root) {
         const map = _getNativeMap();
         if (!map) return;
@@ -196,6 +213,7 @@ export function updateUndoRedoState(
             canUndo && undoType
                 ? _historyTip("editor.history.undoOf", undoType)
                 : _getLabel("editor.tool.undo.hint");
+        refreshTooltip(_undoBtn);
     }
     if (_redoBtn) {
         _redoBtn.disabled = !canRedo;
@@ -203,7 +221,9 @@ export function updateUndoRedoState(
             canRedo && redoType
                 ? _historyTip("editor.history.redoOf", redoType)
                 : _getLabel("editor.tool.redo.hint");
+        refreshTooltip(_redoBtn);
     }
+    _keys?.refresh();
 }
 
 /**
@@ -293,6 +313,8 @@ export function destroyEditorMenu(): void {
     _root?.parentNode?.removeChild(_root);
     _root = null;
     _menuEl = null;
+    _keys = null;
+    _opener = null;
     _tooltipEl = null;
     _undoBtn = null;
     _redoBtn = null;
@@ -353,14 +375,12 @@ function _buildMenuShell(): { handle: HTMLElement; menu: HTMLElement } {
     _tooltipEl.setAttribute("aria-hidden", "true");
     _root!.appendChild(_tooltipEl);
 
+    // Role, name and keyboard come from `wireFloatingPanel` (see `_wireMenu`): a toolbar.
     const menu = _el("div", "gl-editor-menu gl-editor-menu--hidden");
-    menu.setAttribute("role", "dialog");
-    menu.setAttribute("aria-label", _getLabel("editor.menu.tools"));
     _menuEl = menu;
 
-    // Drag handle
+    // Drag handle — focusable, and moved with the arrows (`_wireMenu`).
     const handle = _el("div", "gl-editor-menu__handle");
-    handle.setAttribute("aria-label", _getLabel("editor.aria.dragMenu"));
     const grip = _el("span", "gl-editor-menu__grip");
     grip.appendChild(_makeIcon(_SVG_GRIP));
     handle.appendChild(grip);
@@ -428,6 +448,21 @@ function _appendCloseButton(menu: HTMLElement): void {
 
 /** Wires drag (mouse + touch), tooltips, and the submenu-exclusivity listener. */
 function _wireMenu(handle: HTMLElement, container: HTMLElement): void {
+    if (_menuEl) {
+        _keys = wireFloatingPanel(_menuEl, {
+            label: _getLabel("editor.menu.tools"),
+            onEscape: _close,
+            // The pending-queue badge is not a tool: it opens the queue, and hides when empty.
+            isTool: (b) => !b.classList.contains("gl-editor-queue-badge"),
+            handle: {
+                element: handle,
+                label: _getLabel("editor.aria.dragMenu"),
+                container,
+                getRoot: () => _root,
+                varPrefix: "editor",
+            },
+        });
+    }
     wireDrag(handle, container, () => _root, "editor");
     wireTouchDrag(handle, container, () => _root, "editor");
     wireTooltips(
@@ -463,10 +498,15 @@ function _buildModeBtn(tool: ToolDef): HTMLButtonElement {
         !!geometry && getEditableLayers().length > 0 && getEditableLayers(geometry).length === 0;
     btn.disabled = noTarget;
     btn.dataset.tooltip = _getLabel(noTarget ? "editor.tool.noTarget" : tool.lk);
-    btn.setAttribute("aria-label", _getLabel(noTarget ? "editor.tool.noTarget" : tool.ak));
+    // Named by its label, the one its tooltip shows: a tool named by its mouse instruction
+    // matched nothing on screen. The instruction, or why the tool is off, is its description.
+    btn.setAttribute("aria-label", _getLabel(tool.lk));
+    btn.setAttribute("aria-description", _getLabel(noTarget ? "editor.tool.noTarget" : tool.ak));
     btn.setAttribute("aria-pressed", "false");
     btn.appendChild(_makeIcon(tool.svg));
-    btn.addEventListener("click", () => _handleToolClick(tool.id));
+    btn.addEventListener("click", (e) =>
+        _handleToolClick(tool.id, e.detail === 0 ? btn : undefined)
+    );
     return btn;
 }
 
@@ -557,11 +597,15 @@ function _open(): void {
     document.dispatchEvent(
         new CustomEvent("geoleaf:submenu:open", { detail: { id: "editor" }, bubbles: false })
     );
+    // The focus goes in, on the current tool — it stayed on the map toolbar before.
+    _keys?.open(_opener);
 }
 
 function _close(): void {
     _isOpen = false;
     _menuEl?.classList.add("gl-editor-menu--hidden");
+    // …and back to what opened the menu, if it was inside (Escape, the close button).
+    _keys?.close();
     _onToggle?.(false);
     // Disarm any active tool so closing the menu also restores popups/tooltips.
     deactivateActiveTool();
@@ -571,11 +615,12 @@ function _close(): void {
 // Tool handling
 // ---------------------------------------------------------------------------
 
-function _handleToolClick(id: EditorTool): void {
+function _handleToolClick(id: EditorTool, keyboardOpener?: HTMLElement): void {
     const next = _activeTool === id ? null : id;
     _activeTool = next;
     _syncActiveButton();
-    _onToolSelect?.(next);
+    if (next && keyboardOpener) _onToolSelect?.(next, keyboardOpener);
+    else _onToolSelect?.(next);
 }
 
 function _syncActiveButton(): void {

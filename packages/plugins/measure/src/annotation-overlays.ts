@@ -129,6 +129,8 @@ function _enterEditMode(id: string): void {
     const ta = _el("textarea");
     ta.value = (entry.feature.properties.label as string) ?? "";
     ta.placeholder = _getLabel("measure.annotation.tooltipPlaceholder");
+    // A placeholder is not a name: it goes once the text is typed.
+    ta.setAttribute("aria-label", _getLabel("measure.annotation.textLabel"));
     applyCssText(
         ta,
         "width:100%;height:100%;box-sizing:border-box;border:none;outline:none;background:transparent;font:inherit;resize:none;"

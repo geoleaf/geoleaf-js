@@ -9,11 +9,12 @@
 import "./host-sheets.js";
 import "../css/form-modal-base.css";
 import "../css/form-field-components.css";
+import "../css/form-a11y.css";
 // Last on purpose: the touch block wins the ties inside this package.
 import "../css/form-touch.css";
 import type { FieldConfig } from "../contract.js";
 import { _activeLang, _el, _getLabel } from "../helpers.js";
-import { createFocusTrap } from "@geoleaf/host-runtime";
+import { createFocusTrap, holdButton, setBusy } from "@geoleaf/host-runtime";
 import { confirmDialog } from "@geoleaf/host-runtime";
 import { createFieldRendererBridge } from "../field-renderer-bridge.js";
 import { followVisualViewport } from "./visual-viewport.js";
@@ -259,7 +260,7 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
         btnClose.type = "button";
         btnClose.setAttribute("aria-label", label("editor.aria.closeModal", opts.labelKeys));
         btnClose.innerHTML =
-            '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+            '<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
             '<line x1="5" y1="5" x2="15" y2="15"/><line x1="15" y1="5" x2="5" y2="15"/></svg>';
 
         header.appendChild(titleEl);
@@ -384,14 +385,19 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
             void handleDelete();
         });
 
-        /** Toggles the busy state (disabled buttons + save spinner) during persistence. */
-        function setBusy(on: boolean): void {
+        /**
+         * Toggles the busy state during persistence: the button whose work runs is busy, the
+         * others are held, and Save shows its spinner while it saves. Never `disabled` — the
+         * user has just pressed one of them, and a focused button that becomes disabled drops
+         * the focus to <body>.
+         */
+        function setFooterBusy(on: boolean, working: HTMLButtonElement = btnSave): void {
             busy = on;
-            btnClose.disabled = on;
-            btnSave.disabled = on;
-            btnCancel.disabled = on;
-            if (btnDelete) btnDelete.disabled = on;
-            btnSave.classList.toggle("gl-form-modal__btn-save--busy", on);
+            for (const b of [btnClose, btnSave, btnCancel, btnDelete]) {
+                if (b) holdButton(b, on);
+            }
+            setBusy(working, on);
+            btnSave.classList.toggle("gl-form-modal__btn-save--busy", on && working === btnSave);
         }
 
         /**
@@ -404,7 +410,7 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
         async function handleDelete(): Promise<void> {
             const onDelete = currentOptions?.onDelete;
             if (!onDelete) return;
-            setBusy(true);
+            setFooterBusy(true, btnDelete ?? undefined);
             try {
                 await onDelete();
             } catch {
@@ -415,7 +421,7 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
             } finally {
                 // Guard the teardown race: the caller normally closes inside the
                 // hook, which nulls `overlay` and disposes these nodes.
-                if (overlay) setBusy(false);
+                if (overlay) setFooterBusy(false, btnDelete ?? undefined);
             }
         }
 
@@ -445,12 +451,12 @@ export function createResponsiveModal(opts: ResponsiveModalOptions): ResponsiveM
                 doClose(true, "save");
                 return;
             }
-            setBusy(true);
+            setFooterBusy(true);
             try {
                 await onSave(values, layerId);
                 doClose(true, "save");
             } catch {
-                setBusy(false);
+                setFooterBusy(false);
             }
         }
 

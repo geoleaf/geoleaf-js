@@ -39,7 +39,10 @@ const {
     },
     createLockMock: vi.fn(),
 }));
+const announceMock = vi.fn();
 vi.mock("@geoleaf/host-runtime", () => ({
+    // The banner says a new manoeuvre once, through the page's polite region.
+    announce: (...a: unknown[]) => announceMock(...a),
     tLabel: (...a: unknown[]) => tLabelMock(...a),
     getNativeMap: () => getNativeMapMock(),
     // `session.ts` reads the configuration at start; the profile default

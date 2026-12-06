@@ -16,7 +16,6 @@
         "**/*.spec.ts",
         "**/*.spec.js",
         "packages/_*/**",
-        "**/demo/**",
         "**/*.d.ts"
     ]
 }

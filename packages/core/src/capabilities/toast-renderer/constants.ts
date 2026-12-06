@@ -46,7 +46,10 @@ export const DEFAULT_MAX_QUEUE_SIZE = 15;
  */
 export const TOAST_EXIT_ANIMATION_MS = 200;
 
-/** Default auto-dismiss duration (ms) per notification type. */
+/**
+ * Default auto-dismiss duration (ms) per notification type. An error uses its value only when
+ * the call asked for a temporary toast (`persistent: false`): by default it stays until closed.
+ */
 export const DEFAULT_DURATIONS: Record<NotifyType, number> = {
     success: 3000,
     error: 5000,

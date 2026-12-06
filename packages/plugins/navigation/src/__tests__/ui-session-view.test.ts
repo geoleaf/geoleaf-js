@@ -19,7 +19,10 @@ const { tLabelMock, getNativeMapMock, getGeoLeafMock } = vi.hoisted(() => ({
     // error — a doubled host is the whole point of this mock.
     getGeoLeafMock: vi.fn(),
 }));
+const announceMock = vi.fn();
 vi.mock("@geoleaf/host-runtime", () => ({
+    // The banner says a new manoeuvre once, through the page's polite region.
+    announce: (...a: unknown[]) => announceMock(...a),
     tLabel: (...a: unknown[]) => tLabelMock(...a),
     getNativeMap: () => getNativeMapMock(),
     // ⚠️ `getGeoLeaf` and `Log` are reached by `ui/immersive.ts` and `ui/position-arrow.ts`.
@@ -225,6 +228,20 @@ describe("attachSessionView — le câblage, vu depuis le DOM", () => {
             })
         );
         expect(document.querySelector(".gl-nav-banner__icon--arrive")).not.toBeNull();
+        v.detach();
+    });
+
+    it("🛑 une étape intermédiaire n'est dite qu'UNE fois, position après position", () => {
+        // Renamed into a fresh object at each fix, it was a « new » manoeuvre each fix.
+        announceMock.mockClear();
+        const v = attachSessionView(source, CAM, VOICE, () => {});
+        const arrive = { ...step(100), maneuver: "arrive" };
+        for (const m of [90, 60, 30]) {
+            listener!(
+                view({ step: arrive, state: "navigating", finalLeg: false, distanceToManeuver: m })
+            );
+        }
+        expect(announceMock).toHaveBeenCalledTimes(1);
         v.detach();
     });
 
@@ -457,6 +474,18 @@ describe("🛑 L'avertissement de session — la moitié qui n'est pas juridique
         attachSessionView(source, CAM, VOICE, () => {});
         container.querySelector<HTMLButtonElement>(".gl-nav-notice__dismiss")?.click();
         expect(container.querySelector(".gl-nav-notice")).toBeNull();
+    });
+
+    it("🛑 il publie sa hauteur, pour que les commandes se posent AU-DESSUS de lui", () => {
+        // On a phone the controls sit at the bottom too, and the notice covered « Voice
+        // announcements » and « Stop guidance »: a focused control hidden behind it.
+        attachSessionView(source, CAM, VOICE, () => {});
+        const notice = container.querySelector<HTMLElement>(".gl-nav-notice");
+        expect(container.style.getPropertyValue("--gl-nav-notice-height")).toBe(
+            `${notice?.offsetHeight ?? -1}px`
+        );
+        container.querySelector<HTMLButtonElement>(".gl-nav-notice__dismiss")?.click();
+        expect(container.style.getPropertyValue("--gl-nav-notice-height")).toBe("");
     });
 
     it("🛑 le retirer NE COUPE PAS le guidage", () => {

@@ -144,6 +144,13 @@ const lang_it: Record<string, string> = {
     "editor.export.session": "Esporta questa sessione",
     "editor.export.empty": "Nessuna entità creata in questa sessione.",
     "editor.export.done": "{count} entità esportata/e.",
+    "editor.keyboard.geometry.title": "Geometria dell'entità",
+    "editor.keyboard.vertex": "Vertice {index} di {count}",
+    "editor.keyboard.vertexPrompt": "Nuova posizione del vertice {index}",
+    "editor.keyboard.moveFeature": "Sposta l'entità",
+    "editor.keyboard.movePrompt": "Nuova posizione del centro dell'entità",
+    "editor.keyboard.done": "Fine",
+    "editor.keyboard.noOpenFeature": "Aprire prima la scheda dell'entità da modificare.",
 };
 
 export default lang_it;

@@ -10,7 +10,7 @@
  * https://geoleaf.dev
  */
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
-import { _el, _getLabel } from "../helpers.js";
+import { _el, _getLabel, _getLabelWith } from "../helpers.js";
 
 interface DaySlot {
     open: string;
@@ -23,46 +23,6 @@ type HoursValue = Record<string, DaySlot[]>;
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 type DayCode = (typeof DAYS)[number];
 
-// Named on purpose rather than reached through DAY_LABELS["en"]: the fallback of a
-// Record<string, …> lookup is itself a lookup, so it cannot prove it resolves. Binding the
-// English table makes the invariant structural instead of asserted (qualite Q5).
-const DAY_LABELS_EN: Record<DayCode, string> = {
-    mon: "Mon",
-    tue: "Tue",
-    wed: "Wed",
-    thu: "Thu",
-    fri: "Fri",
-    sat: "Sat",
-    sun: "Sun",
-};
-
-const DAY_LABELS: Record<string, Record<DayCode, string>> = {
-    fr: { mon: "Lun", tue: "Mar", wed: "Mer", thu: "Jeu", fri: "Ven", sat: "Sam", sun: "Dim" },
-    en: DAY_LABELS_EN,
-    es: { mon: "Lun", tue: "Mar", wed: "Mié", thu: "Jue", fri: "Vie", sat: "Sáb", sun: "Dom" },
-    pt: { mon: "Seg", tue: "Ter", wed: "Qua", thu: "Qui", fri: "Sex", sat: "Sáb", sun: "Dom" },
-    it: { mon: "Lun", tue: "Mar", wed: "Mer", thu: "Gio", fri: "Ven", sat: "Sab", sun: "Dom" },
-    de: { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" },
-};
-
-const CLOSED_LABELS: Record<string, string> = {
-    fr: "Fermé",
-    en: "Closed",
-    es: "Cerrado",
-    pt: "Fechado",
-    it: "Chiuso",
-    de: "Geschlossen",
-};
-
-const COPY_ALL_LABELS: Record<string, string> = {
-    fr: "Copier sur tous les jours",
-    en: "Copy to all days",
-    es: "Copiar a todos los días",
-    pt: "Copiar para todos os dias",
-    it: "Copia a tutti i giorni",
-    de: "Auf alle Tage kopieren",
-};
-
 function _getDayOrder(firstDay: string): DayCode[] {
     if (firstDay === "sun") {
         return ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -70,12 +30,14 @@ function _getDayOrder(firstDay: string): DayCode[] {
     return [...DAYS];
 }
 
-function _pickLocalized(map: Record<string, string>, lang: string, fallback: string): string {
-    return map[lang] ?? map["en"] ?? fallback;
-}
-
-function _getDayLabel(lang: string, day: DayCode): string {
-    return (DAY_LABELS[lang] ?? DAY_LABELS_EN)[day];
+/**
+ * A day's short name, from the label catalogue (`form.hours.day.<code>`).
+ *
+ * The days, « Closed » and « Copy to all days » used to live in tables of this file: translated,
+ * but out of the catalogue, so a host could override every label of the form except these.
+ */
+function _getDayLabel(day: DayCode): string {
+    return _getLabel(`form.hours.day.${day}`);
 }
 
 function _emptyDay(): DaySlot {
@@ -92,21 +54,31 @@ function formRender(
 ): HTMLElement {
     const firstDay = (fieldConfig.firstDay as string | undefined) ?? "mon";
     const dayOrder = _getDayOrder(firstDay);
-    const closedLabel = _pickLocalized(CLOSED_LABELS, ctx.lang, "Closed");
-    const copyAllLabel = _pickLocalized(COPY_ALL_LABELS, ctx.lang, "Copy to all days");
+    const closedLabel = _getLabel("form.hours.closed");
+    const copyAllLabel = _getLabel("form.hours.copyAll");
 
     const hours: HoursValue = {};
     for (const day of DAYS) {
         hours[day] = value?.[day]?.map((s) => ({ ...s })) ?? [_emptyDay()];
     }
 
-    const wrap = _el("div", "gl-form-field gl-form-hours");
+    // A group under its legend: a bare `span` named nothing, and the inputs inside it were read
+    // without the field they belong to.
+    const wrap = _el("fieldset", "gl-form-field gl-form-hours");
 
-    const labelEl = _el("span", "gl-form-label");
+    const labelEl = _el("legend", "gl-form-label");
     labelEl.textContent = fieldConfig.label;
     if (fieldConfig.required) labelEl.dataset.required = "true";
 
     const table = _el("table", "gl-form-hours__editor");
+    // A layout grid, not a data table: each input carries its day in its own name.
+    table.setAttribute("role", "presentation");
+    const rows: Array<{
+        slot: DaySlot;
+        closedChk: HTMLInputElement;
+        openInput: HTMLInputElement;
+        closeInput: HTMLInputElement;
+    }> = [];
 
     const errorEl = _el("span", "gl-form-error");
     errorEl.hidden = true;
@@ -120,17 +92,23 @@ function formRender(
         const tr = _el("tr", "gl-form-hours__row");
 
         const dayTd = _el("td", "gl-form-hours__day");
-        dayTd.textContent = _getDayLabel(ctx.lang, day);
+        dayTd.textContent = _getDayLabel(day);
 
         const closedTd = _el("td", "gl-form-hours__closed");
         const closedChk = _el("input");
         closedChk.type = "checkbox";
-        closedChk.id = `gl-hours-${day}-closed`;
+        // Prefixed by the field: two hours fields on one form shared `gl-hours-mon-closed`.
+        closedChk.id = `gl-field-${fieldConfig.id}-${day}-closed`;
         closedChk.checked = slot.closed;
         closedChk.disabled = !!ctx.readOnly;
         const closedLbl = _el("label");
         closedLbl.htmlFor = closedChk.id;
         closedLbl.textContent = closedLabel;
+        // Named by its day AND its label: seven boxes all read « Closed » outside the grid,
+        // while the time fields of the same row say their day.
+        dayTd.id = `${closedChk.id}-day`;
+        closedLbl.id = `${closedChk.id}-label`;
+        closedChk.setAttribute("aria-labelledby", `${dayTd.id} ${closedLbl.id}`);
         closedTd.appendChild(closedChk);
         closedTd.appendChild(closedLbl);
 
@@ -140,7 +118,10 @@ function formRender(
         openInput.className = "gl-form-input gl-form-hours__time";
         openInput.value = slot.open;
         openInput.disabled = !!ctx.readOnly || slot.closed;
-        openInput.setAttribute("aria-label", `${_getDayLabel(ctx.lang, day)} open`);
+        openInput.setAttribute(
+            "aria-label",
+            _getLabelWith("form.aria.hoursOpen", _getDayLabel(day))
+        );
 
         const closeTd = _el("td");
         const closeInput = _el("input");
@@ -148,7 +129,10 @@ function formRender(
         closeInput.className = "gl-form-input gl-form-hours__time";
         closeInput.value = slot.close;
         closeInput.disabled = !!ctx.readOnly || slot.closed;
-        closeInput.setAttribute("aria-label", `${_getDayLabel(ctx.lang, day)} close`);
+        closeInput.setAttribute(
+            "aria-label",
+            _getLabelWith("form.aria.hoursClose", _getDayLabel(day))
+        );
 
         // Copy-to-all button on the first row
         const actionTd = _el("td");
@@ -159,14 +143,22 @@ function formRender(
             copyBtn.textContent = copyAllLabel;
             copyBtn.disabled = !!ctx.readOnly;
             copyBtn.addEventListener("click", () => {
-                const src = hours[day]?.[0] ?? _emptyDay();
+                const src = { ...(hours[day]?.[0] ?? _emptyDay()) };
                 for (const d of DAYS) {
                     hours[d] = [{ ...src }];
                 }
+                // The rows are updated IN PLACE: the field used to be rebuilt and swapped,
+                // which dropped the focus from this very button and the bridge's wiring of
+                // the field's error slot with it.
+                for (const row of rows) {
+                    Object.assign(row.slot, src);
+                    row.closedChk.checked = src.closed;
+                    row.openInput.value = src.open;
+                    row.closeInput.value = src.close;
+                    row.openInput.disabled = src.closed;
+                    row.closeInput.disabled = src.closed;
+                }
                 emit();
-                // Re-render by replacing the form in-place
-                const newForm = formRender(hours, fieldConfig, onChange, ctx);
-                wrap.replaceWith(newForm);
             });
             actionTd.appendChild(copyBtn);
         }
@@ -203,6 +195,7 @@ function formRender(
             }
         });
 
+        rows.push({ slot, closedChk, openInput, closeInput });
         openTd.appendChild(openInput);
         closeTd.appendChild(closeInput);
         tr.appendChild(dayTd);

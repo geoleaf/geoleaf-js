@@ -10,6 +10,9 @@ const lang_fr: Record<string, string> = {
 
     // Menu
     "measure.menu.title": "Outils de mesure",
+    "measure.aria.dragMenu": "Déplacer le menu de mesure",
+    "measure.aria.scrollUp": "Faire défiler vers le haut",
+    "measure.aria.scrollDown": "Faire défiler vers le bas",
     "measure.menu.handle": "Déplacer le menu",
     "measure.menu.close": "Fermer",
 
@@ -97,6 +100,14 @@ const lang_fr: Record<string, string> = {
     "measure.confirm.cancel": "Annuler",
     "measure.aria.exportBtn": "Exporter les mesures en GeoJSON",
     "measure.aria.deleteAnnotation": "Supprimer l'annotation",
+
+    // Keyboard runs, result announced, names of the recap and of a label
+    "measure.keyboard.prompt.rect": "Surface rectangle — deux coins opposés",
+    "measure.keyboard.prompt.circle": "Surface cercle — le centre, puis un point du bord",
+    "measure.recap.caption": "Sommets de la mesure en cours",
+    "measure.annotation.textLabel": "Texte de l'étiquette",
+    "measure.announce.distance": "Distance mesurée : {length}",
+    "measure.announce.area": "Surface mesurée : {area}, périmètre {perimeter}",
 };
 
 export default lang_fr;

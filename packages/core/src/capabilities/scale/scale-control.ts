@@ -39,6 +39,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
 import { blockMapPropagation } from "../../utils/controls/propagation-blocker.js";
 import { haversineDistance } from "../../utils/geo/haversine.js";
 import { scaleAtZoom, zoomAtScale } from "../../utils/general/scale-utils.js";
@@ -94,6 +95,7 @@ interface ScaleControlModule {
     _createZoomLevel(): void;
     _switchToEditMode(): void;
     _switchToDisplayMode(): void;
+    _closeEditMode(): void;
     _updateScale(): void;
     _calculateScale(zoom: number, lat?: number): number;
     _formatNumber(num: number): string;
@@ -287,14 +289,21 @@ const ScaleControl: ScaleControlModule = {
         this._scalePrefix = domCreate("span", "gl-scale-prefix", wrapper);
         this._scalePrefix.textContent = "1:";
 
-        // Create the initially displayed span (underlined and clickable) - contains only the denominator
-        this._numericElement = domCreate("span", "gl-scale-numeric-clickable", wrapper);
+        // The displayed denominator is a real button: reachable by Tab, activated by Enter
+        // and Space, named with the current scale (its `aria-label` follows `_updateScale`).
+        const editButton = domCreate("button", "gl-scale-numeric-clickable", wrapper);
+        editButton.type = "button";
+        this._numericElement = editButton;
         this._numericElement.textContent = "0";
 
         // Create the input (hidden initially) - contains only the denominator
         this._inputElement = domCreate("input", "gl-scale-numeric-input", wrapper);
         this._inputElement.type = "text";
         this._inputElement.placeholder = "250000";
+        // `title` shows the name `aria-label` gives screen readers (RGAA 11.1.3).
+        const inputName = getLabel("aria.scale.input");
+        this._inputElement.setAttribute("aria-label", inputName);
+        this._inputElement.title = inputName;
         this._inputElement.style.display = "none";
 
         // Prevent map interactions during editing
@@ -305,16 +314,24 @@ const ScaleControl: ScaleControlModule = {
             this._switchToEditMode();
         });
 
-        // Validate with Enter
-        this._inputElement.addEventListener("keypress", (e: KeyboardEvent) => {
+        // Enter applies, Escape cancels; both hand the focus back to the button, which the
+        // hidden input would otherwise drop on <body>.
+        this._inputElement.addEventListener("keydown", (e: KeyboardEvent) => {
             if (e.key === "Enter") {
+                e.preventDefault();
                 this._onScaleInputChange();
-                this._switchToDisplayMode();
+                this._closeEditMode();
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                this._closeEditMode();
             }
         });
 
-        // Validation on blur
+        // Leaving the input by Tab or pointer applies the value. The input is already hidden
+        // when Enter or Escape moved the focus: nothing is left to apply, or to cancel.
         this._inputElement.addEventListener("blur", () => {
+            if (this._inputElement?.style.display === "none") return;
             this._onScaleInputChange();
             this._switchToDisplayMode();
         });
@@ -348,7 +365,16 @@ const ScaleControl: ScaleControlModule = {
     },
 
     /**
-     * Switches to display mode (shows span)
+     * Leaves edit mode from the keyboard and gives the focus back to the scale button.
+     * @private
+     */
+    _closeEditMode() {
+        this._switchToDisplayMode();
+        this._numericElement?.focus();
+    },
+
+    /**
+     * Switches to display mode (shows the scale button)
      * @private
      */
     _switchToDisplayMode() {
@@ -372,7 +398,12 @@ const ScaleControl: ScaleControlModule = {
             if (this._config.scaleNumericEditable) {
                 // Update only the denominator (without '1:')
                 if (this._inputElement!.style.display === "none") {
-                    this._numericElement.textContent = this._formatNumber(scale);
+                    const denominator = this._formatNumber(scale);
+                    this._numericElement.textContent = denominator;
+                    this._numericElement.setAttribute(
+                        "aria-label",
+                        getLabel("aria.scale.edit", denominator)
+                    );
                 }
             } else {
                 // Non-editable mode: display "1:" + denominator
@@ -382,7 +413,7 @@ const ScaleControl: ScaleControlModule = {
 
         // Update zoom level
         if (this._zoomElement) {
-            this._zoomElement.textContent = `Zoom: ${Number(zoom).toFixed(2)}`;
+            this._zoomElement.textContent = getLabel("ui.scale.zoom", Number(zoom).toFixed(2));
         }
     },
 

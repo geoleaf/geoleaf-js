@@ -69,6 +69,7 @@ import {
 import { hideBootVeil, releaseThemelessReveal, showBootVeil } from "./init-reveal.js";
 import { events } from "../utils/general/event-listener-manager.js";
 import { resetAppReady } from "../kernel/shared/app-ready.js";
+import { ensureLiveRegions } from "../kernel/shared/live-announcer.js";
 import { wasDestroyed } from "../kernel/map/facade.js";
 import type { IMapAdapter } from "../contracts/map-adapter.contract.js";
 import { registerPresetDeclarations, registerPresetModules } from "../presets/apply-preset.js";
@@ -575,6 +576,10 @@ export async function bootWithPreset(
     _app._eventsMark = events.mark();
     // A veil the previous boot's reveal took down goes back up: this application starts too.
     showBootVeil();
+    // The page's two live regions, EMPTY, before anything is said: a region created with its
+    // text is not heard. Here and not in the globals (no <body> guaranteed at import), nor in the
+    // toasts (a profile can switch them off) — and before the boot-failure screen, which speaks.
+    ensureLiveRegions();
 
     // perf 5 — start bound of `geoleaf:startup-total`. UNCONDITIONAL on purpose, and it
     // must stay that way: the matching `geoleaf:initApp:ready` mark and the `measure()`

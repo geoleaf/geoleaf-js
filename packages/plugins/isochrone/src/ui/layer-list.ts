@@ -8,20 +8,18 @@
  * https://geoleaf.dev
  */
 
-import { createEl } from "@geoleaf/host-runtime";
+import { createEl, createReorderableList } from "@geoleaf/host-runtime";
 
 import type { IsochroneLayer, LayerStyle } from "../model.js";
 import { label, rowLabel } from "./messages.js";
 
 /**
- * Three rules this list keeps, and why
+ * Two rules this list keeps, and why
  *
- * 1. **The buttons come first, the drag second.** ▲ and ▼ serve the keyboard, the finger and
- *    the screen reader; the drag is a comfort for the mouse, and calls the same move. At the
- *    ends the button is DISABLED, not hidden: the tab order stays where the user left it.
- * 2. **The focus follows the moved row.** After a move the focus goes back to the same button
- *    of that row — to its other one when the row reached an end — and its new place is said.
- * 3. **The list is updated, never rebuilt.** Rows are kept by zone and moved in place; a
+ * 1. **The ordering is the shared one.** Up and down before the drag, the focus that follows the
+ *    moved row, the place said — `createReorderableList` of `@geoleaf/host-runtime`, which was
+ *    extracted from this file. What a row shows stays here.
+ * 2. **The list is updated, never rebuilt.** Rows are kept by zone and moved in place; a
  *    control that holds the focus is not written to, so a colour or an opacity being set is
  *    not reset under the user's hand. The settings are sent once per frame.
  */
@@ -33,8 +31,6 @@ interface LayerListActions {
     move(id: string, toIndex: number): void;
     remove(id: string): void;
     clear(): void;
-    /** Says a change to whoever does not see it. */
-    announce(message: string): void;
     /** Takes the focus once the list has no row left to hold it. */
     leaveFocus(): void;
 }
@@ -97,7 +93,6 @@ export function createLayerList(actions: LayerListActions): LayerList {
 
     const rows = new Map<string, Row>();
     let order: IsochroneLayer[] = [];
-    let dragged: string | null = null;
 
     // Settings sent once per frame: a colour picker or a slider fires on every pixel.
     const pending = new Map<string, LayerStyle>();
@@ -115,32 +110,24 @@ export function createLayerList(actions: LayerListActions): LayerList {
 
     const indexOf = (id: string): number => order.findIndex((l) => l.id === id);
 
-    /** Moves a zone, then puts the focus back on the row and says where it went. */
-    const moveBy = (id: string, step: -1 | 1): void => {
-        const from = indexOf(id);
-        if (from < 0) return;
-        actions.move(id, from + step);
-        const row = rows.get(id);
-        const to = indexOf(id);
-        const layer = order[to];
-        if (!row || !layer) return;
-        const preferred = step < 0 ? row.up : row.down;
-        (preferred.disabled ? (step < 0 ? row.down : row.up) : preferred).focus();
-        actions.announce(
-            label("isochrone.list.moved", {
-                row: rowLabel(layer.minutes, layer.mode),
-                rank: to + 1,
-                count: order.length,
-            })
-        );
-    };
+    const reorder = createReorderableList({
+        list,
+        move: (id, toIndex) => actions.move(id, toIndex),
+        movedMessage: (id, rank, count) => {
+            const layer = order[indexOf(id)];
+            return label("isochrone.list.moved", {
+                row: layer ? rowLabel(layer.minutes, layer.mode) : "",
+                rank,
+                count,
+            });
+        },
+    });
 
     const buildRow = (id: string): Row => {
         const item = createEl("li", "gl-isochrone__row");
         item.dataset.id = id;
         const handle = createEl("span", "gl-isochrone__handle", { "aria-hidden": "true" });
         handle.textContent = "⠇";
-        handle.draggable = true;
         const swatch = createEl("input", "gl-isochrone__swatch", { type: "color" });
         const name = createEl("span", "gl-isochrone__name");
         const visibility = rowButton("gl-isochrone__visibility", "◉");
@@ -163,8 +150,6 @@ export function createLayerList(actions: LayerListActions): LayerList {
             const layer = order[indexOf(id)];
             if (layer) actions.setVisible(id, !layer.visible);
         });
-        up.addEventListener("click", () => moveBy(id, -1));
-        down.addEventListener("click", () => moveBy(id, 1));
         remove.addEventListener("click", () => {
             const at = indexOf(id);
             actions.remove(id);
@@ -175,24 +160,7 @@ export function createLayerList(actions: LayerListActions): LayerList {
             else actions.leaveFocus();
         });
 
-        handle.addEventListener("dragstart", (e: DragEvent) => {
-            dragged = id;
-            e.dataTransfer?.setData("text/plain", id);
-            if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-        });
-        handle.addEventListener("dragend", () => {
-            dragged = null;
-        });
-        item.addEventListener("dragover", (e: DragEvent) => {
-            if (dragged !== null) e.preventDefault();
-        });
-        item.addEventListener("drop", (e: DragEvent) => {
-            e.preventDefault();
-            const moving = dragged;
-            dragged = null;
-            const to = indexOf(id);
-            if (moving !== null && moving !== id && to >= 0) actions.move(moving, to);
-        });
+        reorder.wire(id, { item, up, down, handle });
 
         return { item, swatch, name, visibility, up, down, remove, opacity };
     };
@@ -212,7 +180,7 @@ export function createLayerList(actions: LayerListActions): LayerList {
                 pending.delete(id);
             }
         }
-        order.forEach((layer, i) => {
+        order.forEach((layer) => {
             let row = rows.get(layer.id);
             if (!row) {
                 row = buildRow(layer.id);
@@ -230,12 +198,8 @@ export function createLayerList(actions: LayerListActions): LayerList {
             row.up.setAttribute("aria-label", label("isochrone.list.up", { row: text }));
             row.down.setAttribute("aria-label", label("isochrone.list.down", { row: text }));
             row.remove.setAttribute("aria-label", label("isochrone.list.remove", { row: text }));
-            row.up.disabled = i === 0;
-            row.down.disabled = i === order.length - 1;
-            // Moved only when out of place: a node taken out of the page loses the focus.
-            if (list.children[i] !== row.item)
-                list.insertBefore(row.item, list.children[i] ?? null);
         });
+        reorder.arrange(order.map((l) => l.id));
         empty.hidden = order.length > 0;
         clear.hidden = order.length === 0;
     };

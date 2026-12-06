@@ -4,14 +4,16 @@ title: field-renderer — les composants de champ, la modale et le pont de formu
 lib_id: field-renderer
 package: "@geoleaf/field-renderer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5a8ed8299
-date: 27 novembre 2026
+verifie_contre: ed1ea0100
+date: 06 décembre 2026
 ---
 
 # field-renderer — les composants de champ, la modale et le pont de formulaire
 
 **Type :** bibliothèque partagée · **Paquet :** `@geoleaf/field-renderer` ·
 **Code :** `packages/libs/field-renderer/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : l'option vide d'une liste n'est jamais vide — `emptyLabel`, à défaut « — Aucun choix — » (`form.label.noChoice`, six langues ; HTML refuse une option sans texte ni `label`) ; le SVG de fermeture de la fenêtre responsive est en `aria-hidden`.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -289,13 +291,20 @@ croix, Échap (le piège de focus) et le clic sur le fond appelaient toujours `d
 annulation : l'appelant retirait la forme en cours pendant que son écriture était en vol, et
 l'enregistrement aboutissait sur une forme qui n'était plus à l'écran.
 
-Un drapeau `busy`, écrit par `setBusy` et remis à faux au `teardown`, fait refuser à `doClose` toute
-fermeture NON forcée ; la croix est désactivée avec les trois autres boutons. Une fermeture forcée
+Un drapeau `busy`, écrit par `setFooterBusy` et remis à faux au `teardown`, fait refuser à `doClose`
+toute fermeture NON forcée ; la croix est tenue avec les trois autres boutons. Une fermeture forcée
 passe toujours : c'est la sortie de l'appelant, et celle du succès.
 
 ⚠️ **Ce que ça suppose** : que l'écriture se termine. Une promesse `onSave` qui ne se résout jamais
-laisse la fiche sans issue — Annuler était déjà désactivé dans cet état, la croix l'est désormais
-aussi. L'appelant en est le garant.
+laisse la fiche sans issue — Annuler était déjà tenu dans cet état, la croix l'est désormais aussi.
+L'appelant en est le garant.
+
+**Tenus, plus désactivés (03/12/2026).** Les boutons du pied ne passent plus `disabled` : un bouton
+focalisé qui le devient fait tomber le focus sur le `body`, et l'utilisateur qui venait de presser
+« Enregistrer » retrouvait son clavier hors de la fenêtre. `setFooterBusy` marque **occupé** le
+bouton qui travaille (`setBusy` de `@geoleaf/host-runtime` : `aria-busy` et `aria-disabled`) —
+Enregistrer, ou Supprimer pendant `onDelete` — et **tient** les autres (`holdButton`) : ils gardent le
+focus, se lisent indisponibles, et avalent un second appui.
 
 **Preuve.** `src/__tests__/modal.test.ts` : croix, Échap, fond et `close()` pendant un `onSave` en
 attente — vu rouge sur la croix encore active ; fermeture forcée ; croix rendue après un échec.
@@ -329,6 +338,54 @@ ouvert. La règle et sa limite vivent avec le piège de focus, dans la fiche
 form overlay in the body » ; sa forme d'avant 1.4.4 a été vue rouge à 9999 — jsdom ne calcule pas
 la cascade : le test juge la valeur en ligne, qui est celle qui décide, et l'ordre dans le corps) et `src/__tests__/field-renderer.test.ts` (« a tap on the zone itself gives the focus
 to its input », vu rouge).
+
+## Le formulaire au clavier et au lecteur d'écran (05/12/2026)
+
+Cinq composants ne se pilotaient qu'au pointeur, ou se lisaient mal :
+
+- **Champ requis.** L'astérisque est du CSS : certains lecteurs disent « étoile », d'autres rien.
+  `_wireRequired` (`field-renderer-bridge.ts`) ajoute au libellé le mot « obligatoire »
+  (`form.label.required`), visuellement caché (`.gl-form-sr-only`), et pose `aria-required` sur
+  un contrôle simple. Un groupe porte le mot par sa légende. L'astérisque garde un texte de
+  remplacement vide (`content: " *" / ""`).
+- **Notation.** C'était une rangée de boutons nommés « 3 stars » en toute langue, reconstruite à
+  chaque clic et à chaque survol : le focus tombait sur `<body>` dès la première pression. Elle
+  devient un groupe de vraies radios sous une légende (`buildStarRadios`, `types/rating.ts`) :
+  une radio par cran (deux par étoile en demi-étoiles), nommée « 3 sur 5 » (`form.aria.stars`),
+  repeinte EN PLACE. Les flèches sont celles du navigateur. Le formulaire d'avis (`reviews.ts`)
+  prend les mêmes radios, et ses deux champs reçoivent un nom (le texte indicatif n'en est pas un).
+  La note affichée en lecture (`buildStarDisplay`) est une image nommée par la même clé
+  (`role="img"`, « 3,5 sur 5 », le nombre écrit dans la langue de la carte) : son nom était
+  « 3.5/5 », sans un mot.
+- **Galerie.** Le « + » était une `div` cliquable autour d'un champ caché par `display: none` :
+  aucune photo ne s'ajoutait au clavier. C'est désormais un bouton. Chaque photo a ses boutons
+  « avancer » et « reculer » ; le focus suit la photo, et le nom du bouton focalisé dit sa
+  nouvelle place. Le glisser reste pour la souris. `createReorderableList` est écarté : il
+  ordonne par identité stable, et une galerie peut porter deux fois la même URL. Le champ est un
+  `fieldset` : l'erreur décrit le groupe, qui survit à la reconstruction de la grille.
+- **Horaires.** Le `span` de libellé devient une légende. L'id `gl-hours-mon-closed`, partagé par
+  tous les champs d'horaires d'une page, est préfixé par le champ. Les heures sont nommées dans la
+  langue active (`form.aria.hoursOpen`, `hoursClose`) ; chaque case « Fermé » est nommée par son jour et son libellé (`aria-labelledby`), sept « Fermé » identiques hors de la grille sinon. « Copier sur tous les jours » remplaçait le
+  champ entier, ce qui perdait le focus et le câblage d'erreur du pont : les lignes sont
+  désormais mises à jour en place. Les noms des jours, « Fermé » et « Copier sur tous les jours »
+  viennent du catalogue (`form.hours.day.<code>`, `form.hours.closed`, `form.hours.copyAll`) : le
+  composant tenait sa propre table des six langues, qu'un profil ne pouvait pas surcharger.
+- **Étiquettes.** La croix disait « Remove x » en anglais. Elle nomme l'étiquette dans la langue
+  active (`form.aria.tagRemove`), et rend le focus au champ de saisie.
+
+`_controlOf` traite un enveloppant qui EST un groupe (galerie, horaires) comme son propre
+contrôle : `querySelector` ne cherche que dessous, et trouvait le champ de fichier caché.
+Cibles du pointeur fin à 24 px (croix de galerie et d'étiquette, étoiles, déplacements) dans
+`css/form-a11y.css`, chargé avant `css/form-touch.css`, qui garde 44 px au doigt.
+
+Le titre de la fenêtre de formulaire (`.gl-form-modal__title`, `css/form-modal-base.css`) passe
+à la ligne au lieu de finir en points de suspension : sur une fenêtre étroite (un téléphone, un
+écran zoomé à 400 %), il disait « Créer une ent… » et rien ne donnait la suite.
+
+**Preuves.** `src/__tests__/field-a11y.test.ts` : onze cas, tous rouges sur le code d'origine.
+Rendu regardé sur la cellule `finale-full` (clair, sombre, téléphone), field-renderer servi sur
+l'origine de la cellule. Poids : field-renderer passe de 22,4 à 24,0 Ko gz, editor de 55,6 à
+57,2 Ko gz au boot (alerte à 54, échec à 61).
 
 ## Décisions de conception
 

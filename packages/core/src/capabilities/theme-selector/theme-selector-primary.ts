@@ -40,6 +40,23 @@ function attachPrimaryButtonHandler(
 }
 
 /**
+ * Brings a focused theme button whole into the bar that scrolls it.
+ *
+ * Narrower than its themes, the bar scrolls sideways; a browser leaves a half-visible button as
+ * is when it takes the focus, and a theme cut at the bar's edge cannot be read. Only `scroller`
+ * moves — never the map or the page around it.
+ *
+ * @param btn - The button that took the focus.
+ * @param scroller - The element whose horizontal scroll holds the buttons.
+ */
+function revealInBar(btn: HTMLElement, scroller: HTMLElement): void {
+    const bar = scroller.getBoundingClientRect();
+    const r = btn.getBoundingClientRect();
+    if (r.right > bar.right) scroller.scrollLeft += r.right - bar.right;
+    else if (r.left < bar.left) scroller.scrollLeft -= bar.left - r.left;
+}
+
+/**
  * Updates the active state of the primary buttons and manages the compact scroll.
  *
  * @param themeId - ID of the active theme
@@ -48,11 +65,9 @@ export function updateUIStatePrimary(themeId: string): void {
     if (!_state.primaryContainer) return;
     const buttons = _state.primaryContainer.querySelectorAll<HTMLElement>(".gl-theme-btn");
     buttons.forEach((btn) => {
-        if (btn.dataset.themeId === themeId) {
-            btn.classList.add("gl-theme-btn--active");
-        } else {
-            btn.classList.remove("gl-theme-btn--active");
-        }
+        const active = btn.dataset.themeId === themeId;
+        btn.classList.toggle("gl-theme-btn--active", active);
+        btn.setAttribute("aria-pressed", String(active));
     });
     // Compact mode: scroll to the active theme (Phase 4)
     if (_state.primaryScrollEl) {
@@ -147,21 +162,32 @@ export function createPrimaryUI(setThemeFn: (id: string) => Promise<void>): void
         btn.type = "button";
         btn.dataset.themeId = theme.id;
         btn.title = theme.description || theme.label;
+        // The label names the theme at every width: where the sheet hides the label span
+        // (phone), the name fell back to `title` — the description, which two themes may
+        // share. The `title` stays the button's description.
+        btn.setAttribute("aria-label", theme.label);
 
         // Button content: icon + label
         const iconSpan = domCreate("span", "gl-theme-btn__icon", btn);
         iconSpan.textContent = theme.icon || "";
+        // The icon is decoration (often an emoji): the label alone names the theme.
+        iconSpan.setAttribute("aria-hidden", "true");
 
         const labelSpan = domCreate("span", "gl-theme-btn__label", btn);
         labelSpan.textContent = theme.label;
 
-        // Mark the active theme
-        if (theme.id === _state.currentTheme) {
-            btn.classList.add("gl-theme-btn--active");
-        }
+        // Mark the active theme, for sight and for assistive technology alike
+        const active = theme.id === _state.currentTheme;
+        if (active) btn.classList.add("gl-theme-btn--active");
+        btn.setAttribute("aria-pressed", String(active));
 
         // Click handler
         attachPrimaryButtonHandler(btn, theme, setThemeFn);
+
+        // Focus handler: the button is brought whole into the bar when the bar scrolls. The
+        // button is rebuilt with the bar, so the listener goes with it.
+        const scroller = btnParent;
+        btn.addEventListener("focus", () => revealInBar(btn, scroller));
     });
 
     if (isCompact) {

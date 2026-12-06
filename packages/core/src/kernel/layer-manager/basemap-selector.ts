@@ -11,7 +11,8 @@
  *
  * DEPENDENCIES:
  * - GeoLeaf.Log (optional)
- * - GeoLeaf.Baselayers (optional, for getActiveId and setBaseLayer)
+ * - GeoLeaf.Baselayers (optional, for getActiveKey and setBaseLayer)
+ * - the basemaps state's active-key subscription, which keeps the list on the basemap that is on
  *
  * EXPOSE:
  * - GeoLeaf._LayerManagerBasemapSelector
@@ -22,6 +23,7 @@ import { Baselayers } from "../../api/geoleaf.baselayers.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { registerLifecycleTeardown } from "../shared/lifecycle.js";
+import { _onActiveKeyChange } from "../basemaps/basemaps-state.js";
 
 interface BasemapSectionItem {
     id: string;
@@ -40,6 +42,7 @@ export interface BasemapSection {
 
 interface BasemapSelectorInstance {
     _externalHandler?: (e: CustomEvent<{ key?: string }>) => void;
+    _unsubscribeActiveKey?: () => void;
     render(section: BasemapSection, sectionEl: HTMLElement): void;
     _attachChangeHandler(select: HTMLSelectElement): void;
     _attachExternalListener(select: HTMLSelectElement): void;
@@ -57,9 +60,11 @@ const _LayerManagerBasemapSelector: BasemapSelectorInstance = {
         );
 
         const select = domCreate("select", "gl-layer-manager__basemap-select__select", container);
-        // WCAG 2.1 AA (4.1.2 Name, Role, Value): basemap <select> has no
-        // associated <label>; expose an accessible name for screen readers.
-        select.setAttribute("aria-label", getLabel("aria.layer.basemap_select"));
+        // The basemap <select> has no associated <label>: `aria-label` gives screen readers its
+        // name (WCAG 4.1.2), and `title` shows the same name to everyone else (RGAA 11.1.3).
+        const name = getLabel("aria.layer.basemap_select");
+        select.setAttribute("aria-label", name);
+        select.title = name;
 
         if (Array.isArray(section.items)) {
             section.items.forEach((item) => {
@@ -104,6 +109,14 @@ const _LayerManagerBasemapSelector: BasemapSelectorInstance = {
     },
 
     _attachExternalListener(select: HTMLSelectElement) {
+        // The public event alone missed the boot: the first activation is deferred until the
+        // style has loaded and passes `silent`, so the list, rendered before, kept showing its
+        // first option while another basemap was on. The state's own subscription fires on
+        // every path, silent or not.
+        this._unsubscribeActiveKey?.();
+        this._unsubscribeActiveKey = _onActiveKeyChange((key) => {
+            if (key && Array.from(select.options).some((o) => o.value === key)) select.value = key;
+        });
         if (typeof document !== "undefined") {
             if (this._externalHandler) {
                 document.removeEventListener(
@@ -128,6 +141,10 @@ const _LayerManagerBasemapSelector: BasemapSelectorInstance = {
     },
 
     destroy() {
+        if (this._unsubscribeActiveKey) {
+            this._unsubscribeActiveKey();
+            delete this._unsubscribeActiveKey;
+        }
         if (this._externalHandler) {
             document.removeEventListener(
                 "geoleaf:basemap:change",

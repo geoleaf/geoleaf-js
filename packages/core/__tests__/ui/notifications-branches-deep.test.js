@@ -396,7 +396,9 @@ describe("notifications — NotificationSystem", () => {
             sys.show("Info1", "info");
             sys.show("Info2", "info");
             // Error has higher priority — it must replace one, not stack on top.
-            const t = sys.show("Critical!", "error");
+            // A temporary error (explicit duration): errors persist by default, and a
+            // persistent one waits for its own budget instead of evicting.
+            const t = sys.show("Critical!", "error", 5000);
             expect(t).not.toBeNull();
             expect(t.classList.contains("gl-toast--error")).toBe(true);
             // Exactly one info was marked for removal, and the live count is unchanged.
@@ -417,9 +419,9 @@ describe("notifications — NotificationSystem", () => {
             expect(visibleToasts().length).toBe(2);
 
             sys.disable(); // `_processQueue` short-circuits — the queue piles up
-            sys.show("Err1", "error");
-            sys.show("Err2", "error");
-            sys.show("Err3", "error");
+            sys.show("Err1", "error", 5000);
+            sys.show("Err2", "error", 5000);
+            sys.show("Err3", "error", 5000);
             expect(sys._queue.length).toBe(3);
 
             sys.enable(); // single `_processQueue()` pass over the 3 queued errors
@@ -824,17 +826,38 @@ describe("notifications — NotificationSystem", () => {
             return { sys, toast: sys.show(message, type) };
         };
 
-        it('announces itself as role="alert", politely by default', () => {
-            const { sys, toast } = showToast("hello");
-            expect(toast.getAttribute("role")).toBe("alert");
-            expect(toast.getAttribute("aria-live")).toBe("polite");
-            sys.destroy();
+        /**
+         * 🛑 A toast is SAID through the page's persistent polite region — never through a live
+         * region of its own. Each toast was a `role="alert"` node inserted already filled: a
+         * screen reader saw a new node, not a change, and often said nothing.
+         */
+        it("is said through the shared polite region, and is not a live region itself", async () => {
+            vi.useFakeTimers();
+            try {
+                const { sys, toast } = showToast("hello");
+                expect(toast.hasAttribute("role")).toBe(false);
+                expect(toast.hasAttribute("aria-live")).toBe(false);
+                const region = document.getElementById("gl-live-polite");
+                expect(region).not.toBeNull();
+                vi.advanceTimersByTime(50);
+                expect(region.textContent).toBe("hello");
+                sys.destroy();
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
-        it('escalates aria-live to "assertive" for errors', () => {
-            const { sys, toast } = showToast("boom", "error");
-            expect(toast.getAttribute("aria-live")).toBe("assertive");
-            sys.destroy();
+        it("says an error through the assertive region", async () => {
+            vi.useFakeTimers();
+            try {
+                const { sys } = showToast("boom", "error");
+                vi.advanceTimersByTime(50);
+                expect(document.getElementById("gl-live-assertive").textContent).toBe("boom");
+                expect(document.getElementById("gl-live-polite").textContent).toBe("");
+                sys.destroy();
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it("types the toast with a `gl-toast--<type>` modifier", () => {

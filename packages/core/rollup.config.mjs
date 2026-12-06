@@ -576,6 +576,9 @@ function publicSubpathEntries() {
         "src/capabilities/legend/public-api.ts", // "./capabilities/legend/public-api.js"
         "src/capabilities/pwa/public-api.ts", // "./capabilities/pwa/public-api.js"
         "src/capabilities/filter/engine/index.ts", // "./capabilities/filter/engine/index.js"
+        // Consumed by a plugin (routing bundles it): entry status keeps its exports whole even
+        // before, or without, a core module importing it.
+        "src/capabilities/map-access/coordinate-parser.ts", // "./capabilities/map-access/coordinate-parser.js"
     ];
 }
 

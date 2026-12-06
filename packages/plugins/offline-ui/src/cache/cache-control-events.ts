@@ -168,6 +168,7 @@ export function handleLayersToggle(self: CacheControlState): void {
 
     if (self._layersToggleBtn) {
         self._layersToggleBtn.textContent = collapsed ? "\u25B2" : "\u25BC";
+        self._layersToggleBtn.setAttribute("aria-expanded", String(!collapsed));
     }
 }
 
@@ -180,6 +181,7 @@ export function handleStatusToggle(self: CacheControlState): void {
 
     if (self._statusToggleBtn) {
         self._statusToggleBtn.textContent = collapsed ? "\u25B2" : "\u25BC";
+        self._statusToggleBtn.setAttribute("aria-expanded", String(!collapsed));
     }
 }
 
@@ -188,6 +190,7 @@ export function toggleCollapsed(self: CacheControlState): void {
     if (!self._container) return;
     const isCollapsed = self._container.classList.toggle("gl-cache-control--collapsed");
     self.options.collapsed = isCollapsed;
+    self._toggleBtn?.setAttribute("aria-expanded", String(!isCollapsed));
 }
 
 // ─── Cleanup ─────────────────────────────────────────────────────────

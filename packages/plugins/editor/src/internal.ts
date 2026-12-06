@@ -79,3 +79,18 @@ export function _getMapFacade(): EditorMapFacade | null {
     const facade = getGeoLeaf()?.Core?.getMap?.() as EditorMapFacade | undefined;
     return facade ?? null;
 }
+
+/**
+ * Whether `el` was just activated from the keyboard, for a control whose click event is not at
+ * hand: a key leaves its focus visible, a pointer does not.
+ *
+ * @param el - The control activated.
+ */
+export function activatedByKey(el: HTMLElement): boolean {
+    try {
+        return el.matches(":focus-visible");
+    } catch {
+        // An engine that does not know the selector: the pointer path, as before.
+        return false;
+    }
+}

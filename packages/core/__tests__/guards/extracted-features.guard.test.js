@@ -61,6 +61,10 @@ const EXTRACTED_FEATURES = [
             /geoleaf\.geocoding/,
         ],
         allow: [/modules\.geocoding/],
+        // Consumer seams: core files that READ the plugin's public namespace at call time and
+        // degrade without it. Not a residue of the extraction — the opposite: the core asks the
+        // plugin, it does not carry it. Named one by one, so a new reader is a decision.
+        seams: ["capabilities/map-access/address-search.ts"],
     },
     {
         feature: "table",
@@ -313,6 +317,7 @@ describe("test-garde — extracted features are absent from packages/core/src", 
             it("no implementation tokens remain (config-key refs allowlisted)", () => {
                 const hits = [];
                 for (const [rel, code] of contents) {
+                    if (spec.seams?.includes(rel.split(path.sep).join("/"))) continue;
                     code.split(/\r?\n/).forEach((line, i) => {
                         if (spec.allow.some((rx) => rx.test(line))) return;
                         if (spec.tokens.some((rx) => rx.test(line))) {

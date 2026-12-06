@@ -563,7 +563,9 @@ describe("_checkQuota", () => {
 });
 
 describe("_updateProgressUI", () => {
-    test("avec taille téléchargée → libellé détaillé MB", () => {
+    // The sizes used to end in a bare « MB », English in the six languages: they are
+    // `formatSize`'s, in the active language — French here, so « Mo ».
+    test("avec taille téléchargée → libellé détaillé, unité de la langue active", () => {
         const els = buildElements();
         DownloadHandler.init(control, els);
         DownloadHandler._updateProgressUI({
@@ -574,7 +576,8 @@ describe("_updateProgressUI", () => {
             estimatedTotalSize: 4_194_304,
         });
         expect(els.progressFill.style.width).toBe("42%");
-        expect(els.progressText.textContent).toContain("MB");
+        expect(els.progressText.textContent).toMatch(/1\sMo \/ 4\sMo/);
+        expect(els.progressText.textContent).not.toContain("MB");
         expect(els.progressText.textContent).toContain("42%");
     });
 

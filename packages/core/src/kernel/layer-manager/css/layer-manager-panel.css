@@ -195,7 +195,14 @@
 }
 
 /* En-tête cliquable de l'accordéon */
+/* A <button> since it became keyboard-operable: full width, no native chrome. */
 .gl-layer-manager__accordion-header {
+    box-sizing: border-box;
+    width: 100%;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    text-align: start;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -392,7 +399,7 @@
     width: 100%;
     padding: 4px 6px;
     border-radius: 6px;
-    border: 1px solid var(--gl-color-border-soft);
+    border: 1px solid var(--gl-color-border-field);
     background-color: var(--gl-color-bg-surface);
     color: var(--gl-color-text-main);
     box-sizing: border-box;
@@ -431,5 +438,5 @@
 
 .gl-layer-manager__filter-input::placeholder {
     color: var(--gl-color-text-muted);
-    opacity: 0.9;
+    opacity: 1;
 }

@@ -659,7 +659,7 @@ test("[editor] offline, saving a drawn point enqueues it to the Storage sync que
     await context.setOffline(false);
 });
 
-test("[editor] full variant — editor surface passes WCAG 2.1 AA axe scan", async ({ page }) => {
+test("[editor] full variant — editor surface passes WCAG 2.2 AA axe scan", async ({ page }) => {
     await armEditor(page);
     // The core "Chargement des données…" toast (transient, fired by the external
     // qgis.geoleaf.dev layer fetch) carries a known low-contrast style; wait for it

@@ -1,12 +1,11 @@
 /*!
  * @geoleaf-plugins/print — Preview modal DOM (PLUGINS S6)
  *
- * Builds the preview modal's element tree and hands back typed references to
- * every node the interaction layer needs. Structure only: the sole listener set
- * here is the content-level `stopPropagation`, which exists to keep a click
- * inside the dialog from reaching the closing overlay — that is a property of
- * the tree, not a behaviour. Everything semantic (close, recompose, export) is
- * wired by `modal-open.ts`.
+ * Builds the content of the preview modal and hands back typed references to
+ * every node the interaction layer needs. Structure only, and no frame: the
+ * overlay, the dialog panel, its name, the focus trap and the return of the
+ * focus are the shared modal shell's, which `modal-open.ts` mounts this content
+ * in. Everything semantic (close, recompose, export) is wired there too.
  *
  * Ids and class names are contractual: `geoleaf-print.css` and the test suite
  * both address the modal through them.
@@ -35,8 +34,10 @@ export interface CheckboxRef {
 
 /** Typed handles on every node the modal's behaviour needs. */
 export interface ModalDom {
-    modal: HTMLDivElement;
-    overlay: HTMLDivElement;
+    /** The children of the dialog panel, in order: header, body, status line, footer. */
+    parts: HTMLElement[];
+    /** The heading — the dialog's accessible name. */
+    heading: HTMLHeadingElement;
     closeBtn: HTMLButtonElement;
     titleInput: HTMLInputElement;
     previewImg: HTMLImageElement;
@@ -47,11 +48,23 @@ export interface ModalDom {
     /** Only built when plugin-measure is loaded. */
     annot: CheckboxRef | null;
     descArea: HTMLTextAreaElement;
-    redefineLink: HTMLAnchorElement;
+    redefineBtn: HTMLButtonElement;
     formatSelect: HTMLSelectElement;
     exportButtons: Array<{ format: string; btn: HTMLButtonElement }>;
     /** Where an export that produced nothing says why — announced, the modal staying open. */
     status: HTMLDivElement;
+}
+
+/**
+ * Puts a picture in the preview, and the image into the wrapper the first time — before
+ * the spinner, which overlays it.
+ *
+ * @param dom The modal's elements.
+ * @param src The composed page, as a data URL.
+ */
+export function showPreview(dom: Pick<ModalDom, "previewImg" | "spinner">, src: string): void {
+    dom.previewImg.src = src;
+    if (!dom.previewImg.isConnected) dom.spinner.before(dom.previewImg);
 }
 
 /** Inputs needed to lay out the modal — no map state, no session. */
@@ -68,18 +81,18 @@ interface ModalDomInputs {
     hasMeasure: boolean;
 }
 
-function _buildHeader(title: string): { header: HTMLDivElement; closeBtn: HTMLButtonElement } {
+function _buildHeader(getLabel: ModalDomInputs["getLabel"]) {
     const header = _el("div", "gl-print-modal__header");
-    const h = _el("h2", "gl-print-modal__title");
-    h.textContent = title;
+    const heading = _el("h2", "gl-print-modal__title");
+    heading.textContent = getLabel("print.modal.title");
     const closeBtn = _el("button", "gl-print-modal__close", {
-        "aria-label": "Fermer",
+        "aria-label": getLabel("print.modal.close"),
         type: "button",
     });
     closeBtn.textContent = "×";
-    header.appendChild(h);
+    header.appendChild(heading);
     header.appendChild(closeBtn);
-    return { header, closeBtn };
+    return { header, heading, closeBtn };
 }
 
 function _buildCheckbox(id: string, label: string, checked: boolean): CheckboxRef {
@@ -121,7 +134,11 @@ function _buildDescField(getLabel: ModalDomInputs["getLabel"]) {
     return { wrap, area };
 }
 
-/** Preview image plus the spinner overlaid on it. */
+/**
+ * Preview image plus the spinner overlaid on it. The image is built here but enters the
+ * wrapper with its first picture (`showPreview`): an `<img>` without `src` is invalid HTML,
+ * and a placeholder `src` would claim a preview that is not there yet.
+ */
 function _buildPreview() {
     const wrap = _el("div", "gl-print-preview-wrap");
     const img = _el("img", "gl-print-preview-img");
@@ -129,15 +146,20 @@ function _buildPreview() {
     const spinner = _el("div", "gl-print-spinner");
     spinner.innerHTML = `<div class="gl-print-spinner__icon"></div>`; // SAFE: static markup
     spinner.style.display = "none";
-    wrap.appendChild(img);
     wrap.appendChild(spinner);
     return { wrap, img, spinner };
 }
 
-/** The four overlay checkboxes; `annot` is null when plugin-measure is absent. */
+/**
+ * The four overlay checkboxes, grouped under one legend; `annot` is null when plugin-measure
+ * is absent.
+ */
 function _buildChecks(inputs: ModalDomInputs) {
     const { getLabel, config, opts } = inputs;
-    const wrap = _el("div", "gl-print-checks");
+    const wrap = _el("fieldset", "gl-print-checks");
+    const legendEl = _el("legend", "gl-print-checks__legend");
+    legendEl.textContent = getLabel("print.modal.options");
+    wrap.appendChild(legendEl);
 
     const legend = _buildCheckbox(
         "gl-print-chk-legend",
@@ -187,11 +209,20 @@ function _buildFooter(inputs: ModalDomInputs) {
     const footerLeft = _el("div", "gl-print-footer-left");
     const scaleLocked = _el("span", "gl-print-scale-locked");
     scaleLocked.title = getLabel("print.modal.scaleLocked");
-    scaleLocked.textContent = `🔒 1:${formatScaleDenominator(lockedScale)}`;
+    // The padlock is drawn, the words are read: a screen reader said « padlock » and left the
+    // scale's meaning to the eye (RGAA 13.5).
+    const padlock = _el("span", "", { "aria-hidden": "true" });
+    padlock.textContent = "🔒 ";
+    const spoken = _el("span", "gl-sr-only");
+    spoken.textContent = `${getLabel("print.aria.scaleLocked")} `;
+    scaleLocked.append(padlock, spoken, `1:${formatScaleDenominator(lockedScale)}`);
     footerLeft.appendChild(scaleLocked);
 
+    // `title` beside `aria-label`: a field named by `aria-label` alone has a label no one sees
+    // (RGAA 11.1.3); the tooltip shows it to the pointer, which is the technique the test accepts.
     const formatSelect = _el("select", "gl-print-format-select", {
         "aria-label": getLabel("print.modal.format"),
+        title: getLabel("print.modal.format"),
     });
     (config.availableFormats ?? ["A4", "A3"]).forEach((fmt) => {
         const opt = _el("option", "", { value: fmt });
@@ -223,25 +254,17 @@ function _buildFooter(inputs: ModalDomInputs) {
 // Public API
 // ---------------------------------------------------------------------------
 
-/** Id of the modal root — also used to evict a stale modal before opening a new one. */
+/** Id given to the modal's overlay — also used to evict a stale modal before opening a new one. */
 export const MODAL_ID = "gl-print-modal";
 
 /**
- * Builds the whole modal tree, detached from the document.
- * The caller mounts it and wires every semantic listener.
+ * Builds the content of the modal, detached from the document.
+ * The caller mounts it in the modal shell and wires every semantic listener.
  */
 export function buildModalDom(inputs: ModalDomInputs): ModalDom {
     const { getLabel, config, opts } = inputs;
 
-    const modal = _el("div", "gl-print-modal");
-    modal.id = MODAL_ID;
-
-    const overlay = _el("div", "gl-print-modal__overlay");
-    const content = _el("div", "gl-print-modal__content");
-    // Keeps a click inside the dialog from reaching the closing overlay.
-    content.onclick = (e) => e.stopPropagation();
-
-    const { header, closeBtn } = _buildHeader(getLabel("print.modal.title"));
+    const { header, heading, closeBtn } = _buildHeader(getLabel);
 
     const body = _el("div", "gl-print-modal__body");
     const title = _buildTitleField(getLabel, opts.title ?? config.title);
@@ -249,30 +272,24 @@ export function buildModalDom(inputs: ModalDomInputs): ModalDom {
     const checks = _buildChecks(inputs);
     const desc = _buildDescField(getLabel);
 
-    const redefineLink = _el("a", "gl-print-redefine", { href: "#", role: "button" });
-    redefineLink.textContent = getLabel("print.modal.redefineExtent");
+    const redefineBtn = _el("button", "gl-print-redefine", { type: "button" });
+    redefineBtn.textContent = getLabel("print.modal.redefineExtent");
 
     body.appendChild(title.wrap);
     body.appendChild(preview.wrap);
     body.appendChild(checks.wrap);
     body.appendChild(desc.wrap);
-    body.appendChild(redefineLink);
+    body.appendChild(redefineBtn);
     body.appendChild(_el("hr", "gl-print-separator"));
 
     const { footer, formatSelect, exportButtons } = _buildFooter(inputs);
 
-    content.appendChild(header);
-    content.appendChild(body);
     const status = _el("div", "gl-print-status", { role: "status", "aria-live": "polite" });
     status.hidden = true;
-    content.appendChild(status);
-    content.appendChild(footer);
-    modal.appendChild(overlay);
-    modal.appendChild(content);
 
     return {
-        modal,
-        overlay,
+        parts: [header, body, status, footer],
+        heading,
         closeBtn,
         titleInput: title.input,
         previewImg: preview.img,
@@ -282,7 +299,7 @@ export function buildModalDom(inputs: ModalDomInputs): ModalDom {
         north: checks.north,
         annot: checks.annot,
         descArea: desc.area,
-        redefineLink,
+        redefineBtn,
         formatSelect,
         exportButtons,
         status,

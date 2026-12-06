@@ -143,8 +143,9 @@ Object.assign(LS, {
         checkbox.name = `geoleaf-cache-layer-${layerId}`;
         checkbox.dataset.layerId = layerId;
         checkbox.dataset.type = "layer";
-        // The name sits in the next cell, not in a <label>: the box carries it itself.
-        checkbox.setAttribute("aria-label", layerId);
+        // The name sits in the next cell, not in a <label>: the box points at it. Named by
+        // `aria-label` alone, the box had a label no sighted user could read (RGAA 11.1.3).
+        checkbox.setAttribute("aria-labelledby", `geoleaf-cache-layer-name-${layerId}`);
 
         if (!profileCacheEnabled) {
             checkbox.disabled = true;
@@ -180,12 +181,12 @@ Object.assign(LS, {
 
         const td2 = createElement("td", "gl-cache-layers__td-name", row);
         const nameSpan = createElement("span", "gl-cache-layers__name", td2);
+        nameSpan.id = `geoleaf-cache-layer-name-${layerId}`;
         nameSpan.textContent = "~";
 
         this.getLayerLabel(layer)
             .then((label) => {
                 nameSpan.textContent = label || layerId;
-                checkbox.setAttribute("aria-label", label || layerId);
             })
             .catch(() => {
                 nameSpan.textContent = layerId;
@@ -301,7 +302,8 @@ Object.assign(LS, {
         checkbox.name = `geoleaf-cache-basemap-${basemapId}`;
         checkbox.dataset.basemapId = basemapId;
         checkbox.dataset.type = "basemap";
-        checkbox.setAttribute("aria-label", basemap.label || basemapId);
+        // Points at the name in the next cell (RGAA 11.1.3), as the layer rows do.
+        checkbox.setAttribute("aria-labelledby", `geoleaf-cache-basemap-name-${basemapId}`);
 
         if (blocked) {
             // Unticked whatever a selection saved earlier says: it may predate the rule.
@@ -335,6 +337,7 @@ Object.assign(LS, {
 
         const td2 = createElement("td", "gl-cache-layers__td-name", row);
         const nameSpan = createElement("span", "gl-cache-layers__name", td2);
+        nameSpan.id = `geoleaf-cache-basemap-name-${basemapId}`;
         nameSpan.textContent = basemap.label || basemapId;
 
         const td3 = createElement("td", "gl-cache-layers__td-geometry", row);
@@ -359,7 +362,11 @@ Object.assign(LS, {
                 const sizeFormatted = formatSize(estimate.estimatedSize, 1);
                 td5.textContent = `~${sizeFormatted}`;
                 const tileCountFormatted = estimate.tileCount.toLocaleString();
-                td5.title = `${tileCountFormatted} ${t("storage.zone.tiles")}\n${sizeFormatted}\nZoom ${basemap.cacheMinZoom}-${basemap.cacheMaxZoom}`;
+                // `tLabel` takes no positional arguments: the range is filled in place.
+                const zoomRange = t("storage.zone.zoomRange")
+                    .replace("{0}", String(basemap.cacheMinZoom))
+                    .replace("{1}", String(basemap.cacheMaxZoom));
+                td5.title = `${tileCountFormatted} ${t("storage.zone.tiles")}\n${sizeFormatted}\n${zoomRange}`;
             } else {
                 td5.textContent = "-";
             }
@@ -412,7 +419,19 @@ Object.assign(LS, {
             if (Log) Log.debug(`[LayerSelector] Available styles for ${layer.id}:`, styles);
 
             const select = createElement("select", "gl-cache-layers__style-select", parentEl);
-            select.setAttribute("aria-label", `${t("storage.layers.col.style")} — ${layer.id}`);
+            // Named after the layer's LABEL, not its id (« Style — temperature_aout »), and
+            // shown as a `title` too: its column header is far from it (RGAA 11.1.3, 11.2).
+            const nameSelect = (label: string): void => {
+                const name = `${t("storage.layers.col.style")} — ${label}`;
+                select.setAttribute("aria-label", name);
+                select.title = name;
+            };
+            nameSelect(String(layer.id ?? ""));
+            this.getLayerLabel(layer)
+                .then((label) => {
+                    if (label) nameSelect(label);
+                })
+                .catch(() => undefined);
 
             const savedStyleId =
                 (layer.id && savedSelection?.styles?.[layer.id]) ||

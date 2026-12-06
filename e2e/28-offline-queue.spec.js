@@ -252,13 +252,19 @@ test.describe("28 — la file hors-ligne rejoue ce qu'elle doit", () => {
 
         // 🛑 WITHOUT THIS LINE, THE TEST DOES NOT REACH ITS SUBJECT — the three
         // entries leave as `layerNoLongerWritable` before any send, and the
-        // `setOffline` below no longer affects the outcome. Seen red exactly so
+        // server's answer below no longer affects the outcome. Seen red exactly so
         // on 2026-08-09.
         await ensureWriteTarget(page);
 
-        // Off-network, the three sends fail as `networkError`: the path the
-        // budget exists for — a failure that CAN be transient, so it is
-        // replayed, but not forever.
+        // A server in maintenance: the three sends fail as `serverUnavailable` (503), the
+        // path the budget exists for — a failure that CAN be transient, so it is replayed,
+        // but not forever.
+        //
+        // 🛑 NOT OFF THE NETWORK ANY MORE. Since 02/12/2026 a `networkError` spends no
+        // budget: a mute network set a field capture aside in ten minutes,
+        // the operator still walking. This test cut the network until then, and its four
+        // drains left `attempts` at 0 — the cap it guards is reached only through an answer
+        // of the server.
         //
         // 🛑 THE BUDGET COUNTS TIME, NOT GESTURES — and this loop asserted the opposite until
         // 2026-09-04. Three `pushOutbox()` back to back used to mean three attempts; since the
@@ -278,7 +284,9 @@ test.describe("28 — la file hors-ligne rejoue ce qu'elle doit", () => {
         //
         // ⚠️ Only `nextAttemptAt` is cleared. Touching `attempts` would hand the test the very
         // counter it is here to observe.
-        await context.setOffline(true);
+        await context.route("https://e2e-offline.invalid/**", (route) =>
+            route.fulfill({ status: 503, body: "maintenance" })
+        );
         await page.evaluate(async () => {
             const gl = /** @type {any} */ (globalThis).GeoLeaf;
             const outbox = gl.Storage.DB._ensureModule("Outbox");
@@ -291,7 +299,7 @@ test.describe("28 — la file hors-ligne rejoue ce qu'elle doit", () => {
                 }
             }
         });
-        await context.setOffline(false);
+        await context.unroute("https://e2e-offline.invalid/**");
 
         // Excluded from replay…
         const stillDue = (await due(page)).filter((e) => e.state !== "quarantined");

@@ -20,6 +20,9 @@
  * detached node while the current panel stays marked busy forever.
  */
 
+import { announce } from "../../kernel/shared/index.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
+
 /**
  * Reads the legend control's current container, if it has one. Deliberately NOT
  * exported: callers pass a function literal, so nothing outside needs to name it.
@@ -51,7 +54,8 @@ function _buildOverlay(): HTMLElement {
     overlay.style.justifyContent = "center";
     overlay.style.pointerEvents = "auto";
     overlay.style.zIndex = "2";
-    overlay.setAttribute("aria-hidden", "false");
+    // Visual only: the loading is said once by the shared polite region (see below).
+    overlay.setAttribute("aria-hidden", "true");
 
     const spinner = document.createElement("div");
     spinner.className = "gl-map-legend__spinner";
@@ -88,7 +92,9 @@ export function showLoadingOverlay(resolveContainer: ContainerResolver): void {
     }
 
     container.setAttribute("aria-busy", "true");
-    container.setAttribute("aria-live", "polite");
+    // Said once, in the shared polite region. The legend itself used to become `aria-live`:
+    // the spinner said nothing, then the rebuilt legend was read in full.
+    announce(getLabel("aria.legend.loading"), { key: "legend:loading" });
 
     _overlayTimer = setTimeout(() => {
         _overlayTimer = null;
@@ -110,7 +116,6 @@ export function hideLoadingOverlay(resolveContainer: ContainerResolver): void {
     const container = resolveContainer();
     if (container) {
         container.removeAttribute("aria-busy");
-        container.removeAttribute("aria-live");
     }
 }
 

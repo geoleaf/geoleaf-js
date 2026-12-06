@@ -93,6 +93,8 @@ function _createIcon(pathData: string, size: number): SVGElement {
     const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", pathData);
     svg.appendChild(path);
+    // Decorative: the button around it carries the name.
+    svg.setAttribute("aria-hidden", "true");
 
     return svg;
 }
@@ -117,6 +119,9 @@ function _buildPillDom(opts: PillSearchOptions): PillSearchDom {
     input.className = "gl-pill-search__input";
     input.placeholder = opts.placeholder;
     input.setAttribute("aria-label", opts.inputAriaLabel ?? opts.placeholder);
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    input.title = opts.inputAriaLabel ?? opts.placeholder;
     input.setAttribute("autocomplete", "off");
     input.setAttribute("autocorrect", "off");
     input.setAttribute("spellcheck", "false");

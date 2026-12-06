@@ -13,7 +13,10 @@ const { tLabelMock, getNativeMapMock, getGeoLeafMock } = vi.hoisted(() => ({
     // error — a doubled host is the whole point of this mock.
     getGeoLeafMock: vi.fn(),
 }));
+const announceMock = vi.fn();
 vi.mock("@geoleaf/host-runtime", () => ({
+    // The banner says a new manoeuvre once, through the page's polite region.
+    announce: (...a: unknown[]) => announceMock(...a),
     tLabel: (...a: unknown[]) => tLabelMock(...a),
     getNativeMap: () => getNativeMapMock(),
     // ⚠️ `getGeoLeaf` and `Log` are reached by `ui/immersive.ts` and `ui/position-arrow.ts`.
@@ -149,12 +152,23 @@ describe("createManeuverBanner", () => {
         expect(createManeuverBanner(labels).element.hidden).toBe(true);
     });
 
-    it("est une région vivante `polite`, pas `assertive`", () => {
-        // The next maneuver must reach a screen reader without it going to
-        // fetch it, but without interrupting what it is reading.
+    it("🛑 n'est PAS une région vivante : redessinée à chaque position, elle se relisait", () => {
         const b = createManeuverBanner(labels);
-        expect(b.element.getAttribute("role")).toBe("status");
-        expect(b.element.getAttribute("aria-live")).toBe("polite");
+        expect(b.element.hasAttribute("role")).toBe(false);
+        expect(b.element.hasAttribute("aria-live")).toBe(false);
+    });
+
+    it("dit la manœuvre UNE fois, à son changement, poliment et sans la distance", () => {
+        announceMock.mockClear();
+        const b = createManeuverBanner(labels);
+        const first = step();
+        for (let m = 400; m > 0; m -= 40) b.update({ step: first, distanceMetres: m });
+        expect(announceMock).toHaveBeenCalledTimes(1);
+        const [text, options] = announceMock.mock.calls[0] ?? [];
+        expect(options).toEqual({ key: "navigation:maneuver" });
+        expect(text).not.toContain("m,");
+        b.update({ step: step({ maneuver: "turn", modifier: "right" }), distanceMetres: 300 });
+        expect(announceMock).toHaveBeenCalledTimes(2);
     });
 
     it("affiche distance, manœuvre et route, et se montre", () => {

@@ -62,8 +62,11 @@ describe("panneau de filtre — libellés", () => {
             },
         });
         const arrow = panel.querySelector(".gl-filter-tree__arrow");
-        expect(arrow?.getAttribute("aria-label")).toBe(getLabel("ui.filter_panel.expand"));
-        expect(arrow?.getAttribute("aria-label")).not.toBe("Déplier");
+        // Named after the category it unfolds; the open / closed state is `aria-expanded`.
+        expect(arrow?.getAttribute("aria-label")).toBe(
+            getLabel("aria.filter_panel.subcategories", "Parks")
+        );
+        expect(arrow?.getAttribute("aria-label")).not.toContain("catégories");
     });
 });
 

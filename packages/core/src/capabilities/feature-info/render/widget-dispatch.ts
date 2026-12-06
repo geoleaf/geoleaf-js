@@ -67,6 +67,8 @@ import {
     renderText,
 } from "./fields.js";
 import { renderGallery, renderImage } from "./media.js";
+import { resolveTitleField } from "../convert.js";
+import { buildNormalizedModel, resolvePath } from "../resolve.js";
 import { applyActionVariant } from "./action-variant.js";
 
 export type { RenderSurface } from "./dom.js";
@@ -512,12 +514,13 @@ function renderSchemeLink(
 
 /**
  * Renders a title field, which is the one widget whose DOM genuinely differs per
- * surface: `<h3 class="gl-poi-popup__title">` in the popup, `<h2
- * class="gl-poi-sidepanel__title">` in the side panel.
+ * surface: `<h2 class="gl-poi-popup__title">` in the popup, `<h2
+ * class="gl-poi-sidepanel__title">` in the side panel. Both are h2: the page has a single
+ * h1 and every panel opens one level below it, so an h3 here skipped a level.
  *
- * ⚠️ The difference is real — a popup heading and a panel heading are not the same
- * element — which is why the surface is switched HERE rather than the branch being
- * duplicated in each builder's loop, as it was before.
+ * ⚠️ The difference is real — a popup heading and a panel heading are not built the
+ * same way (class, glyph, empty value) — which is why the surface is switched HERE
+ * rather than the branch being duplicated in each builder's loop, as it was before.
  *
  * The two surfaces also differ on an empty value, and that is preserved verbatim:
  * the popup skips an empty title, the side panel renders it anyway (it is one of
@@ -542,16 +545,27 @@ function renderTitleNode(
     if (surface !== "popup") return renderText(field, value, icon);
 
     if (isEmptyFieldValue(value)) return null;
-    const h3 = el("h3", "gl-poi-popup__title");
+    const heading = el("h2", "gl-poi-popup__title");
     if (icon) {
-        h3.appendChild(svgUseIcon(icon));
+        heading.appendChild(svgUseIcon(icon));
         const span = document.createElement("span");
         span.textContent = String(value);
-        h3.appendChild(span);
+        heading.appendChild(span);
     } else {
-        h3.textContent = String(value);
+        heading.textContent = String(value);
     }
-    return h3;
+    return heading;
+}
+
+/**
+ * The name of the entity a field belongs to — the value of its layer's title field — for the
+ * gallery's alternatives. Empty when the layer declares no title or the entity has none.
+ */
+function entityName(ctx: RenderContext, rawProperties: Record<string, unknown>): string {
+    const path = ctx.layerId ? resolveTitleField(ctx.layerId) : null;
+    if (!path) return "";
+    const value = resolvePath(buildNormalizedModel(rawProperties), path);
+    return value === undefined || value === null ? "" : String(value).trim();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -599,7 +613,8 @@ const WIDGET_RENDERERS: Record<string, WidgetRenderer> = {
     date: (field, value) => renderText(field, formatFieldText(field, value)),
     dropdown: (field, value) => renderText(field, formatFieldText(field, value)),
     email: (field, value) => renderSchemeLink(field, value, "mailto:"),
-    gallery: (field, value) => renderGallery(field, value),
+    gallery: (field, value, ctx, _surface, rawProperties) =>
+        renderGallery(field, value, entityName(ctx, rawProperties)),
     hours: (field, value) => renderHoursTable(field, value),
     image: (field, value) => renderImage(field, value),
     link: (field, value) => renderSchemeLink(field, value, ""),

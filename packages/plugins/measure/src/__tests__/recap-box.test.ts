@@ -58,6 +58,11 @@ describe("recap-box", () => {
         expect(container.querySelector(".gl-measure-recap__table thead")).not.toBeNull();
     });
 
+    it("names the table by its caption, for a screen reader", () => {
+        const caption = container.querySelector(".gl-measure-recap__table > caption");
+        expect(caption?.textContent).toBe("measure.recap.caption");
+    });
+
     // -------------------------------------------------------------------------
     // renderRecap
     // -------------------------------------------------------------------------

@@ -4,8 +4,8 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3a8365ec1
-date: 02 décembre 2026
+verifie_contre: ed1ea0100
+date: 06 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
@@ -13,7 +13,11 @@ date: 02 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvre** — routing 1.1.3, `1e589acd7` : un itinéraire recalculé pendant le guidage est publié sur la carte (§Le passage au guidage) ; et le style conseillé de la couche (§Publication). `747eabd08` ne traduit qu'un commentaire de test. Relu et inchangé : le reste.
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : le champ d'étape porte un `title` (RGAA 11.1.3) ; relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — routing 1.1.3. `691f6714b` : la liste des étapes garde ses lignes, le focus et nomme chaque étape ; le refus du champ d'ajout est relié au champ (§ La liste garde le focus, ci-dessous). `22f02aebd` : le champ d'ajout d'étape lit `--gl-color-border-field` (§ des couleurs, ci-dessous). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvrait** — routing 1.1.3, `1e589acd7` : un itinéraire recalculé pendant le guidage est publié sur la carte (§Le passage au guidage) ; et le style conseillé de la couche (§Publication). `747eabd08` ne traduit qu'un commentaire de test. Relu et inchangé : le reste.
 
 > ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal d'`entry.ts` (routing 1.1.2). Relu : inchangé.
 
@@ -341,13 +345,14 @@ de formulaire partagés utilisent déjà.
 
 ### ② Les boutons de ligne ÉCRIVAIENT leur nom accessible
 
-`moveButton` / `removeButton` posaient la même chaîne dans `aria-label` **et** dans `textContent`.
+Les boutons de ligne posaient la même chaîne dans `aria-label` **et** dans `textContent`.
 Chaque ligne d'étape imprimait donc « Monter cette étape », « Descendre cette étape », « Retirer
 cette étape » — trois phrases, dans une colonne de 320 px —, et le nom de l'étape était chassé hors
 champ. 🛑 **Ce sont deux métiers, pas un** : `aria-label` EST le nom accessible et prime sur le
 contenu, donc le lecteur d'écran entend toujours la phrase entière ; ce qui change est ce qui est
-**dessiné**, désormais `↑`, `↓`, `×`. Même arbitrage que le `×` de l'en-tête, qui le faisait déjà
-deux fichiers plus loin.
+**dessiné**, désormais `↑`, `↓`, `×` (`glyphButton`, `src/ui/step-list.ts`). Même arbitrage que le
+`×` de l'en-tête, qui le faisait déjà deux fichiers plus loin. Depuis le 05/12/2026, la phrase
+nomme aussi l'étape : « Monter « Gare » », « Retirer « Gare » » (§ La liste garde le focus).
 
 ### ③ Cinq couleurs lisaient un jeton GELÉ
 
@@ -373,7 +378,10 @@ Les six alias sont désormais **repris à l'identique dans `.gl-theme-light` et 
 comme le trio `--gl-accordion-*` l'était déjà — c'est ce trio, non gelé au milieu des six qui
 l'étaient, qui a servi de témoin. Les 5 sites de ce paquet lisent les jetons par thème et n'ont pas
 été rebasculés sur les alias : `--gl-color-text-main` est le jeton de la maison (127 sites), et
-`--gl-color-border-strong` a été retenu **délibérément** pour que la bordure du champ reste visible.
+`--gl-color-border-strong` a été retenu **délibérément** pour que la bordure du champ reste visible
+— il ne l'était pas assez (1,59:1) : le champ lit depuis le 05/12/2026 `--gl-color-border-field`
+(3:1 au moins sur toute surface), `--gl-color-border-strong` restant son repli sous un cœur
+antérieur.
 
 ⚠️ Le décompte se re-mesure, il ne se recopie pas — **et le motif se quote**, faute de quoi le shell
 développe `*.css` avant `grep` et la commande sort un avertissement en ne scannant pas ce qu'elle
@@ -398,6 +406,53 @@ conteneur flex, sans que personne y ait touché. La liste reste un `<ol>` parce 
 lecteur d'écran compte ; le numéro visible vient d'un `counter()`. Sans lui, toute étape
 intermédiaire lit « Étape » et rien ne distingue deux d'entre elles.
 
+## Accessibilité
+
+Ce que le plugin doit à un utilisateur au clavier seul ou au lecteur d'écran, et la garde qui le
+tient. Les comportements de la liste d'étapes sont décrits dans la sous-section qui suit.
+
+- **Clavier — les étapes.** Les lignes survivent à un rendu : après « Monter », « Descendre » ou
+  « Retirer », le focus reste sur un bouton de la liste, et la nouvelle place est dite par la région
+  polie partagée (ci-dessous). Une étape se saisit par ses coordonnées ou son adresse, sans pointeur
+  (§Le chemin de saisie).
+- **Noms et rôles.** La liste est un `<ol>` nommé « Étapes de l'itinéraire » ; chaque bouton de
+  ligne nomme son étape ; le nom accessible et le texte visible sont deux métiers
+  (§② Les boutons de ligne ÉCRIVAIENT leur nom accessible). Le refus du champ d'ajout est relié
+  au champ (`aria-describedby`, `aria-invalid`).
+- **Langue.** Chaque libellé vient du dictionnaire du paquet, dans les six langues.
+- **Ce que le socle porte.** `createReorderableList` et `announce` (`@geoleaf/host-runtime`).
+- **Gardes.** `e2e/116-map-input-plugins-keyboard.spec.js` (deux étapes saisies, « Descendre » qui
+  garde le focus), `e2e/112-a11y-surfaces.spec.js`, `e2e/118-reflow-and-spacing.spec.js` ;
+  `src/__tests__/step-list.test.ts`.
+
+### La liste garde le focus, et nomme chaque étape — 05/12/2026
+
+🛑 **Les lignes survivent à un rendu, elles ne sont plus reconstruites.** La liste était rebâtie à
+chaque changement : après « Monter », le bouton pressé n'existait plus et le focus tombait sur la
+page. `createStepList` (`src/ui/step-list.ts`) est créé une fois par panneau ; chaque ligne est
+retrouvée d'un rendu à l'autre par l'IDENTITÉ de son étape (le même objet `Waypoint`, une étape
+présente deux fois ayant deux lignes, appariées dans l'ordre), et seulement déplacée. L'ordre, les
+boutons, le glisser et l'annonce passent par `createReorderableList` de `@geoleaf/host-runtime`
+(`packages/libs/host-runtime/src/ui/reorderable-list.ts`) :
+
+- après « Monter » ou « Descendre », le focus revient au même bouton de la ligne déplacée — à
+  l'autre quand elle atteint un bout, où le bouton est désactivé, jamais masqué — et la nouvelle
+  place est dite par la région polie partagée (`routing.step.moved` : « « Gare », position 2 sur
+  3 ») ;
+- après « Retirer », le focus va au bouton « Retirer » de l'étape venue à sa place, sinon à celui de la
+  dernière ligne, et sur la liste elle-même (`tabIndex = -1`) quand elle est vide ;
+- le glisser à la souris demande le même déplacement que les boutons.
+
+La liste porte son propre nom (`routing.steps.label`, « Étapes de l'itinéraire ») : elle
+s'appelait « Départ », le nom de sa première ligne. Les trois boutons nomment l'étape, dans les six
+langues.
+
+**Le refus du champ d'ajout est relié au champ** (`src/ui/waypoint-input.ts`). Le message reste une
+région `polite`, qui le dit une fois ; le champ y renvoie par `aria-describedby`, pour qu'y revenir
+redise pourquoi il a été refusé, et porte `aria-invalid="true"` — sauf quand la recherche
+d'adresse est injoignable (`search-failed`), qui n'est pas la faute de la saisie. Une étape
+acceptée, des propositions affichées ou une remise à zéro lèvent les deux attributs.
+
 📌 **Ne pas confondre avec la numérotation de `labels-seam.ts`** (§ La numérotation des étapes) :
 celle-là étiquette le tracé **sur la carte** via la capacité `labels` du cœur. Deux numéros, deux
 surfaces, aucun code commun.
@@ -417,7 +472,7 @@ Les opérations de liste étaient les puits. Il manquait les sources.
 | Source                          | Fichier                    | Ce qu'elle résout                                             |
 | ------------------------------- | -------------------------- | ------------------------------------------------------------- |
 | Saisie au clavier               | `src/ui/waypoint-input.ts` | coordonnées, ou adresse quand `geocoding` est là              |
-| Lecture d'une paire tapée       | `src/parse-point.ts`       | l'ordre `lat, lon`, et les formes ambiguës refusées           |
+| Lecture d'une paire tapée       | `src/parse-point.ts`       | enveloppe l'analyseur du core, embarqué (voir ci-dessous)     |
 | Clic sur la carte               | `src/pick-on-map.ts`       | un mode dont ce qui compte est la SORTIE                      |
 | Recherche d'adresse optionnelle | `src/geocode-seam.ts`      | lue sur le namespace à l'appel, jamais déclarée en dépendance |
 | Votre position                  | `src/origin.ts`            | la veille GPS du cœur, allumée si elle est éteinte            |
@@ -441,6 +496,13 @@ l'inverser à une frontière est la façon dont des coordonnées finissent dans 
 `lat, lon`, et la liste d'étapes de ce paquet **réaffiche cet ordre** pour une étape sans nom : un
 champ qui n'accepterait pas ce que la liste vient de montrer échoue sur la chose la plus évidente
 que quiconque essaie. La conversion se fait là, une fois, au bord.
+
+📌 **L'analyseur vit dans le core depuis 3.23.0** (`capabilities/map-access/coordinate-parser.ts`),
+partagé avec le pointeur clavier de la carte. `src/parse-point.ts` l'importe par le sous-chemin
+publié `@geoleaf/core/capabilities/map-access/coordinate-parser.js` et le rend en étape au bord ;
+ses formes et ses refus ne changent pas. Le module, pur et sans import, est **embarqué** : la règle
+`external` du build est ancrée sur le paquet racine (`/^@geoleaf\/core$/`), sans quoi le
+sous-chemin resterait un spécificateur nu que le navigateur ne résout pas.
 
 ### Pourquoi les coordonnées passent AVANT la recherche d'adresse
 

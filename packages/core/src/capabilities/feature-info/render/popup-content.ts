@@ -43,7 +43,12 @@ function createBody(): HTMLElement {
 function buildVoirPlusLink(): HTMLElement {
     const a = el("a", "gl-poi-popup__link", { href: "#" });
     a.dataset["poiId"] = "";
-    a.textContent = `${i18n("feature-info.popup.more", "Voir plus")} >>>`;
+    a.textContent = `${i18n("feature-info.popup.more", "Voir plus")} `;
+    // The chevrons are drawn, not read: a screen reader spelled « greater than » three times
+    // (RGAA 13.5).
+    const chevrons = el("span", "gl-poi-popup__link-chevrons", { "aria-hidden": "true" });
+    chevrons.textContent = ">>>";
+    a.appendChild(chevrons);
     return a;
 }
 

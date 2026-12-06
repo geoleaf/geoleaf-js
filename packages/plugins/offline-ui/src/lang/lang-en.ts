@@ -36,6 +36,9 @@ const langStorageEn: StorageLangDict = {
     "storage.notif.sync.offline": "No internet connection",
     "storage.notif.sync.empty": "No POI to sync",
     "storage.notif.sync.done": "Sync complete",
+    "storage.notif.sync.synced": "synced",
+    "storage.notif.sync.failed": "failed",
+    "storage.notif.sync.skipped": "skipped",
     "storage.notif.sync.error": "Error during sync",
     "storage.notif.clearPois.success": "Local POIs deleted",
     "storage.notif.clearPois.error": "Deletion failed",
@@ -63,6 +66,7 @@ const langStorageEn: StorageLangDict = {
     "storage.zone.noOfflineBasemap":
         "No offline basemap in this profile: no tiles will be prepared for this zone",
     "storage.zone.tiles": "tiles",
+    "storage.zone.zoomRange": "Zoom {0}-{1}",
     // Layer selection table (S7)
     "storage.layers.selectAll": "Select all / deselect all",
     "storage.layers.col.name": "Name",

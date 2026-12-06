@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf-plugins/flatgeobuf",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf FlatGeobuf Plugin — Load and spatially filter FlatGeobuf files as GeoJSON layers with HTTP Range bbox support",

@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "profils-distants",
+    "scope": [
+        "packages/core/src/utils/general/profiles-base-path.ts",
+        "packages/libs/host-runtime/src/profile-urls.ts",
+        "scripts/lib/root-config-patch.cjs"
+    ],
+    "verdicts": {
+        "packages/core/src/utils/general/profiles-base-path.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Règle unique des adresses d'un profil : lecture de profilesBasePath, placement du fichier de données d'une couche",
+            "confidence": "haute",
+            "rationale": "Trois fonctions pures, onze sites consommateurs dans le core (kernel, capacités, cache hors ligne). Rangé dans utils/general à côté de layer-data-path.ts, qu'il complète et que les capacités importent déjà sans passer par le baril du kernel. Remplace des jointures écrites à la main dont deux seulement retiraient le slash final."
+        },
+        "packages/libs/host-runtime/src/profile-urls.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Copie, pour les greffons, de la règle du core sur les adresses d'un profil",
+            "confidence": "haute",
+            "rationale": "Le core ne publie pas son module (aucune entrée dans sa carte d'exports) ; flatgeobuf et offline-ui (cinq sites) lisent cette copie au lieu de joindre la base à la main. Tenue égale à l'original par profile-urls.parity.test.ts, qui rougit à la première divergence."
+        },
+        "scripts/lib/root-config-patch.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Décision du déploiement sur la configuration racine : clés dérivées des profils locaux, ou base distante laissée intacte",
+            "confidence": "haute",
+            "rationale": "Fonction pure extraite de build-deploy.cjs §6c pour être éprouvée sans build (root-config-patch.guard.test.ts), sur le patron de profile-fingerprint.cjs. Un seul consommateur, build-deploy.cjs."
+        }
+    }
+}

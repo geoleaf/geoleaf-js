@@ -58,3 +58,15 @@ describe("createLayerDropdown — the select's title", () => {
         expect(select.title).toBe("");
     });
 });
+
+describe("createLayerDropdown — the label", () => {
+    it("names the menu, each one with an id of its own", () => {
+        const a = createLayerDropdown(CFG);
+        const b = createLayerDropdown(CFG);
+        const label = a.el.querySelector("label");
+        const select = a.el.querySelector("select");
+        expect(select?.id).toBeTruthy();
+        expect(label?.htmlFor).toBe(select?.id);
+        expect(b.el.querySelector("select")?.id).not.toBe(select?.id);
+    });
+});

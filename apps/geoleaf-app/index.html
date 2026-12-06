@@ -85,6 +85,11 @@
         <!-- __GEOLEAF_MODULEPRELOAD__ -->
     </head>
     <body class="gl-theme-dark">
+        <!-- Skip link: the FIRST focusable element, so the first Tab offers to jump past the
+             controls to the map. Its text is the French starting value, like `lang` above:
+             init.js replaces it with the resolved language at `geoleaf:app:ready`. -->
+        <a class="gl-skip-link" href="#geoleaf-map">Aller à la carte</a>
+
         <!-- No inline `style=` or `<style>` in this block: the page CSP sets `style-src 'self'`
              without `'unsafe-inline'`, so it would simply be blocked and the message would end
              up unstyled with nothing reporting it. Bare semantic HTML renders with the browser
@@ -101,16 +106,21 @@
         <div id="gl-loader"></div>
 
         <div class="gl-page">
-            <main class="gl-main">
+            <main class="gl-main" aria-labelledby="gl-app-title">
+                <!-- The page's level-one heading, hidden visually: the map is the page, there is
+                     no room for a visible title. init.js writes the profile's title into it (and
+                     into <title>) at `geoleaf:app:ready`; "GeoLeaf" is the value until then. -->
+                <h1 id="gl-app-title" class="gl-sr-only">GeoLeaf</h1>
+
                 <!-- Filter panel toggle button -->
                 <button
                     id="gl-filter-toggle"
                     class="gl-filter-toggle"
                     data-gl-role="filter-toggle"
-                    aria-label="Open filter panel"
-                    title="Filters"
+                    aria-label="Filtres"
+                    title="Filtres"
                 >
-                    <span class="gl-filter-toggle__icon">
+                    <span class="gl-filter-toggle__icon" aria-hidden="true">
                         <svg
                             width="16"
                             height="16"
@@ -135,7 +145,7 @@
                 <div id="gl-theme-primary-container"></div>
                 <div id="gl-theme-secondary-container"></div>
 
-                <div id="geoleaf-map" class="gl-map"></div>
+                <div id="geoleaf-map" class="gl-map" tabindex="-1"></div>
             </main>
         </div>
 

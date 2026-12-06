@@ -273,15 +273,16 @@
     transform: scale(0.98);
 }
 
+/* The danger is the core's token, paired with its own text colour: white on the former
+   #ef4444 read 3.76:1. The hover darkens the fill it has, in every theme. */
 .gl-btn--danger {
-    background: #ef4444;
-    border-color: #dc2626;
-    color: #fff;
+    background: var(--gl-color-danger, #b91c1c);
+    border-color: var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger-contrast, #ffffff);
 }
 
 .gl-btn--danger:hover:not(:disabled) {
-    background: #dc2626;
-    border-color: #b91c1c;
+    filter: brightness(0.9);
 }
 
 .gl-btn:disabled {
@@ -346,9 +347,9 @@
 .gl-cache-btn-stop {
     width: 100%;
     margin-top: 8px;
-    background: #ef4444;
-    border: 1px solid #dc2626;
-    color: #fff;
+    background: var(--gl-color-danger, #b91c1c);
+    border: 1px solid var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger-contrast, #ffffff);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -362,8 +363,7 @@
 }
 
 .gl-cache-btn-stop:hover {
-    background: #dc2626;
-    border-color: #b91c1c;
+    filter: brightness(0.9);
 }
 
 /* ========================================================================
@@ -521,7 +521,8 @@
 .gl-cache-layers__style-select {
     width: 100%;
     /* Colours in cache-modal.css, under their section: the host guard reverts them here. */
-    border: 1px solid var(--gl-color-border-soft, rgba(15, 23, 42, 0.08));
+    border: 1px solid
+        var(--gl-color-border-field, var(--gl-color-border-soft, rgba(15, 23, 42, 0.08)));
     border-radius: 4px;
     padding: 4px 8px;
     font-size: 11px;
@@ -529,7 +530,6 @@
 }
 
 .gl-cache-layers__style-select:focus-visible {
-    outline: none;
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
     box-shadow: 0 0 0 2px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }
@@ -543,7 +543,7 @@
 }
 
 .gl-cache-layers__error {
-    color: #ef4444;
+    color: var(--gl-color-danger, #b91c1c);
 }
 
 /* ========================================================================
@@ -590,7 +590,8 @@
 
 .gl-cache-zone__zoom-select {
     /* Colours in cache-modal.css, under their section: the host guard reverts them here. */
-    border: 1px solid var(--gl-color-border-soft, rgba(15, 23, 42, 0.08));
+    border: 1px solid
+        var(--gl-color-border-field, var(--gl-color-border-soft, rgba(15, 23, 42, 0.08)));
     border-radius: 4px;
     padding: 4px 8px;
     font-size: 13px;
@@ -676,23 +677,15 @@
 }
 
 .gl-cache-layers__status--cached {
-    color: #22c55e;
+    color: var(--gl-color-success, #1b6b24);
 }
 
 .gl-cache-layers__status--missing {
-    color: #ef4444;
+    color: var(--gl-color-danger, #b91c1c);
 }
 
 .gl-cache-layers__status--none {
     color: var(--gl-color-text-muted, #94a3b8);
     font-weight: normal;
     font-size: 14px;
-}
-
-body.gl-theme-dark .gl-cache-layers__status--cached {
-    color: #4ade80;
-}
-
-body.gl-theme-dark .gl-cache-layers__status--missing {
-    color: #fca5a5;
 }

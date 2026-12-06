@@ -13,8 +13,15 @@
  * has not been touched for more than `staleTimeoutMs`:
  *  - `"remove"` (default): the feature is removed from the layer.
  *  - `"dim"`: the property `_stale: true` is merged onto the feature — the layer
- *    style should define a `styleRule` on this field.
+ *    style should define a `styleRule` on this field, and the integrator should declare it
+ *    among the feature's fields so that it reads in its information panel: the map's grey is
+ *    otherwise the only sign of it.
  *  - Custom action: called via handler registered with `registerStaleAction()`.
+ *
+ * Whatever the action, the features gone stale in a check are SAID, per layer, through the
+ * page's polite region: a change seen only on the map reaches no one who cannot see it. One
+ * sentence per layer and per check, and at most one a minute per layer (`stale-announce.ts`, a
+ * chunk of its own: nothing to say before a feature goes stale).
  */
 
 import type { RealtimeConfig } from "./config.js";
@@ -110,6 +117,7 @@ function _runCheck(): void {
         const layer = _lastSeen.get(layerId);
         if (!layer) continue;
 
+        let gone = 0;
         for (const [featureId, ts] of layer.entries()) {
             if (now - ts <= config.staleTimeoutMs) continue;
 
@@ -117,8 +125,18 @@ function _runCheck(): void {
             _applyAction(layerId, featureId, action, config.idField);
             layer.delete(featureId);
             _staleCounts.set(layerId, (_staleCounts.get(layerId) ?? 0) + 1);
+            gone++;
         }
+        if (gone > 0) _sayStale(layerId, gone);
     }
+}
+
+/** The announcer, loaded with the first stale feature. */
+let _announcer: Promise<typeof import("./stale-announce.js")> | null = null;
+
+/** Says how many features of a layer stopped being updated in this check. */
+function _sayStale(layerId: string, count: number): void {
+    void (_announcer ??= import("./stale-announce.js")).then((m) => m.sayStale(layerId, count));
 }
 
 function _applyAction(

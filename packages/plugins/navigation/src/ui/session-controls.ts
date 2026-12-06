@@ -1,7 +1,7 @@
 /*!
  * @geoleaf-plugins/navigation — What a driver can do during a session
  *
- * Stop the guidance, leave a stop, and be told what the banner cannot say.
+ * Stop the guidance, leave a stop, silence the voice, and be told what the banner cannot say.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -40,6 +40,8 @@ interface ControlLabels {
     reroute(reason: RouteFailure): string;
     /** The sentence for a position that does not come — refused, absent or silent sensor. */
     position(reason: PositionFailure): string;
+    /** The voice toggle's name. Constant: its state is said by `aria-pressed`. */
+    readonly voice: string;
 }
 
 /** What the buttons do. */
@@ -48,6 +50,14 @@ interface ControlActions {
     onStop(): void;
     /** Leaves the stop being held. */
     onContinue(): void;
+    /**
+     * The spoken announcements, when the platform can speak — absent, no toggle is offered: a
+     * control that does nothing is worse than none.
+     */
+    readonly voice?: {
+        readonly enabled: boolean;
+        set(on: boolean): void;
+    };
 }
 
 /** The controls, for the caller to place. */
@@ -61,6 +71,8 @@ export interface SessionControls {
      * a failure lasts only until one arrives.
      */
     showPositionFailure(reason: PositionFailure | null): void;
+    /** Shows the voice as on or off — when it was switched from elsewhere, the public API. */
+    showVoice(on: boolean): void;
     /** Removes the element. Idempotent. */
     destroy(): void;
 }
@@ -107,7 +119,22 @@ export function createSessionControls(
     const stop = makeButton("gl-nav-controls__stop", actions.onStop);
     stop.textContent = labels.stop;
 
-    root.append(status, resume, stop);
+    // A toggle: one name, its state in `aria-pressed`. A name that flipped between « mute » and
+    // « unmute » as well would say the state twice, and the second time backwards.
+    const voice = actions.voice;
+    const voiceBtn = voice
+        ? makeButton("gl-nav-controls__voice", () => {
+              const on = voiceBtn?.getAttribute("aria-pressed") !== "true";
+              voice.set(on);
+              voiceBtn?.setAttribute("aria-pressed", String(on));
+          })
+        : null;
+    if (voiceBtn && voice) {
+        voiceBtn.textContent = labels.voice;
+        voiceBtn.setAttribute("aria-pressed", String(voice.enabled));
+    }
+
+    root.append(status, resume, ...(voiceBtn ? [voiceBtn] : []), stop);
 
     return {
         element: root,
@@ -128,6 +155,10 @@ export function createSessionControls(
         showPositionFailure(reason) {
             const text = reason ? labels.position(reason) : "";
             if (status.textContent !== text) status.textContent = text;
+        },
+
+        showVoice(on) {
+            voiceBtn?.setAttribute("aria-pressed", String(on));
         },
 
         destroy() {

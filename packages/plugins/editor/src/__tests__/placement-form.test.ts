@@ -28,8 +28,11 @@ vi.mock("../persistence/submit.js", () => ({
 vi.mock("../events.js", () => ({
     buildSubmitContext: (w: unknown) => ({ wiring: w }),
 }));
+const _placeAt = vi.fn();
 vi.mock("../drawing/placement-mode.js", () => ({
+    DEFAULT_SNAP_METERS: 50,
     PlacementMode: { clearMarker: () => _clearMarker() },
+    placeAt: (...args: unknown[]) => _placeAt(...args),
 }));
 vi.mock("../drawing/placement-api.js", () => ({
     buildPlacementApi: () => ({
@@ -43,8 +46,13 @@ vi.mock("../internal.js", () => ({
     _getLabel: (k: string) => k,
     _notify: (kind: string, msg: string) => _notify(kind, msg),
 }));
+let _access: { pickPoint: ReturnType<typeof vi.fn> } | null = null;
+const _warnMissing = vi.fn();
 vi.mock("@geoleaf/host-runtime", () => ({
     getGeoLeaf: () => (globalThis as Record<string, unknown>).GeoLeaf,
+    getMapAccess: () => _access,
+    MAP_ACCESS_CAPABILITY: "map-access",
+    warnCapabilityMissing: (...args: unknown[]) => _warnMissing(...args),
 }));
 
 let _cfg: Record<string, unknown> = {};
@@ -385,5 +393,44 @@ describe("discardDraft — une capture en cours", () => {
         const onSave = opened[0]!["onSave"] as (v: unknown, l: string) => Promise<void>;
         void onSave({}, "layer-1");
         expect(discardDraft()).toBe(false);
+    });
+});
+
+describe("startPoiCapture — from the keyboard", () => {
+    const opener = document.createElement("button");
+    afterEach(() => {
+        _access = null;
+        _placeAt.mockReset();
+        _warnMissing.mockReset();
+        _activate.mockReset();
+        _cfg = {};
+    });
+
+    it("asks the core's pointer, and places what it answers as a tap", async () => {
+        _access = { pickPoint: vi.fn(() => Promise.resolve({ lng: 2.3, lat: 48.8 })) };
+        _cfg = { poiSnapMeters: 12 };
+        startPoiCapture(null, () => {}, opener);
+        // Titled after the gesture that opened it (« Add POI »), not the drawing tool « Point ».
+        expect(_access.pickPoint).toHaveBeenCalledWith(
+            expect.objectContaining({ returnFocusTo: opener, prompt: "editor.toolbar.poi_add" })
+        );
+        await vi.waitFor(() => expect(_placeAt).toHaveBeenCalled());
+        expect(_placeAt.mock.calls[0]?.slice(0, 2)).toEqual([{ lng: 2.3, lat: 48.8 }, null]);
+        expect(_placeAt.mock.calls[0]?.[3]).toBe(12);
+        expect(_activate).not.toHaveBeenCalled();
+    });
+
+    it("gives the button back when the choice is cancelled", async () => {
+        _access = { pickPoint: vi.fn(() => Promise.resolve(null)) };
+        const settled = vi.fn();
+        startPoiCapture(null, settled, opener);
+        await vi.waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
+        expect(_placeAt).not.toHaveBeenCalled();
+    });
+
+    it("waits for a tap, and says why, without the capability", () => {
+        startPoiCapture(null, () => {}, opener);
+        expect(_warnMissing).toHaveBeenCalledWith("editor", "map-access");
+        expect(_activate).toHaveBeenCalledTimes(1);
     });
 });

@@ -160,7 +160,7 @@ describe("openModal", () => {
         const promise = openModal(makeEmpriseResult(), {});
         await flushMicrotasks();
 
-        const overlay = document.querySelector(".gl-print-modal__overlay") as HTMLElement;
+        const overlay = document.querySelector("#gl-print-modal") as HTMLElement;
         expect(overlay).not.toBeNull();
         overlay.click();
         const result = await promise;

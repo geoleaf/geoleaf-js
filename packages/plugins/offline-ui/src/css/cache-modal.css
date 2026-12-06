@@ -197,11 +197,7 @@ body.gl-theme-dark .gl-cache-modal__tab--active::after {
 }
 
 .gl-cache-modal__placeholder--error {
-    color: #ef4444;
-}
-
-body.gl-theme-dark .gl-cache-modal__placeholder--error {
-    color: #fca5a5;
+    color: var(--gl-color-danger, #b91c1c);
 }
 
 /* ------------------------------------------------------------------------
@@ -317,12 +313,12 @@ body.gl-theme-dark .gl-cache-modal__placeholder--error {
 }
 
 .gl-cache-export__btn--danger {
-    background: #ef4444;
-    color: #fff;
+    background: var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger-contrast, #ffffff);
 }
 
 .gl-cache-export__btn--danger:hover {
-    background: #dc2626;
+    filter: brightness(0.9);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
 }
@@ -419,14 +415,9 @@ body.gl-theme-dark .gl-cache-modal__placeholder--error {
 }
 
 .gl-cache-warning__error {
-    background: rgba(239, 68, 68, 0.1);
-    border-left: 4px solid #ef4444;
-    color: #7f1d1d;
-}
-
-body.gl-theme-dark .gl-cache-warning__error {
-    background: rgba(239, 68, 68, 0.15);
-    color: #fca5a5;
+    background: var(--gl-color-danger-alpha, rgba(211, 47, 47, 0.1));
+    border-left: 4px solid var(--gl-color-danger, #b91c1c);
+    color: var(--gl-color-danger, #b91c1c);
 }
 
 .gl-cache-warning__critical {
@@ -483,7 +474,7 @@ body.gl-theme-dark .gl-cache-status__value.gl-cache-state--ok {
 }
 
 body.gl-theme-dark .gl-cache-status__value.gl-cache-state--missing {
-    color: #ef4444;
+    color: var(--gl-color-danger, #f87171);
 }
 
 /* ========================================================================

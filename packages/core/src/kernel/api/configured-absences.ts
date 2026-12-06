@@ -48,6 +48,7 @@ export const IN_CORE_CAPABILITY_IDS: readonly string[] = [
     "labels",
     "language-switcher",
     "legend",
+    "map-access",
     "offline",
     "permalink",
     "profile-switcher",

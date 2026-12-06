@@ -89,6 +89,7 @@ import { VECTOR_TILES_INSTALLER } from "../capabilities/vector-tiles/install.js"
 import { PROFILE_SWITCHER_INSTALLER } from "../capabilities/profile-switcher/install.js";
 import { LANGUAGE_SWITCHER_INSTALLER } from "../capabilities/language-switcher/install.js";
 import { THEME_PALETTE_INSTALLER } from "../capabilities/theme-palette/install.js";
+import { MAP_ACCESS_INSTALLER } from "../capabilities/map-access/install.js";
 
 /** The shipped bundle's manifest — every in-core capability. */
 export const FULL: PresetManifest = {
@@ -167,5 +168,10 @@ export const FULL: PresetManifest = {
         // module deps ["geojson"], so its position is free and no prior registration
         // index moves.
         THEME_PALETTE_INSTALLER,
+        // ── map-access, appended after theme-palette. Its mobileIcon declares an explicit
+        // `order` (30, after legend and share), so the toolbar does not depend on its rank
+        // here; module deps ["geojson"], so its position is free for the topo-sort, and
+        // appending leaves every prior registration index untouched.
+        MAP_ACCESS_INSTALLER,
     ],
 };

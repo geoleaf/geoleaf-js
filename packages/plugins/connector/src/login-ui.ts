@@ -7,34 +7,13 @@
  * https://geoleaf.dev
  */
 
+import { createFocusTrap } from "@geoleaf/host-runtime";
+
 import type { ConnectorConfig, LoginUiOptions } from "./config.js";
 import { loginUiOf } from "./config.js";
 import { buildLoginForm, configureLinks, wireSubmit } from "./login-form.js";
 import type { FormElements } from "./login-form.js";
 import { concernsSession } from "./session-resume.js";
-
-// ─── Focus trap (modal only) ──────────────────────────────────────────────────
-
-const FOCUSABLE = "input:not([disabled]), button:not([disabled]), a[href]:not([hidden])";
-
-function _trapFocus(overlay: HTMLElement): (e: KeyboardEvent) => void {
-    return (e: KeyboardEvent) => {
-        if (e.key !== "Tab") return;
-        const focusable = Array.from(overlay.querySelectorAll<HTMLElement>(FOCUSABLE));
-        const first = focusable[0];
-        const last = focusable.at(-1);
-        if (!first || !last) return;
-        if (e.shiftKey) {
-            if (document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            }
-        } else if (document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-        }
-    };
-}
 
 // ─── Presentations ────────────────────────────────────────────────────────────
 
@@ -50,36 +29,40 @@ interface Presentation {
 }
 
 /**
- * The modal: a backdrop over the page, `role="dialog"` + `aria-modal`, a page-wide focus trap,
- * and three ways out — `Escape` anywhere, the close button, a click on the backdrop.
+ * The modal: a backdrop over the page, a card carrying `role="dialog"` + `aria-modal` and named
+ * by its title, the shared focus trap, and three ways out — `Escape` anywhere, the close button,
+ * a click on the backdrop.
+ *
+ * 🛑 **The role is on the CARD, not on the backdrop.** It was on the backdrop, which made the
+ * dimmed page the dialog. And the trap is the shared one: the connector's own copy let Tab walk
+ * out of the window once the submit button was disabled under the focus during a sign-in, and
+ * gave the focus back to nothing when the window closed.
  */
 function _modal(els: FormElements): Presentation {
     const overlay = document.createElement("div");
     overlay.className = "gc-overlay";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-labelledby", "gc-modal-title");
+    els.card.setAttribute("role", "dialog");
+    els.card.setAttribute("aria-modal", "true");
+    els.card.setAttribute("aria-labelledby", "gc-modal-title");
     overlay.appendChild(els.card);
 
-    const trap = _trapFocus(overlay);
-    let escape: ((e: KeyboardEvent) => void) | null = null;
+    let trap: ReturnType<typeof createFocusTrap> | null = null;
     return {
         root: overlay,
         attach(dismiss) {
-            escape = (e) => {
-                if (e.key === "Escape") dismiss();
-            };
-            document.addEventListener("keydown", trap);
-            document.addEventListener("keydown", escape);
             els.closeBtn.addEventListener("click", dismiss);
             overlay.addEventListener("click", (e) => {
                 if (e.target === overlay) dismiss();
             });
             document.body.appendChild(overlay);
+            trap = createFocusTrap(els.card, dismiss);
+            trap.activate();
         },
         detach() {
-            document.removeEventListener("keydown", trap);
-            if (escape) document.removeEventListener("keydown", escape);
+            // ⚠️ The trap goes BEFORE the node: released after it, it would give the focus back
+            // while the window is still in the page — or to an element already detached.
+            trap?.deactivate();
+            trap = null;
             overlay.remove();
         },
     };
@@ -92,6 +75,10 @@ function _modal(els: FormElements): Presentation {
  * and trapping the focus or listening to every key would take it from the host. `Escape` is
  * heard on the form only, and with the close button it hands the window back to the host
  * (`onDismiss`).
+ *
+ * 🛑 **The focus goes back where it was when the form leaves the page with it.** Removed while
+ * focused, the form dropped the focus to `<body>`: a keyboard user who signed in, or pressed
+ * Escape, started again from the top of the page.
  */
 function _mounted(els: FormElements, host: HTMLElement): Presentation {
     const section = document.createElement("section");
@@ -99,9 +86,11 @@ function _mounted(els: FormElements, host: HTMLElement): Presentation {
     section.setAttribute("aria-labelledby", "gc-modal-title");
     els.card.classList.add("gc-mounted");
     section.appendChild(els.card);
+    let previous: Element | null = null;
     return {
         root: section,
         attach(dismiss) {
+            previous = document.activeElement;
             section.addEventListener("keydown", (e) => {
                 if (e.key === "Escape") dismiss();
             });
@@ -109,7 +98,11 @@ function _mounted(els: FormElements, host: HTMLElement): Presentation {
             host.appendChild(section);
         },
         detach() {
+            const hadFocus = section.contains(document.activeElement);
             section.remove();
+            if (hadFocus && previous instanceof HTMLElement && previous.isConnected) {
+                previous.focus();
+            }
         },
     };
 }

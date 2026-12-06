@@ -18,17 +18,38 @@
     touch-action: none;
 }
 
-/* Floating hint bar at the top of the overlay */
+/* The block at the top of the overlay: the hint, and under it the keyboard's way in. */
+.gl-emprise-top {
+    position: absolute;
+    /* BELOW the primary theme bar (10 px + its 38 px), which covered it on a phone. */
+    /* `--gl-map-search-band`: a top row held by another control, the theme bar moved under it. */
+    top: calc(56px + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    /* Clear of the ✕ button (44 px at 12 px from the right edge) on both sides. */
+    max-width: calc(100% - 128px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+}
+
+/* From 769 to 1079 px the secondary theme bar drops to a second row, centred under the
+   primary one (top 60 px, 38 px high): measured, it covered the hint over 215 × 26 px.
+   Below both rows here. (Phone: the secondary bar is not shown over the map.) */
+@media (min-width: 769px) and (max-width: 1079px) {
+    .gl-emprise-top {
+        top: calc(106px + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px));
+    }
+}
+
+/* Floating hint bar */
 .gl-emprise-hint {
     /* Inside the map container, whose engine sets a font of its own ("Helvetica Neue"):
        measured, the hint took it instead of the application's. */
     font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
-    position: absolute;
-    /* BELOW the primary theme bar (10 px + its 38 px), which covered it on a phone. */
-    top: calc(56px + var(--gl-map-top-inset, 0px));
-    left: 50%;
-    transform: translateX(-50%);
-    max-width: calc(100% - 24px);
     white-space: normal;
     text-align: center;
     background: rgba(0, 0, 0, 0.65);
@@ -38,7 +59,6 @@
     padding: 5px 14px;
     border-radius: 4px;
     pointer-events: none;
-    z-index: 10;
 }
 
 /* Dashed selection rectangle with darkened-outside vignette */
@@ -71,6 +91,13 @@
    rectangle : le geste déplace au lieu de redimensionner, et se perçoit comme cassé plutôt
    que comme absent. Les poignées sont centrées par `translate(-50%, -50%)`, donc les
    agrandir est symétrique — l'ancre ne bouge pas et `_applyRect` n'a rien à changer. */
+/* The target is 24 px under a fine pointer too; the square drawn stays 14 px. */
+.gl-emprise-handle::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+}
+
 @media (hover: none), (pointer: coarse) {
     .gl-emprise-handle {
         width: 28px;
@@ -106,6 +133,26 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     white-space: nowrap;
     line-height: 1.2;
+}
+
+/* The way in for the keyboard: under the hint, focused when the selector opens. */
+.gl-emprise-keyboard {
+    font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
+    min-height: 32px;
+    padding: 5px 14px;
+    border: 1px solid #fff;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.gl-emprise-keyboard:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
+    outline-offset: 2px;
 }
 
 /* The way out for a finger (no Escape on a phone): top-right, under the top band, 44 px. */
@@ -162,14 +209,18 @@ body.gl-print-modal-open {
     justify-content: center;
 }
 
-.gl-print-modal__overlay {
-    position: absolute;
-    inset: 0;
+/* The overlay is the shared modal shell's (`.gl-form-modal-overlay`), its tint is ours:
+   two classes, so it wins whichever sheet is adopted last. */
+.gl-print-modal.gl-form-modal-overlay {
     background: rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(2px);
 }
 
-.gl-print-modal__content {
+/* The panel is the shell's too (`.gl-form-modal-panel`, one class): scoped under the overlay
+   so the size of the preview wins over the shell's `width: 100%`. */
+.gl-print-modal .gl-print-modal__content {
+    max-width: none;
+    max-height: none;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -242,6 +293,9 @@ body.gl-print-modal-open {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    /* On a narrow window (a phone, a screen zoomed to 400 %) the export buttons go to a second
+       line: kept on one, the last of them was cut by the panel's edge. */
+    flex-wrap: wrap;
     padding: 12px 20px;
     border-top: 1px solid var(--gl-color-border-soft);
     flex-shrink: 0;
@@ -265,7 +319,7 @@ body.gl-print-modal-open {
 }
 
 .gl-print-form-input {
-    border: 1px solid var(--gl-color-border-strong);
+    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-strong));
     border-radius: 6px;
     padding: 7px 10px;
     font-size: 14px;
@@ -346,6 +400,20 @@ body.gl-print-modal-open {
     flex-wrap: wrap;
     gap: 8px 20px;
     flex-shrink: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.gl-print-checks__legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gl-color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
 }
 
 .gl-print-check-label {
@@ -374,6 +442,11 @@ body.gl-print-modal-open {
 }
 
 .gl-print-redefine {
+    background: none;
+    border: none;
+    padding: 0;
+    min-height: 24px;
+    font-family: inherit;
     font-size: 12px;
     color: var(--gl-color-text-muted);
     text-decoration: underline;
@@ -385,6 +458,11 @@ body.gl-print-modal-open {
 
 .gl-print-redefine:hover {
     color: var(--gl-color-accent-text, var(--gl-color-accent));
+}
+
+.gl-print-redefine:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent));
+    outline-offset: 2px;
 }
 
 /* Footer */
@@ -404,7 +482,7 @@ body.gl-print-modal-open {
 }
 
 .gl-print-format-select {
-    border: 1px solid var(--gl-color-border-strong);
+    border: 1px solid var(--gl-color-border-field, var(--gl-color-border-strong));
     border-radius: 6px;
     padding: 5px 8px;
     font-size: 13px;
@@ -420,8 +498,10 @@ body.gl-print-modal-open {
 
 .gl-print-footer-right {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    margin-left: auto;
 }
 
 /* Export buttons */

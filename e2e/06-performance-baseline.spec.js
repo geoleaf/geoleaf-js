@@ -709,12 +709,12 @@ test.describe("6.2.4 — Heap memory", () => {
     });
 });
 
-// ─── 6.2.5 — WCAG 2.1 AA baseline scan ─────────────────────────────────────
+// ─── 6.2.5 — WCAG 2.2 AA baseline scan ─────────────────────────────────────
 
 test.describe("6.2.5 — Accessibility baseline", () => {
     test.use({ baseURL: baseURL("core") });
 
-    test("[a11y] page passes WCAG 2.1 AA axe scan after map load", async ({ page }) => {
+    test("[a11y] page passes WCAG 2.2 AA axe scan after map load", async ({ page }) => {
         await waitForMap(page);
         const results = await scanPage(page);
         expect(results.violations).toEqual([]);

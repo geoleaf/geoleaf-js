@@ -181,3 +181,35 @@ describe("la fenêtre des saisies en attente — la quarantaine devient actionna
         expect(buttons(".gl-editor-queue-detail__discard")).toHaveLength(0);
     });
 });
+
+describe("la fenêtre des saisies en attente — au clavier et au lecteur d'écran", () => {
+    it("porte le nom de son titre, et s'ouvre sur « Fermer », jamais sur un abandon", () => {
+        openPendingQueueModal(MIXED, {
+            onRetry: vi.fn(),
+            onDiscard: vi.fn(),
+            requeueable: REQUEUEABLE,
+        });
+        const dialog = only(buttons(".gl-editor-queue-detail__discard"), "un abandon").closest(
+            '[role="dialog"]'
+        );
+        const titleId = dialog?.getAttribute("aria-labelledby");
+        expect(titleId).toBeTruthy();
+        expect(document.getElementById(titleId!)?.textContent).toBe(
+            L_fr["editor.sync.detail.title"]
+        );
+        expect(document.activeElement?.textContent).toBe(L_fr["editor.sync.detail.close"]);
+    });
+
+    it("garde le focus dans la fenêtre quand « Abandonner » s'efface, sur l'avertissement", () => {
+        openPendingQueueModal(MIXED, {
+            onRetry: vi.fn(),
+            onDiscard: vi.fn(),
+            requeueable: REQUEUEABLE,
+        });
+        const ask = only(buttons(".gl-editor-queue-detail__discard"), "un abandon");
+        ask.focus();
+        ask.click();
+        expect(ask.hidden).toBe(true);
+        expect(document.activeElement?.classList).toContain("gl-editor-queue-detail__discard-warn");
+    });
+});

@@ -23,6 +23,9 @@ const lang_en: Record<string, string> = {
     "aria.table.hide": "Hide table",
     "aria.table.show": "Show table",
     "aria.table.layerSelect": "Layer to display in the table",
+    "aria.table.selectAll": "Select all rows",
+    "aria.table.selectRow": "Select row {row}",
+    "aria.table.search": "Search the table",
 };
 
 export default lang_en;

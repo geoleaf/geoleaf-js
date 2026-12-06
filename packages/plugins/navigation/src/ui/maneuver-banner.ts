@@ -6,12 +6,13 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { announce } from "@geoleaf/host-runtime";
 import type { RouteStep } from "@geoleaf-plugins/routing";
 
 /**
  * ## 🛑 Why nothing here is ever escaped — and why that is STRONGER, not weaker
  *
- * The roadmap says provider labels are untrusted content and must pass through the core's
+ * Provider labels are untrusted content, and the rule is that they pass through the core's
  * security helpers. `GeoLeaf.Security.escapeHtml` does exist and is mounted — measured, not
  * assumed. But escaping exists to make a string safe **inside markup**, and this module
  * produces no markup at all: every provider-sourced string is written with `textContent`.
@@ -90,11 +91,12 @@ export function cssToken(value: string | undefined): string {
 export function createManeuverBanner(labels: BannerLabels): ManeuverBanner {
     const element = document.createElement("div");
     element.className = "gl-nav-banner";
-    // A live region: the next manoeuvre must reach a screen-reader user without them having to
-    // go looking for it, and `polite` rather than `assertive` so it does not interrupt.
-    element.setAttribute("role", "status");
-    element.setAttribute("aria-live", "polite");
+    // 🛑 NOT a live region. The banner is redrawn on every fix — the distance counts down — and
+    // as a live region it read the whole banner again each second. The next manoeuvre is said
+    // ONCE, when it changes, through the page's polite region (`update`).
     element.hidden = true;
+    /** The manoeuvre already said, by reference: the distance changes, the step does not. */
+    let said: RouteStep | null = null;
 
     const icon = document.createElement("span");
     icon.className = "gl-nav-banner__icon";
@@ -133,6 +135,14 @@ export function createManeuverBanner(labels: BannerLabels): ManeuverBanner {
             distance.textContent = labels.distance(state.distanceMetres);
             maneuver.textContent = labels.maneuver(step.maneuver, step.modifier);
             road.textContent = step.name;
+            if (step !== said) {
+                said = step;
+                // The manoeuvre and the road, not the distance: it is stale a second later.
+                const text = step.name
+                    ? `${maneuver.textContent}, ${step.name}`
+                    : maneuver.textContent;
+                announce(text, { key: "navigation:maneuver" });
+            }
         },
 
         destroy(): void {

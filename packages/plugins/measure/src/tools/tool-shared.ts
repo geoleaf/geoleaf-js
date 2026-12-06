@@ -26,6 +26,27 @@ import {
 } from "../draw-layers.js";
 import type { MeasureMap, MeasureMapMouseEvent, MeasureMapTouchEvent } from "../types.js";
 
+/** What a key pressed on keeps for itself: Space activates it, a letter types into it. */
+const _OWN_KEYS = "button, input, textarea, select, a[href], [contenteditable], [role='button']";
+
+/**
+ * Whether a key pressed during a measure is meant for the map — the focus on the map or on
+ * nothing — and not for a control of the page. Space on a button must press the button, a
+ * letter typed in an annotation must be typed: neither must finish the measure.
+ *
+ * @param e - The keydown.
+ * @param map - The map measured on, or `null` once the tool is disarmed.
+ */
+export function isMapKeystroke(e: KeyboardEvent, map: MeasureMap | null): boolean {
+    const target = e.target;
+    if (!map) return false;
+    if (target === document || target === document.body || target === document.documentElement) {
+        return true;
+    }
+    if (!(target instanceof Element) || !map.getContainer().contains(target)) return false;
+    return !target.closest(_OWN_KEYS);
+}
+
 /**
  * Converts a DOM MouseEvent client position to a `[lng, lat]` pair.
  *

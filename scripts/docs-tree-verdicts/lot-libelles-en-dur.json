@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "libelles-en-dur",
+    "scope": ["scripts/check-hardcoded-ui-labels.cjs"],
+    "verdicts": {
+        "scripts/check-hardcoded-ui-labels.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Gate HUL : un mot d'interface écrit en dur (`aria-label`, `title`, `placeholder`, `alt`, `textContent`) hors des dictionnaires, au plancher zéro ; exemption par `i18n-neutral: <motif>`",
+            "confidence": "haute",
+            "rationale": "Range avec les gates `check-*` de `scripts/` ; câblée dans `ci:local`, vue rouge sur des sites réels avant d'être vidée, et tenue par la sonde `probe-gate-visibility.cjs`"
+        }
+    }
+}

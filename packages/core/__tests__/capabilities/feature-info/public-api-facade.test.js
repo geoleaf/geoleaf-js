@@ -59,8 +59,9 @@ test("close ferme popup ET side-panel", () => {
 });
 
 test("openPopup délègue à handleClick quand activé", () => {
-    api.openPopup({ id: 1 }, "popup");
-    expect(handleClick).toHaveBeenCalledWith({ id: 1 }, "popup");
+    const returnFocusTo = document.createElement("button");
+    api.openPopup({ id: 1 }, "popup", { returnFocusTo });
+    expect(handleClick).toHaveBeenCalledWith({ id: 1 }, "popup", { returnFocusTo });
 });
 
 test("openPopup est un no-op quand désactivé", () => {
@@ -71,7 +72,7 @@ test("openPopup est un no-op quand désactivé", () => {
 
 test("openSidePanel délègue quand activé, no-op sinon", () => {
     api.openSidePanel({ id: 2 }, "panel");
-    expect(openSidePanelFn).toHaveBeenCalledWith({ id: 2 }, "panel");
+    expect(openSidePanelFn).toHaveBeenCalledWith({ id: 2 }, "panel", undefined);
 
     openSidePanelFn.mockClear();
     getFeatureInfoConfig.mockReturnValue({ enabled: false });

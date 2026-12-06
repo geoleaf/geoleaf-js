@@ -1072,6 +1072,12 @@ const STEPS = [
     // core's `src/lang/`: no plugin dictionary was verified. Green (50
     // dictionaries) at wiring ⇒ no baseline.
     { name: "i18n dict shape (flat keys)", run: ["npm", "run", "check-i18n-shape"] },
+    // The dictionaries are flat and complete; this one reads the CODE: a word written straight
+    // into an aria-label, a title, a placeholder or a visible text is said in one language
+    // whatever the page's. Nothing else reads those literals (`check-comment-lang` strips
+    // them). Seen red on print's « OK » and offline-ui's « Zoom » before they were emptied;
+    // floor zero, no baseline.
+    { name: "Hard-coded UI labels (i18n)", run: ["npm", "run", "check:hardcoded-labels"] },
     // The gate had existed since March and was wired nowhere: the hole
     // through which MIGRATION_V1_V2.md left (b3d85253, 30/03), leaving 4
     // 404 links in production. Green (0/64) at wiring ⇒ no baseline, it

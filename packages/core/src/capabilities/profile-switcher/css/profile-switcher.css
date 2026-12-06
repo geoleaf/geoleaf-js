@@ -16,6 +16,7 @@
         align-items: center;
         width: 100%;
         box-sizing: border-box;
+        gap: 6px;
         padding: 8px 10px;
         border-bottom: 1px solid var(--gl-color-border-soft, rgba(15, 23, 42, 0.08));
         background: var(--gl-color-bg-surface-muted, rgba(0, 0, 0, 0.04));
@@ -28,7 +29,7 @@
         font-size: 0.75rem;
         font-weight: 600;
         padding: 5px 20px 5px 8px;
-        border: 1px solid var(--gl-color-border-soft, rgba(255, 255, 255, 0.15));
+        border: 1px solid var(--gl-color-border-field);
         border-radius: 4px;
         background-color: var(--gl-color-bg-surface, rgba(0, 0, 0, 0.3));
         color: var(--gl-color-text-main, #fff);
@@ -47,12 +48,42 @@
     }
 
     .gl-profile-switcher__select:hover {
-        border-color: var(--gl-color-accent, #f97316);
+        border-color: var(--gl-color-state-indicator);
     }
 
     .gl-profile-switcher__select:focus-visible {
         outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
         outline-offset: 1px;
+    }
+
+    /* « Apply » commits the selection; the list alone only selects. Same height and
+     border as the select, so the two read as one control. */
+    .gl-profile-switcher__apply {
+        flex: none;
+        min-height: 24px;
+        font-family: inherit;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 5px 10px;
+        border: 1px solid var(--gl-color-border-soft, rgba(255, 255, 255, 0.15));
+        border-radius: 4px;
+        background-color: var(--gl-color-bg-surface, rgba(0, 0, 0, 0.3));
+        color: var(--gl-color-text-main, #fff);
+        cursor: pointer;
+    }
+
+    .gl-profile-switcher__apply:hover:not([aria-disabled="true"]) {
+        border-color: var(--gl-color-accent, #f97316);
+    }
+
+    .gl-profile-switcher__apply:focus-visible {
+        outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
+        outline-offset: 1px;
+    }
+
+    .gl-profile-switcher__apply[aria-disabled="true"] {
+        opacity: 0.55;
+        cursor: not-allowed;
     }
 
     /* The option list is painted by the OS, which ignores most of the parent's styling

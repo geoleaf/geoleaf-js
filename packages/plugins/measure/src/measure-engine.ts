@@ -35,7 +35,7 @@ import { renderRecapFromSession, clearRecap } from "./recap-box.js";
 let _session: MeasureSession | null = null;
 let _collection: MeasureFeature[] = [];
 let _cfg: MeasureConfig | null = null;
-let _onFeatureAdded: (() => void) | null = null;
+let _onFeatureAdded: ((feature: MeasureFeature) => void) | null = null;
 
 // Finished features split by geometry type for layer updates
 let _lineFeatures: GeoJSON.Feature[] = [];
@@ -257,9 +257,10 @@ export function initEngine(cfg: MeasureConfig): void {
 
 /**
  * Registers a callback invoked whenever a feature is permanently added to the collection
- * (finishSession or addSurfaceFeature). Used by the public-api layer to trigger persistence.
+ * (finishSession or addSurfaceFeature), with that feature. Used by the public-api layer to
+ * trigger persistence and to say the result.
  */
-export function setOnFeatureAdded(cb: () => void): void {
+export function setOnFeatureAdded(cb: (feature: MeasureFeature) => void): void {
     _onFeatureAdded = cb;
 }
 
@@ -281,6 +282,18 @@ export function addVertex(coord: [number, number]): void {
     const units = getCurrentUnits();
     const segLens = segmentLengths(_session.vertices);
     _refreshLayers(units, segLens);
+}
+
+/**
+ * Removes the last vertex of the current session — the keyboard's undo — and updates layers.
+ * A no-op without a session or a vertex.
+ */
+export function removeLastVertex(): void {
+    if (!_session || _session.vertices.length === 0) return;
+    _session.vertices.pop();
+    clearPreview();
+    const units = getCurrentUnits();
+    _refreshLayers(units, segmentLengths(_session.vertices));
 }
 
 /**
@@ -355,7 +368,7 @@ export function finishSession(): MeasureFeature | null {
     clearRecap();
 
     _session = null;
-    _onFeatureAdded?.();
+    _onFeatureAdded?.(feature);
     return feature;
 }
 
@@ -375,7 +388,7 @@ export function addSurfaceFeature(feature: MeasureFeature): void {
     updateLabels(_finishedLabels(units));
     clearPreview();
     clearRecap();
-    _onFeatureAdded?.();
+    _onFeatureAdded?.(feature);
 }
 
 /**

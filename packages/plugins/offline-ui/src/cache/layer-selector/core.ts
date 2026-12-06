@@ -12,6 +12,7 @@
 
 import { Log, fetchWithTimeout } from "@geoleaf/host-runtime";
 import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
+import { readProfilesBasePath } from "@geoleaf/host-runtime";
 // Through the core's published `exports` map, no longer via an alias to its
 // SOURCES. PURE, import-free function: embedding it in the bundle is safe (no
 // identity to share, unlike the singletons that go through the namespace).
@@ -83,10 +84,10 @@ Object.assign(LS, {
             // One fresh manifest read for the whole table instead of one per row.
             beginCacheStatusPass();
 
-            const profilesBasePath = configGet("data.profilesBasePath", "profiles") as string;
-            // Relative path (no leading slash): profilesBasePath is itself relative
-            // (e.g. "./profiles"), so the app works whether served at the origin
-            // root or under a sub-directory. Matches the core + download path.
+            // Read through the plugins' copy of the core rule (trimmed, no trailing slash): a
+            // relative base keeps the app working at the origin root or under a sub-directory,
+            // an absolute one points at another server. Matches the core + download path.
+            const profilesBasePath = readProfilesBasePath();
             const profileUrl = `${profilesBasePath}/${profileId}/profile.json`;
             const profileResponse = await fetchWithTimeout(fetch, profileUrl, {}, 10000);
             if (!profileResponse.ok) {

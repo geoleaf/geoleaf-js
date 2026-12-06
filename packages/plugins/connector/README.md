@@ -114,6 +114,8 @@ revoke the whole family of one presented twice):
 - `expires_in` and `refresh_expires_in` are the server's: no lifetime is written in the plugin.
   `refresh_expires_in` bounds the session the pre-departure check and `getSession()` are told of;
   `auth.refreshLifetime` stands in for a server that does not send it;
+- five minutes before that bound, a dialog says when the session ends and offers to extend it —
+  a new sign-in, the only thing that gives a refresh token a new lifetime — or to be left alone;
 - a sign-in, a renewal or a sign-out in one tab reaches the others: `token-refreshed` and
   `signed-out` are fired there too.
 
@@ -228,7 +230,9 @@ auth: {
 | `reloadOnSuccess` | Reloads the page after a successful sign-in: a third-party script loaded while signed out (an anti-robot challenge) never runs in a page that holds a token.                                                                                                                                                                                   |
 
 In both presentations the password field is emptied as soon as the request leaves, and a `429`
-whose `Retry-After` says how long keeps the button disabled for that time, with a countdown.
+whose `Retry-After` says how long keeps the button disabled for that time, with a countdown —
+announced to a screen reader when it starts and when it ends, not at every second. A refusal
+marks the fields it concerns invalid, described by the error line.
 
 > ⚠️ For a cross-origin server, the countdown needs `Access-Control-Expose-Headers: Retry-After`:
 > without it the browser hides the header and the form says « try again later ».

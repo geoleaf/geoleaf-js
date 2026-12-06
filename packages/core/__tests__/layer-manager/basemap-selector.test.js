@@ -15,6 +15,7 @@ vi.mock("../../src/api/geoleaf.baselayers.ts", () => ({
 }));
 
 import { BasemapSelector } from "../../src/kernel/layer-manager/basemap-selector.js";
+import { _setActiveKey } from "../../src/kernel/basemaps/basemaps-state.js";
 
 describe("layer-manager/basemap-selector (step 3.3)", () => {
     let sectionEl;
@@ -49,12 +50,36 @@ describe("layer-manager/basemap-selector (step 3.3)", () => {
         expect(select.options[1].textContent).toBe("sat");
     });
 
+    // RGAA 11.1.3: a name given by `aria-label` alone is invisible; the `title` shows it.
+    it("le select porte son nom en title autant qu'en aria-label", () => {
+        BasemapSelector.render({ items: [{ id: "osm", label: "OSM" }] }, sectionEl);
+        const select = sectionEl.querySelector("select");
+        expect(select.title).not.toBe("");
+        expect(select.title).toBe(select.getAttribute("aria-label"));
+    });
+
     it("render uses getActiveKey to preselect", () => {
         mockGetActiveKey.mockReturnValue("osm");
         const section = { items: [{ id: "osm" }, { id: "sat" }] };
         BasemapSelector.render(section, sectionEl);
         const select = sectionEl.querySelector("select");
         expect(select.value).toBe("osm");
+    });
+
+    it("la liste suit le fond activé APRÈS son rendu, même sans événement public", () => {
+        // At boot the activation is deferred until the style has loaded, and passes `silent`:
+        // no `geoleaf:basemap:change` is sent. The list, rendered before, kept showing its
+        // first option while another basemap was on (WCAG 4.1.2, value).
+        const section = { items: [{ id: "osm" }, { id: "sat" }] };
+        BasemapSelector.render(section, sectionEl);
+        const select = sectionEl.querySelector("select");
+        expect(select.value).toBe("osm");
+        _setActiveKey("sat");
+        expect(select.value).toBe("sat");
+        BasemapSelector.destroy();
+        _setActiveKey("osm");
+        expect(select.value, "destroy() lets go of the subscription").toBe("sat");
+        _setActiveKey(null);
     });
 
     it("change sur select appelle setBaseLayer", () => {

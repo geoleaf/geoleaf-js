@@ -4,8 +4,8 @@ title: navigation — le guidage temps réel, et les trois adaptateurs qui le re
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 028ccec0f
-date: 02 décembre 2026
+verifie_contre: ed1ea0100
+date: 06 décembre 2026
 ---
 
 # navigation — le guidage temps réel, et les trois adaptateurs qui le rendent portable
@@ -13,7 +13,11 @@ date: 02 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvre** — navigation 1.1.0, quatre commits de la recette finale, rejoués au geste (`p4-guidage` 29/29) : `6e79f24d9` une attente survit à l'écran caché ; `568a930e5` `stop()` pendant un recalcul est définitif ; `78128cff1` `onPositionFailure` (membre public, mineure) ; `a609c8715` la pastille du conducteur. Relu et inchangé : le reste.
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : `.gl-nav-controls` se tient à `right: calc(0.75rem + 54px)` au bureau, à `0.75rem` sous 40rem : « Arrêter le guidage » couvrait la boussole, focalisée sans se voir (WCAG 2.4.11).
+
+> ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — navigation 1.1.0. `7490d3724` : la manœuvre dite une fois par la région polie de la page, le bandeau sans région vivante, la bascule « Annonces vocales » (§ Ce que le lecteur d'écran entend) ; `c05f41e53` : au téléphone, les commandes au-dessus de l'avertissement (§ L'avertissement de début de session). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvrait** — navigation 1.1.0, quatre commits de la recette finale, rejoués au geste (`p4-guidage` 29/29) : `6e79f24d9` une attente survit à l'écran caché ; `568a930e5` `stop()` pendant un recalcul est définitif ; `78128cff1` `onPositionFailure` (membre public, mineure) ; `a609c8715` la pastille du conducteur. Relu et inchangé : le reste.
 
 > ⚠️ **Ce corps a annoncé `f92421820` pendant que le frontmatter disait `3307070d0`** — deux
 > attestations contradictoires dans le même fichier, et c'est le frontmatter que la gate lit.
@@ -368,7 +372,7 @@ Ce qui a été ajouté avec le câblage, parce qu'il en avait besoin :
 | `src/engine/maneuver.ts`               | la manœuvre **à venir** et sa distance — la borne du pas SUIVANT, jamais celle du pas courant |
 | `GuidanceView` + `onView`              | un second canal, distinct de `onProgress` : position projetée, cap, secondes écoulées         |
 | `src/ui/session-view.ts`               | le montage — ancre dans le conteneur de carte, abonnement, démontage                          |
-| `src/ui/session-controls.ts`           | ce que le conducteur commande — arrêt, reprise, ligne d'état                                  |
+| `src/ui/session-controls.ts`           | ce que le conducteur commande — arrêt, reprise, voix, ligne d'état                            |
 | `src/__tests__/session-wiring.test.ts` | **le test qui manquait** : `session.ts` n'en avait aucun                                      |
 
 🛑 **`NavProgress.stepIndex` était un `0` littéral** aux deux points d'émission du runtime. Un champ
@@ -503,11 +507,12 @@ d'arrivée et non une flèche à gauche.
 l'arrivée, le conducteur restait sous un bandeau « 0 m » jusqu'au rechargement de la page. La
 recette contre un vrai moteur l'a montré, parce que l'E2E appelait `stop()` par l'API.
 
-| Commande  | Quand                         | Effet                                       |
-| --------- | ----------------------------- | ------------------------------------------- |
-| Arrêter   | toute la session              | `stopSession()`                             |
-| Terminer  | `arrived`, même bouton        | `stopSession()` : l'arrivée attend le geste |
-| Continuer | `waypoint-reached` uniquement | `continueToNextLeg()` sur le runtime        |
+| Commande         | Quand                                          | Effet                                         |
+| ---------------- | ---------------------------------------------- | --------------------------------------------- |
+| Arrêter          | toute la session                               | `stopSession()`                               |
+| Terminer         | `arrived`, même bouton                         | `stopSession()` : l'arrivée attend le geste   |
+| Continuer        | `waypoint-reached` uniquement                  | `continueToNextLeg()` sur le runtime          |
+| Annonces vocales | toute la session, si la plateforme sait parler | coupe ou rend la voix, état en `aria-pressed` |
 
 🛑 **`waypoint-reached` n'avait aucune sortie.** `continueToNextLeg` n'avait d'appelant que dans les
 tests : dès la première étape intermédiaire, plus d'arrivée et plus de détection de sortie de
@@ -534,6 +539,46 @@ le recalcul de renvoyer vers l'étape qu'on vient de servir.
 ⚠️ Chaque tronçon finit par un `arrive`, y compris avant la dernière étape. `session-view.ts` le
 renomme `stop` (« Étape ») sur un tronçon intermédiaire : lu « Arrivée » à mi-parcours, le mot est
 faux. `GuidanceView.finalLeg` porte l'information.
+
+## Accessibilité
+
+Ce que le plugin doit à un utilisateur au clavier seul ou au lecteur d'écran, et la garde qui le
+tient. Les comportements propres au lecteur d'écran sont décrits dans la sous-section qui suit.
+
+- **Annonces.** La manœuvre est dite une fois, quand elle change, par la région polie partagée —
+  jamais la distance qui décompte ; le bandeau n'est pas une région vivante (ci-dessous).
+- **Voix.** La bascule « Annonces vocales » n'est posée que si la plateforme sait parler ; son nom
+  est constant, son état est porté par `aria-pressed` (ci-dessous).
+- **Clavier.** Les commandes de session sont des boutons ordinaires (§Ce que le conducteur
+  commande) ; l'avertissement de début de session est une région, pas un `alertdialog`, et ne
+  bloque pas le guidage (§L'avertissement de début de session).
+- **Langue.** Chaque libellé vient du dictionnaire du paquet ; la phrase de manœuvre est composée
+  localement, jamais reprise du fournisseur (§La phrase est composée LOCALEMENT).
+- **Gardes.** `e2e/112-a11y-surfaces.spec.js` (bandeau ouvert, scanné par axe),
+  `e2e/118-reflow-and-spacing.spec.js` ; `src/__tests__/ui-announcer.test.ts`,
+  `ui-session-controls.test.ts`, `ui-banner-camera.test.ts`.
+
+### Ce que le lecteur d'écran entend — la manœuvre, une fois (05/12/2026)
+
+🛑 **Le bandeau n'est plus une région vivante.** Il était `role="status"` / `aria-live="polite"`,
+et il est redessiné à chaque relevé : la distance qui décompte le faisait relire en entier chaque
+seconde. Il reste visuel ; `ui/maneuver-banner.ts` dit la manœuvre **une seule fois**, quand elle
+change, par la région polie partagée de la page (`announce` de `@geoleaf/host-runtime`, clé
+`navigation:maneuver`) — la manœuvre et le nom de la voie quand il y en a un, jamais la distance,
+périmée une seconde plus tard. La manœuvre se reconnaît, comme pour la voix, à la RÉFÉRENCE de son
+`RouteStep`.
+
+⚠️ **D'où une condition sur le renommage en « Étape ».** `session-view.ts` copiait l'`arrive`
+intermédiaire en un objet neuf à chaque relevé : la voix comme l'annonce, qui reconnaissent une
+manœuvre à sa référence, la redisaient relevé après relevé. La copie est désormais mémorisée par
+étape (une `WeakMap`), et la même étape rend le même objet.
+
+**La bascule « Annonces vocales »** (`navigation.session.voice`) est posée dans les commandes de
+session seulement quand la plateforme sait parler (`available` de `ui/announcer.ts`) : une commande
+qui ne ferait rien est pire qu'aucune. Son nom est constant, son état est porté par `aria-pressed` —
+et barré à l'écran quand la voix est coupée ; un nom qui basculerait entre « couper » et « rétablir »
+dirait l'état deux fois, la seconde à l'envers. Elle part de l'état de la session (`voiceEnabled`,
+défaut inchangé) et suit `GeoLeaf.Navigation.setVoiceEnabled()`.
 
 ## Ce que le guidage DIT quand il ne peut pas recalculer
 
@@ -730,6 +775,17 @@ l'avertissement ; l'accusé congédie le bandeau, pas la session.
 `alertdialog` piège le focus et exige une réponse avant tout le reste. Un piège à focus au moment
 où quelqu'un s'apprête à conduire est le pire endroit possible pour en poser un. `region` avec un
 nom l'annonce à un lecteur d'écran dans l'ordre du document et laisse la carte utilisable derrière.
+
+### 📱 Au téléphone, les commandes se posent AU-DESSUS de l'avertissement (05/12/2026)
+
+Sous 40 rem, les commandes de session descendent en bas de la carte, là où l'avertissement
+s'affiche aussi : il couvrait « Annonces vocales » et « Arrêter le guidage », et un focus clavier
+posé sur eux était masqué. Tant qu'il est affiché, `ui/session-notice.ts` publie sa hauteur sur le
+conteneur de la carte, dans la variable `--gl-nav-notice-height`, tenue à jour par un
+`ResizeObserver` (un téléphone tourné, une traduction plus longue) ; `.gl-nav-controls` se place à
+`max(6rem, 1rem + cette hauteur + 0.5rem)` du bas. Au retrait de l'avertissement, la variable est
+retirée et les 6 rem d'avant tiennent. Le jeton posé à l'exécution est déclaré dans
+`scripts/verify-css-tokens.cjs`.
 
 ### Pourquoi à chaque SESSION et non une fois par page
 

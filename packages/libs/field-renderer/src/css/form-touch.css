@@ -36,11 +36,19 @@
     .gl-form-coordinates__capture,
     .gl-form-badge__color,
     .gl-form-rating__star,
+    .gl-form-gallery__move,
     .gl-form-hours__copy-all,
     .gl-form-reviews__add,
     .gl-form-reviews__remove {
         min-width: 44px;
         min-height: 44px;
+    }
+
+    /* A half star is half of a 44px star: the two halves make one finger's target. */
+    .gl-form-rating__star--half-left,
+    .gl-form-rating__star--full {
+        min-width: 0;
+        font-size: 44px;
     }
 
     .gl-form-radio__item,

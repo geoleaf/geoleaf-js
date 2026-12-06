@@ -15,6 +15,7 @@
  */
 
 import { DOMSecurity } from "../../../kernel/security/index.js";
+import { announce } from "../../../kernel/shared/index.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
 import { handleFocusTrap } from "../../../utils/controls/focus-trap.js";
 import { buildShareUrl } from "./share-link.js";
@@ -64,6 +65,9 @@ function _createLinkRow(url: string): { row: HTMLElement; input: HTMLInputElemen
     input.readOnly = true;
     input.value = url;
     input.setAttribute("aria-label", getLabel("share.modal.url"));
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    input.title = getLabel("share.modal.url");
     input.addEventListener("focus", () => input.select());
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
@@ -102,6 +106,11 @@ async function _handleCopy(input: HTMLInputElement, btn: HTMLButtonElement): Pro
     }
     const restoreLabel = btn.textContent;
     btn.textContent = ok ? getLabel("share.modal.copied") : getLabel("share.modal.copy_failed");
+    // A screen reader does not re-read a button whose text changed: say the outcome.
+    announce(btn.textContent, {
+        politeness: ok ? "polite" : "assertive",
+        key: "share:copy",
+    });
     btn.classList.toggle("gl-is-success", ok);
     btn.classList.toggle("gl-is-error", !ok);
     setTimeout(() => {
@@ -119,7 +128,6 @@ function _createQrSection(url: string): HTMLElement {
     showBtn.textContent = getLabel("share.modal.show_qr");
     const container = document.createElement("div");
     container.className = "gl-share-modal__qr-container";
-    container.setAttribute("aria-live", "polite");
 
     // ⚠️ The button is never `disabled` while loading, and the focus leaves it BEFORE it is
     // hidden: a focused control that becomes disabled or hidden drops the focus to <body>,
@@ -134,6 +142,9 @@ function _createQrSection(url: string): HTMLElement {
         try {
             const svg = await generateQrSvg(url);
             DOMSecurity.setSafeHTML(container, svg, QR_ALLOWED_TAGS);
+            // ONE named image: the SVG's rectangles mean nothing read one by one.
+            container.setAttribute("role", "img");
+            container.setAttribute("aria-label", getLabel("aria.share.qr"));
             if (document.activeElement === showBtn) {
                 section.parentElement?.querySelector<HTMLElement>(".gl-share-modal__copy")?.focus();
             }

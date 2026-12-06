@@ -77,7 +77,7 @@ function applyPresentation(
  * the render layer consumes is deliberately untouched by this sprint.
  *
  * @param field - One entry of `attributes.fields`.
- * @param isTitle - Whether the layer's `titleField` names this field.
+ * @param isTitle - Whether the layer's `titleField` names this field (never an action).
  * @returns The render descriptor.
  */
 function toRenderField(field: AttributeField, isTitle: boolean): RenderField {
@@ -130,7 +130,11 @@ export function fieldsForSurface(
 
     for (const field of attributes.fields) {
         if (!field?.display?.surfaces?.includes(surface)) continue;
-        out.push(toRenderField(field, titleField !== undefined && field.field === titleField));
+        // An action reads no data: its `field` is an anchor, and anchoring it on the titled
+        // field must not turn the button into a second title.
+        const isTitle =
+            titleField !== undefined && field.field === titleField && field.widget !== "action";
+        out.push(toRenderField(field, isTitle));
     }
 
     return out;

@@ -23,6 +23,9 @@ const lang_de: Record<string, string> = {
     "aria.table.hide": "Tabelle ausblenden",
     "aria.table.show": "Tabelle einblenden",
     "aria.table.layerSelect": "Anzuzeigende Ebene",
+    "aria.table.selectAll": "Alle Zeilen auswählen",
+    "aria.table.selectRow": "Zeile {row} auswählen",
+    "aria.table.search": "Tabelle durchsuchen",
 };
 
 export default lang_de;

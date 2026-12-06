@@ -24,6 +24,7 @@ import type {
     GeoLeafMarkerHandle,
     LayerDataDiff,
     DeclaredStyleIds,
+    GeoLeafRenderedEntity,
     VectorTileLayerSpec,
     VectorTileStyleInput,
 } from "../../contracts/map-adapter.contract.ts";
@@ -74,6 +75,8 @@ import {
     buildVectorTileLayer,
     updateVectorTileLayerStyle as applyVectorTileLayerStyle,
 } from "./maplibre-vector-tiles.js";
+import * as viewAccess from "./maplibre-view-access.js";
+import { buildMaplibreLocale } from "./maplibre-locale.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { Log } from "../../utils/log/index.js";
 import type {
@@ -197,6 +200,9 @@ export class MaplibreAdapter implements IMapAdapter {
                 // collapses only below 640 px — expanded at load, collapsed at the first drag —
                 // and stays expanded where it fits, which is what the providers' terms ask for.
                 attributionControl: {},
+                // The engine's own labels (map name, popup close, controls) in the page's
+                // language — English otherwise. Read at construction only; see the module.
+                locale: buildMaplibreLocale(),
                 // 🛑 UNDER `canvasContextAttributes`: that is where the engine reads it. Passed
                 // at the top level it was ignored without a word — a spread escapes the
                 // excess-property check — and a context asked to keep its buffer did not.
@@ -805,6 +811,33 @@ export class MaplibreAdapter implements IMapAdapter {
     removeControl(control: GeoLeafControl): void {
         this._assertReady();
         control.remove();
+    }
+
+    // ── Keyboard access to the map (see maplibre-view-access.ts) ─────────────
+
+    queryRenderedEntities(layerIds?: readonly string[]): GeoLeafRenderedEntity[] {
+        return viewAccess.queryRenderedEntities(this._requireMap(), this._layerRegistry, layerIds);
+    }
+
+    getClusterExpansionZoom(layerId: string, clusterId: number): Promise<number> {
+        const map = this._requireMap();
+        return viewAccess.getClusterExpansionZoom(map, this._layerRegistry, layerId, clusterId);
+    }
+
+    getBearing(): number {
+        return this._requireMap().getBearing();
+    }
+
+    getPitch(): number {
+        return this._requireMap().getPitch();
+    }
+
+    resetNorthPitch(): void {
+        viewAccess.resetNorthPitch(this._requireMap());
+    }
+
+    panBy(dx: number, dy: number): void {
+        viewAccess.panBy(this._requireMap(), dx, dy);
     }
 
     // ── Utilities ─────────────────────────────────────────────────────────────

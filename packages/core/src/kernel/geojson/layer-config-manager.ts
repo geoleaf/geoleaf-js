@@ -14,6 +14,10 @@ import { getLog } from "../../utils/general/di-accessors.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { loadAndValidateStyle } from "../../utils/loaders/style-loader-core.js";
 import { layerGeometry } from "../config/layer-geometry.js";
+import {
+    normalizeProfilesBasePath,
+    resolveProfileDataPath,
+} from "../../utils/general/profiles-base-path.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
 import type { GeoJSONLoaderLog } from "./loader/loader-types.js";
 
@@ -82,7 +86,7 @@ function _resolveProfileBasePath(profile: ProfileLike): {
     const Config = getGeoLeaf()?.Config;
     const dataCfg = Config && Config.get ? (Config.get("data") as Record<string, unknown>) : null;
     return {
-        profilesBasePath: (dataCfg?.profilesBasePath as string | undefined) || "profiles",
+        profilesBasePath: normalizeProfilesBasePath(dataCfg?.profilesBasePath, "profiles"),
         profileId: (dataCfg?.activeProfile as string | undefined) || profile.id,
     };
 }
@@ -113,16 +117,25 @@ function _resolveDefaultStyleId(styles: NonNullable<LayerDefLike["styles"]>): st
 }
 
 /**
- * Resolves the absolute path of a data file relative to the active profile.
+ * Resolves the address of a layer's data file, under the configured profiles directory.
  *
- * A `dataFile` beginning with `../` escapes the layer sub-directory and resolves against the
- * profile folder instead — that is the documented way to share one dataset between several
- * layers of the same profile without duplicating it.
+ * The rule is {@link resolveProfileDataPath}'s, shared with the theme applier so that a layer
+ * resolves to the same address whether it loads at the boot or when a theme shows it:
+ * a `dataFile` beginning with `../` escapes the layer sub-directory and resolves against the
+ * profile folder — the documented way to share one dataset between several layers of the same
+ * profile; an absolute `http(s)` URL and a `/`-rooted path are returned as-is.
  *
- * @param dataFile - Data file name, or a path relative to the layer directory.
+ * @param dataFile - Data file name, a path relative to the layer directory, or an absolute URL.
  * @param profile - Active profile; used only to resolve the profile id.
  * @param layerDirectory - Layer sub-directory within the profile, when the file lives in one.
- * @returns The resolved path, rooted at the configured profiles directory.
+ * @returns The resolved address: rooted at the configured profiles directory (trailing slash
+ *   removed), or the absolute URL or `/`-rooted path as given.
+ * @example
+ * ```js
+ * // With data.profilesBasePath = "https://cdn.example.org/geoleaf/":
+ * GeoLeaf._GeoJSONLayerConfig?.resolveDataFilePath("data/sites.geojson", { id: "tourism" }, "layers/sites");
+ * // → "https://cdn.example.org/geoleaf/tourism/layers/sites/data/sites.geojson"
+ * ```
  */
 LayerConfigManager.resolveDataFilePath = function (
     dataFile: string,
@@ -130,26 +143,7 @@ LayerConfigManager.resolveDataFilePath = function (
     layerDirectory?: string
 ) {
     const { profilesBasePath, profileId } = _resolveProfileBasePath(profile);
-
-    // A dataFile starting with ../ resolves relative to the profile folder
-    if (dataFile.startsWith("../")) {
-        // dataFile = "../raw/file.json" -> "profiles/tourism/raw/file.json"
-        const relativePath = dataFile.replace("../", "");
-        return `${profilesBasePath}/${profileId}/${relativePath}`;
-    }
-
-    // A dataFile starting with / is an absolute path
-    if (dataFile.startsWith("/")) {
-        return dataFile;
-    }
-
-    // Otherwise it is relative to the layer folder (layers/tourism_poi_all/data/file.json)
-    if (layerDirectory) {
-        return `${profilesBasePath}/${profileId}/${layerDirectory}/${dataFile}`;
-    }
-
-    // Fallback: relative to the profile folder
-    return `${profilesBasePath}/${profileId}/${dataFile}`;
+    return resolveProfileDataPath(dataFile, profilesBasePath, profileId, layerDirectory);
 };
 
 /**

@@ -11,6 +11,8 @@ const langGeocodingIt = {
     "geocoding.control.submitAriaLabel": "Avvia la ricerca",
     "geocoding.control.clearAriaLabel": "Cancella la ricerca",
     "geocoding.control.noResults": "Nessun risultato",
+    "geocoding.control.resultOne": "1 risultato",
+    "geocoding.control.resultMany": "{0} risultati",
     "geocoding.kind.housenumber": "numero civico",
     "geocoding.kind.street": "via",
     "geocoding.kind.locality": "località",

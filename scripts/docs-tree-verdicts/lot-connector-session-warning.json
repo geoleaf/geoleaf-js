@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "connector-session-warning",
+    "scope": ["packages/plugins/connector/src/session-warning.ts"],
+    "verdicts": {
+        "packages/plugins/connector/src/session-warning.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "L'avertissement de fin d'une session `\"pair\"` : cinq minutes avant l'échéance du jeton de renouvellement, un dialogue de la coque dit l'heure de fin et offre de la prolonger par une nouvelle connexion ; réarmé à chaque connexion ou renouvellement, fermé par une fin de session",
+            "confidence": "haute",
+            "rationale": "Module à part : `token-store.ts` frôle le plafond et ne décide pas de l'interface. Tenu par `src/__tests__/connector-a11y.test.ts`, vu rougir"
+        }
+    }
+}

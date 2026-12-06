@@ -56,8 +56,20 @@
    Harmonisation avec MapLibre popup : fond semi-transparent suivant le
    theme (consumes the variables defined in geoleaf-theme.css)
    ------------------------------------------------------------------ */
+    /* 🛑 `!important` on the background and the tip colours: maplibre-gl.css is UNLAYERED and
+       declares a white background and white tips, and an unlayered normal declaration beats
+       this layer whatever its specificity. Without it the dark theme kept a white popup under
+       its light text (measured: 1.23:1 on the title). The text colour needs none: the engine's
+       sheet declares no colour.
+       The popup tint is translucent; it is laid over the theme's OPAQUE surface, so the text
+       never sits on whatever the map draws below (a contrast no tool can measure on a canvas),
+       and the light theme keeps the opaque white it has always shown. */
     .maplibregl-popup-content {
-        background: var(--gl-color-popup-bg); /* fully opaque, light/dark theme */
+        background-color: var(--gl-color-bg-surface) !important;
+        background-image: linear-gradient(
+            var(--gl-color-popup-bg),
+            var(--gl-color-popup-bg)
+        ) !important;
         color: var(--gl-color-popup-text);
         border: 1px solid var(--gl-color-popup-border);
         box-shadow: var(--gl-shadow-medium);
@@ -70,18 +82,18 @@
     .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
     .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
     .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
-        border-top-color: var(--gl-color-popup-bg);
+        border-top-color: var(--gl-color-popup-bg) !important;
     }
     .maplibregl-popup-anchor-top .maplibregl-popup-tip,
     .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
     .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
-        border-bottom-color: var(--gl-color-popup-bg);
+        border-bottom-color: var(--gl-color-popup-bg) !important;
     }
     .maplibregl-popup-anchor-left .maplibregl-popup-tip {
-        border-right-color: var(--gl-color-popup-bg);
+        border-right-color: var(--gl-color-popup-bg) !important;
     }
     .maplibregl-popup-anchor-right .maplibregl-popup-tip {
-        border-left-color: var(--gl-color-popup-bg);
+        border-left-color: var(--gl-color-popup-bg) !important;
     }
 
     /* Force popups above the theme selectors (850). */
@@ -110,6 +122,8 @@
     /* Title sits right under the photo, with a rule separating it from the text. */
     .gl-poi-popup__body .gl-poi-popup__title {
         margin-top: 0;
+        /* The browser's own margin under an h3 — the title was one before it became an h2. */
+        margin-bottom: 1em;
         font-size: 0.95rem;
         font-weight: 600;
         padding-bottom: 0.25rem;
@@ -323,6 +337,12 @@
         text-decoration: none;
         border-bottom: 1px solid currentColor;
         text-align: right;
+    }
+
+    /* The link is a flex box: the space before the chevrons' span, at the end of the text
+       node, is trimmed — the gap is drawn here. */
+    .gl-poi-popup__link-chevrons {
+        margin-inline-start: 0.3em;
     }
 
     .gl-poi-popup__link:hover {

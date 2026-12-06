@@ -21,6 +21,7 @@ import { bindFeatureInteractionEvents, GeoJSONShared } from "../../kernel/geojso
 import { getLog } from "../../utils/general/di-accessors.js";
 import { buildVtLayerData } from "./vector-tiles-layer-data.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
 import { whenStyleReady, type StyleReadyMap } from "../../utils/general/style-ready.js";
 import type { VectorTileLayerSpec } from "../../contracts/map-adapter.contract.ts";
 import type {
@@ -49,7 +50,7 @@ function _resolveProfileBasePath(def: VtLayerDef): {
 } {
     const Config = getGeoLeaf()?.Config;
     const dataCfg = Config && Config.get ? (Config.get("data") as Record<string, unknown>) : null;
-    const basePath = (dataCfg?.profilesBasePath as string | undefined) || "profiles";
+    const basePath = normalizeProfilesBasePath(dataCfg?.profilesBasePath, "profiles");
     return { basePath, profileId: def._profileId, layerDir: def._layerDirectory };
 }
 

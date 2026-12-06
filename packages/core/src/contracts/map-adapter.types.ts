@@ -129,7 +129,13 @@ export type MapEvent =
     | "zoomend"
     | "zoomstart"
     | "load"
-    | "resize";
+    | "resize"
+    // The view is drawn and nothing is loading or moving — the moment what is rendered
+    // can be read (the keyboard entity list rebuilds on it).
+    | "idle"
+    // The bearing or the pitch changed (the compass shows and hides on them).
+    | "rotate"
+    | "pitch";
 // ⚠️ `"unload"` was removed here: it sat in this contract from the start WITHOUT EXISTING
 // in the engine — neither in MapLibre 5 nor 6 (`grep` over both `.d.ts`: no `Map` event of
 // that name). It only compiled through v5's catch-all `on(type: string, …)` overload, which
@@ -405,3 +411,47 @@ export interface GeoLeafMarkerHandle {
     /** Subscribes to a native marker event (e.g. `"dragend"`). */
     on(event: string, callback: () => void): void;
 }
+
+// ─── Rendered entities (keyboard access to the map) ──────────────────────────
+
+/**
+ * One entity the engine currently draws in the viewport, as listed by
+ * `IMapAdapter.queryRenderedEntities`.
+ *
+ * Two kinds, because a clustered layer draws bubbles in place of the points they
+ * stand for: a `"feature"` is a real entity of a GeoLeaf layer; a `"cluster"` is a
+ * bubble, whose members are reached by zooming in
+ * (`IMapAdapter.getClusterExpansionZoom`).
+ *
+ * The list reflects what is DRAWN: a layer's active filter, its zoom range and its
+ * visibility are already applied by the engine, so no caller re-applies them.
+ */
+export type GeoLeafRenderedEntity =
+    | {
+          /** A real entity of a GeoLeaf layer. */
+          kind: "feature";
+          /** The GeoLeaf layer id (not the engine's sub-layer id). */
+          layerId: string;
+          /** `feature.id`, else `properties.id`, else `null` — the same rule as a click. */
+          featureId: string | number | null;
+          /** The entity's properties, as drawn. */
+          properties: Record<string, unknown>;
+          /**
+           * A representative point of the entity: the point itself, or the first vertex of
+           * a line or polygon as drawn in the viewport. Used to centre a keyboard pointer,
+           * never as the entity's true geometry.
+           */
+          lngLat: GeoLeafLatLng;
+      }
+    | {
+          /** A cluster bubble standing for several entities. */
+          kind: "cluster";
+          /** The GeoLeaf layer id the bubble belongs to. */
+          layerId: string;
+          /** The engine's cluster id, passed back to `getClusterExpansionZoom`. */
+          clusterId: number;
+          /** How many entities the bubble stands for. */
+          count: number;
+          /** The bubble's position. */
+          lngLat: GeoLeafLatLng;
+      };

@@ -132,3 +132,63 @@ describe("resolveConflict — prompt modal", () => {
         expect(document.body.querySelector(".gl-editor-conflict-merge")).toBeNull();
     });
 });
+
+/** Escape, as the browser sends it from inside the modal. */
+function pressEscape(): void {
+    (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    );
+}
+
+/** The promise's state without awaiting it for ever: "pending" when it has not settled. */
+async function stateOf(p: Promise<unknown>): Promise<"settled" | "pending"> {
+    let settled = false;
+    p.then(
+        () => (settled = true),
+        () => (settled = true)
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    return settled ? "settled" : "pending";
+}
+
+/**
+ * 🛑 Escape took the modal down and left the caller waiting for ever: the shell closed itself on
+ * the trap's dismissal, and neither modal had told it what dismissing means.
+ */
+describe("resolveConflict — Escape is an answer, not a hang", () => {
+    it("Escape on the prompt closes it and settles without writing anything", async () => {
+        const ctx = makeCtx();
+        const p = resolveConflict(DETAIL, "prompt", ctx);
+        pressEscape();
+        expect(document.body.querySelector(".gl-editor-conflict-modal")).toBeNull();
+        expect(await stateOf(p)).toBe("settled");
+        expect(ctx.update).not.toHaveBeenCalled();
+        expect(ctx.reloadFeature).not.toHaveBeenCalled();
+    });
+
+    it("Escape on the merge chooser reads as its Cancel", async () => {
+        const ctx = makeCtx();
+        const p = resolveConflict(DETAIL, "prompt", ctx);
+        btn("editor.sync.conflict.btn.merge").click();
+        pressEscape();
+        expect(document.body.querySelector(".gl-editor-conflict-merge")).toBeNull();
+        expect(await stateOf(p)).toBe("settled");
+        expect(ctx.update).not.toHaveBeenCalled();
+    });
+});
+
+describe("resolveConflict — each modal is named by its title", () => {
+    it("the prompt and the merge chooser carry aria-labelledby on their title", () => {
+        void resolveConflict(DETAIL, "prompt", makeCtx());
+        const prompt = document.body.querySelector<HTMLElement>(".gl-editor-conflict-modal")!;
+        const promptTitle = document.getElementById(prompt.getAttribute("aria-labelledby") ?? "");
+        expect(promptTitle?.textContent).toBe("editor.sync.conflict.title");
+        const promptBody = document.getElementById(prompt.getAttribute("aria-describedby") ?? "");
+        expect(promptBody?.textContent).toBe("editor.sync.conflict.body");
+
+        btn("editor.sync.conflict.btn.merge").click();
+        const merge = document.body.querySelector<HTMLElement>(".gl-editor-conflict-merge")!;
+        const mergeTitle = document.getElementById(merge.getAttribute("aria-labelledby") ?? "");
+        expect(mergeTitle?.textContent).toBe("editor.sync.conflict.merge.title");
+    });
+});

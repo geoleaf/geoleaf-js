@@ -145,12 +145,12 @@ describe("gallery.formRender — grille", () => {
         expect(el.querySelector(".gl-form-gallery__add-slot")).not.toBeNull();
     });
 
-    it("marque le libellé requis et le lie à l'input de fichier", () => {
+    it("marque la légende requise : le champ est un groupe, nommé par elle", () => {
         const el = galleryComponent.formRender!([], field({ required: true }), vi.fn(), CTX);
-        const label = el.querySelector<HTMLLabelElement>("label.gl-form-label")!;
+        const legend = el.querySelector<HTMLElement>("legend.gl-form-label")!;
 
-        expect(label.dataset.required).toBe("true");
-        expect(label.htmlFor).toBe("gl-field-photos-file");
+        expect(el.tagName).toBe("FIELDSET");
+        expect(legend.dataset.required).toBe("true");
     });
 
     it("en lecture seule : rien n'est déplaçable, rien ne s'ajoute, rien ne se supprime", () => {

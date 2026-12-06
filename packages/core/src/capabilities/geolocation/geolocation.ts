@@ -118,6 +118,7 @@ function _stopGeolocation(
     GeoLocationState.userPosition = null;
     link.classList.remove("gl-is-active");
     link.classList.remove("gl-is-locating");
+    link.setAttribute("aria-pressed", "false");
     if (geoState.pendingGeolocToast) {
         _uiNotif()?.dismiss?.(geoState.pendingGeolocToast);
         geoState.pendingGeolocToast = null;
@@ -314,6 +315,9 @@ function _makeToggleGeolocation(
             return;
         }
         link.classList.add("gl-is-locating");
+        // Pressed from the request on: the watch is what the user turned on, the fix may
+        // take seconds to come (or never).
+        link.setAttribute("aria-pressed", "true");
         geoState.pendingGeolocToast =
             _uiNotif()?.info?.(getLabel("toast.geoloc.locating"), {
                 persistent: true,
@@ -350,6 +354,7 @@ function _buildGeolocationControl(
     link.title = getLabel("aria.geoloc.toggle");
     link.setAttribute("role", "button");
     link.setAttribute("aria-label", getLabel("aria.geoloc.toggle_label"));
+    link.setAttribute("aria-pressed", "false");
 
     // SAFE: SVG static hardcode
     const geoSvg = DOMSecurity.createSVGIcon(
@@ -358,6 +363,7 @@ function _buildGeolocationControl(
         "M12 2 C 6.5 2 2 6.5 2 12 C 2 17.5 6.5 22 12 22 C 17.5 22 22 17.5 22 12 C 22 6.5 17.5 2 12 2 M12 9 C 10.3 9 9 10.3 9 12 C 9 13.7 10.3 15 12 15 C 13.7 15 15 13.7 15 12 C 15 10.3 13.7 9 12 9",
         { stroke: "currentColor", strokeWidth: "2", fill: "none" }
     );
+    geoSvg.setAttribute("aria-hidden", "true");
     link.appendChild(geoSvg);
 
     blockMapPropagation(container, cleanups);

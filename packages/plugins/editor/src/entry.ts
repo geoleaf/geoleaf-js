@@ -8,8 +8,9 @@ import { buildPublicApi, toggleEditorMenu, setDestroyHook } from "./public-api.j
 export type { EditorApi } from "./public-api.js";
 import { destroyEditor } from "./editor-api.js";
 import { wireOncePerMap } from "./map-wiring.js";
+import { registerEditorSlots } from "./toolbar-slots.js";
 import { getEditorConfig } from "./config.js";
-import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
+import { getGeoLeaf } from "@geoleaf/host-runtime";
 import type { EditorConfig, EditorMap } from "./types.js";
 import {
     initEditorMenu,
@@ -27,6 +28,7 @@ import { attributesToFormSchema } from "./modal/attributes-to-form.js";
 import { dispatchEditorEvent } from "./editor-events.js";
 import { createTerraDrawAdapter } from "./drawing/terra-draw-adapter.js";
 import { loadOnce } from "./drawing/load-once.js";
+import { whenMapLoaded } from "./drawing/when-map-loaded.js";
 import type { TerraDrawAdapterInstance } from "./drawing/terra-draw-adapter.js";
 import { adapterCallbacks, initEventsBridge, dispatchFeatureConflict } from "./events.js";
 import type { EditorWiringContext } from "./events.js";
@@ -84,6 +86,7 @@ import {
     _getMapFacade,
     _notify,
     _getLabel,
+    activatedByKey,
 } from "./internal.js";
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
@@ -310,14 +313,22 @@ function _initQueueBadgeSync(): void {
 
 function _initMenu(): void {
     initEditorMenu(_cfg!, {
-        onToolSelect: (tool) => {
+        onToolSelect: (tool, keyboardOpener) => {
+            void _keyboardTools?.then((k) => k.stopKeyboardTools());
             // Suppress core layer popups/tooltips while any editor tool is armed;
             // restore them when no tool is active (tool === null on toggle-off/close).
             _setExclusiveMode(tool != null);
             // First activation lazy-loads Terra Draw (separate chunk); subsequent
-            // calls resolve instantly. Arm the mode once the adapter is ready.
+            // calls resolve instantly. Arm the mode once the adapter is ready — or, from the
+            // keyboard, run the tool through the core's pointer (`keyboard-tools.ts`).
             void _ensureAdapter()
-                .then((adapter) => adapter?.setMode(tool ?? null))
+                .then(async (adapter) => {
+                    if (adapter && tool && keyboardOpener) {
+                        const k = await (_keyboardTools ??= import("./keyboard-tools.js"));
+                        if (k.runKeyboardTool(adapter, tool, keyboardOpener, _keyboardDeps)) return;
+                    }
+                    adapter?.setMode(tool ?? null);
+                })
                 .catch(_onEngineUnavailable);
         },
         onUndo: undo,
@@ -326,6 +337,19 @@ function _initMenu(): void {
         onPendingBadgeClick: openQueueDetail,
     });
 }
+
+/** The keyboard runs: a chunk of their own, loaded on the first tool a key activates. */
+let _keyboardTools: Promise<typeof import("./keyboard-tools.js")> | null = null;
+
+/** What a keyboard run asks of the entry point. */
+const _keyboardDeps = {
+    editExisting: (layerId: string, featureId: string) => _editExistingFeature(layerId, featureId),
+    giveBack: (): void => {
+        setEditorActiveTool(null);
+        _setExclusiveMode(false);
+    },
+    leaveSelect: (): void => void deactivateActiveTool(),
+};
 
 // Lazily loads Terra Draw + creates and starts the adapter on first tool use. Declared as a
 // `function` statement (not a const arrow) so the menu's onToolSelect closure can reference it
@@ -375,17 +399,15 @@ async function _loadAdapter(): Promise<TerraDrawAdapterInstance | null> {
     return adapter;
 }
 
-// Activates the adapter once the map style is stable. Terra Draw is only loaded
-// on first tool activation — long after geoleaf:app:ready — so the map is
-// virtually always loaded; the idle await covers the rare in-flight style case.
+// Activates the adapter once the map is loaded. Terra Draw is only loaded on first tool
+// activation — long after geoleaf:app:ready — but tiles can still be in flight then (a panel
+// that resized the map, a pan): the wait covers them, failed tiles included.
 async function _startAdapter(
     adapter: TerraDrawAdapterInstance,
     map: EditorMap,
     wiring: EditorWiringContext
 ): Promise<void> {
-    if (typeof map.loaded === "function" && !map.loaded()) {
-        await new Promise<void>((resolve) => map.once("idle", () => resolve()));
-    }
+    if (typeof map.loaded === "function") await whenMapLoaded(map);
     adapter.start();
     initEventsBridge(adapter, _openEditorForm, wiring);
     initLayerPicker(adapter, map, {
@@ -466,6 +488,7 @@ function _registerDestroyHook(): void {
             destroyImageUpload();
             destroyOptionLists();
             destroyAddForm();
+            void _keyboardTools?.then((k) => k.stopKeyboardTools());
             resetSessionTracking();
             clearHistory();
             destroyLayerPicker();
@@ -518,31 +541,6 @@ getGeoLeaf()?.plugins?.register?.("editor", {
     healthCheck: () => typeof getGeoLeaf()?.Editor === "object",
 });
 
-// Pencil + square icon (~22 px, stroke currentColor) — sanitised by core DOMSecurity.setSafeHTML.
-const _EDITOR_ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>' +
-    '<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>' +
-    "</svg>";
-
-/** Upward arrow to a tray — the export pictogram. */
-const _EXPORT_ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>' +
-    "</svg>";
-
-// The "add a POI" button's pictogram. Taken stroke for stroke from the one the
-// core drew (`mobile-toolbar-pill.ts`): the button changes owner, not
-// appearance, and a user must not see the merge.
-const _POI_ADD_ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-    ' stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M12 2 C 6.5 2 2 6.5 2 12 C 2 17.5 6.5 22 12 22 C 17.5 22 22 17.5 22 12' +
-    ' C 22 6.5 17.5 2 12 2 M12 8 L12 16 M8 12 L16 12"/>' +
-    "</svg>";
-
 // 4 & 5 — Register the module, the slots + wire event listeners (skipped if enabled === false).
 // The three SLOTS below are declared only on the EAGER path — before `boot()`, where these calls
 // are the ONLY declaration (an integrator has no `init.js`). After `init()` the toolbar is already
@@ -563,77 +561,7 @@ if (getEditorConfig().enabled !== false) {
     // how that reaches the editor, and it is the teardown `GeoLeaf.Editor.destroy()` runs. It
     // was a no-op, and the lazy path registered nothing. The slot is joined on the eager path
     // only (`registerPluginModule`, `@geoleaf/host-runtime`).
-    registerPluginModule({
-        id: "editor",
-        destroy: () => destroyEditor(),
-        ui: {
-            mobileIcon: {
-                icon: _EDITOR_ICON,
-                labelKey: "editor.toolbar.button",
-                profileKey: "modules.editor.showButton",
-                legacyProfileKey: "ui.showEditor",
-                requiresPlugin: "editor",
-                action: "editor",
-            },
-        },
-    });
-
-    if (getGeoLeaf()?.registry?.isInitialized?.() !== true) {
-        // Session export button. ⚠️ Its `profileKey` is under `modules.editor.*`
-        // and not `ui.*`: `addpoi`'s two equivalent flags were declared in NO
-        // schema, while `ui.schema.json` is `additionalProperties: false` — they
-        // were thus unreachable, and their buttons could neither be hidden nor
-        // shown.
-        //
-        // 🛑 THIS REGISTRATION IS NOT ENOUGH TO MAKE THE BUTTON APPEAR, and it is
-        // measured. The toolbar is built AT BOOT; this plugin is LAZY and only
-        // evaluates at the first click. Browser probe on `deploy-full`: module
-        // registered `true`, buttons in the DOM `0`. The visible slot is
-        // declared by `registerLazyForAction` in `apps/geoleaf-app/init.js`,
-        // BEFORE loading — that is where it must be set. This one stays for the
-        // host loading the plugin EAGERLY, where it is the only path.
-        if (getEditorConfig().showExport !== false) {
-            getGeoLeaf()?.registry?.register?.({
-                id: "editor-export-session",
-                dependencies: [],
-                init: () => {},
-                destroy: () => {},
-                ui: {
-                    mobileIcon: {
-                        icon: _EXPORT_ICON,
-                        labelKey: "editor.export.session",
-                        profileKey: "modules.editor.showExport",
-                        defaultVisible: true,
-                        requiresPlugin: "editor",
-                        action: "editor-export-session",
-                    },
-                },
-            });
-        }
-
-        // The "add a POI" slot, taken over from the core. Same remarks as above:
-        // this one only serves the host loading the plugin EAGERLY; the slot
-        // visible at boot is declared by `registerLazyForAction` in
-        // `apps/geoleaf-app/init.js`.
-        if (getEditorConfig().showAddPoi !== false) {
-            getGeoLeaf()?.registry?.register?.({
-                id: "poi-add",
-                dependencies: [],
-                init: () => {},
-                destroy: () => {},
-                ui: {
-                    mobileIcon: {
-                        icon: _POI_ADD_ICON,
-                        labelKey: "editor.toolbar.poi_add",
-                        profileKey: "modules.editor.showAddPoi",
-                        defaultVisible: true,
-                        requiresPlugin: "editor",
-                        action: "poi-add",
-                    },
-                },
-            });
-        }
-    }
+    registerEditorSlots();
 
     if (typeof document !== "undefined") {
         document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
@@ -648,7 +576,13 @@ if (getEditorConfig().enabled !== false) {
                 // but from the kernel.
                 const el = ce.detail?.element as HTMLElement | undefined;
                 el?.classList.add("gl-map-toolbar__btn--active");
-                startPoiCapture(null, () => el?.classList.remove("gl-map-toolbar__btn--active"));
+                // From the keyboard, the position is asked of the core's pointer: the toolbar
+                // says nothing of the gesture, but a button activated by a key shows its focus.
+                startPoiCapture(
+                    null,
+                    () => el?.classList.remove("gl-map-toolbar__btn--active"),
+                    el && activatedByKey(el) ? el : undefined
+                );
             }
             if (ce.detail?.action === "editor-export-session") {
                 // ⚠️ The "no entity" message goes through i18n. The source

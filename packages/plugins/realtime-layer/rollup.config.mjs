@@ -34,6 +34,11 @@ export default {
             ) {
                 return "gtfs-rt";
             }
+            // The shared runtime gets a hashed chunk of its own. Left in the entry, a lazy
+            // chunk that uses it (the stale-feature sentence) imports the entry by its STABLE
+            // name, while the host page imports it with a version token: two URLs, two module
+            // instances, and a file the server pins for a year without a token to bust it.
+            if (/[\\/]host-runtime[\\/]/.test(id)) return "runtime";
         },
     },
     // @geoleaf/core is never bundled — loaded separately by the host page

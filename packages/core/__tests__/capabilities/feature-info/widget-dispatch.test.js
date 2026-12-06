@@ -351,4 +351,39 @@ describe("titleField — un titre quel que soit le widget", () => {
             );
         });
     }
+
+    // 🛑 An action reads no data: its `field` is an anchor, often the very field the layer
+    // titles with. Projected as a title, the button became a second title and vanished.
+    it("une action ancrée sur le champ titre reste un bouton, le titre reste unique", () => {
+        const attributes = {
+            titleField: "v",
+            fields: [
+                {
+                    field: "v",
+                    label: "V",
+                    primitive: "string",
+                    widget: "text",
+                    display: { surfaces: ["popup", "sidepanel"] },
+                },
+                {
+                    field: "v",
+                    label: "Itinéraire",
+                    primitive: "string",
+                    widget: "action",
+                    options: { actionId: "open-sheet" },
+                    display: { surfaces: ["popup", "sidepanel"] },
+                },
+            ],
+        };
+        const props = { v: "Rosario" };
+        const popup = buildPopupContent(fieldsForSurface(attributes, "popup"), props, CTX, {
+            hasSidepanel: false,
+        });
+        const panel = buildSidePanelBody(fieldsForSurface(attributes, "sidepanel"), props, CTX);
+        for (const surface of [popup, panel]) {
+            expect(surface.querySelector("button.gl-poi-popup__action")).not.toBeNull();
+        }
+        expect(popup.querySelectorAll(".gl-poi-popup__title")).toHaveLength(1);
+        expect(panel.querySelectorAll(".gl-poi-sidepanel__title")).toHaveLength(1);
+    });
 });

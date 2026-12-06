@@ -22,6 +22,7 @@ import { getUINotifications } from "@geoleaf/host-runtime";
 import { confirmDialog } from "@geoleaf/host-runtime";
 import { toMB, toGB } from "../utils/core-utils.js";
 import { tLabel as t } from "@geoleaf/host-runtime";
+import { setGlyphText } from "../ui/glyph-text.js";
 
 /**
  * The core accessors return an EMPTY STRING when no core is on the page, which
@@ -152,7 +153,7 @@ const DownloadHandler = {
             if (btnText) btnText.textContent = t("storage.download.inProgress");
             showProgressBar(this._progressEl, this._progressFill);
             if (this._progressText)
-                this._progressText.textContent = `${t("storage.download.inProgress")} ${totalSizeMB} MB`;
+                this._progressText.textContent = `${t("storage.download.inProgress")} ${formatSize(totalSize, 1)}`;
 
             if (Log)
                 Log.info(
@@ -193,7 +194,11 @@ const DownloadHandler = {
             if (Log) Log.error(`[DownloadHandler] Download failed: ${errorMsg}`);
 
             if (this._progressText)
-                this._progressText.textContent = `❌ ${t("storage.download.error")} : ${errorMsg}`;
+                setGlyphText(
+                    this._progressText,
+                    "❌",
+                    `${t("storage.download.error")} : ${errorMsg}`
+                );
 
             getUINotifications()?.error(`${t("storage.notif.download.error")} : ${errorMsg}`, 5000);
 
@@ -235,9 +240,13 @@ const DownloadHandler = {
         // téléchargées » over a run that fetched nothing said the opposite of what happened.
         const upToDate = (result as { upToDate?: boolean }).upToDate === true;
         if (this._progressText)
-            this._progressText.textContent = upToDate
-                ? `✅ ${t("storage.notif.download.upToDate")}`
-                : `✅ ${resourceCount} ${t("storage.download.done")}`;
+            setGlyphText(
+                this._progressText,
+                "✅",
+                upToDate
+                    ? t("storage.notif.download.upToDate")
+                    : `${resourceCount} ${t("storage.download.done")}`
+            );
 
         const sizeStr = formatSize((result as { totalSize?: number }).totalSize ?? 0);
         // 🛑 WHAT THE ORIGIN RULE LEFT OUT IS SAID, AND IT IS NOT A SUCCESS. The core keeps it
@@ -411,9 +420,11 @@ const DownloadHandler = {
 
         const pct = Number(percentage).toFixed(0);
         if (progress.downloadedSize != null && progress.estimatedTotalSize != null) {
-            const downloadedMB = (progress.downloadedSize / 1024 / 1024).toFixed(1);
-            const totalMB = (progress.estimatedTotalSize / 1024 / 1024).toFixed(1);
-            this._progressText.textContent = `${t("storage.download.inProgress")} ${current}/${total} • ${downloadedMB}/${totalMB} MB (${pct}%)`;
+            // `formatSize` writes the unit of the active language (Mo, MB…) — a bare « MB »
+            // was English in the six of them.
+            const downloaded = formatSize(progress.downloadedSize, 1);
+            const estimated = formatSize(progress.estimatedTotalSize, 1);
+            this._progressText.textContent = `${t("storage.download.inProgress")} ${current}/${total} • ${downloaded} / ${estimated} (${pct}%)`;
         } else {
             this._progressText.textContent = `${t("storage.download.inProgress")} ${current}/${total} ${t("storage.download.resources")} (${pct}%)`;
         }

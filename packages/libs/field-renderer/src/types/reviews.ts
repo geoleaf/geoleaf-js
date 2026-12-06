@@ -10,7 +10,7 @@
  * https://geoleaf.dev
  */
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
-import { buildStarDisplay } from "./rating.js";
+import { buildStarDisplay, buildStarRadios } from "./rating.js";
 import { required as vRequired } from "../validators.js";
 import { _el, _getLabel } from "../helpers.js";
 
@@ -20,6 +20,9 @@ interface Review {
     comment: string;
     date: string;
 }
+
+/** Numbers the review forms, so that each one's radios have a name of their own. */
+let _formSeq = 0;
 
 function _formatDate(iso: string, lang: string): string {
     try {
@@ -33,7 +36,7 @@ function _buildReviewForm(
     initial: Partial<Review>,
     onSubmit: (r: Review) => void,
     onCancel: () => void,
-    _ctx: RenderCtx
+    ctx: RenderCtx
 ): HTMLElement {
     const form = _el("div", "gl-form-reviews__form");
 
@@ -41,33 +44,31 @@ function _buildReviewForm(
     authorInput.type = "text";
     authorInput.className = "gl-form-input";
     authorInput.placeholder = _getLabel("form.placeholder.reviewAuthor");
+    // A placeholder is not a name: it vanishes once typed into, and is not read by every reader.
+    authorInput.setAttribute("aria-label", authorInput.placeholder);
     authorInput.value = initial.author ?? "";
 
     let ratingVal = initial.rating ?? 0;
     const ratingRow = _el("div", "gl-form-reviews__rating-row");
-    const stars = buildStarDisplay(ratingVal, 5);
-    // Make stars interactive
-    const starWrap = _el("div", "gl-form-reviews__stars");
-    for (let i = 1; i <= 5; i++) {
-        const btn = _el("button");
-        btn.type = "button";
-        btn.textContent = i <= ratingVal ? "★" : "☆";
-        btn.dataset.val = String(i);
-        btn.setAttribute("aria-label", `${i} stars`);
-        btn.addEventListener("click", () => {
-            ratingVal = i;
-            Array.from(starWrap.querySelectorAll("button")).forEach((b, j) => {
-                b.textContent = j < i ? "★" : "☆";
-            });
-        });
-        starWrap.appendChild(btn);
-    }
-    void stars; // unused in form, replaced by starWrap
-    ratingRow.appendChild(starWrap);
+    // The same radios as the rating field: named in the active language, never rebuilt.
+    ratingRow.appendChild(
+        buildStarRadios({
+            name: `gl-review-rating-${++_formSeq}`,
+            legend: _getLabel("form.label.reviewRating"),
+            maxStars: 5,
+            step: 1,
+            value: ratingVal,
+            lang: ctx.lang,
+            onPick: (v) => {
+                ratingVal = v;
+            },
+        })
+    );
 
     const commentArea = _el("textarea", "gl-form-input");
     commentArea.rows = 3;
     commentArea.placeholder = _getLabel("form.placeholder.reviewComment");
+    commentArea.setAttribute("aria-label", commentArea.placeholder);
     commentArea.value = initial.comment ?? "";
 
     const btnRow = _el("div", "gl-form-reviews__form-actions");
@@ -172,14 +173,17 @@ function formRender(
                 formContainer?.remove();
                 formContainer = null;
                 renderList();
+                addBtn.focus();
             },
             () => {
                 formContainer?.remove();
                 formContainer = null;
+                addBtn.focus();
             },
             ctx
         );
         wrap.insertBefore(formContainer, addBtn);
+        formContainer.querySelector<HTMLElement>("input")?.focus();
     });
 
     renderList();

@@ -10,12 +10,22 @@
  */
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
 import { required as vRequired, range as vRange } from "../validators.js";
-import { _el } from "../helpers.js";
+import { _activeLang, _el, _getLabelWith } from "../helpers.js";
 
-/** Build a row of star <span> elements for read-only display. */
+/**
+ * Build a row of star <span> elements for read-only display.
+ *
+ * The row is ONE image named in words (« 3,5 sur 5 »): the stars are drawn glyphs a screen
+ * reader would otherwise spell out one by one, and a bare « 3.5/5 » on a role-less span is a
+ * name ARIA does not allow there, in no language.
+ */
 export function buildStarDisplay(rating: number, maxStars: number): HTMLElement {
     const wrap = _el("span", "gl-rating");
-    wrap.setAttribute("aria-label", `${rating}/${maxStars}`);
+    wrap.setAttribute("role", "img");
+    wrap.setAttribute(
+        "aria-label",
+        _getLabelWith("form.aria.stars", rating.toLocaleString(_activeLang()), maxStars)
+    );
     for (let i = 1; i <= maxStars; i++) {
         const star = _el("span");
         star.className =
@@ -31,6 +41,98 @@ export function buildStarDisplay(rating: number, maxStars: number): HTMLElement 
     return wrap;
 }
 
+/** What {@link buildStarRadios} needs to build a group of star radios. */
+interface StarRadiosSpec {
+    /** Shared `name` of the radios, and the prefix of their ids — unique in the page. */
+    name: string;
+    /** The group's name, shown as its legend. */
+    legend: string;
+    /** Number of stars. */
+    maxStars: number;
+    /** 1, or 0.5 for half stars. */
+    step: number;
+    /** The value checked at first, `0` for none. */
+    value: number;
+    /** Disables every radio. */
+    readOnly?: boolean;
+    /** Marks the legend required (the bridge adds the word). */
+    required?: boolean;
+    /** Language the step values are written in (« 1,5 » in French). */
+    lang: string;
+    /** Called with the value chosen. */
+    onPick(value: number): void;
+}
+
+/**
+ * A rating as a group of real radios under a legend: one radio per step, each labelled by its
+ * star and named « 3 out of 5 » in the active language. The arrows move between them natively,
+ * and a choice repaints the stars IN PLACE — rebuilt on each click and each hover, the old
+ * buttons dropped the focus at the first press.
+ *
+ * @param spec - The group's name, size, value and callback.
+ * @returns the `<fieldset>`, with its legend and radios.
+ */
+export function buildStarRadios(spec: StarRadiosSpec): HTMLFieldSetElement {
+    const group = _el("fieldset", "gl-form-rating__group");
+    const legend = _el("legend", "gl-form-label");
+    legend.textContent = spec.legend;
+    if (spec.required) legend.dataset.required = "true";
+    group.appendChild(legend);
+
+    const stars = _el("div", "gl-form-rating__stars");
+    group.appendChild(stars);
+    const labels: Array<{ label: HTMLLabelElement; val: number }> = [];
+
+    function paint(shown: number): void {
+        for (const { label, val } of labels) label.classList.toggle("is-active", val <= shown);
+    }
+
+    let current = spec.value;
+    for (let val = spec.step; val <= spec.maxStars + 1e-9; val += spec.step) {
+        const v = Math.round(val / spec.step) * spec.step;
+        const input = _el("input", "gl-form-rating__radio");
+        input.type = "radio";
+        input.name = spec.name;
+        input.id = `${spec.name}-${String(v).replace(".", "-")}`;
+        input.value = String(v);
+        input.checked = v === current;
+        input.disabled = !!spec.readOnly;
+        input.addEventListener("change", () => {
+            if (!input.checked) return;
+            current = v;
+            paint(current);
+            spec.onPick(current);
+        });
+
+        const label = _el("label", "gl-form-rating__star");
+        label.htmlFor = input.id;
+        label.dataset.val = String(v);
+        if (spec.step < 1) {
+            label.classList.add(
+                Number.isInteger(v)
+                    ? "gl-form-rating__star--full"
+                    : "gl-form-rating__star--half-left"
+            );
+        }
+        const glyph = _el("span");
+        glyph.setAttribute("aria-hidden", "true");
+        glyph.textContent = "★";
+        const words = _el("span", "gl-form-sr-only");
+        words.textContent = _getLabelWith(
+            "form.aria.stars",
+            v.toLocaleString(spec.lang),
+            spec.maxStars
+        );
+        label.append(glyph, words);
+        label.addEventListener("mouseover", () => paint(v));
+        labels.push({ label, val: v });
+        stars.append(input, label);
+    }
+    stars.addEventListener("mouseleave", () => paint(current));
+    paint(current);
+    return group;
+}
+
 function formRender(
     value: number,
     fieldConfig: FieldConfig,
@@ -39,80 +141,24 @@ function formRender(
 ): HTMLElement {
     const maxStars = fieldConfig.maxStars != null ? Number(fieldConfig.maxStars) : 5;
     const halfStars = !!fieldConfig.halfStars;
-    const step = halfStars ? 0.5 : 1;
-    let current = value ?? 0;
 
     const wrap = _el("div", "gl-form-field gl-form-rating");
-
-    const labelEl = _el("label", "gl-form-label");
-    labelEl.textContent = fieldConfig.label;
-    if (fieldConfig.required) labelEl.dataset.required = "true";
-
-    const stars = _el("div", "gl-form-rating__stars");
-    stars.setAttribute("role", "radiogroup");
-    stars.setAttribute("aria-label", fieldConfig.label);
+    const group = buildStarRadios({
+        name: `gl-field-${fieldConfig.id}`,
+        legend: fieldConfig.label,
+        maxStars,
+        step: halfStars ? 0.5 : 1,
+        value: value ?? 0,
+        readOnly: !!ctx.readOnly,
+        required: !!fieldConfig.required,
+        lang: ctx.lang,
+        onPick: onChange,
+    });
 
     const errorEl = _el("span", "gl-form-error");
     errorEl.hidden = true;
 
-    function renderStars(hovered?: number): void {
-        stars.innerHTML = "";
-        const displayVal = hovered != null ? hovered : current;
-
-        // Build star segments — two buttons per star for half-star support
-        for (let i = 1; i <= maxStars; i++) {
-            if (halfStars) {
-                // left half
-                const half = _el("button");
-                half.type = "button";
-                half.className =
-                    "gl-form-rating__star gl-form-rating__star--half-left" +
-                    (displayVal >= i - 0.5 ? " is-active" : "");
-                half.setAttribute("aria-label", `${i - 0.5} stars`);
-                half.disabled = !!ctx.readOnly;
-                half.dataset.val = String(i - 0.5);
-                const fullStar = _el("button");
-                fullStar.type = "button";
-                fullStar.className =
-                    "gl-form-rating__star gl-form-rating__star--full" +
-                    (displayVal >= i ? " is-active" : "");
-                fullStar.setAttribute("aria-label", `${i} stars`);
-                fullStar.disabled = !!ctx.readOnly;
-                fullStar.dataset.val = String(i);
-                stars.appendChild(half);
-                stars.appendChild(fullStar);
-            } else {
-                const btn = _el("button");
-                btn.type = "button";
-                btn.className = "gl-form-rating__star" + (displayVal >= i ? " is-active" : "");
-                btn.setAttribute("aria-label", `${i} stars`);
-                btn.textContent = displayVal >= i ? "★" : "☆";
-                btn.disabled = !!ctx.readOnly;
-                btn.dataset.val = String(i);
-                stars.appendChild(btn);
-            }
-        }
-    }
-
-    stars.addEventListener("click", (e) => {
-        const btn = (e.target as HTMLElement).closest("[data-val]") as HTMLElement | null;
-        if (!btn) return;
-        const val = Math.round(Number(btn.dataset.val) / step) * step;
-        current = val;
-        onChange(current);
-        renderStars();
-    });
-
-    stars.addEventListener("mouseover", (e) => {
-        const btn = (e.target as HTMLElement).closest("[data-val]") as HTMLElement | null;
-        if (btn) renderStars(Math.round(Number(btn.dataset.val) / step) * step);
-    });
-
-    stars.addEventListener("mouseleave", () => renderStars());
-
-    renderStars();
-    wrap.appendChild(labelEl);
-    wrap.appendChild(stars);
+    wrap.appendChild(group);
     wrap.appendChild(errorEl);
     return wrap;
 }

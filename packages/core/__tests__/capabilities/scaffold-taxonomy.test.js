@@ -97,13 +97,13 @@ function classify(id) {
 }
 
 describe("capabilities — taxonomie du scaffold", () => {
-    it("le périmètre est bien de 21 capacités", () => {
+    it("le périmètre est bien de 22 capacités", () => {
         // `layers/` left `capabilities/` (it was not a capability, it was
         // misfiled kernel). If this count moves, the roadmap and the 3
         // architecture documents stating it must move with it.
         // History: 18 → 19 (`profile-switcher`), 19 → 20 (`language-switcher`),
-        // 20 → 21 (`theme-palette`).
-        expect(IDS).toHaveLength(21);
+        // 20 → 21 (`theme-palette`), 21 → 22 (`map-access`).
+        expect(IDS).toHaveLength(22);
     });
 
     it.each(IDS)("%s — porte les 2 fichiers obligatoires", (id) => {
@@ -167,11 +167,12 @@ describe("capabilities — taxonomie du scaffold", () => {
         expect(appGlobal).toEqual(["offline", "pwa"]);
     });
 
-    it("13 capacités portent les 5 fichiers canoniques — et non « aucune »", () => {
+    it("14 capacités portent les 5 fichiers canoniques — et non « aucune »", () => {
         // The premise the roadmap carried since its v1.0.0 was false. The
         // count is pinned here so it cannot rewrite itself inadvertently.
         // 10 → 13 since: the 3 selector capabilities are born complete
-        // (config + lifecycle + public-api), on the `scale`/`theme-toggle` pattern.
+        // (config + lifecycle + public-api), on the `scale`/`theme-toggle` pattern;
+        // 13 → 14 with `map-access`, born complete on the same pattern.
         const complete = IDS.filter((id) => {
             const c = classify(id);
             return c.hasConfig && c.hasRootLifecycle && c.hasPublicApi;
@@ -185,6 +186,7 @@ describe("capabilities — taxonomie du scaffold", () => {
             "labels",
             "language-switcher",
             "legend",
+            "map-access",
             "profile-switcher",
             "scale",
             "theme-palette",

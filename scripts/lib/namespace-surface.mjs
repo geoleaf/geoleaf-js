@@ -412,6 +412,8 @@ export const EXPECTED_FACADE_KEYS = [
     "Layers",
     "Legend",
     "Log",
+    // `map-access` capability.
+    "MapAccess",
     "NotificationSystem",
     "Notifications",
     "PWA",
@@ -720,7 +722,14 @@ export const EXPECTED_FACADE_MEMBERS = {
         "setTheme",
     ],
     Events: ["off", "on", "once"],
-    FeatureInfo: ["close", "getConfig", "isEnabled", "openPopup", "openSidePanel"],
+    FeatureInfo: [
+        "close",
+        "getConfig",
+        "getOpenFeature",
+        "isEnabled",
+        "openPopup",
+        "openSidePanel",
+    ],
     Filter: [
         "applyFilter",
         "applyNow",

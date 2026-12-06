@@ -12,7 +12,7 @@
  */
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
 import { required as vRequired, minItems } from "../validators.js";
-import { _el } from "../helpers.js";
+import { _el, _getLabelWith } from "../helpers.js";
 
 function formRender(
     value: string[],
@@ -56,12 +56,14 @@ function formRender(
             remove.type = "button";
             remove.className = "gl-form-tag__remove";
             remove.textContent = "×";
-            remove.setAttribute("aria-label", `Remove ${tag}`);
+            remove.setAttribute("aria-label", _getLabelWith("form.aria.tagRemove", tag));
             remove.disabled = !!ctx.readOnly;
             remove.addEventListener("click", () => {
                 tags.splice(tags.indexOf(tag), 1);
                 onChange([...tags]);
                 renderTags();
+                // The chip is gone with its button: the focus goes back to the input.
+                input.focus();
             });
             pill.appendChild(text);
             pill.appendChild(remove);

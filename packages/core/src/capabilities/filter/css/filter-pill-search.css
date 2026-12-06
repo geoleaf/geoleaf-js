@@ -24,6 +24,8 @@
     }
 
     .gl-pill-search:focus-within {
+        /* Painted by forced colours, where the ring below (a shadow) is dropped. */
+        outline: 2px solid transparent;
         box-shadow:
             0 0 0 2px var(--gl-color-focus-ring),
             0 2px 12px rgba(0, 0, 0, 0.18);
@@ -31,7 +33,7 @@
 
     /* Active-search highlight when the input is not empty */
     .gl-pill-search:has(.gl-pill-search__input:not(:placeholder-shown)) {
-        border-color: var(--gl-color-accent);
+        border-color: var(--gl-color-state-indicator);
         box-shadow:
             0 0 0 2px var(--gl-color-accent-alpha),
             0 2px 12px rgba(0, 0, 0, 0.18);
@@ -55,7 +57,7 @@
 
     .gl-pill-search__input::placeholder {
         color: var(--gl-color-text-muted);
-        opacity: 0.7;
+        opacity: 1;
     }
 
     /* Remove native clear button on type=search (Chrome/Safari) */

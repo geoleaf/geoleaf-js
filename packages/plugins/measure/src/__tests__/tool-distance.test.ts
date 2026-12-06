@@ -160,6 +160,30 @@ describe("keydown Space", () => {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
         expect(getEngineCollection().features).toHaveLength(0);
     });
+
+    it("leaves Space to a button of the page: it presses the button, the measure goes on", () => {
+        activateDistance(map);
+        map._fireEvent("click", { lngLat: makeLngLat(2.3, 48.85) });
+        map._fireEvent("click", { lngLat: makeLngLat(2.4, 48.85) });
+        const button = document.createElement("button");
+        document.body.append(button);
+        const ev = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+        button.dispatchEvent(ev);
+        expect(ev.defaultPrevented).toBe(false);
+        expect(getEngineCollection().features).toHaveLength(0);
+        expect(getSession()?.vertices).toHaveLength(2);
+        button.remove();
+    });
+
+    it("hears Space pressed on the map itself", () => {
+        document.body.append(map.getContainer());
+        activateDistance(map);
+        map._fireEvent("click", { lngLat: makeLngLat(2.3, 48.85) });
+        map._fireEvent("click", { lngLat: makeLngLat(2.4, 48.85) });
+        map.getCanvas().dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        expect(getEngineCollection().features).toHaveLength(1);
+        map.getContainer().remove();
+    });
 });
 
 // ---------------------------------------------------------------------------

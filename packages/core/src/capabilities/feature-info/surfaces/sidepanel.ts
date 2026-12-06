@@ -14,13 +14,19 @@ import { buildSidePanelBody } from "../render/sidepanel-content.js";
 import type { RenderField } from "../render/dom.js";
 import { isTitleField } from "../render/dom.js";
 import { buildNormalizedModel, resolvePath } from "../resolve.js";
-import { hasFields, resolveSurfaceFields, toRenderFields } from "../convert.js";
+import { hasFields, resolveSurfaceFields, resolveTitleField, toRenderFields } from "../convert.js";
 import { handleFocusTrap } from "../../../utils/controls/focus-trap.js";
 // Through the BARREL, not `events/event-bus.js`: the deep-import rule forbids
 // `capabilities/**` to import deep under `kernel/**`. The symbol is already
 // re-exported there — nothing to widen.
 import { dispatchGeoLeafEvent } from "../../../kernel/events/index.js";
-import type { GeoLeafFeatureClickDetail, ISidePanelRenderer, SidePanelLayout } from "../types.js";
+import type {
+    FeatureSurfaceOpenOptions,
+    GeoLeafFeatureClickDetail,
+    ISidePanelRenderer,
+    SidePanelLayout,
+} from "../types.js";
+import { mapFocusTarget, restoreFocus, setReturnFocus } from "./return-focus.js";
 
 interface GeoLeafHost {
     GeoLeaf?: { I18n?: { t?: (key: string, fallback?: string) => string } };
@@ -42,6 +48,8 @@ let _isOpen = false;
  * deducible from nothing else once the panel is emptied.
  */
 let _openPoiId: string | null = null;
+/** The entity the open panel shows, for `getOpenFeature()`; `null` without an identifier. */
+let _openEntity: { layerId: string; featureId: string | number } | null = null;
 
 /** Resolves the side-panel field list from a `layout` override or the layer binding. */
 function resolveFieldList(
@@ -54,6 +62,47 @@ function resolveFieldList(
     // writing `"all"` on this surface rendered an EMPTY panel. Both halves are gone.
     const resolved = resolveSurfaceFields(detail.layerId, "sidepanel");
     return hasFields(resolved) ? resolved : [];
+}
+
+/**
+ * The field list with the entity's title first, when it holds none.
+ *
+ * The panel is a region read on its own: without the entity's name it says neither what it
+ * shows nor whose site a « Website » link opens (RGAA 9.1, 6.1). A profile commonly keeps the
+ * title for the popup and the tooltip and fills the panel with details. The title comes from
+ * the layout, else from the layer's declared `titleField`; an entity with no value there, and
+ * a list that already holds a title, are left as they are.
+ */
+function _withTitle(
+    fields: readonly RenderField[],
+    detail: GeoLeafFeatureClickDetail,
+    layout?: SidePanelLayout
+): readonly RenderField[] {
+    if (fields.some((f) => isTitleField(f))) return fields;
+    const path = layout?.titleField ?? resolveTitleField(detail.layerId);
+    if (!path) return fields;
+    const value = resolvePath(buildNormalizedModel(detail.properties), path);
+    if (value === undefined || value === null || String(value).trim() === "") return fields;
+    return [{ field: path, type: "text", variant: "title" }, ...fields];
+}
+
+/** Id of the panel's title, which names the panel when it has text. */
+const TITLE_ID = "gl-poi-sidepanel-title";
+
+/**
+ * Names the panel after the entity it shows — its title, when the title has text — and by the
+ * generic landmark name otherwise.
+ */
+function _labelPanel(panel: HTMLElement): void {
+    const title = _content?.querySelector<HTMLElement>(".gl-poi-sidepanel__title") ?? null;
+    if (title && title.textContent?.trim()) {
+        title.id = TITLE_ID;
+        panel.setAttribute("aria-labelledby", TITLE_ID);
+        panel.removeAttribute("aria-label");
+        return;
+    }
+    panel.removeAttribute("aria-labelledby");
+    panel.setAttribute("aria-label", i18n("feature-info.sidepanel.landmark", "Panneau de détails"));
 }
 
 /** Creates (idempotent) the drawer shell (header + close + scrollable content), appended to `document.body`. */
@@ -129,9 +178,16 @@ function _attachListeners(el: HTMLDivElement): void {
  * same shell across successive calls (re-opens on a new feature). `layout`, when
  * provided, fully overrides the auto-resolved layer binding.
  */
-export function openSidePanel(detail: GeoLeafFeatureClickDetail, layout?: SidePanelLayout): void {
+export function openSidePanel(
+    detail: GeoLeafFeatureClickDetail,
+    layout?: SidePanelLayout,
+    options?: FeatureSurfaceOpenOptions
+): void {
+    // Only an opening that names a trigger replaces it: "see more" from a popup opened by
+    // the keyboard passes no option and keeps the popup's trigger for the panel.
+    if (options?.returnFocusTo) setReturnFocus(options.returnFocusTo);
     const el = ensureContainer();
-    const fields = resolveFieldList(detail, layout);
+    const fields = _withTitle(resolveFieldList(detail, layout), detail, layout);
 
     // ⚠️ This context carried only `layerId` until 14/08/2026, while the popup already
     // passed all three fields. Measured consequence: a `type: "action"` button clicked
@@ -148,8 +204,13 @@ export function openSidePanel(detail: GeoLeafFeatureClickDetail, layout?: SidePa
     if (_content) {
         _content.replaceChildren(body);
     }
+    _labelPanel(el);
     _attachListeners(el);
     _isOpen = true;
+    _openEntity =
+        detail.featureId === null || detail.featureId === undefined
+            ? null
+            : { layerId: detail.layerId, featureId: detail.featureId };
     // Force a synchronous reflow so the browser commits the closed transform
     // (translateX(100%)) before the .open class flips it — otherwise the very
     // first open on a freshly-inserted element can skip the CSS transition.
@@ -205,17 +266,23 @@ function _emitPanelOpened(detail: GeoLeafFeatureClickDetail, fields: readonly Re
 export function closeSidePanel(): void {
     if (!_el || !_isOpen) return;
     _el.classList.remove("open");
-    // Focus may still sit on the close button that triggered this; hand it back to
-    // the document before hiding the subtree, so no focused node ends up inside an
-    // `aria-hidden` container.
-    if (_el.contains(document.activeElement)) {
-        (document.activeElement as HTMLElement | null)?.blur();
+    // Focus may still sit on the close button that triggered this. It goes back to the
+    // trigger the opening named (an entry of a list), else to the map — an opening through
+    // the API names none, and `<body>` would send a keyboard user to the top of the page —
+    // and only with no map either is it dropped. All before the subtree is hidden, so no
+    // focused node ends up inside an `aria-hidden` container.
+    if (!restoreFocus(_el) && _el.contains(document.activeElement)) {
+        mapFocusTarget()?.focus();
+        if (_el.contains(document.activeElement)) {
+            (document.activeElement as HTMLElement | null)?.blur();
+        }
     }
     _el.setAttribute("aria-hidden", "true");
     _el.toggleAttribute("inert", true);
     document.body.classList.remove("gl-poi-sidepanel-open");
     _detachListeners();
     _isOpen = false;
+    _openEntity = null;
     // The `!_el || !_isOpen` guard at the top of the function means this NEVER fires
     // on an empty close — all four paths (button, outside click, Escape,
     // `FeatureInfo.close()`) go through it. `_openPoiId` is null when the opening had
@@ -230,6 +297,14 @@ export function closeSidePanel(): void {
 /** Returns `true` when the side-panel is currently open. */
 export function isSidePanelOpen(): boolean {
     return _isOpen;
+}
+
+/**
+ * The entity the open side-panel shows: its layer and identifier, or `null` when the panel is
+ * closed or the entity has no identifier.
+ */
+export function getSidePanelFeature(): { layerId: string; featureId: string | number } | null {
+    return _isOpen ? _openEntity : null;
 }
 
 /**
@@ -252,6 +327,7 @@ export function destroySidePanel(): void {
     }
     _isOpen = false;
     _openPoiId = null;
+    _openEntity = null;
     document.body.classList.remove("gl-poi-sidepanel-open");
 }
 

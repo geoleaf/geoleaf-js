@@ -24,6 +24,8 @@
  * function, two callers.
  */
 
+import { isAbsoluteHttpUrl } from "./profiles-base-path.js";
+
 /** The two shapes a layer configuration can carry its data reference in. */
 interface LayerDataShape {
     /** Normalised form, produced by the profile loader: `"<directory>/<file>"`. */
@@ -43,13 +45,14 @@ const DEFAULT_DATA_DIRECTORY = "data";
  * otherwise.
  *
  * @param config - A layer configuration, raw from disk or normalised by the profile loader.
- * @returns The path relative to the layer directory (e.g. `"data/sites.geojson"`), or `null`
- *   when the layer declares no data file at all — which is legitimate: a tile layer or a layer
- *   with a direct `url` has none.
+ * @returns The path relative to the layer directory (e.g. `"data/sites.geojson"`), an absolute
+ *   `http(s)` URL as declared in `data.file`, or `null` when the layer declares no data file at
+ *   all — which is legitimate: a tile layer or a layer with a direct `url` has none.
  * @example
  * layerDataPath({ data: { directory: "data", file: "sites.geojson" } }); // "data/sites.geojson"
  * layerDataPath({ data: { file: "sites.geojson" } });                    // "data/sites.geojson"
  * layerDataPath({ dataFile: "raw/sites.geojson" });                      // "raw/sites.geojson"
+ * layerDataPath({ data: { file: "https://open-data.example.org/s.geojson" } }); // the URL, as-is
  * layerDataPath({ type: "tile" });                                       // null
  */
 export function layerDataPath(config: LayerDataShape | null | undefined): string | null {
@@ -62,6 +65,9 @@ export function layerDataPath(config: LayerDataShape | null | undefined): string
     const data = config.data as { directory?: unknown; file?: unknown } | undefined;
     if (!data || typeof data !== "object") return null;
     if (typeof data.file !== "string" || !data.file) return null;
+    // An absolute URL names its own origin (an open-data link): prefixing it with the data
+    // directory would glue it under the profile — `data/https://…` — and fetch nothing.
+    if (isAbsoluteHttpUrl(data.file)) return data.file;
 
     const directory =
         typeof data.directory === "string" && data.directory

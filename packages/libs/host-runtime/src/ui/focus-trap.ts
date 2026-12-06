@@ -85,7 +85,10 @@ export interface FocusTrap {
 
 /**
  * Traps keyboard focus within `container`.
- * Tab / Shift+Tab cycle through focusable children; Escape fires `onEscape`. A key whose target
+ * Tab / Shift+Tab cycle through focusable children; Escape fires `onEscape`. When the focus has
+ * left the container without the user moving it — the focused control was disabled or removed,
+ * and the browser dropped the focus to `<body>` — the next Tab brings it back to the first
+ * element (the last one with Shift) instead of letting it walk into the page. A key whose target
  * is a host element outside the container and outside anything GeoLeaf draws — a host dialog
  * opened over this one — is left to the host.
  */
@@ -112,6 +115,16 @@ export function createFocusTrap(container: HTMLElement, onEscape?: () => void): 
         const last = focusable[focusable.length - 1];
         if (!first || !last) {
             e.preventDefault();
+            return;
+        }
+
+        // 🛑 The focus is no longer inside: the focused control was disabled or removed under
+        // it, and a real browser dropped the focus to <body>. A Tab from there is neither the
+        // first nor the last element, so it used to go through — out of the modal, into the
+        // page behind. It is brought back to the edge it was heading for instead.
+        if (!container.contains(document.activeElement)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
             return;
         }
 

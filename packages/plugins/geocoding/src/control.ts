@@ -41,13 +41,45 @@ export interface GeocodingControlHandle {
     reveal: (button?: HTMLElement | null) => void;
 }
 
+/** Numbers the controls mounted, so that each list has an id of its own. */
+let _controlSeq = 0;
+
 /** Stops event propagation to prevent map pan/zoom while interacting. */
 function _stopProp(e: Event): void {
     e.stopPropagation();
 }
 
 /**
- * Builds and mounts the geocoding search control into a map container.
+ * Places the control in the page so that the Tab order follows what the eye sees: the search
+ * is drawn at the top of the map, so it comes before what the page lays over the map beside it
+ * (theme bars, toggles) and before the map itself.
+ *
+ * Mounted last INSIDE the map, it came after the engine's canvas and its control corners: the
+ * keyboard reached it after the scale and the credits at the bottom (RGAA 12.8). It goes into
+ * the map's host instead — right after the host's leading heading, or else just before the map
+ * — when the host is positioned, so the control keeps the same containing block. A host that
+ * is not positioned (a bare page, a test) keeps the old mount, inside the map.
+ *
+ * @param mapContainer The map's container.
+ * @param control The control's root.
+ */
+function _mount(mapContainer: HTMLElement, control: HTMLElement): void {
+    const host = mapContainer.parentElement;
+    const positioned = ["relative", "absolute", "fixed", "sticky"];
+    if (!host || !positioned.includes(getComputedStyle(host).position)) {
+        mapContainer.appendChild(control);
+        return;
+    }
+    let heading: Element | null = null;
+    for (let el = host.firstElementChild; el && el !== mapContainer; el = el.nextElementSibling) {
+        if (/^H[1-6]$/.test(el.tagName)) heading = el;
+    }
+    if (heading) heading.after(control);
+    else mapContainer.before(control);
+}
+
+/**
+ * Builds and mounts the geocoding search control next to a map container ({@link _mount}).
  *
  * @param mapContainer - The HTMLElement returned by `adapter.getContainer()`.
  * @param provider     - Active geocoding provider instance.
@@ -72,14 +104,17 @@ export function mountGeocodingControl(
 
     const ctrlWrapper = document.createElement("div");
     ctrlWrapper.className = `gl-geocoding-ctrl gl-geocoding-ctrl--${position}`;
-    ctrlWrapper.setAttribute("role", "search");
+    // No landmark here: the pill is the search landmark, named. Two nested `search` landmarks
+    // were announced for one search.
 
     const pillOptions: PillSearchOptions = {
         placeholder,
         ariaLabel: t("geocoding.control.searchAriaLabel", "Recherche d’adresse"),
         submitAriaLabel: t("geocoding.control.submitAriaLabel", "Lancer la recherche"),
         clearAriaLabel: t("geocoding.control.clearAriaLabel", "Effacer la recherche"),
-        inputType: "search",
+        // `text`, not `search`: the field is a combobox, a role HTML refuses on a
+        // `type="search"` without `list` (the Nu validator rejects it).
+        inputType: "text",
         onInput: (value) => _onInput(value),
         onSubmit: (value) => _onSubmit(value),
         onClear: () => _clearResults(),
@@ -87,23 +122,28 @@ export function mountGeocodingControl(
     const pill: PillSearchHandles = createPillSearchInput(pillOptions);
 
     const { root: pillRoot, input } = pill;
-    // ARIA combobox pattern: aria-expanded/-autocomplete/-haspopup/-owns are only
-    // valid once the element advertises role="combobox". Without it the implicit
-    // searchbox role rejects aria-expanded (WCAG aria-allowed-attr violation).
+    // ARIA 1.2 combobox: the input CONTROLS its list (`aria-owns` was 1.1's pattern, and axe
+    // reported the combobox missing a required attribute), and the focus stays in the input
+    // while `aria-activedescendant` names the option the arrows reached.
+    const listId = `gl-geocoding-results-${++_controlSeq}`;
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-expanded", "false");
     input.setAttribute("aria-haspopup", "listbox");
-    input.setAttribute("aria-owns", "gl-geocoding-results");
+    input.setAttribute("aria-controls", listId);
 
     const resultsList = document.createElement("ul");
     resultsList.className = "gl-geocoding-results";
-    resultsList.id = "gl-geocoding-results";
+    resultsList.id = listId;
     resultsList.setAttribute("role", "listbox");
+    // A listbox must have a name: the field's own, as the ARIA combobox pattern names it.
+    resultsList.setAttribute("aria-label", input.getAttribute("aria-label") ?? placeholder);
     resultsList.hidden = true;
 
-    // Outside the listbox, which may only hold options: a search that found nothing says so,
-    // politely, to a screen reader as to the eye.
+    // Outside the listbox, which may only hold options: the status line of the search. It says
+    // « no result » to the eye and the ear, and how many results came back to the ear only —
+    // the list shows them. The plugin's own region rather than the shared announcer: the boot
+    // budget had no room for it.
     const noResults = document.createElement("div");
     noResults.className = "gl-geocoding-no-results";
     noResults.setAttribute("role", "status");
@@ -113,7 +153,7 @@ export function mountGeocodingControl(
     ctrlWrapper.appendChild(pillRoot);
     ctrlWrapper.appendChild(resultsList);
     ctrlWrapper.appendChild(noResults);
-    mapContainer.appendChild(ctrlWrapper);
+    _mount(mapContainer, ctrlWrapper);
 
     // ── Internal state ────────────────────────────────────────────────────────
 
@@ -128,9 +168,11 @@ export function mountGeocodingControl(
         resultsList.innerHTML = "";
         resultsList.hidden = results.length === 0;
         input.setAttribute("aria-expanded", results.length > 0 ? "true" : "false");
+        input.removeAttribute("aria-activedescendant");
 
         results.forEach((result, idx) => {
             const li = document.createElement("li");
+            li.id = `${listId}-${idx}`;
             li.className = "gl-geocoding-result-item";
             li.setAttribute("role", "option");
             li.setAttribute("aria-selected", "false");
@@ -153,6 +195,7 @@ export function mountGeocodingControl(
         resultsList.hidden = true;
         noResults.hidden = true;
         input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
     }
 
     async function _doSearch(query: string): Promise<void> {
@@ -162,7 +205,15 @@ export function mountGeocodingControl(
             // Discard stale responses if the input changed while fetching
             if (input.value.trim() === query) {
                 _showResults(results);
-                noResults.hidden = results.length > 0;
+                const label =
+                    results.length === 0
+                        ? t("geocoding.control.noResults", "Aucun résultat")
+                        : results.length === 1
+                          ? t("geocoding.control.resultOne", "1")
+                          : t("geocoding.control.resultMany", "{0}");
+                noResults.textContent = label.replace("{0}", String(results.length));
+                noResults.classList.toggle("gl-geocoding-sr-only", results.length > 0);
+                noResults.hidden = false;
             }
         } finally {
             ctrlWrapper.classList.remove("gl-geocoding-ctrl--loading");
@@ -228,8 +279,19 @@ export function mountGeocodingControl(
                 nextIdx = items.length - 1;
             }
 
-            items[nextIdx]?.setAttribute("aria-selected", "true");
-            items[nextIdx]?.scrollIntoView?.({ block: "nearest" });
+            const next = items[nextIdx];
+            next?.setAttribute("aria-selected", "true");
+            if (next) input.setAttribute("aria-activedescendant", next.id);
+            next?.scrollIntoView?.({ block: "nearest" });
+            return;
+        }
+
+        // Escape closes the list first; the pill clears the input on the next one.
+        if (e.key === "Escape" && !resultsList.hidden) {
+            e.preventDefault();
+            // Immediate: the pill's own handler sits on the same input.
+            e.stopImmediatePropagation();
+            _clearResults();
             return;
         }
 

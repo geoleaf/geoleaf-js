@@ -3,6 +3,7 @@ import {
     handleClick,
     closePopup,
     destroyPopup,
+    getPopupFeature,
 } from "../../../src/capabilities/feature-info/surfaces/popup.js";
 import {
     isSidePanelOpen,
@@ -88,6 +89,13 @@ function popup() {
 describe("handleClick()", () => {
     beforeEach(() => stubGeoLeaf());
     afterEach(cleanup);
+    it("names the entity it shows while open, and nothing once closed", () => {
+        expect(getPopupFeature()).toBeNull();
+        handleClick(DETAIL);
+        expect(getPopupFeature()).toEqual({ layerId: DETAIL.layerId, featureId: DETAIL.featureId });
+        closePopup();
+        expect(getPopupFeature()).toBeNull();
+    });
     it("mounts a .gl-poi-popup content node", () => {
         handleClick(DETAIL);
         expect(popup()).not.toBeNull();
@@ -136,10 +144,13 @@ describe("handleClick()", () => {
             popup().querySelector("a.gl-poi-website-link[href='https://example.com']")
         ).not.toBeNull();
     });
-    it("renders a title field as an <h3 class=gl-poi-popup__title>", () => {
+    // The page has one h1 and its panels open at h2: the popup sits at the same level, so its
+    // title is an h2 — an h3 skipped a level (RGAA 9.1), and the validator flags it.
+    it("renders a title field as an <h2 class=gl-poi-popup__title>", () => {
         stubGeoLeaf({ popup: [{ field: "name", type: "text", variant: "title" }] });
         handleClick({ ...DETAIL, properties: { name: "Sommet" } });
         const t = popup().querySelector(".gl-poi-popup__title");
+        expect(t.tagName).toBe("H2");
         expect(t.textContent).toBe("Sommet");
     });
     it("flushes a hero image outside the body", () => {
@@ -308,5 +319,41 @@ describe("closePopup() / destroyPopup()", () => {
         handleClick(DETAIL);
         destroyPopup();
         expect(popup()).toBeNull();
+    });
+});
+
+/**
+ * A popup taller than a short map was cut by it, with nothing to bring the rest back: measured
+ * at 320 × 256 (a 400 % zoom), the address, the badge and « Voir plus » sat under the map's
+ * lower edge. The popup is now bounded to half the map, the rest scrolled inside it.
+ */
+describe("handleClick() — the popup stays within a short map", () => {
+    afterEach(cleanup);
+    it("bounds the popup to half the map's height, and follows the map's resizes", () => {
+        stubGeoLeaf();
+        const box = document.createElement("div");
+        Object.defineProperty(box, "clientHeight", { value: 256, configurable: true });
+        const listeners = {};
+        globalThis.GeoLeaf.Core.getMap = () => ({
+            getNativeMap: () => ({
+                addSource: () => void 0,
+                getContainer: () => box,
+                on: (type, cb) => (listeners[type] = cb),
+                off: (type) => delete listeners[type],
+            }),
+        });
+        const shell = document.createElement("div");
+        FakePopup.prototype.getElement = () => shell;
+        try {
+            handleClick(DETAIL);
+            expect(shell.style.getPropertyValue("--gl-fi-popup-max-height")).toBe("104px");
+            Object.defineProperty(box, "clientHeight", { value: 720 });
+            listeners.resize();
+            expect(shell.style.getPropertyValue("--gl-fi-popup-max-height")).toBe("336px");
+            closePopup();
+            expect(listeners.resize).toBeUndefined();
+        } finally {
+            delete FakePopup.prototype.getElement;
+        }
     });
 });

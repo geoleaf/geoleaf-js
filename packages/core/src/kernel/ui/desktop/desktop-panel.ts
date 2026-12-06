@@ -27,7 +27,7 @@ import {
 import { emitDesktopTabsReady } from "./desktop-tabs-seam.js";
 import { ICON_FILTERS, ICON_LAYERS, ICON_LEGEND } from "./desktop-panel-icons.js";
 import { DOMSecurity } from "../../security/dom-security.js";
-import { UI_SLOT_SVG_TAGS } from "../ui-slot-builder.js";
+import { UI_SLOT_SVG_TAGS, hideSlotIcons } from "../ui-slot-builder.js";
 import { appendRegistryTabButtons as _appendRegistryTabButtons } from "./desktop-panel-slots.js";
 import { resolveRovingIndex } from "../roving-tabindex.js";
 import { registerLifecycleTeardown } from "../../shared/lifecycle.js";
@@ -188,6 +188,7 @@ function makeTabButton(
         btn.classList.add("gl-rp-tab--icon");
         // @security Same sanitising route as the icons plugins provide through the registry.
         DOMSecurity.setSafeHTML(btn, icon, UI_SLOT_SVG_TAGS);
+        hideSlotIcons(btn);
     } else {
         btn.textContent = label;
     }
@@ -276,8 +277,9 @@ function buildContentDom(panel: HTMLElement): void {
     for (const pane of listPanelPanes()) {
         content.appendChild(makePane(pane.id));
     }
-    // Content inserted BEFORE the tab strip (flex row order: content | tabs)
-    panel.insertBefore(content, panel.firstChild);
+    // Content AFTER the tab strip in the document: a keyboard user meets the tabs before
+    // the pane they choose. The stylesheet keeps it on the left (`order`) — content | tabs.
+    panel.appendChild(content);
 }
 
 function buildPanelDom(
@@ -293,6 +295,8 @@ function buildPanelDom(
     }
     const panel = document.createElement("div");
     panel.id = PANEL_ID;
+    // A landmark: an `aria-label` on a role-less <div> is a name nothing announces.
+    panel.setAttribute("role", "region");
     panel.setAttribute("aria-label", getLabel("aria.panel.lateral"));
     buildTabsDom(panel, titles, show);
     buildContentDom(panel);

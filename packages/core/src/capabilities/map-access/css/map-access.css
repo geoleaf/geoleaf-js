@@ -1,0 +1,356 @@
+@layer gl.capabilities {
+    /*
+     * GeoLeaf — keyboard access to the map: the entity list and the keyboard pointer.
+     * Colours come from the theme tokens only, so both themes and both palettes follow;
+     * the focus ring is the accessibility floor's (`gl.reset`), untouched here.
+     */
+
+    /* ── Entity list ─────────────────────────────────────────────────────── */
+
+    .gl-map-access {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        /* A window the user opened: above the map's own controls and overlays (toolbar,
+           address search, theme bar), like the other floating windows. */
+        z-index: var(--gl-z-window);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        box-sizing: border-box;
+        width: min(320px, calc(100% - 16px));
+        max-height: calc(100% - 16px);
+        padding: 10px 12px;
+        overflow: hidden;
+        color: var(--gl-color-text-main);
+        background: var(--gl-color-bg-surface);
+        border: 1px solid var(--gl-color-border-strong);
+        border-radius: 8px;
+        box-shadow: var(--gl-shadow-medium);
+        font-size: 14px;
+    }
+
+    /* 🛑 CLEAR OF THE MAP'S CONTROLS. The list is not modal — the map stays in use behind it —
+       so what it covers stays in the Tab order: at 8 px from the corner it hid the address
+       search, the left column (fullscreen, zoom; the whole toolbar at 1024 px) and the scale,
+       each ENTIRELY, while each took the focus (WCAG 2.4.11). It opens under the address pill
+       (top 8 px + 44 px), right of the left column (11 px + 44 px), above the scale bar. */
+    @media (min-width: 769px) {
+        .gl-map-access {
+            top: 60px;
+            left: 64px;
+            max-height: calc(100% - 60px - 76px);
+        }
+    }
+
+    /* Open, the list is a full-height column on the left (64 px + 320 px + a gap). Below 1440 px
+       a bar centred at the top of the map crossed it, and the list, a window, covered a focused
+       theme (WCAG 2.4.11). The column declares its width; a bar centred at the top centres in
+       what is left. From 1440 px the centred bars clear it already. */
+    @media (min-width: 769px) and (max-width: 1439px) {
+        :root:has(.gl-map-access) {
+            --gl-map-left-column: 392px;
+        }
+    }
+
+    /* An info surface the user opened — from this list or from the map — comes above the
+       list, which would otherwise hide the popup or side panel of the very entity it opened
+       (WCAG 2.4.11): the list steps down just under the map popups while one is open. */
+    :root:has(.gl-poi-popup) .gl-map-access,
+    body.gl-poi-sidepanel-open .gl-map-access {
+        z-index: calc(var(--gl-z-map-popup) - 1);
+    }
+
+    .gl-map-access__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .gl-map-access__title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .gl-map-access__close {
+        min-width: 32px;
+        min-height: 32px;
+        padding: 0;
+        color: inherit;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .gl-map-access__close:hover {
+        border-color: var(--gl-color-border-strong);
+    }
+
+    .gl-map-access__search-label {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .gl-map-access__search {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 32px;
+        padding: 4px 8px;
+        color: inherit;
+        background: var(--gl-color-bg-surface);
+        /* A text field's border is its only outline: 3:1 against the surface (WCAG 1.4.11),
+           which the muted text colour reaches in every theme and palette. */
+        border: 1px solid var(--gl-color-text-muted);
+        border-radius: 6px;
+        font: inherit;
+    }
+
+    .gl-map-access__status {
+        margin: 0;
+        color: var(--gl-color-text-muted);
+        font-size: 13px;
+    }
+
+    .gl-map-access__groups {
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .gl-map-access__group-title {
+        margin: 8px 0 4px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .gl-map-access__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .gl-map-access__entry {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 28px;
+        padding: 4px 8px;
+        color: inherit;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+    }
+
+    .gl-map-access__entry:hover {
+        background: var(--gl-color-bg-surface-muted);
+        border-color: var(--gl-color-border-strong);
+    }
+
+    /* A cluster is said by its label and shown by its weight, not by a colour alone. */
+    .gl-map-access__entry--cluster {
+        font-weight: 600;
+    }
+
+    /* ── Keyboard pointer ────────────────────────────────────────────────── */
+
+    /* The crosshair marks the centre the pointer takes; drawn twice (dark under light) so it
+       stays visible on any basemap, and never catches a click. */
+    .gl-map-pointer__crosshair {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: var(--gl-z-control-raised);
+        width: 28px;
+        height: 28px;
+        margin: -14px 0 0 -14px;
+        pointer-events: none;
+        background:
+            linear-gradient(var(--gl-color-text-main), var(--gl-color-text-main)) center / 2px 100%
+                no-repeat,
+            linear-gradient(var(--gl-color-text-main), var(--gl-color-text-main)) center / 100% 2px
+                no-repeat;
+        filter: drop-shadow(0 0 1px var(--gl-color-bg-surface))
+            drop-shadow(0 0 1px var(--gl-color-bg-surface));
+    }
+
+    .gl-map-pointer {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        z-index: var(--gl-z-window);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        box-sizing: border-box;
+        width: min(360px, calc(100% - 16px));
+        max-height: calc(50% - 24px);
+        padding: 10px 12px;
+        overflow-y: auto;
+        color: var(--gl-color-text-main);
+        background: var(--gl-color-bg-surface);
+        border: 1px solid var(--gl-color-border-strong);
+        border-radius: 8px;
+        box-shadow: var(--gl-shadow-medium);
+        font-size: 14px;
+        transform: translateX(-50%);
+    }
+
+    .gl-map-pointer__title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .gl-map-pointer__hint,
+    .gl-map-pointer__position,
+    .gl-map-pointer__search-status,
+    .gl-map-pointer__count {
+        margin: 0;
+        font-size: 13px;
+    }
+
+    .gl-map-pointer__hint {
+        color: var(--gl-color-text-muted);
+    }
+
+    .gl-map-pointer__position {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .gl-map-pointer__pan {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(32px, max-content));
+        gap: 4px;
+    }
+
+    .gl-map-pointer__search {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .gl-map-pointer__search-label {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .gl-map-pointer__search-row {
+        display: flex;
+        gap: 6px;
+    }
+
+    .gl-map-pointer__input {
+        flex: 1;
+        min-width: 0;
+        min-height: 32px;
+        padding: 4px 8px;
+        color: inherit;
+        background: var(--gl-color-bg-surface);
+        /* A text field's border is its only outline: 3:1 against the surface (WCAG 1.4.11),
+           which the muted text colour reaches in every theme and palette. */
+        border: 1px solid var(--gl-color-text-muted);
+        border-radius: 6px;
+        font: inherit;
+    }
+
+    .gl-map-pointer__matches {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .gl-map-pointer__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .gl-map-pointer button {
+        min-width: 32px;
+        min-height: 32px;
+        padding: 4px 10px;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--gl-color-border-strong);
+        border-radius: 6px;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .gl-map-pointer button:hover {
+        background: var(--gl-color-bg-surface-muted);
+    }
+
+    /* The main action is said by its weight as well as its place: not by a colour alone. */
+    .gl-map-pointer .gl-map-pointer__validate {
+        font-weight: 600;
+        border-width: 2px;
+    }
+
+    .gl-map-pointer__match {
+        width: 100%;
+        text-align: start;
+    }
+
+    /* ── Compass ─────────────────────────────────────────────────────────── */
+
+    .gl-map-compass[hidden] {
+        display: none;
+    }
+
+    /* Its own box rather than the engine's control group, so both themes paint it. */
+    .gl-map-compass {
+        background: var(--gl-color-bg-surface);
+        border: 1px solid var(--gl-color-border-strong);
+        border-radius: 6px;
+        box-shadow: var(--gl-shadow-medium);
+    }
+
+    .gl-map-compass__button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .gl-map-compass__button:hover {
+        background: var(--gl-color-bg-surface-muted);
+    }
+
+    /* The needle: a north half in the text colour, a south half muted — read by its shape as
+       well, a diamond whose filled tip points north. Turned around its own centre. */
+    .gl-map-compass__needle {
+        display: block;
+        width: 10px;
+        height: 22px;
+        background: linear-gradient(
+            to bottom,
+            var(--gl-color-text-main) 50%,
+            var(--gl-color-text-muted) 50%
+        );
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        transform-origin: 50% 50%;
+    }
+
+    /* Forced colours drop a gradient: the needle would vanish and leave an empty button. It
+       keeps its shape in the system's text colours, north solid, south greyed. */
+    @media (forced-colors: active) {
+        .gl-map-compass__needle {
+            forced-color-adjust: none;
+            background: linear-gradient(to bottom, CanvasText 50%, GrayText 50%);
+        }
+    }
+}

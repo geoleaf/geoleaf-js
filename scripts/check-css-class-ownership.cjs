@@ -55,8 +55,6 @@ const ASSUMED = {
     "gl-form-field :: editor": "field-renderer form system — editor bundles it",
     "gl-form-input :: editor": "field-renderer form system — editor bundles it",
     "gl-form-label :: editor": "field-renderer form system — editor bundles it",
-    "gl-form-modal-overlay :: editor":
-        "modal system of host-runtime, extended by field-renderer — editor bundles both",
     "gl-form-modal__btn :: editor":
         "modal system of host-runtime, extended by field-renderer — editor bundles both",
     "gl-form-modal__delete-body :: editor": "host-runtime dialog system — editor bundles it",
@@ -78,6 +76,9 @@ const ASSUMED = {
     // use the helper's design contract.
     "gl-tooltip :: editor": "host-runtime tooltip system",
     "gl-tooltip :: measure": "host-runtime tooltip system",
+    // The visually-hidden utility of core's sheet, present on every GeoLeaf page: the print
+    // window speaks the scale's words beside the drawn lock without restyling the helper.
+    "gl-sr-only :: print": "core's visually-hidden utility — core sheet present by construction",
 };
 
 /**

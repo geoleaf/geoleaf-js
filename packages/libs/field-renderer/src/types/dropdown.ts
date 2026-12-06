@@ -7,7 +7,8 @@
  *   options?: Array<{value: string; label: string}>  — static list; beside `fetchOptions`, the
  *                                                      fallback when the list cannot be loaded
  *   fetchOptions?: string                            — URL of a JSON array of {value,label}
- *   emptyLabel?: string                              — placeholder option label
+ *   emptyLabel?: string                              — placeholder option label; default
+ *                                                      « form.label.noChoice », never empty
  *
  * A list loaded by URL is asked of the host's resolver FIRST (`setOptionsResolver`): the host
  * can keep lists for off-network use, which this library cannot — persisting would pull a
@@ -66,7 +67,11 @@ function _buildSelect(
     const select = _el("select", "gl-form-input");
     select.disabled = !!ctx.readOnly;
 
-    const emptyLabel = fieldConfig.emptyLabel ? String(fieldConfig.emptyLabel) : "";
+    // Never an empty option: HTML refuses an `<option>` with neither text nor `label`, and a
+    // screen reader reads a blank choice.
+    const emptyLabel = fieldConfig.emptyLabel
+        ? String(fieldConfig.emptyLabel)
+        : _getLabel("form.label.noChoice");
     const placeholder = _el("option");
     placeholder.value = "";
     placeholder.textContent = emptyLabel;

@@ -4,8 +4,8 @@ title: flatgeobuf — la lecture de vecteur binaire, filtrée par emprise
 plugin_id: flatgeobuf
 package: "@geoleaf-plugins/flatgeobuf"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5e235ec86
-date: 27 novembre 2026
+verifie_contre: 448871c8d
+date: 03 décembre 2026
 ---
 
 # flatgeobuf — la lecture de vecteur binaire, filtrée par emprise
@@ -297,7 +297,7 @@ node -p "JSON.stringify(require('./packages/plugins/flatgeobuf/package.json').ge
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `@geoleaf/core`                    | **`peerDependency`** (plage `^3.0.0`), doublée d'une `devDependency` d'atelier ; chargé **après** le core, **avant** `boot()` |
 | Bibliothèque de lecture FlatGeobuf | Importée par son **chemin ESM explicite** — c'est ce qui garde le plugin ESM pur (INV-ESM)                                    |
-| `@geoleaf/host-runtime`            | En **type seulement** (`GeoLeafHost`), comme `cog` — pas via sa fonction d'accès                                              |
+| `@geoleaf/host-runtime`            | Le type `GeoLeafHost`, et `readProfilesBasePath` — la copie des greffons de la règle du core pour la base des profils         |
 
 **Aucune dépendance sur MapLibre** : le plugin passe par l'adaptateur du core, dont il ne consomme
 qu'une vue **structurelle** locale. PC-10 ne s'applique pas.
@@ -305,9 +305,11 @@ qu'une vue **structurelle** locale. PC-10 ne s'applique pas.
 ### Frontières
 
 - **Une seule lecture de configuration du core, et elle est nécessaire** : `config-loader.ts` →
-  `resolveProfileUrl` lit `GeoLeaf.Config.get("data")` pour en tirer `profilesBasePath` (repli
-  `"profiles"` si le core ne répond pas). Le motif n'est pas le confort : le validateur d'URL du
-  core **exige une URL absolue**, donc une `data.url` relative au profil doit être racinée AVANT
+  `resolveProfileUrl` lit `data.profilesBasePath` par `readProfilesBasePath` de
+  `@geoleaf/host-runtime` (espaces et slash final retirés, repli `"profiles"` si le core ne répond
+  pas) — la même règle que le core, pour qu'une base distante écrite avec son slash final ne
+  produise pas `…//<profil>/…`. Le motif de la lecture n'est pas le confort : le validateur d'URL
+  du core **exige une URL absolue**, donc une `data.url` relative au profil doit être racinée AVANT
   d'être soumise à FG-09, faute de quoi elle est refusée. Tout le reste de ce que lit le plugin
   vient de la définition de couche qu'on lui passe.
 - **Un couplage de fait, non déclaré** : `connector` reconnaît l'extension `.fgb` et route vers ce

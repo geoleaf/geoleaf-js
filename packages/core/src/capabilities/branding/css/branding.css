@@ -189,4 +189,11 @@
 
    The theme is applied at runtime through GeoLeaf.UI.applyTheme().
 */
+
+    /* MapLibre's corner, which this sheet moves: Outside the accessibility floor, which reaches GeoLeaf's own elements only. */
+    @media (prefers-reduced-motion: reduce) {
+        .maplibregl-ctrl-bottom-left {
+            transition: none;
+        }
+    }
 }

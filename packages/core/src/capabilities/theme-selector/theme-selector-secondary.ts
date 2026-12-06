@@ -103,9 +103,15 @@ function _buildSecondaryNavButton(
         dir === "prev" ? "gl-theme-nav gl-theme-nav--prev" : "gl-theme-nav gl-theme-nav--next";
     const btn = domCreate("button", cls, wrapper);
     btn.type = "button";
-    btn.textContent = dir === "prev" ? "❮" : "❯";
-    btn.title =
+    const label =
         dir === "prev" ? getLabel("aria.themes.prev_title") : getLabel("aria.themes.next_title");
+    // A glyph content would win over `title` in the accessible name: name the button
+    // explicitly and keep the glyph out of the accessibility tree.
+    const glyph = domCreate("span", "gl-theme-nav__glyph", btn);
+    glyph.textContent = dir === "prev" ? "❮" : "❯";
+    glyph.setAttribute("aria-hidden", "true");
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
     attachNavButtonHandler(btn, dir, nextFn, prevFn);
 }
 
@@ -116,6 +122,9 @@ function _buildSecondaryDropdown(
     const select = domCreate("select", "gl-theme-dropdown", wrapper);
     _state.dropdown = select;
     select.setAttribute("aria-label", getLabel("aria.themes.secondary_select"));
+    // And as a `title`: a field named by `aria-label` alone has a label no one sees (RGAA
+    // 11.1.3); the tooltip shows it to the pointer, which is the technique the test accepts.
+    select.title = getLabel("aria.themes.secondary_select");
 
     const placeholderText = _state.config!.secondaryThemes.placeholder;
     const placeholder = createElement("option", {

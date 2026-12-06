@@ -16,13 +16,19 @@
 import type { MeasureToolId, MeasureTypeDef, Units, PrintableAnnotation } from "./types.js";
 import { getMeasureConfig } from "./config.js";
 import { _warnNoCore, _getNativeMap, _getLabel } from "./internal.js";
-import { confirmDialog } from "@geoleaf/host-runtime";
+import {
+    confirmDialog,
+    getMapAccess,
+    MAP_ACCESS_CAPABILITY,
+    warnCapabilityMissing,
+} from "@geoleaf/host-runtime";
 import {
     initMenu,
     destroyMenu,
     toggleMeasureMenu,
     setActiveTool,
     selectTool,
+    getCurrentTool,
     setCurrentUnits,
     getCurrentUnits,
     positionMeasureMenuNear,
@@ -38,6 +44,7 @@ import {
     rerenderLabels,
 } from "./measure-engine.js";
 import { initLayers, releaseLayers } from "./draw-layers.js";
+import { announceMeasureResult } from "./recap-box.js";
 import { activateDistance, deactivateDistance } from "./tools/tool-distance.js";
 import { activateRect, deactivateRect } from "./tools/tool-rect.js";
 import { activateCircle, deactivateCircle } from "./tools/tool-circle.js";
@@ -52,6 +59,11 @@ import {
 } from "./annotation-overlays.js";
 import { activateAnnotationTooltip, deactivateAnnotation } from "./tools/tool-annotation.js";
 import { activateCustom, deactivateCustom } from "./tools/tool-custom.js";
+import {
+    measureWithKeyboard,
+    measuresWithKeyboard,
+    stopKeyboardMeasure,
+} from "./tools/tool-keyboard.js";
 import { initPersistence, scheduleSave, clearStorage, flushPendingSave } from "./persistence.js";
 import { exportGeoJSON as _exportGeoJSON } from "./geojson-export.js";
 
@@ -70,6 +82,7 @@ const _customTools = new Map<string, MeasureTypeDef>();
 
 /** Deactivates all tools that may currently be running. */
 function _deactivateAll(): void {
+    stopKeyboardMeasure();
     deactivateDistance();
     deactivateRect();
     deactivateCircle();
@@ -104,7 +117,10 @@ function _ensureMenu(): void {
     const cfg = getMeasureConfig();
 
     initEngine(cfg);
-    setOnFeatureAdded(() => scheduleSave(getEngineCollection));
+    setOnFeatureAdded((feature) => {
+        scheduleSave(getEngineCollection);
+        announceMeasureResult(feature, getCurrentUnits(), cfg.decimals);
+    });
     try {
         initLayers(map);
     } catch (e) {
@@ -145,8 +161,23 @@ function _ensureMenu(): void {
         onToggle: (open) => {
             _pillBtn?.classList.toggle("gl-map-toolbar__btn--active", open);
         },
-        onToolSelect: (type) => {
+        onToolSelect: (type, keyboardOpener) => {
             _deactivateAll();
+            if (keyboardOpener && measuresWithKeyboard(type)) {
+                const access = getMapAccess();
+                if (access) {
+                    measureWithKeyboard(
+                        access,
+                        type,
+                        () => {
+                            if (getCurrentTool() === type) setActiveTool(null);
+                        },
+                        keyboardOpener
+                    );
+                    return;
+                }
+                warnCapabilityMissing("measure", MAP_ACCESS_CAPABILITY);
+            }
             if (type === "distance") activateDistance(map);
             else if (type === "rect") activateRect(map);
             else if (type === "circle") activateCircle(map);

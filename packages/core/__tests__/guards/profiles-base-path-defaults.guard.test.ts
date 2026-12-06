@@ -17,8 +17,18 @@
  * The census maps each file to the fallback literals it uses. `"profiles"` is THE default.
  * The two `"../profiles"` of the offline cache are deliberate and documented on site
  * (`resource-enumerator.ts` explains the divergence): the cache runs from a service-worker
- * scope one level below the page. The assertion is an exact equality, so it reddens in BOTH
- * directions: a new divergent literal anywhere, or a documented site silently disappearing.
+ * scope one level below the page. The legacy `themes.json` path of `theme-loader.ts` keeps a
+ * `"../profiles"` too, for the historical `/demo/` page layout only. The assertion is an exact
+ * equality, so it reddens in BOTH directions: a new divergent literal anywhere, or a documented
+ * site silently disappearing.
+ *
+ * Since the core reads the base through ONE normaliser (`utils/general/profiles-base-path.ts`),
+ * most core sites state their default as its second argument —
+ * `normalizeProfilesBasePath(<read>, "<lit>")` — and the census reads that idiom too. A site
+ * that drops the normaliser for a hand-written join falls back on the older idioms below, and
+ * still shows here. The plugins (flatgeobuf, offline-ui) read it through
+ * `@geoleaf/host-runtime`'s copy of that rule (`profile-urls.ts`, parity-tested against the
+ * core's); realtime-layer keeps its own resolver.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -55,6 +65,11 @@ function census(): Record<string, string[]> {
                 // The two-line idiom: `profilesBasePath =\n  (…)?.profilesBasePath || "<lit>"`.
                 for (const m of src.matchAll(/\?\.profilesBasePath\s*(?:\?\?|\|\|)\s*"([^"]+)"/g))
                     if (m[1] !== undefined) lits.push(m[1]);
+                // The shared normaliser: `normalizeProfilesBasePath(<read>, "<lit>")`.
+                for (const m of src.matchAll(
+                    /normalizeProfilesBasePath\(\s*[^;]*?,\s*"([^"]+)"\s*\)/g
+                ))
+                    if (m[1] !== undefined) lits.push(m[1]);
                 if (lits.length)
                     found.set(
                         path.relative(ROOT, p).replace(/\\/g, "/"),
@@ -83,12 +98,11 @@ describe("profilesBasePath — le jeu de défauts est fermé", () => {
             "packages/core/src/kernel/config/profile.ts": ["profiles"],
             "packages/core/src/kernel/geojson/layer-config-manager.ts": ["profiles"],
             "packages/core/src/kernel/geojson/loader/single-layer.ts": ["profiles"],
+            "packages/core/src/kernel/themes/theme-applier/deferred.ts": ["profiles"],
+            "packages/core/src/kernel/themes/theme-loader.ts": ["../profiles", "profiles"],
+            "packages/core/src/utils/general/profiles-base-path.ts": ["profiles"],
             "packages/core/src/utils/loaders/style-loader-core.ts": ["profiles"],
-            "packages/plugins/flatgeobuf/src/config-loader.ts": ["profiles"],
-            "packages/plugins/offline-ui/src/cache/layer-selector/config-cache.ts": ["profiles"],
-            "packages/plugins/offline-ui/src/cache/layer-selector/core.ts": ["profiles"],
-            "packages/plugins/offline-ui/src/cache/layer-selector/data-fetching.ts": ["profiles"],
-            "packages/plugins/offline-ui/src/cache/layer-selector/selection-cache.ts": ["profiles"],
+            "packages/libs/host-runtime/src/profile-urls.ts": ["profiles"],
             "packages/plugins/realtime-layer/src/realtime-runtime.ts": ["profiles"],
             "packages/plugins/realtime-layer/src/url-resolver.ts": ["profiles"],
         });

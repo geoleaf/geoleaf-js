@@ -34,6 +34,7 @@ import type { IMapAdapter } from "../../contracts/map-adapter.contract.js";
 import type { GeoLeafFiltersAppliedDetail } from "../../contracts/event-bus.contract.js";
 import type { FilterConfig } from "./types.js";
 import { whenAppReady } from "../../kernel/shared/index.js";
+import { getLabel } from "../../utils/i18n/i18n.js";
 
 /** Debounce for auto-apply on control changes (kept from the legacy panel). */
 const DEBOUNCE_MS = 300;
@@ -145,15 +146,40 @@ function _wirePanel(panel: HTMLElement, config: FilterConfig): void {
     _cleanups.push(() => document.removeEventListener("geoleaf:layer:updated", onLayerUpdated));
 }
 
-/** Wires the structural toolbar toggle button (`#gl-filter-toggle`) to the panel. */
+/**
+ * Wires the structural toolbar toggle button (`#gl-filter-toggle`) to the panel, names it in
+ * the active language, and keeps its `aria-expanded` true to the panel's state.
+ *
+ * The state is read from the panel, not from the button's own clicks: the panel also
+ * closes from its own close button and from the mobile sheet, and a button that only
+ * counted its clicks would then say « open » over a closed panel.
+ *
+ * The name is written here because the button is the HOST's markup: whatever label the page
+ * ships is in one language, the page's at best, while the map may resolve another. It names
+ * the control (« Filters »), not an action: the state is `aria-expanded`'s, and a name that
+ * said « open » would contradict it once the panel is open.
+ */
 function _wireToggle(panel: HTMLElement): void {
     const toggle = document.getElementById("gl-filter-toggle");
     if (!toggle) return;
+    const name = getLabel("aria.filter_panel.toggle");
+    toggle.setAttribute("aria-label", name);
+    toggle.setAttribute("title", name);
+    const sync = (): void => {
+        toggle.setAttribute("aria-expanded", String(panel.classList.contains("gl-is-open")));
+    };
+    if (panel.id) toggle.setAttribute("aria-controls", panel.id);
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(panel, { attributes: true, attributeFilter: ["class"] });
     const onToggle = (): void => {
         panel.classList.toggle("gl-is-open");
     };
     toggle.addEventListener("click", onToggle);
-    _cleanups.push(() => toggle.removeEventListener("click", onToggle));
+    _cleanups.push(() => {
+        toggle.removeEventListener("click", onToggle);
+        observer.disconnect();
+    });
 }
 
 /** Initialises the reused (in-place) proximity module with the active map adapter. */

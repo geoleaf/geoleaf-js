@@ -103,13 +103,21 @@ test.describe("feature-info (capacité core) — surfaces GeoJSON", () => {
 
         // The title always claimed it; the assertion settled for
         // `typeof window.GeoLeaf !== 'undefined'` — true even with the
-        // capability absent. The real facade is verified: the 5 methods of
-        // `FeatureInfoPublicApi` (types.ts, v2.1.0).
+        // capability absent. The real facade is verified: the 6 methods of
+        // `FeatureInfoPublicApi` (types.ts) — `getOpenFeature` added with keyboard access to
+        // the map, which reads the entity whose sheet is open.
         const api = await page.evaluate(() => {
             const fi = /** @type {any} */ (window).GeoLeaf?.FeatureInfo;
             return fi ? Object.keys(fi).sort() : null;
         });
-        expect(api).toEqual(["close", "getConfig", "isEnabled", "openPopup", "openSidePanel"]);
+        expect(api).toEqual([
+            "close",
+            "getConfig",
+            "getOpenFeature",
+            "isEnabled",
+            "openPopup",
+            "openSidePanel",
+        ]);
     });
 
     test("tooltip apparaît au survol d'une feature GeoJSON", async ({ page }) => {

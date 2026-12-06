@@ -298,6 +298,53 @@ describe("layer-manager/renderer", () => {
             expect(itemEl?.classList.contains("gl-layer--hidden")).toBe(false);
         });
     });
+
+    // The section header was a clickable <div>: no role, no keyboard, no state, and a
+    // collapsed body (clipped by `grid-template-rows: 0fr`) kept its toggles in the tab
+    // order. Every visibility button was named by the same `title`, whatever the layer.
+    describe("accessibilité — sections et boutons de couche", () => {
+        const sections = (collapsedByDefault) => [
+            {
+                id: "data-tourism",
+                label: "Données touristiques",
+                collapsedByDefault,
+                items: [{ id: "lyr1", label: "Musées", toggleable: true, visible: true }],
+            },
+        ];
+
+        it("l'en-tête d'une section repliable est un bouton qui expose son état", () => {
+            LMRenderer.renderSections(bodyEl, sections(true));
+            const header = bodyEl.querySelector(".gl-layer-manager__accordion-header");
+            expect(header.tagName).toBe("BUTTON");
+            expect(header.getAttribute("type")).toBe("button");
+            expect(header.getAttribute("aria-expanded")).toBe("false");
+            const body = document.getElementById(header.getAttribute("aria-controls"));
+            expect(body?.classList.contains("gl-layer-manager__accordion-body")).toBe(true);
+        });
+
+        it("un corps replié est inerte, et cesse de l'être déplié", () => {
+            LMRenderer.renderSections(bodyEl, sections(true));
+            const header = bodyEl.querySelector(".gl-layer-manager__accordion-header");
+            const body = bodyEl.querySelector(".gl-layer-manager__accordion-body");
+            expect(body.inert).toBe(true);
+            header.click();
+            expect(header.getAttribute("aria-expanded")).toBe("true");
+            expect(body.inert).toBe(false);
+        });
+
+        it("une section dépliée d'emblée n'est pas inerte", () => {
+            LMRenderer.renderSections(bodyEl, sections(false));
+            const header = bodyEl.querySelector(".gl-layer-manager__accordion-header");
+            expect(header.getAttribute("aria-expanded")).toBe("true");
+            expect(bodyEl.querySelector(".gl-layer-manager__accordion-body").inert).toBe(false);
+        });
+
+        it("le bouton de visibilité porte le nom de sa couche", () => {
+            LMRenderer.renderSections(bodyEl, sections(false));
+            const toggle = bodyEl.querySelector(".gl-layer-manager__item-toggle");
+            expect(toggle.getAttribute("aria-label")).toContain("Musées");
+        });
+    });
 });
 
 // ── visibility-checker catch path (lines 42-44) ──────────────────────────────

@@ -5,9 +5,9 @@
 // behavioural tests (focus trap, keyboard nav, ARIA).
 //
 // References:
-//   - RGAA 4.1 / WCAG 2.1 AA (mandatory for public-sector bodies)
+//   - RGAA 4.1.2 (WCAG 2.1 AA, mandatory for public-sector bodies); target WCAG 2.2 AA
 //   - packages/core/docs/ACCESSIBILITY.md — implemented ARIA patterns
-//   - Decision: full-page scans, MapLibre canvas excluded, runOnly wcag2aa
+//   - Decision: full-page scans, MapLibre canvas excluded, tags WCAG 2.0 to 2.2, A and AA (helpers/axe-config.js)
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
@@ -19,7 +19,7 @@ import { scanPage, scanComponent } from "./helpers/axe-config.js";
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe("[a11y][baseline] axe scans — 2 deploy variants", () => {
-    test("core (deploy-core) passes WCAG 2.1 AA", async ({ page }) => {
+    test("core (deploy-core) passes WCAG 2.2 AA", async ({ page }) => {
         page.context().setDefaultTimeout(30000);
         await page.goto(`${baseURL("core")}/`);
         await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
@@ -38,7 +38,7 @@ test.describe("[a11y][baseline] axe scans — 2 deploy variants", () => {
     // retired variant. The POI journey's a11y surface is therefore not lost: it sits in the
     // `full` scan, and `09-editor.spec.js` carries its own editor scan.
 
-    test("full (deploy-full) passes WCAG 2.1 AA", async ({ page }) => {
+    test("full (deploy-full) passes WCAG 2.2 AA", async ({ page }) => {
         page.context().setDefaultTimeout(30000);
         await page.goto(`${baseURL("full")}/`);
         await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });

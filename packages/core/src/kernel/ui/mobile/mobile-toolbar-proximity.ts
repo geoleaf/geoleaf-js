@@ -42,7 +42,58 @@ interface FilterLike {
             radiusKm?: number,
             options?: { onPointPlaced?: () => void }
         ) => boolean;
+        pickWithKeyboard?: () => Promise<boolean>;
     };
+}
+
+/**
+ * Whether the keyboard pointer is mounted — read at call time, the kernel imports no
+ * capability.
+ */
+function _keyboardPointerAvailable(): boolean {
+    const ma = (_g.GeoLeaf as { MapAccess?: { pickPoint?: unknown } } | undefined)?.MapAccess;
+    return typeof ma?.pickPoint === "function";
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** A keyboard pictogram: the button's face where the bar is too narrow for its words. */
+function _keyboardIcon(): SVGSVGElement {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.classList.add("gl-proximity-bar__keyboard-icon");
+    const frame = document.createElementNS(SVG_NS, "rect");
+    for (const [k, v] of Object.entries({ x: "2", y: "6", width: "20", height: "12", rx: "2" }))
+        frame.setAttribute(k, v);
+    const keys = document.createElementNS(SVG_NS, "path");
+    keys.setAttribute("d", "M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10");
+    svg.append(frame, keys);
+    return svg;
+}
+
+/**
+ * "Designate with the keyboard": the centre without a click, through the keyboard pointer.
+ * Its words show on a wide screen; below, a pictogram keeps the bar on one row (a taller bar
+ * would hide the toolbar's first button and the theme bar). The accessible name is the same.
+ */
+function _createKeyboardPickButton(): HTMLButtonElement {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "gl-proximity-bar__keyboard";
+    const label = getLabel("ui.proximity.keyboard");
+    btn.setAttribute("aria-label", label);
+    const text = document.createElement("span");
+    text.className = "gl-proximity-bar__keyboard-text";
+    text.textContent = label;
+    btn.append(_keyboardIcon(), text);
+    btn.addEventListener("click", () => {
+        const filter = _g.GeoLeaf?.Filter as FilterLike | undefined;
+        void filter?.proximity?.pickWithKeyboard?.();
+    });
+    domState.proximityKeyboardBtn = btn;
+    return btn;
 }
 
 const Config = _Config as ConfigLike;
@@ -121,6 +172,9 @@ function _createProximitySlider(
     slider.step = String(step);
     slider.defaultValue = String(def);
     slider.setAttribute("aria-label", getLabel("aria.proximity.slider"));
+    // `title` too: a field named by `aria-label` alone has a label no sighted user reads (RGAA
+    // 11.1.3); the tooltip is the technique the test accepts.
+    slider.title = getLabel("aria.proximity.slider");
     domState.proximitySlider = slider;
     return slider;
 }
@@ -138,6 +192,7 @@ export function createProximityBarDom(): HTMLElement {
     instruction.textContent = getLabel("ui.proximity.instruction_initial");
     domState.proximityInstruction = instruction;
     bar.appendChild(instruction);
+    bar.appendChild(_createKeyboardPickButton());
     const {
         min: _minRadius,
         max: _maxRadius,
@@ -186,6 +241,8 @@ export function createProximityBarDom(): HTMLElement {
 export function openProximityBar(): void {
     if (!domState.proximityBar) return;
     if (domState.proximityValidateBtn) domState.proximityValidateBtn.disabled = true;
+    if (domState.proximityKeyboardBtn)
+        domState.proximityKeyboardBtn.hidden = !_keyboardPointerAvailable();
     if (domState.proximityInstruction) {
         domState.proximityInstruction.textContent = getLabel("ui.proximity.instruction_initial");
         domState.proximityInstruction.classList.remove("point-placed");

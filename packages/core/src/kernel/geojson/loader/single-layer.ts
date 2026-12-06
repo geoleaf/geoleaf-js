@@ -40,6 +40,7 @@ import { getLabel } from "../../../utils/i18n/i18n.js";
 import { announceTruncation } from "./truncation-notice.js";
 import { reconcileLayerFields } from "../field-reconciliation.js";
 import { whenStyleReady, type StyleReadyMap } from "../../../utils/general/style-ready.js";
+import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
 
 const getState = () => GeoJSONShared.state;
 
@@ -363,8 +364,10 @@ function _resolveSingleLayerMeta(
 ): { layerBasePath: string; inferredGeometry: string } {
     const Config = _deps?.getConfig();
     const dataCfg = Config?.get ? Config.get("data") : null;
-    const profilesBasePath =
-        (dataCfg as { profilesBasePath?: string })?.profilesBasePath || "profiles";
+    const profilesBasePath = normalizeProfilesBasePath(
+        (dataCfg as { profilesBasePath?: unknown })?.profilesBasePath,
+        "profiles"
+    );
     const layerBasePath = `${profilesBasePath}/${def._profileId}/${def._layerDirectory}`;
     const inferredGeometry =
         _deps?.getLayerConfig()?.inferGeometryType?.(def, geojsonData) || "mixed";

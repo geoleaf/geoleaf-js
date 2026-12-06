@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "accessibilite-audit",
+    "scope": [
+        "packages/core/src/capabilities/map-access/map-description.ts",
+        "packages/plugins/offline-ui/src/ui/glyph-text.ts",
+        "packages/plugins/editor/src/drawing/when-map-loaded.ts"
+    ],
+    "verdicts": {
+        "packages/core/src/capabilities/map-access/map-description.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Capacité d'accès à la carte — renvoi de la carte vers sa description détaillée (la liste des entités) par aria-describedby",
+            "confidence": "haute",
+            "rationale": "54 lignes, 1 fichier l'importe. Livré le 06/12/2026 avec l'audit d'accessibilité (RGAA 1.6) ; emplacement canonique d'une capacité in-core (RUBRIC §0 : justifié par défaut), le nom dit le rôle."
+        },
+        "packages/plugins/offline-ui/src/ui/glyph-text.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Pictogramme devant un texte, dessiné et masqué aux technologies d'assistance (aria-hidden), le texte seul étant lu",
+            "confidence": "haute",
+            "rationale": "26 lignes, 4 fichiers l'importent. Livré le 06/12/2026 avec l'audit d'accessibilité (RGAA 13.5) ; module d'interface du greffon, à côté de ses usages, le nom dit le rôle."
+        },
+        "packages/plugins/editor/src/drawing/when-map-loaded.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Attente d'une carte chargée avant le démarrage du moteur de tracé, tuiles échouées comprises (loaded() relu à chaque idle, data, error)",
+            "confidence": "haute",
+            "rationale": "39 lignes, 1 fichier l'importe (entry.ts). Livré le 06/12/2026 à la non-régression : sorti d'entry.ts pour être testé ; module de tracé du greffon, à côté du moteur qu'il précède, le nom dit le rôle."
+        }
+    }
+}

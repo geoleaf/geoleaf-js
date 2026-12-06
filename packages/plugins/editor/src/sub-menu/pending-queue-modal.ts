@@ -3,12 +3,12 @@
  * © 2026 Mattieu Pottier — MIT License
  *
  * Lightweight modal listing the editor operations still waiting in the offline
- * sync queue, with a "retry now" button. Reuses the shared form-modal overlay
- * classes and the field-renderer focus trap (same pattern as the conflict modal).
+ * sync queue, with a "retry now" button. Built on the shared modal shell, which names the
+ * dialog after its heading and holds the focus (same pattern as the conflict modal).
  * https://geoleaf.dev
  */
 import { _el, _getLabel } from "../internal.js";
-import { createFocusTrap, getGeoLeaf } from "@geoleaf/host-runtime";
+import { createModalShell, getGeoLeaf } from "@geoleaf/host-runtime";
 import type { EditorQueueEntry } from "../persistence/editor-sync-replay.js";
 
 /**
@@ -228,7 +228,6 @@ function _discardControl(entry: EditorQueueEntry, opts: PendingQueueActions): HT
 
     ask.addEventListener("click", () => {
         if (wrap.querySelector(".gl-editor-queue-detail__discard-confirm")) return;
-        ask.hidden = true;
         const warn = _el("span", "gl-editor-queue-detail__discard-warn");
         wrap.appendChild(warn);
         warn.textContent = _getLabel("editor.sync.detail.discard.confirm");
@@ -238,6 +237,12 @@ function _discardControl(entry: EditorQueueEntry, opts: PendingQueueActions): HT
         yes.setAttribute("data-gl-entry", entry.id);
         yes.addEventListener("click", () => opts.onDiscard?.(entry));
         wrap.appendChild(yes);
+        // 🛑 The focus moves BEFORE the button it sits on is hidden: hidden first, it fell to
+        // <body>, out of the dialog. It goes to the warning, which is read aloud — never to the
+        // confirmation, where a second Enter would destroy the capture unread.
+        warn.tabIndex = -1;
+        warn.focus();
+        ask.hidden = true;
     });
     return wrap;
 }
@@ -263,54 +268,45 @@ export function openPendingQueueModal(
     entries: EditorQueueEntry[],
     opts: PendingQueueActions
 ): void {
-    const overlay = _el("div", "gl-form-modal-overlay");
-    const dialog = _el("div", "gl-form-modal-panel gl-editor-queue-detail");
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-modal", "true");
-
-    const title = _el("h2", "gl-form-modal__delete-title");
-    title.textContent = _getLabel("editor.sync.detail.title");
-    dialog.appendChild(title);
-
-    if (entries.length === 0) {
-        const empty = _el("p", "gl-form-modal__delete-body");
-        empty.textContent = _getLabel("editor.sync.detail.empty");
-        dialog.appendChild(empty);
-    } else {
-        const list = _el("div", "gl-editor-queue-detail__list");
-        entries.forEach((e) => list.appendChild(_row(e)));
-        dialog.appendChild(list);
-        const quarantine = _quarantineSection(entries, opts);
-        if (quarantine) dialog.appendChild(quarantine);
-    }
-
-    const footer = _el("div", "gl-form-modal__footer");
-    const btnClose = _btn("editor.sync.detail.close");
-    footer.appendChild(btnClose);
     let btnRetry: HTMLButtonElement | null = null;
-    // « Réessayer maintenant » replays what is pending or failed. Beside a set-aside group alone,
-    // it stood next to that group's « Tout réessayer » and did nothing for it: offered only when
-    // something it can replay is listed.
-    if (entries.some((e) => e.state !== "quarantined")) {
-        btnRetry = _btn("editor.sync.detail.retry");
-        footer.appendChild(btnRetry);
-    }
-    dialog.appendChild(footer);
+    const btnClose = _btn("editor.sync.detail.close");
+    const shell = createModalShell({
+        panelClass: "gl-editor-queue-detail",
+        fill: (dialog) => {
+            const title = _el("h2", "gl-form-modal__delete-title");
+            title.textContent = _getLabel("editor.sync.detail.title");
+            dialog.appendChild(title);
 
-    overlay.appendChild(dialog);
-    document.body.appendChild(overlay);
+            if (entries.length === 0) {
+                const empty = _el("p", "gl-form-modal__delete-body");
+                empty.textContent = _getLabel("editor.sync.detail.empty");
+                dialog.appendChild(empty);
+            } else {
+                const list = _el("div", "gl-editor-queue-detail__list");
+                entries.forEach((e) => list.appendChild(_row(e)));
+                dialog.appendChild(list);
+                const quarantine = _quarantineSection(entries, opts);
+                if (quarantine) dialog.appendChild(quarantine);
+            }
 
-    const trap = createFocusTrap(dialog, () => close());
-    trap.activate();
+            const footer = _el("div", "gl-form-modal__footer");
+            footer.appendChild(btnClose);
+            // « Réessayer maintenant » replays what is pending or failed. Beside a set-aside
+            // group alone, it stood next to that group's « Tout réessayer » and did nothing for
+            // it: offered only when something it can replay is listed.
+            if (entries.some((e) => e.state !== "quarantined")) {
+                btnRetry = _btn("editor.sync.detail.retry");
+                footer.appendChild(btnRetry);
+            }
+            dialog.appendChild(footer);
+            // The focus starts on « Close »: the first control may be a discard.
+            return { title, initialFocus: btnClose };
+        },
+    });
 
-    function close(): void {
-        trap.deactivate();
-        overlay.remove();
-    }
-
-    btnClose.addEventListener("click", close);
-    btnRetry?.addEventListener("click", () => {
-        close();
+    btnClose.addEventListener("click", shell.close);
+    (btnRetry as HTMLButtonElement | null)?.addEventListener("click", () => {
+        shell.close();
         opts.onRetry();
     });
 }

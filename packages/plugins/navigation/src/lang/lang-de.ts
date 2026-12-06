@@ -32,6 +32,7 @@ const langTemplateDe = {
     "navigation.maneuver.fork.right": "An der Gabelung rechts halten",
     "navigation.maneuver.roundabout": "In den Kreisverkehr fahren",
     "navigation.session.stop": "Navigation beenden",
+    "navigation.session.voice": "Sprachansagen",
     "navigation.session.finish": "Beenden",
     "navigation.session.continue": "Weiter",
     "navigation.session.arrived": "Sie sind angekommen.",

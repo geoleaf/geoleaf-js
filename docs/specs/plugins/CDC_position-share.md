@@ -4,14 +4,16 @@ title: position-share — la position du terrain qui remonte, et celle des autre
 plugin_id: position-share
 package: "@geoleaf-plugins/position-share"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 028ccec0f
-date: 02 décembre 2026
+verifie_contre: 344a19a5a
+date: 05 décembre 2026
 ---
 
 # position-share — la position du terrain qui remonte, et celle des autres qui s'affiche
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/position-share` ·
 **Code :** `packages/plugins/position-share/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — position-share 1.0.5 au `package.json`, sans bump, deux commits. `0a7677c50` : l'indicateur n'est plus une région vivante, le début et l'arrêt du partage sont dits par la région polie de la page (PS-11). `344a19a5a` : le fond de l'indicateur est opaque. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 02/12/2026 (lot L5) couvre** — position-share 1.0.5, `208d334a2` : le bouton redemande la veille GPS chaque fois qu'il en faut une, lu dans `getState()` (`active`, `watchId`) ; rejoué au geste (D16 conforme). Relu et inchangé : le reste.
 
@@ -136,18 +138,36 @@ exactement comme `packages/plugins/table/src/entry.ts`.
 
 ## Fonctionnalités
 
-| Id        | Fonctionnalité             | Comportement                                                                              |
-| --------- | -------------------------- | ----------------------------------------------------------------------------------------- |
-| **PS-01** | Émission périodique        | Toutes les `intervalMs`, si la veille GPS est active et une position connue               |
-| **PS-02** | Transport HTTP             | `POST` de la charge sur `endpoint`, sans en-tête d'authentification propre                |
-| **PS-03** | Transport WebSocket        | `GeoLeaf.Ws.send(channel, payload)` — n'initialise **jamais** la connexion                |
-| **PS-04** | Registre de transports     | `registerTransport(key, factory)` — ajouter un transport ne modifie aucun code            |
-| **PS-05** | Garde de distance          | Sous `minDistanceM` de déplacement, le point n'est pas émis                               |
-| **PS-06** | Trois modes                | `auto` (dès le boot) · `manual` (sur clic) · `off` (jamais)                               |
-| **PS-07** | Identifiant client stable  | Frappé une fois, persisté, préfixe `loc:` ; **`clearClientId()` l'efface** (RGPD art. 17) |
-| **PS-08** | Réception des autres       | `showOthers(true)` délègue à `RealtimeLayer.start(layerId)` ; `false` → `stop`            |
-| **PS-09** | Pastille de barre d'outils | Visible si `showButton` et la capacité `geolocation` ; bascule l'émission, sauf en `off`  |
-| **PS-10** | Indicateur d'émission      | L'utilisateur voit que sa position part — non négociable                                  |
+| Id        | Fonctionnalité             | Comportement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PS-01** | Émission périodique        | Toutes les `intervalMs`, si la veille GPS est active et une position connue                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **PS-02** | Transport HTTP             | `POST` de la charge sur `endpoint`, sans en-tête d'authentification propre                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **PS-03** | Transport WebSocket        | `GeoLeaf.Ws.send(channel, payload)` — n'initialise **jamais** la connexion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **PS-04** | Registre de transports     | `registerTransport(key, factory)` — ajouter un transport ne modifie aucun code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **PS-05** | Garde de distance          | Sous `minDistanceM` de déplacement, le point n'est pas émis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **PS-06** | Trois modes                | `auto` (dès le boot) · `manual` (sur clic) · `off` (jamais)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **PS-07** | Identifiant client stable  | Frappé une fois, persisté, préfixe `loc:` ; **`clearClientId()` l'efface** (RGPD art. 17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **PS-08** | Réception des autres       | `showOthers(true)` délègue à `RealtimeLayer.start(layerId)` ; `false` → `stop`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **PS-09** | Pastille de barre d'outils | Visible si `showButton` et la capacité `geolocation` ; bascule l'émission, sauf en `off`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **PS-10** | Indicateur d'émission      | L'utilisateur voit que sa position part — non négociable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **PS-11** | Changement d'état dit      | Le début et l'arrêt du partage sont dits par la région polie de la page (`announce`, clé `position-share:status`) : à l'apparition de l'indicateur, son texte (`position-share.status.emitting`) ; à son retrait, `position-share.status.stopped` (« Partage de ma position arrêté »), six langues. L'indicateur lui-même n'est **pas** une région vivante — créée avec son texte déjà dedans, elle n'était jamais lue — et son fond est opaque (`css/geoleaf-position-share.css`), pour que le contraste de son texte sur la carte se mesure. Rien n'est dit si l'indicateur n'a pas pu se monter (`indicator.ts`) |
+
+---
+
+## Accessibilité
+
+Ce que le plugin doit à un utilisateur au clavier seul ou au lecteur d'écran, et la garde qui le
+tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalités` citée.
+
+- **Annonces.** Le début et l'arrêt du partage sont dits par la région polie de la page ;
+  l'indicateur lui-même n'est pas une région vivante (PS-11).
+- **Contraste.** Le fond de l'indicateur est opaque, pour que le contraste de son texte sur la carte
+  se mesure (PS-11).
+- **Langue.** Chaque libellé vient du dictionnaire du paquet (six langues, gardé par
+  `src/__tests__/dictionaries.test.ts`).
+- **Ce que le socle porte.** `announce` (`@geoleaf/host-runtime`).
+- **Gardes.** `e2e/112-a11y-surfaces.spec.js` (indicateur affiché, scanné par axe),
+  `e2e/118-reflow-and-spacing.spec.js` ; `src/__tests__/indicator.test.ts`.
 
 ---
 

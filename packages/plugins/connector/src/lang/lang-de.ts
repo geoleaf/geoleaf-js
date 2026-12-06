@@ -20,9 +20,17 @@ const langConnectorDe = {
     "connector.error.invalidResponse":
         "Der Server hat ohne Sitzungstoken geantwortet. Wenden Sie sich an den Administrator.",
     "connector.session.hostManaged": "Die Sitzung wird von der Anwendung verwaltet.",
+    "connector.session.expiringTitle": "Ihre Sitzung läuft bald ab",
+    "connector.session.expiringText":
+        "Sie endet um {time}. Melden Sie sich erneut an, um sie zu verlängern.",
+    "connector.session.extend": "Sitzung verlängern",
+    "connector.session.later": "Später",
+    "connector.button.signIn": "Anmelden",
+    "connector.button.signedIn": "Sitzung geöffnet",
     "connector.error.generic": "Fehler: ",
     "connector.error.unexpected": "Ein unerwarteter Fehler ist aufgetreten.",
     "connector.error.tooManyAttempts": "Zu viele Versuche. Erneut versuchen in {seconds} s.",
+    "connector.error.retryNow": "Sie können es erneut versuchen.",
     "connector.error.tooManyAttemptsLater": "Zu viele Versuche. Bitte später erneut versuchen.",
 } satisfies Record<string, string>;
 

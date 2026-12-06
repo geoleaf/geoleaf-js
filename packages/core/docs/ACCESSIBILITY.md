@@ -1,233 +1,306 @@
 ---
-title: "GeoLeaf — RGAA / WCAG 2.1 accessibility"
+title: "GeoLeaf — accessibility guide for integrators"
 ---
 
-# GeoLeaf — RGAA / WCAG 2.1 accessibility
+# GeoLeaf — accessibility guide for integrators
 
-> Legal basis: French law no. 2005-102 of 11 February 2005, decree no. 2019-768 of 24 July 2019.
-> Applies to: `@geoleaf/core` **v3.x**
+> Legal basis: French law no. 2005-102 of 11 February 2005, decree no. 2019-768 of 24 July 2019
+> (RGAA 4.1.2); European Accessibility Act (directive 2019/882) through EN 301 549.
+> Applies to: `@geoleaf/core` **v3.x**, the `@geoleaf-plugins/*` packages and the application
+> shell (`apps/geoleaf-app`).
+
+This guide says what GeoLeaf does for a keyboard user, a screen-reader user and a user who zooms
+or respaces text; what stays yours to do; which settings undo part of it; and how to write the
+accessibility statement of a service built on GeoLeaf.
 
 ---
 
 ## Conformance status
 
-**Declared level: partially conformant — approximately 87% of the applicable RGAA 4.1 criteria**
+**Partially conformant — RGAA 4.1.2: 98.6 %.** The target is WCAG 2.2 level AA, which covers
+RGAA 4.1.2 (WCAG 2.1 AA) and both versions of EN 301 549.
 
-The components listed below have been audited and corrected. Residual non-conformances are documented in the "Exemptions and residual non-conformances" section.
+The full RGAA 4.1.2 grid, completed with the six criteria WCAG 2.2 adds, was played on the
+shipped application on 2026-12-05 (80.6 %), every failure found was fixed with a test that holds
+it, and a counter-audit on 2026-12-06 gives:
+
+| Grid                     | Met | Not met | Not applicable | Rate                          |
+| ------------------------ | --- | ------- | -------------- | ----------------------------- |
+| RGAA 4.1.2 (106)         | 71  | 1       | 34             | **98.6 %** (mean rate 99.9 %) |
+| WCAG 2.2 additions (six) | 5   | 0       | 1 (3.2.6)      | —                             |
+
+- **Not met: RGAA 13.3.** The PDF the print plugin exports is an image of the map, with no
+  accessible version. Declared as a disproportionate burden: the entity list of the application
+  carries the same information, accessibly. It is counted as not met in the rate.
+- **A real screen-reader pass is still to come.** Names, roles, states and announcements were
+  checked in the accessibility tree of Chromium, by the keyboard and by the end-to-end tests
+  named below; NVDA with Chrome is to be played, and the rate will be restated if it finds a
+  failure. VoiceOver is not tested (no Apple device).
+- **Sample**: thirteen states of the shipped application, `tourism` profile, desktop
+  1440 × 900, light and dark themes — start (shell, toolbar, map); entity list, card, gallery;
+  filters and proximity; layers, legend, themes; share, messages, language, geolocation; table;
+  print; login; offline; editor and forms; measure; route, guidance, address search; isochrones
+  and position sharing. The login window and the editor were played against a backend.
+- **Test environment**: Chromium and WebKit (Playwright 1.62.1) on Linux; 200 % page zoom,
+  320 CSS px reflow and text spacing on every opened surface.
+- **Tools**: axe-core 4.13.0, the Nu Html Checker 26.11.28, Chromium's accessibility tree, the
+  keyboard alone, the contrast gate of the repository.
+
+A library is not conformant on its own: RGAA and the EAA bind the **service** that uses it. What
+GeoLeaf owes you is components that are accessible in their default configuration, an accessible
+application shell, and this statement of what it does and what stays yours.
 
 ---
 
-## Accessible components
+## What GeoLeaf does, criterion by criterion
 
-### 1. Lightbox (POI image gallery)
+"Held by" names the test that fails if the behaviour regresses. A row without one says so: it was
+checked by hand, and nothing guards it.
 
-| Criterion                                   | Implementation                                    |
-| ------------------------------------------- | ------------------------------------------------- |
-| `role="dialog"` on the container            | Yes                                               |
-| `aria-modal="true"`                         | Yes                                               |
-| `aria-labelledby="gl-lightbox-title"`       | Yes — visually hidden title                       |
-| i18n labels on the 3 buttons                | Yes — `aria.lightbox.close/prev/next`             |
-| `img.alt` = contextual counter              | Yes — `aria.lightbox.counter` (e.g. Image 2 of 5) |
-| Focus trap (Tab/Shift+Tab)                  | Yes — cycles inside the dialog                    |
-| Focus returned to the trigger (close)       | Yes — `_triggerElement.focus()`                   |
-| ArrowLeft/Right and Escape keyboard support | Yes                                               |
+Test paths are those of the GeoLeaf repository: `e2e/` runs on the built bundle in a real
+browser; `packages/*/__tests__/` and `packages/*/src/__tests__/` are unit tests; `scripts/` are
+static gates.
 
-**Available i18n keys (all 6 languages):**
+### Perceivable
 
+| WCAG 2.2              | RGAA 4.1.2 | What GeoLeaf does                                                                                                                                                                                                                       | Held by                                                                                                                   |
+| --------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.1 Non-text        | 1.1, 1.2   | The map has a textual alternative: the list of the entities in view, grouped by layer, filtered like the map (`map-access` capability). The table plugin is a second one. Gallery and viewer images carry translated alternatives.      | `e2e/113-map-access-keyboard.spec.js`, `e2e/114-core-keyboard-journeys.spec.js`                                           |
+| 1.3.1 Structure       | 9.1, 11.x  | The shell has one level-one heading and a named `main`; panels and dialogs are named; tables carry a caption and `aria-sort`; form groups have a legend; a required field says « required » in words.                                   | `e2e/117-app-shell.spec.js`, `e2e/115-form-plugins-keyboard.spec.js`, `e2e/112-a11y-surfaces.spec.js` (axe)               |
+| 1.4.1 Use of colour   | 3.1        | Every state (active, selected, checked, pressed) is also shown by an outline, a weight or an icon.                                                                                                                                      | None — checked on captures, light and dark                                                                                |
+| 1.4.3 Contrast        | 3.2        | Text on the accent and the accent used as text reach 4.5:1 in every theme and palette the core declares.                                                                                                                                | `scripts/verify-css-accent-contrast.cjs`; axe `color-contrast` in `e2e/112-a11y-surfaces.spec.js`                         |
+| 1.4.4 Resize text     | 10.4       | At 200 % page zoom (720 × 450 CSS px for a 1440 × 900 screen), no control and no text of an opened surface is lost.                                                                                                                     | `e2e/118-reflow-and-spacing.spec.js`                                                                                      |
+| 1.4.10 Reflow         | 10.11      | At 320 × 256 CSS px (1280 px at 400 %), nothing scrolls sideways and every control of an opened surface can be reached. Data tables, and the table panel's toolbar kept in view, are the two-dimensional content the criterion exempts. | `e2e/118-reflow-and-spacing.spec.js`                                                                                      |
+| 1.4.11 Non-text       | 3.3        | Focus rings, state indicators and field borders reach 3:1 against their ground, in both themes and every palette.                                                                                                                       | `scripts/verify-css-accent-contrast.cjs`                                                                                  |
+| 1.4.12 Text spacing   | 10.12      | With the criterion's spacings laid over the page, no text that fitted before is cut.                                                                                                                                                    | `e2e/118-reflow-and-spacing.spec.js`                                                                                      |
+| 1.4.13 Hover or focus | 10.13      | Tooltips and popups can be dismissed with Escape, stay while hovered, and stay until moved away from.                                                                                                                                   | `packages/core/__tests__/ui/toolbar-tooltip.test.ts`, `packages/core/__tests__/capabilities/feature-info/tooltip.test.js` |
+
+### Operable
+
+| WCAG 2.2                  | RGAA 4.1.2 | What GeoLeaf does                                                                                                                                                                                                                                                | Held by                                                                                                                                                                                                                           |
+| ------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1.1 Keyboard            | 7.3, 12.x  | The map is operable from the keyboard: entity list, opening an entity, a pointer moved with the arrows or given typed coordinates. Every plugin that takes input on the map (drawing, measuring, print extent, isochrone origin, route steps) uses that pointer. | `e2e/113-map-access-keyboard.spec.js`, `e2e/114-core-keyboard-journeys.spec.js`, `e2e/115-form-plugins-keyboard.spec.js`, `e2e/116-map-input-plugins-keyboard.spec.js`                                                            |
+| 2.1.2 No keyboard trap    | 12.14      | Every modal holds the focus and lets it go: Escape closes it, and the focus returns to what opened it.                                                                                                                                                           | `e2e/94-focus-trap.spec.js`, `e2e/115-form-plugins-keyboard.spec.js`                                                                                                                                                              |
+| 2.1.4 Character keys      | 12.10      | The single-key shortcuts of the measure plugin (Space, C) act only when the map itself has the focus.                                                                                                                                                            | `packages/plugins/measure/src/__tests__/tool-distance.test.ts`, `tool-polygon.test.ts`                                                                                                                                            |
+| 2.2.1 Timing              | 13.1       | An error message stays until it is closed; any other message stops its clock while hovered or focused. Five minutes before a session ends for good, the connector says so and offers to extend it.                                                               | `packages/core/__tests__/capabilities/toast-renderer/toast-timing-a11y.test.ts`, `packages/plugins/connector/src/__tests__/connector-a11y.test.ts`                                                                                |
+| 2.3.3 Motion              | 13.8       | Animations stop under `prefers-reduced-motion`.                                                                                                                                                                                                                  | `packages/core/__tests__/guards/reduced-motion-floor.guard.test.ts`                                                                                                                                                               |
+| 2.4.1 Bypass blocks       | 12.7       | The shell's first focusable element is a skip link to the map, visible when focused.                                                                                                                                                                             | `e2e/117-app-shell.spec.js`                                                                                                                                                                                                       |
+| 2.4.2 Page titled         | 8.5, 8.6   | The shell's `<title>` is the profile's title.                                                                                                                                                                                                                    | `e2e/117-app-shell.spec.js`                                                                                                                                                                                                       |
+| 2.4.3 Focus order         | 12.8       | A dialog opens on its first control and gives the focus back on closing; a list that reorders keeps the focus on the moved row; tabbing down a long table keeps the focus on its rows as they are rebuilt.                                                       | `e2e/94-focus-trap.spec.js`, `e2e/115-form-plugins-keyboard.spec.js`, `e2e/116-map-input-plugins-keyboard.spec.js`                                                                                                                |
+| 2.4.7 Focus visible       | 10.7       | A real outline on `--gl-color-focus-ring`, with a `forced-colors` fallback for Windows high contrast.                                                                                                                                                            | Outline colour: `scripts/verify-css-accent-contrast.cjs`. High contrast: none — checked by hand                                                                                                                                   |
+| 2.4.11 Focus not obscured | —          | A focused control is never under another surface: the address search moves below the entity list when both are open, the theme bar sits below the address search, and the bars at the top of the map keep apart at every width.                                  | `e2e/113-map-access-keyboard.spec.js`, `e2e/116-map-input-plugins-keyboard.spec.js`, `e2e/119-focus-not-obscured.spec.js`                                                                                                         |
+| 2.5.7 Dragging            | —          | Every drag has a single-pointer alternative: pan buttons in the keyboard pointer's panel and a compass that resets a turned view, move up and down buttons in reorderable lists, two points instead of a drag for a rectangle or a circle.                       | `packages/core/__tests__/capabilities/map-access/pick-point.test.ts`, `view-compass.test.ts`; `packages/libs/host-runtime/src/__tests__/reorderable-list.test.ts`; `packages/plugins/measure/src/__tests__/tool-keyboard.test.ts` |
+| 2.5.8 Target size         | —          | Pointer targets are 24 × 24 CSS px, or spaced so that a 24 px circle on each touches no other.                                                                                                                                                                   | axe `target-size` in `e2e/112-a11y-surfaces.spec.js`; the full rule in `e2e/118-reflow-and-spacing.spec.js`                                                                                                                       |
+
+### Understandable
+
+| WCAG 2.2                   | RGAA 4.1.2 | What GeoLeaf does                                                                                                                                                                                             | Held by                                                                                                    |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 3.1.1 Language of page     | 8.3        | The resolved language is written to `<html lang>` (unless `ui.syncDocumentLang` is `false`).                                                                                                                  | `packages/core/__tests__/i18n/i18n.test.js`, `e2e/117-app-shell.spec.js`                                   |
+| 3.1.2 Language of parts    | 8.7        | The map's root always carries the map's language as `lang`, so a map embedded in a page of another language is read with the right phonetics. Each language name in the language list carries its own `lang`. | `packages/core/__tests__/i18n/i18n.test.js`, `e2e/117-app-shell.spec.js`                                   |
+| 3.2.2 On input             | 7.5        | Choosing a profile in the profile selector does not reload the page by itself.                                                                                                                                | `packages/core/__tests__/capabilities/profile-switcher/profile-switcher-dom.test.js`                       |
+| 3.3.1 Error identification | 11.10      | A refused field is marked `aria-invalid` and described by its message: login, route step, attribute form.                                                                                                     | `e2e/115-form-plugins-keyboard.spec.js`, `packages/plugins/connector/src/__tests__/connector-a11y.test.ts` |
+| 3.3.2 Labels               | 11.1, 11.2 | Every field has a name in the active language; a placeholder is never its only name.                                                                                                                          | axe in `e2e/112-a11y-surfaces.spec.js`; `scripts/check-hardcoded-ui-labels.cjs`                            |
+
+### Robust
+
+| WCAG 2.2              | RGAA 4.1.2 | What GeoLeaf does                                                                                                                                                                                                   | Held by                                                                                                                                   |
+| --------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 4.1.2 Name, role      | 7.1        | Every control has a role, a name and a state. Names come from dictionaries in six languages (fr, en, es, pt, it, de); no interface word is written straight into the code.                                          | axe in `e2e/112-a11y-surfaces.spec.js` (every surface opened, desktop and phone, light and dark); `scripts/check-hardcoded-ui-labels.cjs` |
+| 4.1.3 Status messages | 7.5        | Results, counts and changes of state are said through two live regions the core creates empty at boot, one polite and one assertive, shared by every plugin and rate-limited, so the same sentence is not repeated. | `packages/libs/host-runtime/src/__tests__/announce.parity.test.ts`; the announcement steps of `e2e/113` to `e2e/116`                      |
+
+### Known limits
+
+- **Real screen readers have not been tested yet.** Names, roles and announcements are checked in
+  the accessibility tree of Chromium; an NVDA pass is to come, VoiceOver is not tested.
+- **The exported PDF** is an image of the map (RGAA 13.3, disproportionate burden): the entity list
+  and the table carry its information in the application.
+- **Windows high contrast** is handled by `forced-colors` rules, checked by hand in an emulation,
+  not on a real Windows display.
+- **The table plugin** has no arrow-key navigation between rows: each row is a Tab stop.
+- **The filter toggle of the shell** (`#gl-filter-toggle`) is hidden in every layout of the shipped
+  application, where the toolbar's filter button replaces it. It is named in the page's language
+  for an integrator whose page has no toolbar.
+
+---
+
+## What stays your responsibility
+
+### Your page, when you do not use the shell
+
+The shell (`apps/geoleaf-app`) does the following. A page of your own that mounts GeoLeaf must do
+it too:
+
+| Item              | What to do                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page language     | Set `<html lang>` yourself. If your page already owns it, set `ui.syncDocumentLang` to `false`: GeoLeaf then leaves `<html>` alone, and the map's root still says the map's language. |
+| Skip link         | Make the first focusable element of the page a link to the map's container, visible when it has the focus.                                                                            |
+| Level-one heading | Give the page one `<h1>` that says which map this is (it may be visually hidden).                                                                                                     |
+| Page title        | Write the `<title>` from the profile: `GeoLeaf.Config.getActiveProfile()` gives `displayLabel`, else `label`, once `geoleaf:app:ready` has fired.                                     |
+| Landmarks         | Put the map in a named `main`, or in a region named by the heading.                                                                                                                   |
+
+The shell's own way of doing it is in `apps/geoleaf-app/index.html` and `apps/geoleaf-app/init.js`.
+
+### Your content
+
+| Item                                      | Why                                                                                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rich popups (HTML written in the profile) | The content comes from the profile; its structure, its labels and its text alternatives are the profile's.                                                        |
+| Layer and field names                     | They are read aloud as written: a layer called « lyr_03 » is announced « lyr_03 ».                                                                                |
+| Images of entities                        | Their alternative text comes from the data, or from the field the profile names for it.                                                                           |
+| Colours of your own themes                | A theme or palette of your own must keep 4.5:1 for text and 3:1 for focus rings, states and borders: the contrast gate only knows the palettes the core declares. |
+
+### Your statement
+
+The accessibility statement is the service's own. The two templates below are a starting point.
+
+---
+
+## Settings that undo part of it
+
+| Setting                                                                                                           | What it takes away                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules.map-access.enabled: false`, or a bundle without the `map-access` capability                              | The keyboard access to the map: the entity list, the keyboard pointer and its pan buttons, the compass. Every plugin that takes input on the map falls back to the pointer only. |
+| `modules.table.showButton: false`                                                                                 | The table, a second textual alternative to the map.                                                                                                                              |
+| `modules.legend.enabled: false`, with layers told apart by colour only                                            | The only text that says what each colour means (1.4.1).                                                                                                                          |
+| `ui.syncDocumentLang: false`, without setting `<html lang>` yourself                                              | The page's language (3.1.1). The map's root still carries its own.                                                                                                               |
+| `GeoLeaf.Notifications.init({ durations: { error: … } })`, `persistent: false` or a short `duration` on a message | The time to read it (2.2.1): an error then fades.                                                                                                                                |
+| `modules.toast-renderer.enabled: false`                                                                           | The visible messages.                                                                                                                                                            |
+
+---
+
+## Accessibility statement templates
+
+Replace every `[…]`. Keep only the sections that apply to your service.
+
+### French — format RGAA
+
+```text
+Déclaration d'accessibilité
+
+[Nom de l'organisme] s'engage à rendre son service [nom du service] accessible, conformément à
+l'article 47 de la loi n° 2005-102 du 11 février 2005.
+
+Cette déclaration d'accessibilité s'applique à [adresse du service].
+
+État de conformité
+
+[Nom du service] est [totalement | partiellement | non] conforme avec le référentiel général
+d'amélioration de l'accessibilité (RGAA), version 4.1.2, en raison [des non-conformités | des
+dérogations] énumérées ci-dessous.
+
+Résultats des tests
+
+L'audit de conformité réalisé par [organisme ou personne] révèle que [taux] % des critères du
+RGAA version 4.1.2 sont respectés.
+
+Contenus non accessibles
+
+Non-conformités :
+- [critère — description — page ou composant]
+
+Dérogations pour charge disproportionnée :
+- [contenu — motif — alternative proposée]
+
+Contenus non soumis à l'obligation d'accessibilité :
+- [contenu — motif]
+
+Établissement de cette déclaration d'accessibilité
+
+Cette déclaration a été établie le [date].
+
+Technologies utilisées pour la réalisation du service : HTML5, CSS3, JavaScript, la bibliothèque
+cartographique GeoLeaf et MapLibre GL JS.
+
+Environnement de test : [navigateurs et versions] ; [lecteurs d'écran et versions] ;
+[systèmes d'exploitation].
+
+Outils pour évaluer l'accessibilité : [outils].
+
+Pages du site ayant fait l'objet de la vérification de conformité : [liste de l'échantillon].
+
+Retour d'information et contact
+
+Si vous n'arrivez pas à accéder à un contenu ou à un service, vous pouvez contacter le
+responsable de [nom du service] pour être orienté vers une alternative accessible ou obtenir le
+contenu sous une autre forme : [adresse électronique, formulaire, adresse postale].
+
+Voies de recours
+
+Si vous constatez un défaut d'accessibilité vous empêchant d'accéder à un contenu ou à une
+fonctionnalité du service, que vous nous le signalez et que vous ne parvenez pas à obtenir une
+réponse de notre part, vous êtes en droit de faire parvenir vos doléances ou une demande de
+saisine au Défenseur des droits :
+- écrire un message au Défenseur des droits (formulaire en ligne) ;
+- contacter le délégué du Défenseur des droits dans votre région ;
+- envoyer un courrier par la poste (gratuit, ne pas mettre de timbre) : Défenseur des droits,
+  Libre réponse 71120, 75342 Paris CEDEX 07.
 ```
-aria.lightbox.title     Image gallery
-aria.lightbox.close     Close
-aria.lightbox.prev      Previous image
-aria.lightbox.next      Next image
-aria.lightbox.counter   Image {0} of {1}
+
+### English — EN 301 549
+
+```text
+Accessibility statement
+
+[Organisation] is committed to making [service] accessible, in accordance with [the applicable
+law — for instance the national transposition of directive (EU) 2016/2102 or 2019/882].
+
+This statement applies to [address of the service].
+
+Compliance status
+
+[Service] is [fully | partially | not] compliant with EN 301 549 [version] and WCAG 2.2 level AA,
+due to the non-compliances and exemptions listed below.
+
+Non-accessible content
+
+Non-compliances:
+- [success criterion — description — page or component]
+
+Disproportionate burden:
+- [content — reason — accessible alternative offered]
+
+Content outside the scope of the applicable legislation:
+- [content — reason]
+
+Preparation of this statement
+
+This statement was prepared on [date], based on [a self-assessment | an assessment by a third
+party: name].
+
+Technologies used: HTML5, CSS3, JavaScript, the GeoLeaf mapping library and MapLibre GL JS.
+
+Test environment: [browsers and versions]; [assistive technologies and versions];
+[operating systems].
+
+Feedback and contact
+
+If you cannot access some content or a feature, contact [contact details]. We will answer within
+[delay] and offer an accessible alternative.
+
+Enforcement procedure
+
+If you are not satisfied with our answer, you can contact [enforcement body and its address].
 ```
-
----
-
-### 2. POI side panel (detail view)
-
-| Criterion                                             | Implementation                        |
-| ----------------------------------------------------- | ------------------------------------- |
-| `role="complementary"`                                | Yes                                   |
-| `aria-label` through i18n (`aria.sidepanel.landmark`) | Yes                                   |
-| Focus moved to the close button on opening            | Yes                                   |
-| Escape closes the panel                               | Yes                                   |
-| Tab/Shift+Tab focus trap                              | Yes                                   |
-| Focus restored on close                               | No — overlay without a single trigger |
-
----
-
-### 3. Modal dialogs — mobile sheet
-
-| Criterion                                | Implementation           |
-| ---------------------------------------- | ------------------------ |
-| `role="dialog"`                          | Yes                      |
-| `aria-modal="true"`                      | Yes                      |
-| `aria-labelledby="gl-sheet-panel-title"` | Yes                      |
-| `aria-describedby="gl-sheet-panel-body"` | Yes                      |
-| Tab/Shift+Tab focus trap                 | Yes — `_attachFocusTrap` |
-| Escape closes the sheet                  | Yes                      |
-
----
-
-### 4. Mobile toolbar (`role="toolbar"`)
-
-| Criterion                                       | Implementation              |
-| ----------------------------------------------- | --------------------------- |
-| `role="toolbar"`                                | Yes                         |
-| `aria-orientation="vertical"`                   | Yes                         |
-| `aria-label` through i18n (`aria.toolbar.root`) | Yes                         |
-| i18n label on every button                      | Yes                         |
-| Roving tabindex                                 | Yes — a single `tabindex=0` |
-| ArrowUp/Down/Left/Right navigation              | Yes                         |
-| Home/End navigation                             | Yes                         |
-| tabindex synchronised on click                  | Yes — `focusin`             |
-
----
-
-### 5. Map controls
-
-The following three controls conform to WCAG 2.1 AA:
-
-| Control                  | `aria-label`                       |
-| ------------------------ | ---------------------------------- |
-| `control-fullscreen.ts`  | `aria.fullscreen.enter/exit_label` |
-| `control-geolocation.ts` | `aria.geoloc.toggle_label`         |
-| `control-poi-add.ts`     | `aria.poi_add.label`               |
-
----
-
-### 6. Proximity slider
-
-The `<input type="range">` element natively exposes `aria-valuemin`, `aria-valuemax` and `aria-valuenow` through the HTML `min`, `max` and `value` attributes. Completed by an `aria-label` (`aria.proximity.slider`).
-
----
-
-### 7. Desktop panel — tab navigation
-
-| Criterion                                    | Implementation            |
-| -------------------------------------------- | ------------------------- |
-| `role="tablist"` on the container            | Yes                       |
-| `aria-label` through i18n (`aria.panel.nav`) | Yes                       |
-| `role="tab"` on each tab                     | Yes                       |
-| `aria-selected="true/false"`                 | Yes — managed dynamically |
-| `aria-controls="gl-rp-pane-{id}"`            | Yes                       |
-| `aria-labelledby` on the panes               | Yes                       |
-| Arrow/Home/End navigation                    | Yes                       |
-
----
-
-### 8. Filter panel — accordions
-
-| Criterion                              | Implementation          |
-| -------------------------------------- | ----------------------- |
-| Semantic `<button>` inside the heading | Yes — RGAA criterion D1 |
-| `aria-expanded="false/true"`           | Yes — updated on click  |
-| `aria-controls="{contentId}"`          | Yes                     |
-| Arrow icon `aria-hidden="true"`        | Yes                     |
-
----
-
-### 9. Notifications
-
-| Criterion                | Implementation                    |
-| ------------------------ | --------------------------------- |
-| `aria-live="polite"`     | Yes — screen reader announcements |
-| `aria-label` on close    | Yes — i18n                        |
-| `prefers-reduced-motion` | Yes — animations disabled         |
-
----
-
-### 10. Layer manager
-
-| Criterion                            | Implementation                                              |
-| ------------------------------------ | ----------------------------------------------------------- |
-| `aria-pressed` on the toggles        | Yes                                                         |
-| `aria-label` on the controls         | Yes                                                         |
-| `aria-label` on the style `<select>` | Yes — i18n `aria.layer.style_select` (plus the layer label) |
-
-> The style selector (a native `<select>`, one per layer with multiple styles) has no associated `<label>`: it receives an i18n `aria-label` contextualised with the layer label (WCAG 4.1.2 `select-name`).
-
----
-
-### 11. Basemaps
-
-| Criterion                              | Implementation                         |
-| -------------------------------------- | -------------------------------------- |
-| `aria-pressed` on the buttons          | Yes                                    |
-| Contextual `aria-label`                | Yes                                    |
-| `aria-label` on the basemap `<select>` | Yes — i18n `aria.layer.basemap_select` |
-
----
-
-### 12. Search bar
-
-| Criterion                         | Implementation        |
-| --------------------------------- | --------------------- |
-| `aria-label` on bar/input/buttons | Yes — i18n            |
-| `aria-expanded` on the container  | Yes                   |
-| Visible focus on the container    | Yes — `:focus-within` |
-
----
-
-### 13. Permalink
-
-| Criterion       | Implementation |
-| --------------- | -------------- |
-| `aria-expanded` | Yes            |
-
----
-
-### 14. PWA (install prompt + iOS banner)
-
-| Criterion               | Implementation |
-| ----------------------- | -------------- |
-| `aria-live="polite"`    | Yes            |
-| `aria-label` on buttons | Yes            |
-
----
-
-## Multilingual ARIA support
-
-All ARIA keys are translated into the 6 languages: **fr, en, de, es, pt, it**
-Files: `packages/core/src/lang/lang-*.ts`
-
----
-
-## Exemptions and residual non-conformances
-
-| Item                                      | RGAA criterion                     | Rationale                                                                                                                                                                                                                                            |
-| ----------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MapLibre markers (POI name)               | 4.1 — decorative images            | DOM markers (`<div>`) receive an `aria-label` (the POI name) and `role="img"` when the POI is named. Unnamed POIs remain unannounced — the side panel is the alternative.                                                                            |
-| POI icons (canvas ImageData)              | 1.1 — informative image (category) | Icons are rendered through `map.addImage()` as `ImageData` (WebGL canvas). Unlike `<img>`, canvases are exempt from the `alt` attribute requirement (WCAG H37 applies to HTML images only). The POI category stays reachable through the side panel. |
-| Rich popups (complex HTML inside a popup) | 11.1 — field labels                | The content is injected by the JSON profile; the profile is the integrator's responsibility.                                                                                                                                                         |
-| Custom theme contrast                     | WCAG 1.4.3                         | Themes are configurable per profile. The default theme meets the 4.5:1 ratio. Custom themes are the integrator's responsibility.                                                                                                                     |
-| Focus restoration (side panel)            | WCAG 9.2.1 (focus)                 | The side panel opens on a click on a POI marker, which is not natively keyboard-focusable. Focus cannot be restored to the trigger after closing — behaviour inherent to interactive mapping.                                                        |
-
----
-
-## Accessibility statement (summary)
-
-**Organisation**: GeoLeaf Platform / Mattieu Pottier
-**Technologies**: HTML5, CSS3, JavaScript / TypeScript
-**Testing tools**: axe-core (integrated into the Playwright E2E tests), manual keyboard checks
-**Date of the latest assessment**: 2026-03-25
-
-**Audit result**:
-The `@geoleaf/core` library is **partially conformant** with RGAA version 4.1.
-(Non-applicable criteria excluded from the calculation base — approximately 87% of the applicable criteria)
-
-**Contact**: To report an accessibility defect, open an issue on the GitHub repository or contact the GeoLeaf team.
 
 ---
 
 ## Accessibility changelog
 
-| Date       | Version | Changes                                                                                                                                                                                                                                                                         |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-06-16 | 3.0.0   | Accessible name for the layer manager `<select>` elements (WCAG 4.1.2 `select-name`): i18n `aria-label` `aria.layer.style_select` (style selector, plus the layer label) and `aria.layer.basemap_select` (basemap), in 6 languages. Fixes the axe "mobile sheet modal" failure. |
-| 2026-03-25 | 1.4.0   | `prefers-reduced-motion` extended to toolbar/sheet/search/proximity/recenter; dark theme cluster text contrast `#e5e7eb` → `#111827` (1.83:1 → 7.86:1, WCAG AA+AAA); `aria-label` + `role="img"` on DOM MapLibre markers (named POIs); exemptions table updated                 |
-| 2026-03-25 | 1.3.0   | Post-MapLibre-migration audit: CSS `:focus` → `:focus-visible` (6 selectors), `:focus-within` added on `.gl-search-bar`, legacy `.geoleaf-interactive` CSS removed, 7 undocumented components documented, exemption "markers" → "MapLibre markers"                              |
-| 2026-03-25 | 1.2.0   | Lightbox dialog + focus trap, i18n labels, img.alt; side panel focus trap; toolbar roving tabindex; sheet aria-describedby                                                                                                                                                      |
-| 2026-03-20 | 1.1.x   | Events API (not accessibility-related)                                                                                                                                                                                                                                          |
-| 2026-03-19 | 1.1.x   | Automatic theme (prefers-color-scheme) applied                                                                                                                                                                                                                                  |
+| Date       | Version    | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-06 | unreleased | RGAA 4.1.2 audit of the shipped application: 80.6 % at the first pass, 98.6 % after the counter-audit; status "partially conformant", the exported PDF (13.3) declared as a disproportionate burden; a real screen-reader pass still to come. Fixed on the way: popup readable in the dark theme; no focused control hidden under another surface (the theme bar below the address search, the top bars kept apart); the card and the popup titled at the right heading level; the map linked to its detailed description; fields named by a visible `title` as well; the address search earlier in the Tab order; decorative icons hidden; gallery alternatives; the print map no longer exposed off screen; emoji and symbols given a text alternative; valid generated markup; the focus kept when tabbing down a long table. |
+| 2026-12-05 | unreleased | This guide rewritten for integrators. Application shell: skip link, level-one heading and named `main`, `<title>` from the profile. Every interface word in the active language, held by a gate; the map's root carries the map's language; language names carry their own. Reflow at 320 px, 200 % zoom, text spacing and target size tested on every surface: language and palette lists, editor and measure menus, login window, print footer, form title and table panel now stay in the window.                                                                                                                                                                                                                                                                                                                             |
+| 2026-12-05 | unreleased | Plugins: keyboard drawing, editing and point capture (editor); every measure tool from the keyboard, results announced (measure); isochrone origin and route steps from the keyboard, focus kept in the step list (isochrone, routing); manoeuvre said once (navigation); sharing state and stale entities announced (position-share, realtime-layer); table sorting, captions and row opening; print and login dialogs; offline window tabs; geocoding combobox.                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-12-05 | unreleased | Core: keyboard access to the map (`map-access`: entity list, keyboard pointer, pan buttons, compass); shared live regions; focus traps and dialogs that return the focus; state indicators, focus rings and borders at 3:1; `forced-colors` and reduced motion; errors stay until closed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-12-03 | unreleased | Status corrected to "not conformant" after an audit against WCAG 2.2 AA; the 87 % figure withdrawn; automated scans extended to the WCAG 2.1 and 2.2 rules.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2026-06-16 | 3.0.0      | Accessible name for the layer manager `<select>` elements, in six languages.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-03-25 | 1.4.0      | `prefers-reduced-motion` extended to the toolbar, sheet, search, proximity and recenter controls; dark theme cluster text contrast raised; MapLibre DOM markers named.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-03-25 | 1.3.0      | `:focus` replaced by `:focus-visible`; `:focus-within` on the search bar.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-03-25 | 1.2.0      | Lightbox dialog and focus trap, translated labels; side panel focus trap; toolbar roving tabindex.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+
+---
+
+## Contact
+
+To report an accessibility defect in GeoLeaf, open an issue on the GitHub repository.

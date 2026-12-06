@@ -9,24 +9,14 @@
  * https://geoleaf.dev
  */
 
-import type { EmpriseBbox, PageOrientation } from "./types.js";
+import type { EmpriseBbox } from "./types.js";
 import { getGeoLeaf } from "@geoleaf/host-runtime";
 import { _getNativeMap } from "./internal.js";
+import { buildEmpriseResult, type EmpriseResult } from "./emprise-result.js";
 
 const MIN_PX = 8;
 
-/**
- * The area the user selected for printing, and the scale it implies.
- *
- * Returned once the selection is confirmed; a cancelled selection yields nothing rather than
- * an empty result, so the caller need not distinguish "cancelled" from "degenerate".
- */
-export interface EmpriseResult {
-    bbox: EmpriseBbox;
-    scaleDenominator: number;
-    orientation: PageOrientation;
-    center: { lng: number; lat: number };
-}
+export type { EmpriseResult };
 
 interface EmpriseSelector {
     activate(): void;
@@ -49,11 +39,14 @@ interface PxRect {
  * @param container   - The map DOM element (from `nativeMap.getContainer()`).
  * @param onValidate  - Called with the captured result when the user confirms.
  * @param onCancel    - Called when the user presses Escape or cancels.
+ * @param onKeyboard  - When given, the overlay offers a button that hands the choice to the
+ *   keyboard; called when it is activated. The button takes the focus when the selector opens.
  */
 export function createEmpriseSelector(
     container: HTMLElement,
     onValidate: (result: EmpriseResult) => void,
-    onCancel: () => void
+    onCancel: () => void,
+    onKeyboard?: () => void
 ): EmpriseSelector {
     // --- State ---
     let phase: Phase = "idle";
@@ -81,7 +74,10 @@ export function createEmpriseSelector(
         display: "none", // shown by activate()
     });
 
-    const hintEl = _mkEl<HTMLDivElement>("div", "gl-emprise-hint", overlay);
+    // The hint and the keyboard's way in are stacked in one block: placed apart, the button
+    // covered the hint's second line on a phone, where the hint wraps.
+    const topEl = _mkEl<HTMLDivElement>("div", "gl-emprise-top", overlay);
+    const hintEl = _mkEl<HTMLDivElement>("div", "gl-emprise-hint", topEl);
     const rectEl = _mkEl<HTMLDivElement>("div", "gl-emprise-rect", overlay);
     const handles = {
         tl: _mkEl<HTMLDivElement>("div", "gl-emprise-handle gl-emprise-handle--tl", overlay),
@@ -91,7 +87,7 @@ export function createEmpriseSelector(
     };
     const okBtn = _mkEl<HTMLButtonElement>("button", "gl-emprise-ok", overlay);
     okBtn.type = "button";
-    okBtn.textContent = "OK";
+    okBtn.textContent = getGeoLeaf()?.I18n?.getLabel?.("print.emprise.ok") ?? "OK";
     // 🛑 A WAY OUT FOR A FINGER. Only Escape cancelled the selection, and a phone has none: the
     // overlay held the map with nothing to leave it by. Shown from the first phase on.
     const cancelLabel = getGeoLeaf()?.I18n?.getLabel?.("print.emprise.cancel") ?? "Cancel";
@@ -100,6 +96,21 @@ export function createEmpriseSelector(
     cancelBtn.textContent = "✕";
     cancelBtn.setAttribute("aria-label", cancelLabel);
     cancelBtn.title = cancelLabel;
+
+    // 🛑 A WAY IN FOR THE KEYBOARD. Drawing a rectangle takes a pointer: from the keyboard the
+    // overlay held the map with no way to choose anything. The button hands the choice to the
+    // map-access capability (the current view first, or two corners), and the caller only
+    // passes `onKeyboard` when that capability is there.
+    const keyboardBtn = onKeyboard
+        ? _mkEl<HTMLButtonElement>("button", "gl-emprise-keyboard", topEl)
+        : null;
+    if (keyboardBtn && onKeyboard) {
+        keyboardBtn.type = "button";
+        keyboardBtn.textContent =
+            getGeoLeaf()?.I18n?.getLabel?.("print.emprise.keyboard") ??
+            "Choose the area with the keyboard";
+        keyboardBtn.addEventListener("click", () => onKeyboard());
+    }
 
     // Hidden initially
     rectEl.style.display = "none";
@@ -181,18 +192,9 @@ export function createEmpriseSelector(
             minLat: Math.min(tl.lat, br.lat),
             maxLat: Math.max(tl.lat, br.lat),
         };
-        const center = {
-            lng: (bbox.minLng + bbox.maxLng) / 2,
-            lat: (bbox.minLat + bbox.maxLat) / 2,
-        };
-        const orientation: PageOrientation = w >= h ? "landscape" : "portrait";
-        const gl = getGeoLeaf();
-        const scaleUtils = (
-            gl?.Utils as { ScaleUtils?: { calculateMapScale?(map: unknown): number } } | undefined
-        )?.ScaleUtils;
-        const scaleDenominator: number = scaleUtils?.calculateMapScale?.(nm) ?? 0;
-
-        onValidate({ bbox, scaleDenominator, orientation, center });
+        // The middle of the drawn rectangle, as the screen shows it (a pitched map is not linear).
+        const mid = nm.unproject([x + w / 2, y + h / 2]);
+        onValidate(buildEmpriseResult(nm, bbox, w, h, { lng: mid.lng, lat: mid.lat }));
     }
 
     // --- Phase: draw ---
@@ -255,6 +257,7 @@ export function createEmpriseSelector(
     function _pressAt(t: HTMLElement, cx: number, cy: number): PressKind {
         // The cancel button, in every phase: the click must reach it, not start a draw.
         if (t === cancelBtn || cancelBtn.contains(t)) return "ok";
+        if (keyboardBtn && (t === keyboardBtn || keyboardBtn.contains(t))) return "ok";
         if (phase === "drawn") {
             for (const [id, h] of Object.entries(handles)) {
                 if (h === t || h.contains(t)) {
@@ -350,7 +353,8 @@ export function createEmpriseSelector(
             onCancel();
             return;
         }
-        if (e.key === "Enter" && phase === "drawn") {
+        // Enter on a button is that button's: it must not also validate a drawn rectangle.
+        if (e.key === "Enter" && phase === "drawn" && !(e.target instanceof HTMLButtonElement)) {
             _validate();
         }
     }
@@ -426,6 +430,7 @@ export function createEmpriseSelector(
         // set indefinitely and the document `mousemove` kept resizing with no button down.
         overlay.addEventListener("touchcancel", _onTouchEnd);
         _disableDrag();
+        keyboardBtn?.focus();
     }
 
     function deactivate() {

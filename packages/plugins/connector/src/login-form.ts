@@ -20,7 +20,7 @@ import { TokenStore } from "./token-store.js";
 import { AuthClient, AuthError } from "./auth-client.js";
 import { PairAuthClient } from "./auth-pair-client.js";
 import { PairSessions } from "./pair-session.js";
-import { adoptStylesheet, tLabel as t } from "@geoleaf/host-runtime";
+import { adoptStylesheet, announce, holdButton, setBusy, tLabel as t } from "@geoleaf/host-runtime";
 import { LOGIN_CSS } from "./login-styles.js";
 
 /** The elements of one login form. */
@@ -32,6 +32,8 @@ export interface FormElements {
     passwordInput: HTMLInputElement;
     submitBtn: HTMLButtonElement;
     errorEl: HTMLParagraphElement;
+    /** The wait a `429` asks for, counted down — visible, and not a live region. */
+    holdEl: HTMLParagraphElement;
     form: HTMLFormElement;
     linksDiv: HTMLDivElement;
     signupLink: HTMLAnchorElement;
@@ -75,10 +77,10 @@ function _field(
     return input;
 }
 
-/** The form: the two fields, the error line, the submit button. */
+/** The form: the two fields, the error line, the wait line, the submit button. */
 function _buildFields(): Pick<
     FormElements,
-    "form" | "loginInput" | "passwordInput" | "errorEl" | "submitBtn"
+    "form" | "loginInput" | "passwordInput" | "errorEl" | "holdEl" | "submitBtn"
 > {
     const form = document.createElement("form");
     form.id = "gc-login-form";
@@ -98,23 +100,28 @@ function _buildFields(): Pick<
     const errorEl = document.createElement("p");
     errorEl.id = "gc-error";
     errorEl.className = "gc-error";
+    // `alert` alone: it is assertive already, and an `aria-live="polite"` beside it contradicted it.
     errorEl.setAttribute("role", "alert");
-    errorEl.setAttribute("aria-live", "polite");
     errorEl.hidden = true;
+    const holdEl = document.createElement("p");
+    holdEl.id = "gc-hold";
+    holdEl.className = "gc-error";
+    holdEl.hidden = true;
     const submitBtn = document.createElement("button");
     submitBtn.type = "submit";
     submitBtn.textContent = t("connector.modal.submit", "Se connecter");
-    form.append(errorEl, submitBtn);
-    return { form, loginInput, passwordInput, errorEl, submitBtn };
+    form.append(errorEl, holdEl, submitBtn);
+    return { form, loginInput, passwordInput, errorEl, holdEl, submitBtn };
 }
 
-/** An external link, hidden until configured. */
+/**
+ * An external link, hidden until configured. It gets its `target` with its `href`
+ * (`_wireLink`): an `<a target>` without `href` is invalid HTML, even hidden.
+ */
 function _link(id: string, label: string): HTMLAnchorElement {
     const link = document.createElement("a");
     link.id = id;
     link.textContent = label;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
     link.hidden = true;
     return link;
 }
@@ -172,6 +179,8 @@ function _wireLink(
 ): void {
     if (!url) return;
     link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
     link.hidden = false;
     els.linksDiv.hidden = false;
     link.addEventListener("click", (e) => {
@@ -242,9 +251,22 @@ async function _signIn(config: ConnectorConfig, login: string, password: string)
 
 /** The error line, and the loading and waiting states of the form. */
 function _formState(els: FormElements) {
+    const inputs = [els.loginInput, els.passwordInput];
     // `reason` is the SERVER's text — the motive of a refusal, in its own language. It is
     // set through `textContent`, never parsed, and cut to a length a window can hold.
-    const showError = (msg: string, reason?: string): void => {
+    // `fields` are the inputs the error is about: marked invalid and described by it, so a
+    // screen reader landing on one reads why — the alert itself is heard once.
+    const showError = (msg: string, reason?: string, fields: HTMLInputElement[] = []): void => {
+        for (const input of inputs) {
+            const concerned = fields.includes(input);
+            if (concerned) {
+                input.setAttribute("aria-invalid", "true");
+                input.setAttribute("aria-describedby", els.errorEl.id);
+            } else {
+                input.removeAttribute("aria-invalid");
+                input.removeAttribute("aria-describedby");
+            }
+        }
         els.errorEl.textContent = msg;
         if (reason) {
             const line = document.createElement("span");
@@ -258,11 +280,17 @@ function _formState(els: FormElements) {
     const clearError = (): void => {
         els.errorEl.textContent = "";
         els.errorEl.hidden = true;
+        for (const input of inputs) {
+            input.removeAttribute("aria-invalid");
+            input.removeAttribute("aria-describedby");
+        }
     };
+    // Busy and read-only, never `disabled`: the user has just pressed the button or Enter in a
+    // field, and a focused control that becomes disabled drops the focus to <body>.
     const setLoading = (loading: boolean): void => {
-        els.submitBtn.disabled = loading;
-        els.loginInput.disabled = loading;
-        els.passwordInput.disabled = loading;
+        setBusy(els.submitBtn, loading);
+        els.loginInput.readOnly = loading;
+        els.passwordInput.readOnly = loading;
         els.submitBtn.textContent = loading
             ? t("connector.modal.submitting", "Connexion…")
             : t("connector.modal.submit", "Se connecter");
@@ -271,31 +299,42 @@ function _formState(els: FormElements) {
 }
 
 /**
- * Holds the submit button disabled for `seconds`, the remaining time in the error line —
- * what a `429` with a `Retry-After` asks for. The error line is `aria-live="polite"`: the
- * countdown is announced without stealing the focus.
+ * Holds the submit button inactive for `seconds`, the remaining time counted down under it —
+ * what a `429` with a `Retry-After` asks for. Held, not disabled: the button keeps the focus and
+ * reads as unavailable, described by the countdown.
+ *
+ * ⚠️ **Said twice, not every second.** The countdown sat in the error line, a live region: a
+ * screen reader read it out again at each tick, thirty times for a thirty-second wait. The wait
+ * is now announced when it starts and when it ends; the line that counts is not live.
  */
-function _holdFor(els: FormElements, seconds: number, show: (msg: string) => void): void {
+function _holdFor(els: FormElements, seconds: number): void {
     let left = Math.ceil(seconds);
-    const say = (): void =>
-        show(
-            t(
-                "connector.error.tooManyAttempts",
-                "Trop de tentatives. Réessayez dans {seconds} s."
-            ).replace("{seconds}", String(left))
-        );
-    els.submitBtn.disabled = true;
-    say();
+    const text = (): string =>
+        t(
+            "connector.error.tooManyAttempts",
+            "Trop de tentatives. Réessayez dans {seconds} s."
+        ).replace("{seconds}", String(left));
+    holdButton(els.submitBtn, true);
+    els.submitBtn.setAttribute("aria-describedby", els.holdEl.id);
+    els.holdEl.textContent = text();
+    els.holdEl.hidden = false;
+    announce(text(), { key: "connector-hold" });
     const timer = setInterval(() => {
         left -= 1;
         if (left > 0 && els.card.isConnected) {
-            say();
+            els.holdEl.textContent = text();
             return;
         }
         clearInterval(timer);
-        els.submitBtn.disabled = false;
-        els.errorEl.textContent = "";
-        els.errorEl.hidden = true;
+        holdButton(els.submitBtn, false);
+        els.submitBtn.removeAttribute("aria-describedby");
+        els.holdEl.textContent = "";
+        els.holdEl.hidden = true;
+        if (els.card.isConnected) {
+            announce(t("connector.error.retryNow", "Vous pouvez réessayer."), {
+                key: "connector-hold-end",
+            });
+        }
     }, 1000);
 }
 
@@ -315,7 +354,8 @@ function _onFailure(
     if (err.message === "Invalid credentials") {
         state.showError(
             t("connector.error.invalidCredentials", "Identifiant ou mot de passe incorrect."),
-            reason
+            reason,
+            [els.loginInput, els.passwordInput]
         );
     } else if (err.message === "Network unavailable") {
         state.showError(
@@ -325,7 +365,7 @@ function _onFailure(
             )
         );
     } else if (err.status === 429 && err.retryAfter !== undefined && err.retryAfter > 0) {
-        _holdFor(els, err.retryAfter, (msg) => state.showError(msg));
+        _holdFor(els, err.retryAfter);
     } else if (err.status === 429) {
         state.showError(
             t("connector.error.tooManyAttemptsLater", "Trop de tentatives. Réessayez plus tard."),
@@ -376,7 +416,14 @@ export function wireSubmit(
         const loginValue = els.loginInput.value.trim();
         const passwordValue = els.passwordInput.value;
         if (!loginValue || !passwordValue) {
-            state.showError(t("connector.error.emptyFields", "Veuillez remplir tous les champs."));
+            state.showError(
+                t("connector.error.emptyFields", "Veuillez remplir tous les champs."),
+                undefined,
+                [
+                    ...(loginValue ? [] : [els.loginInput]),
+                    ...(passwordValue ? [] : [els.passwordInput]),
+                ]
+            );
             return;
         }
         if (!config.auth?.endpoint) {

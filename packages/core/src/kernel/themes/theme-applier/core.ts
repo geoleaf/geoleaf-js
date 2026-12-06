@@ -90,7 +90,6 @@ export interface ThemeApplierModule {
     _isDeclaredUnthemeable(layerId: string): boolean;
     _resolveDataFilePath(layerConfig: ProfileLayerConfig): string | null;
     _getProfilesBasePath(activeProfile: ActiveProfile): string;
-    _normalizeBasePath(path: string): string;
 
     // ── visibility.ts ──
     _hideAllLayers(): void;

@@ -38,6 +38,7 @@ function formRender(
     urlInput.className = "gl-form-input";
     urlInput.value = v.href;
     urlInput.disabled = !!ctx.readOnly;
+    // i18n-neutral: a URL scheme, the same in every language
     urlInput.placeholder = "https://";
 
     fieldLabel.htmlFor = urlInput.id = `gl-field-${fieldConfig.id}`;

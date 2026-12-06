@@ -35,11 +35,22 @@ const CELL_GLYPH: Record<CacheCellState, string> = {
     none: "-",
 };
 
-/** Appends the status glyph to a cache cell and sets its tooltip. */
+/**
+ * Appends the status glyph to a cache cell, its meaning in words, and its tooltip.
+ *
+ * 🛑 The glyph alone said nothing to a screen reader but « check mark » or « ballot x », and a
+ * ✗ has several meanings — not cached, no cache config, failed: the tooltip that told them apart
+ * is not read on a cell. The same words are now in the cell, visually hidden; the glyph is
+ * hidden from assistive technology.
+ */
 export function renderCacheCell(cell: HTMLElement, state: CacheCellState, title: string): void {
     const span = document.createElement("span");
     span.className = CELL_CLASS[state];
     span.textContent = CELL_GLYPH[state];
-    cell.appendChild(span);
+    span.setAttribute("aria-hidden", "true");
+    const words = document.createElement("span");
+    words.className = "gl-cache-sr-only";
+    words.textContent = title;
+    cell.append(span, words);
     cell.title = title;
 }

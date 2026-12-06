@@ -3,7 +3,8 @@
  * © 2026 Mattieu Pottier — MIT License
  *
  * Wires MapLibre map events to the measure engine for polyline distance measurement.
- * Finish: double-click OR Space key. Measurements are cumulative (prior ones stay visible).
+ * Finish: double-click, or Space with the focus on the map (Space on a control of the page
+ * presses that control). Measurements are cumulative (prior ones stay visible).
  * https://geoleaf.dev
  */
 import { enterExclusiveMode, exitExclusiveMode } from "@geoleaf/host-runtime";
@@ -17,7 +18,12 @@ import {
 } from "../measure-engine.js";
 import { isLastVertex } from "../compute.js";
 import { setCursor } from "../draw-layers.js";
-import { containerCoord, startCursorGuard, type CursorGuard } from "./tool-shared.js";
+import {
+    containerCoord,
+    startCursorGuard,
+    type CursorGuard,
+    isMapKeystroke,
+} from "./tool-shared.js";
 import type { MeasureMap, MeasureMapMouseEvent } from "../types.js";
 
 // ---------------------------------------------------------------------------
@@ -124,7 +130,7 @@ function _onDblClick(e: MeasureMapMouseEvent): void {
 }
 
 function _onKeyDown(e: KeyboardEvent): void {
-    if (!_active) return;
+    if (!_active || !isMapKeystroke(e, _map)) return;
     if (e.key === " " || e.code === "Space") {
         e.preventDefault();
         if ((getSession()?.vertices.length ?? 0) >= 2) {

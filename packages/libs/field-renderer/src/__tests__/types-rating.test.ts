@@ -45,8 +45,13 @@ describe("buildStarDisplay — pleine / demie / vide", () => {
         expect(el.textContent).toContain("⯨");
     });
 
-    it("expose la note en aria-label", () => {
-        expect(buildStarDisplay(2, 5).getAttribute("aria-label")).toBe("2/5");
+    // « 2/5 » on a span without a role: a name ARIA does not allow on a generic element, and
+    // a figure without a word, the same in every language. An image named by the dictionary.
+    it("expose la note comme une image nommée par le dictionnaire", () => {
+        const el = buildStarDisplay(2, 5);
+        expect(el.getAttribute("role")).toBe("img");
+        expect(el.getAttribute("aria-label")).toBe("2 sur 5");
+        expect(buildStarDisplay(3.5, 5).getAttribute("aria-label")).toBe("3,5 sur 5");
     });
 });
 
@@ -70,18 +75,23 @@ describe("rating.formRender — mode entier (défaut)", () => {
         expect((el.querySelector(".gl-form-label") as HTMLElement).dataset.required).toBe("true");
     });
 
-    it("désactive tous les boutons en lecture seule", () => {
+    it("désactive toutes les radios en lecture seule", () => {
         const el = ratingComponent.formRender!(3, field(), () => {}, CTX_RO);
-        const stars = el.querySelectorAll<HTMLButtonElement>(".gl-form-rating__star");
-        expect([...stars].every((b) => b.disabled)).toBe(true);
+        const radios = el.querySelectorAll<HTMLInputElement>("input[type=radio]");
+        expect(radios.length).toBe(5);
+        expect([...radios].every((r) => r.disabled)).toBe(true);
     });
 
     it("un clic sur la 4e étoile remonte la valeur et ré-affiche", () => {
         const onChange = vi.fn();
-        const el = ratingComponent.formRender!(0, field(), onChange, CTX);
+        // Connected: a radio's activation does nothing out of the document, in a browser too.
+        const el = document.body.appendChild(
+            ratingComponent.formRender!(0, field(), onChange, CTX)
+        );
         const stars = el.querySelector(".gl-form-rating__stars")!;
-        const fourth = stars.querySelector('[data-val="4"]')!;
-        fire(fourth, "click");
+        // The radio is what the label and the keyboard both reach.
+        const fourth = stars.querySelector<HTMLInputElement>('input[value="4"]')!;
+        fourth.click();
         expect(onChange).toHaveBeenCalledWith(4);
         expect(el.querySelectorAll(".is-active").length).toBe(4);
     });
@@ -129,9 +139,11 @@ describe("rating.formRender — mode demi-étoiles (`halfStars`)", () => {
 
     it("un clic sur une demi-étoile arrondit au pas de 0,5", () => {
         const onChange = vi.fn();
-        const el = ratingComponent.formRender!(0, field({ halfStars: true }), onChange, CTX);
+        const el = document.body.appendChild(
+            ratingComponent.formRender!(0, field({ halfStars: true }), onChange, CTX)
+        );
         const stars = el.querySelector(".gl-form-rating__stars")!;
-        fire(stars.querySelector('[data-val="3.5"]')!, "click");
+        stars.querySelector<HTMLInputElement>('input[value="3.5"]')!.click();
         expect(onChange).toHaveBeenCalledWith(3.5);
     });
 

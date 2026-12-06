@@ -69,6 +69,7 @@ const INTERFACE = new Set([
     "labels",
     "language-switcher",
     "legend",
+    "map-access",
     "permalink",
     "profile-switcher",
     "route",
@@ -124,7 +125,7 @@ describe("capability activation doctrine (CAD)", () => {
     );
 
     it("CAD-03 — the corpus is plausibly complete", () => {
-        // The repository ships 21 capabilities; anything far below signals a broken path,
+        // The repository ships 22 capabilities; anything far below signals a broken path,
         // not a cleaned-up repository.
         expect(dirs.length).toBeGreaterThanOrEqual(20);
     });

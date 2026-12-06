@@ -466,10 +466,11 @@ describe("initI18n() — <html lang> suit la langue résolue", () => {
 // than `ui.language`.
 // ─────────────────────────────────────────────────────────────────────────────
 describe("initI18n() — ui.syncDocumentLang", () => {
-    let initI18n, getActiveLang;
+    let initI18n, getActiveLang, publishMapLang;
 
     beforeAll(async () => {
-        ({ initI18n, getActiveLang } = await import("../../src/utils/i18n/i18n.ts"));
+        ({ initI18n, getActiveLang, publishMapLang } =
+            await import("../../src/utils/i18n/i18n.ts"));
     });
 
     it("n'écrit pas <html lang> quand la clé vaut false — mais résout la langue", () => {
@@ -493,6 +494,32 @@ describe("initI18n() — ui.syncDocumentLang", () => {
         });
         initI18n();
         expect(document.documentElement.lang).toBe("es");
+    });
+
+    // Embedded with the opt-out, nothing said the map's language: a German map in a French
+    // page was read with French phonetics. The map's root carries it, whatever the opt-out —
+    // that attribute is the map's own, unlike the page's.
+    it("publishMapLang pose lang sur la racine de la carte, même quand <html lang> est laissé à l'hôte", () => {
+        document.documentElement.lang = "fr";
+        const root = document.createElement("div");
+        mockConfigGet.mockImplementation((key, def) => {
+            if (key === "ui.syncDocumentLang") return false;
+            if (key === "ui.language") return "de";
+            return def;
+        });
+        initI18n();
+        publishMapLang(root);
+        expect(root.getAttribute("lang")).toBe("de");
+        expect(document.documentElement.lang).toBe("fr");
+    });
+
+    it("publishMapLang pose lang sur la racine de la carte quand la page suit aussi", () => {
+        const root = document.createElement("div");
+        mockConfigGet.mockImplementation((key, def) => (key === "ui.language" ? "it" : def));
+        initI18n();
+        publishMapLang(root);
+        expect(root.getAttribute("lang")).toBe("it");
+        expect(document.documentElement.lang).toBe("it");
     });
 
     afterAll(async () => {

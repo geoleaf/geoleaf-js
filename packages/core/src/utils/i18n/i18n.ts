@@ -136,12 +136,32 @@ function _resolve(): void {
  * resolve, but from the live configuration and without fixing anything — see {@link getLabel}.
  *
  * Also publishes the resolved language to `<html lang>`, unless `ui.syncDocumentLang` is
- * `false` — see {@link _syncDocumentLang}.
+ * `false` — see {@link _syncDocumentLang}. The map's own root is {@link publishMapLang}'s.
  */
 export function initI18n(): void {
     _resolve();
     _initialized = true;
     _syncDocumentLang();
+}
+
+/**
+ * Says the map's language on the map's container: `lang` on the element the map was built in,
+ * whatever `ui.syncDocumentLang` says.
+ *
+ * The container is the map's own element, unlike `<html>`. Embedded with the opt-out, it was the
+ * only place that could say the map's language, and nothing did: a German map inside a French
+ * page was read with French phonetics (WCAG 3.1.2). In the standalone application it carries the
+ * same value as `<html>`.
+ *
+ * Called by the boot once the map exists (`core-map`). That module and `shared`, which runs
+ * {@link initI18n}, both depend on `config` alone, so either may come first. By then the
+ * configuration is complete (configuration, profile, `beforeBoot`), so the language read here is
+ * the one {@link initI18n} fixes, whichever runs first.
+ *
+ * @param mapRoot - The map's container element.
+ */
+export function publishMapLang(mapRoot: HTMLElement): void {
+    mapRoot.setAttribute("lang", getActiveLang());
 }
 
 /**

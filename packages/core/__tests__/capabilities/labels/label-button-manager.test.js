@@ -30,7 +30,8 @@ vi.mock("../../../src/utils/general/dom-helpers.ts", () => ({
     domCreate: (tag, className, parent) => domCreateDouble(tag, className, parent),
 }));
 vi.mock("../../../src/utils/i18n/i18n.ts", () => ({
-    getLabel: (key) => key,
+    // The key, followed by its arguments: what the label says, without the dictionaries.
+    getLabel: (key, ...args) => [key, ...args].join(" "),
 }));
 
 import { domCreateDouble } from "../../_helpers/dom-create-double.js";
@@ -73,6 +74,21 @@ describe("label-button-manager", () => {
             expect(btn.getAttribute("aria-label")).toBeTruthy();
             expect(btn.disabled).toBe(true);
             expect(mockAttachEventHandler).toHaveBeenCalled();
+        });
+
+        // Every row's label button was named « Afficher/masquer les étiquettes », whatever
+        // the layer, and its 🏷️ glyph was read out.
+        it("names the button after the row's layer and hides its glyph", () => {
+            const item = document.createElement("div");
+            item.setAttribute("data-layer-id", "ly1");
+            const label = document.createElement("span");
+            label.className = "gl-layer-manager__label";
+            label.textContent = "Musées";
+            const container = document.createElement("div");
+            item.append(label, container);
+            const btn = LabelButtonManager.createButton("ly1", container);
+            expect(btn.getAttribute("aria-label")).toContain("Musées");
+            expect(btn.querySelector("span")?.getAttribute("aria-hidden")).toBe("true");
         });
     });
 

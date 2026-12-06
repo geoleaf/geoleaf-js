@@ -35,6 +35,9 @@ const langStorageFr = {
     "storage.notif.sync.offline": "Aucune connexion Internet",
     "storage.notif.sync.empty": "Aucun POI à synchroniser",
     "storage.notif.sync.done": "Synchronisation terminée",
+    "storage.notif.sync.synced": "synchronisées",
+    "storage.notif.sync.failed": "en échec",
+    "storage.notif.sync.skipped": "ignorées",
     "storage.notif.sync.error": "Erreur lors de la synchronisation",
     "storage.notif.clearPois.success": "POI locaux supprimés",
     "storage.notif.clearPois.error": "Échec de la suppression",
@@ -64,6 +67,7 @@ const langStorageFr = {
     "storage.zone.noOfflineBasemap":
         "Aucun fond de carte hors ligne dans ce profil : aucune tuile ne sera préparée pour cette zone",
     "storage.zone.tiles": "tuiles",
+    "storage.zone.zoomRange": "Zoom {0}-{1}",
     // Layer selection table (S7)
     "storage.layers.selectAll": "Tout sélectionner / désélectionner",
     "storage.layers.col.name": "Nom",

@@ -62,6 +62,7 @@ import { readSession, registerSessionReader } from "./session-reader.js";
 import type { ConnectorSession } from "./session-reader.js";
 import { armRenewalRetry, disarmRenewalRetry } from "./renewal-retry.js";
 import { installCredentialButton, uninstallCredentialButton } from "./credential-button.js";
+import { armSessionWarning, disarmSessionWarning } from "./session-warning.js";
 import { PairSessions } from "./pair-session.js";
 import { concludeStanding, startStanding } from "./session-aside.js";
 import { refusalDetail } from "./session-end.js";
@@ -417,6 +418,8 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // ⚠️ AFTER that declaration: what opens a window at startup is `_settleSession` below, which
     // knows whether the host asked for none.
     _wireGuidedReconnect(config);
+    // The end of a `"pair"` session is said before it comes, with a way to extend it.
+    armSessionWarning(config);
 
     if (config.getToken) await config.getToken();
     else if (session) await _settleSession(config, session);
@@ -438,6 +441,7 @@ function _teardown(): void {
     disarmRenewalRetry();
     _unwireGuidedReconnect();
     disarmSessionResume();
+    disarmSessionWarning();
     uninstallCredentialButton();
     uninstallFetchInterceptor();
     // Its window too: left on screen, the next call joined it and signed in to the wrong server.
@@ -559,14 +563,14 @@ export async function logout(): Promise<void> {
     if (!config || config.getToken) return;
     // Before the erasure: a relaunch firing in between would renew the session being ended.
     disarmRenewalRetry();
-    const announce = (): void => {
+    const emitSignedOut = (): void => {
         if (typeof document === "undefined") return;
         document.dispatchEvent(
             new CustomEvent("geoleaf:connector:signed-out", { detail: { baseUrl: config.baseUrl } })
         );
     };
     if (isPairContract(config)) {
-        await _erased(PairSessions.end(config.baseUrl, config.auth?.revokeEndpoint, announce));
+        await _erased(PairSessions.end(config.baseUrl, config.auth?.revokeEndpoint, emitSignedOut));
         return;
     }
     if (!(await TokenStore.clear(config.baseUrl))) {
@@ -575,7 +579,7 @@ export async function logout(): Promise<void> {
                 "a reload would resume the session until the token expires."
         );
     }
-    announce();
+    emitSignedOut();
 }
 
 /**

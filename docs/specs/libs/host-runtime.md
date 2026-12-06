@@ -4,14 +4,16 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 06b5d2ec6
-date: 27 novembre 2026
+verifie_contre: ed1ea0100
+date: 06 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : `createSVGIcon` pose `aria-hidden="true"` et `focusable="false"`, comme celui du core (RGAA 1.2.4) ; TSDoc mise à jour.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -32,9 +34,10 @@ date: 27 novembre 2026
 > CONTENU du §2.4 visent bien les seules capacités et les plugins, mais **deux gates de FORME lisent
 > cette fiche** : `SPECS-PATHS` (`npm run check:specs-paths`, moteur
 > `scripts/audit-report-freshness.cjs`) juge que chaque chemin qu'elle cite résout, et `SPECS-FRESH`
-> (`scripts/check-specs-verified-against.cjs`) juge son `verifie_contre` — cette fiche y est
-> d'ailleurs **gelée**, dans `scripts/.baselines/specs-verified-against.json`, c'est-à-dire connue en
-> retard sur son sujet. ⚠️ Aucune des deux ne juge la VÉRACITÉ d'une phrase, et `SPECS-PATHS` ne voit
+> (`scripts/check-specs-verified-against.cjs`) juge son `verifie_contre` — et elle n'y est **pas**
+> gelée : ce gel est vide, donc tout commit sur `packages/libs/host-runtime/` qui ne relève pas
+> `verifie_contre` fait rougir la fiche (la phrase qui la disait gelée était fausse, corrigée le
+> 03/12/2026). ⚠️ Aucune des deux ne juge la VÉRACITÉ d'une phrase, et `SPECS-PATHS` ne voit
 > même pas un nom de fichier cité **sans `/`** : la véracité repose donc toujours sur la relecture.
 
 > ⚠️ **`private: true` — ce paquet n'est JAMAIS publié sur npm.** Il n'a pas de `publishConfig`. Il
@@ -52,7 +55,8 @@ démarrage, **une** forme partagée de ce namespace, et les utilitaires qu'ils a
 réimplémentés chacun de son côté : journalisation, notifications, libellés, accès à la carte native,
 fabrication d'éléments, **la plomberie d'interface partagée** (adoption de feuille, glissement
 souris et tactile, infobulles, ancrage de sous-menu flottant, coquille de modale, boîte de
-confirmation, piège de focus) et des primitives HTTP.
+confirmation, piège de focus), **le socle d'accessibilité** que chaque surface partage (annonceur,
+bouton occupé, liste réordonnable, panneau d'outils au clavier) et des primitives HTTP.
 
 ### Ce qu'elle ne fait pas
 
@@ -83,8 +87,10 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 | **Seam cycle de vie**     | `registerPluginModule(...)` · type `PluginModule`                                                                                                                                                                                                                                                                                              |
 | **Seam DOM**              | `createEl(...)` · `applyStyleText(...)`                                                                                                                                                                                                                                                                                                        |
 | **Téléchargement**        | `downloadBlob(...)`                                                                                                                                                                                                                                                                                                                            |
-| **Interface partagée**    | `adoptStylesheet(...)` · `wireDrag(...)` · `wireTouchDrag(...)` · `wireTooltips(...)` · `showTooltip(...)` · `hideTooltip(...)` · `positionMenuNear(...)` + type `MenuPositionOptions` · `coveredInsets(...)` · `paddingClearOf(...)` + type `Insets`                                                                                          |
-| **Surfaces modales**      | `createModalShell(...)` · `chooseDialog(...)` · `confirmDialog(...)` · `createFocusTrap(...)` + types `ModalShell`, `ModalShellOptions`, `ChooseDialogOptions`, `DialogChoice`, `ConfirmDialogOptions`                                                                                                                                         |
+| **Adresses du profil**    | `readProfilesBasePath()` · `resolveProfileDataPath(...)` · `isAbsoluteHttpUrl(...)` — la copie des greffons de la règle du core (`utils/general/profiles-base-path.ts`, non publié par le core) : base lue sans slash final, URL absolue laissée telle quelle ; tenue égale à l'original par `profile-urls.parity.test.ts`                     |
+| **Interface partagée**    | `adoptStylesheet(...)` · `wireDrag(...)` · `wireTouchDrag(...)` · `wireTooltips(...)` · `showTooltip(...)` · `hideTooltip(...)` · `refreshTooltip(...)` · `positionMenuNear(...)` + type `MenuPositionOptions` · `coveredInsets(...)` · `paddingClearOf(...)` + type `Insets`                                                                  |
+| **Surfaces modales**      | `createModalShell(...)` · `chooseDialog(...)` · `confirmDialog(...)` · `createFocusTrap(...)` + types `ModalShell`, `ModalShellOptions`, `ModalParts`, `ChooseDialogOptions`, `DialogChoice`, `ConfirmDialogOptions`                                                                                                                           |
+| **Accessibilité**         | `announce(...)` · `ensureLiveRegions()` · `LIVE_REGION_IDS` · `setBusy(...)` · `holdButton(...)` · `createReorderableList(...)` · `wireFloatingPanel(...)` · `resolveRovingIndex(...)` + types `AnnounceOptions`, `Politeness`, `ReorderableList`, `ReorderableListOptions`, `ReorderableRow`, `FloatingPanel`, `FloatingPanelOptions`         |
 | **HTTP**                  | `jsonHeaders(...)` · `bearer(...)` · `fetchWithTimeout(...)` · `parseJsonBody(...)` · `isSameOrigin(...)` · `HttpFetchError` + deux types                                                                                                                                                                                                      |
 
 ⚠️ **Deux fonctions de glissement ne sont PAS ré-exportées** par l'entrée, bien qu'exportées par leur
@@ -128,6 +134,35 @@ Lecteurs : `isochrone` ; `routing` et `measure`, dont les copies fautives sont a
 `measure` lisait `UI._geolocationActive`, un champ inexistant, et éteignait un GPS allumé.
 `position-share` et `editor` gardent la leur, juste ; les migrer ne change rien pour l'utilisateur
 et coûterait une publication chacun.
+
+### Le seam de l'accès clavier à la carte — `map-access` vue d'un greffon (05/12/2026)
+
+`src/map-access-seam.ts`. La capacité `map-access` du cœur ouvre la fiche d'une entité par son
+identifiant (`openFeature`) et demande un point, une suite de points ou une emprise au clavier
+comme au pointeur (`pickPoint`, `startPointSession`, `pickExtent`). Jusqu'ici aucun greffon ne pouvait l'atteindre : la fiche de
+spécification la disait « exposée par un seam », et ce seam n'existait pas. `getMapAccess()` rend
+l'objet monté sur `GeoLeaf.MapAccess` quand il peut servir, `null` sinon :
+
+- `null` quand le cœur dit la capacité **absente** du bundle ou **éteinte** par le profil
+  (`isCapabilityOn`), quand la façade se dit désactivée (`isEnabled()`), ou quand elle n'est pas
+  encore montée ou qu'il lui manque un membre lu ici. Un « inconnu » avant le boot ne ferme rien :
+  la façade montée suffit.
+- Un greffon qui reçoit `null` **garde son geste au pointeur** et le dit une fois en console
+  (`warnCapabilityMissing(<greffon>, MAP_ACCESS_CAPABILITY)`). La capacité n'est montée que par le
+  manifeste complet.
+- ⚠️ Forme **redéclarée**, pas importée, comme le seam GPS : `MapAccessSeam` suit
+  `MapAccessPublicApi` (`packages/core/src/capabilities/map-access/public-api.ts`). Les noms de
+  membres sont tenus par la garde `MAS` du cœur
+  (`packages/core/__tests__/guards/map-access-seam-mirror.guard.test.ts`) : chaque membre du seam
+  doit exister dans l'interface du cœur **et** dans l'objet que `buildPublicApi()` construit. Le
+  seam ne redéclare pas `openList` ni `closeList` : il les ajoutera quand un greffon les appellera.
+- `startPointSession` (ajouté le 05/12/2026, pour les tracés au clavier) rend un handle
+  `{ points(), stop() }` ; `stop()` ne rappelle ni `onFinish` ni `onCancel`. Un greffon qui veut
+  un nombre fixe de points (deux coins) arrête lui-même la session au dernier `onPoint`.
+
+Tenu par `src/__tests__/map-access-seam.test.ts`, vu rougir. Lecteurs : `table` (ouvrir la fiche
+depuis une ligne), `print` (emprise au clavier), `isochrone` (origine), `measure` (sommets des
+outils de pointage) et `editor` (tracé, placement et déplacement au clavier).
 
 ### `registerPluginModule` — le démontage d'un greffon, sur ses deux chemins de chargement (04/10/2026)
 
@@ -246,6 +281,63 @@ en `gl-` serait lu comme un élément GeoLeaf.
 le piège d'avant ; cibles dans le conteneur, dans le `body` et sur la carte : toujours fermées). Côté
 navigateur, `e2e/60-host-page-coexistence.spec.js`, sur le bundle livré : rouge sur le déployé
 d'avant, avec un formulaire fermé par un Échap pressé dans la sonde d'hôte.
+
+### Le socle d'accessibilité — chaque motif commun, une seule fois (03/12/2026)
+
+La mise en conformité d'accessibilité a posé ici ce que huit motifs répétaient, paquet
+par paquet, chacun avec sa règle. Ce qu'une surface **montre** reste chez elle ; ce que le clavier et
+le lecteur d'écran en attendent est ici.
+
+- **La coque des modales porte un nom, obligatoire par le type** (`ui/modal-shell.ts`). Le
+  remplisseur rend le `title` qu'il a créé — et, au choix, une `description` et un `initialFocus` —,
+  ou l'appelant donne un `label` à une modale sans titre : une modale anonyme ne compile plus. La
+  coque attribue les ids elle-même, avec un suffixe aléatoire par bundle, puisque chaque greffon
+  embarque sa copie. `returnFocusTo` rend le focus ailleurs qu'à l'ouvreur. ⚠️ `onDismiss` est
+  appelé AVANT la fermeture que la coque fait d'elle-même sur Échap : un appelant qui attend une
+  réponse doit la régler là — la résolution de conflit de l'éditeur laissait sa promesse pendante.
+- **Le piège de focus tient quand le contrôle focalisé se désactive** (`ui/focus-trap.ts`). Un
+  contrôle focalisé qui passe `disabled` fait tomber le focus sur le `body` ; le Tab suivant n'était
+  ni le premier ni le dernier élément, et sortait de la modale. Un Tab venu de hors du conteneur
+  revient au premier élément (au dernier sous Maj). C'est le seul piège côté greffons : celui du
+  connector a été retiré.
+- **Un bouton occupé garde le focus** (`ui/busy.ts`). `holdButton` pose `aria-disabled` et une garde
+  de clic en capture, qui avale aussi la soumission implicite d'un formulaire ; `setBusy` y ajoute
+  `aria-busy`. Jamais `disabled` sur un bouton qui peut avoir le focus.
+- **Deux régions live persistantes, polie et assertive** (`ui/announce.ts`, `#gl-live-polite` et
+  `#gl-live-assertive`). Une région n'est entendue que si elle était là, VIDE, quand son texte arrive
+  ; le core crée la paire au démarrage, et `announce` la retrouve **par identifiant** — une région
+  tenue par une copie de ce module en ferait une seconde paire. Chaque message entre vide puis se
+  remplit, sort après quelques secondes ; une même clé en rafale est fusionnée ; la région garde
+  trois messages au plus.
+- **La liste réordonnable** (`ui/reorderable-list.ts`), extraite d'isochrone : monter et descendre
+  avant le glisser, focus qui suit la ligne, place annoncée, lignes déplacées en place. Le
+  propriétaire garde l'ordre : `move` le lui demande, il répond par `arrange`. ⚠️ Le dépôt par
+  glisser n'annonce encore rien.
+- **Le panneau d'outils au clavier** (`ui/floating-panel.ts`) : `role="toolbar"`, focus itinérant
+  sur les outils actifs et visibles, Échap, focus porté à l'ouverture et rendu à la fermeture
+  (seulement s'il était dedans), poignée nommée que les flèches déplacent par la géométrie même du
+  glisser. Consommé par les menus d'editor et de measure.
+- **L'infobulle survolable et refermable** (`ui/tooltip.ts`, WCAG 1.4.13). Échap la cache sans
+  déplacer pointeur ni focus — écouté en capture sur le document, pour qu'un menu qui arrête la
+  touche ne la garde pas affichée ; quitter le bouton la cache après un court délai, annulé tant
+  que le pointeur est sur l'infobulle, qui prend alors le pointeur ; quitter au clavier la cache
+  aussitôt. Un `data-tooltip` changé pendant l'affichage est suivi par `refreshTooltip(btn)`, appelé par
+  le code qui change le libellé (unité de mesure qui tourne, annulation qui nomme son opération) :
+  aucun observateur ne survit au menu. Consommé par les menus
+  d'editor et de measure.
+
+🛑 **Trois de ces modules sont des COPIES délibérées de modules du core**, qui n'importe pas cette
+bibliothèque et qu'elle n'importe pas : `ui/busy.ts` (`packages/core/src/kernel/ui/button-hold.ts`),
+`ui/announce.ts` (`packages/core/src/kernel/shared/live-announcer.ts`), `ui/roving.ts`
+(`packages/core/src/kernel/ui/roving-tabindex.ts`). Chacune est tenue égale à son original par un
+test de parité qui charge l'original et joue les deux sur le même scénario
+(`button-hold.parity.test.ts`, `announce.parity.test.ts`, `roving.parity.test.ts`) : la première
+entrée où elles diffèrent rougit. Ces copies ne sont **pas** épinglées par `verify-seam-drift.cjs`.
+
+La feuille qui donne un contour de focus réel à tout élément GeoLeaf, le repli en couleurs forcées
+et le mouvement réduit ne vivent **pas** ici mais dans le core (`packages/core/src/css/geoleaf-a11y.css`,
+couche `gl.reset`) : une feuille adoptée par cette bibliothèque le serait une fois par greffon, et ne
+couvrirait pas le core.
 
 ---
 
@@ -414,6 +506,6 @@ de son propre `index.ts`, qui est riche et à jour**. Cette fiche en est la mise
 de ce que seule la mesure donne : les trois gardes qui le surveillent et la façon dont elles se
 complètent, et le fait qu'un consommateur le déclare sans l'utiliser.
 
-⚠️ **Une scorie relevée au passage** : l'en-tête annonce « deux parties » et en liste **trois**. Sans
-conséquence, mais c'est le genre de compte qui dérive — et ce paquet est précisément celui qui n'a
-pas de gate pour le rattraper.
+L'en-tête de `index.ts` annonçait « deux parties » et en listait **trois** : corrigé le 03/12/2026.
+C'est le genre de compte qui dérive — et ce paquet est précisément celui qui n'a pas de gate pour le
+rattraper.

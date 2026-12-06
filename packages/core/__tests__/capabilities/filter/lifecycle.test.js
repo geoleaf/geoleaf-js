@@ -133,6 +133,43 @@ describe("FilterLifecycle — wiring", () => {
         toggle.click();
         expect(panel.classList.contains("gl-is-open")).toBe(false);
     });
+
+    // The button said nothing of the panel it opens: no `aria-controls`, no `aria-expanded`.
+    // The state follows the panel itself, whoever opens or closes it (the button, the
+    // panel's own close button, the mobile sheet).
+    it("#gl-filter-toggle exposes what it controls and whether it is open", async () => {
+        const toggle = document.createElement("button");
+        toggle.id = "gl-filter-toggle";
+        document.body.appendChild(toggle);
+        FilterLifecycle.init();
+        appReady();
+        const panel = document.getElementById("gl-filter-panel");
+        expect(toggle.getAttribute("aria-controls")).toBe("gl-filter-panel");
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        toggle.click();
+        await Promise.resolve();
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        // Closed from elsewhere: the button follows.
+        panel.classList.remove("gl-is-open");
+        await Promise.resolve();
+        expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    // The page shipped the button named in English whatever the language. The name is the
+    // dictionary's, and it names the control — the state stays `aria-expanded`'s.
+    it("#gl-filter-toggle is named from the dictionary, over the page's own label", () => {
+        const toggle = document.createElement("button");
+        toggle.id = "gl-filter-toggle";
+        toggle.setAttribute("aria-label", "Open filter panel");
+        toggle.title = "Filters panel";
+        document.body.appendChild(toggle);
+        FilterLifecycle.init();
+        appReady();
+        expect(toggle.getAttribute("aria-label")).toBe("Filtres");
+        expect(toggle.getAttribute("title")).toBe("Filtres");
+        toggle.click();
+        expect(toggle.getAttribute("aria-label")).toBe("Filtres");
+    });
 });
 
 // A layer's store changed while a filter is active: the filter judges it again — after a

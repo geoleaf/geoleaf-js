@@ -420,6 +420,8 @@ are declared on `:root` and overridden under the theme class the application car
 | `--gl-color-accent-text`                                     | The accent as a **text** colour, on a surface — the accent itself does not reach 4.5:1 there |
 | `--gl-color-accent-soft`                                     | The accent's translucent veil (selected rows, soft highlights)                               |
 | `--gl-color-focus-ring`                                      | The keyboard focus ring                                                                      |
+| `--gl-color-state-indicator`                                 | The contour of a state (pressed, selected, on) — follows `--gl-color-accent-text`            |
+| `--gl-color-border-field`                                    | The border of a text input or a select, at 3:1 on the surfaces                               |
 | `--gl-font-family`                                           | The application's font stack, read by what is mounted on `document.body` too                 |
 | `--gl-color-bg-surface`, `--gl-color-text-main`              | Surface and main text of panels and controls                                                 |
 | `--gl-shadow-soft`, `--gl-shadow-medium`                     | Shadows of controls and panels                                                               |
@@ -432,12 +434,16 @@ are declared on `:root` and overridden under the theme class the application car
     --gl-color-accent-hover: #115e59;
     --gl-color-accent-contrast: #ffffff;
     --gl-color-accent-text: #0f766e;
+    --gl-color-state-indicator: var(--gl-color-accent-text);
 }
 ```
 
 A host that overrides `--gl-color-accent` sets `--gl-color-accent-text`,
 `--gl-color-accent-contrast` and `--gl-color-accent-hover` with it: left alone, they keep the
-default orange family, and a text written on the new accent may no longer be readable.
+default orange family, and a text written on the new accent may no longer be readable. Where it
+sets `--gl-color-accent-text`, it redeclares `--gl-color-state-indicator` too: a `var()` is
+resolved on the element that declares it, and the value inherited from `:root` would keep the
+orange contour on every pressed control.
 
 ### Stacking scale
 

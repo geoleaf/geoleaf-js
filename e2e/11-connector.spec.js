@@ -327,7 +327,7 @@ test.describe("11-connector", () => {
         expect(await readConnectorToken(page, BASE)).toBeNull();
     });
 
-    test("[a11y] login modal passes WCAG 2.1 AA (CDC §6)", async ({ page }) => {
+    test("[a11y] login modal passes WCAG 2.2 AA (CDC §6)", async ({ page }) => {
         await mockAuth(page);
         await page.goto("/");
         await bootReady(page);

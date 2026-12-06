@@ -182,6 +182,7 @@ const SCRIPTS_ALLOWLIST = new Set([
     "check-dead-links.cjs",
     "check-e2e-wait-signature.cjs", // E2E-WAIT-SIG — timeout lost in 2nd position
     "check-e2e-route-glob.cjs", // E2E-ROUTE-GLOB — route glob anchored on a filename
+    "check-hardcoded-ui-labels.cjs", // HUL — interface word written outside i18n — ci-local
     "check-i18n-dict-shape.cjs", // i18n dictionary shape net — CI + ci-local
     "check-orphan-exports.cjs", // the core's anti-dead-code net (B3) — CI + ci-local + pre-commit
     // PLATFORM-ISO — `@geoleaf-plugins/navigation`'s three adapters are the
@@ -300,6 +301,8 @@ const SCRIPTS_ALLOWLIST = new Set([
     "purgecss-config.cjs", // scripts/lib/ — shared purgecss config (audit + CI gate)
     "side-effect-modules.cjs", // scripts/lib/ — derived side-effect truth (S6), shared by 2 gates
     "packages.cjs", // scripts/lib/ — derived package registry, shared by the gates that enumerate packages
+    "css-contrast.cjs", // scripts/lib/ — theme contexts and colour arithmetic of the contrast gate
+    "css-nontext-contrast.cjs", // scripts/lib/ — field borders and state signs at 3:1, read by the contrast gate
     // scripts/lib/ — where the profile schemas live and which profile file each one judges; one
     // table for the validator, the emitter that ships them, and the proof on the tarball.
     "profile-schemas.cjs",
@@ -472,6 +475,10 @@ const SCRIPTS_ALLOWLIST = new Set([
     // documents. Excludes the file it is written into: a token cannot
     // measure the file that carries it.
     "profile-fingerprint.cjs",
+    // lib/ — what the deploy writes into the root config (step 6c): the keys derived from the
+    // local profiles, or nothing when the source points at a remote profiles server. Lives here
+    // so `root-config-patch.guard.test.ts` proves it without a `deploy/` on disk.
+    "root-config-patch.cjs",
     // lib/ — removal of the PROOF-backend bindings (`qgis.geoleaf.dev`)
     // from shippable variants, guarded by DNS-05. ⚠️ Names the dev hosts,
     // NEVER a supplier allowlist: that would silently remove a client
@@ -883,6 +890,49 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     // gesture runner, and each run's capture or gesture scripts. Run by hand, from the
     // acceptance plan that cites them.
     // Listed by PATH, same reasoning as above: a `docs/recette/` rule would be a hiding place.
+    "docs/recette/accessibilite-audit/scripts/contre-recette.mjs",
+    "docs/recette/accessibilite-audit/scripts/etats-reels.mjs",
+    "docs/recette/accessibilite-audit/scripts/inventaire-dom.mjs",
+    "docs/recette/accessibilite-audit/scripts/nvda/common.mjs",
+    "docs/recette/accessibilite-audit/scripts/nvda/etats-a.mjs",
+    "docs/recette/accessibilite-audit/scripts/nvda/etats-b.mjs",
+    "docs/recette/accessibilite-audit/scripts/nvda/journal.mjs",
+    "docs/recette/accessibilite-audit/scripts/nvda/run.mjs",
+    "docs/recette/accessibilite-audit/scripts/nvda/states.mjs",
+    "docs/recette/accessibilite-audit/scripts/parcours-clavier.mjs",
+    "docs/recette/accessibilite-audit/scripts/sonde.mjs",
+    "docs/recette/accessibilite-audit/scripts/taux.mjs",
+    "docs/recette/accessibilite-sprint-02/scripts/_commun.mjs",
+    "docs/recette/accessibilite-sprint-02/scripts/g1-liste-et-fiche.mjs",
+    "docs/recette/accessibilite-sprint-02/scripts/g2-pointeur.mjs",
+    "docs/recette/accessibilite-sprint-02/scripts/g3-langue-infobulles-proximite.mjs",
+    "docs/recette/accessibilite-sprint-02/scripts/recette.mjs",
+    "docs/recette/accessibilite-sprint-03/scripts/_commun.mjs",
+    "docs/recette/accessibilite-sprint-03/scripts/g1-fiche-filtre-couches.mjs",
+    "docs/recette/accessibilite-sprint-03/scripts/g2-legende-barres-commandes.mjs",
+    "docs/recette/accessibilite-sprint-03/scripts/g3-partage-toasts-mise-en-page.mjs",
+    "docs/recette/accessibilite-sprint-03/scripts/recette.mjs",
+    "docs/recette/accessibilite-sprint-04/scripts/_commun.mjs",
+    "docs/recette/accessibilite-sprint-04/scripts/g1-etats-champs.mjs",
+    "docs/recette/accessibilite-sprint-04/scripts/g2-placeholders-offline.mjs",
+    "docs/recette/accessibilite-sprint-04/scripts/g3-mouvement-contraste-eleve.mjs",
+    "docs/recette/accessibilite-sprint-04/scripts/recette.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/_commun.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/g1-tableau.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/g2-impression.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/g3-connexion.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/g4-hors-ligne.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/g5-formulaires.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/g6-geocodage.mjs",
+    "docs/recette/accessibilite-sprint-05/scripts/recette.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/_commun.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/g1-editeur.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/g2-mesure.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/g3-isochrone.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/g4-itineraire.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/g5-navigation.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/g6-partage-temps-reel.mjs",
+    "docs/recette/accessibilite-sprint-06/scripts/recette.mjs",
     "docs/recette/outils/cellules.mjs",
     "docs/recette/outils/couplages.mjs",
     "docs/recette/outils/geste.mjs",

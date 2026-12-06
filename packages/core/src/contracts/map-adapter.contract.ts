@@ -30,6 +30,7 @@ import type {
     GeoLeafMarkerHandle,
     LayerDataDiff,
     DeclaredStyleIds,
+    GeoLeafRenderedEntity,
 } from "./map-adapter.types.js";
 import type { VectorTileLayerSpec, VectorTileStyleInput } from "./vector-tiles.contract.js";
 
@@ -674,4 +675,53 @@ export interface IMapAdapter {
         subLayerIds: string[],
         style: VectorTileStyleInput
     ): void;
+
+    // ── Keyboard access to the map ────────────────────────────────────────────
+    // Optional, like {@link IMapAdapter.resize}: test doubles implement the contract
+    // without them. A caller treats an absent method as "this engine offers no keyboard
+    // access", never as an empty map.
+
+    /**
+     * Lists the entities the engine draws in the current viewport, for the given GeoLeaf
+     * layers (every registered, visible layer when omitted).
+     *
+     * What is drawn is what is listed: the active filter, the zoom range and the
+     * visibility of each layer are already applied. An entity split across tiles is
+     * listed once. Cluster bubbles come out as `kind: "cluster"`.
+     *
+     * @param layerIds - GeoLeaf layer ids to query; all registered layers when omitted.
+     * @returns The rendered entities, in no guaranteed order.
+     */
+    queryRenderedEntities?(layerIds?: readonly string[]): GeoLeafRenderedEntity[];
+
+    /**
+     * Resolves the zoom level at which a cluster bubble splits into its members.
+     *
+     * @param layerId - The GeoLeaf layer the cluster belongs to.
+     * @param clusterId - The `clusterId` of a `kind: "cluster"` rendered entity.
+     * @returns The expansion zoom; rejects when the layer is not clustered.
+     */
+    getClusterExpansionZoom?(layerId: string, clusterId: number): Promise<number>;
+
+    /** Returns the map's rotation in degrees, `0` when north is up. */
+    getBearing?(): number;
+
+    /** Returns the map's tilt in degrees, `0` when the view is flat. */
+    getPitch?(): number;
+
+    /**
+     * Turns the map back to north-up and flat, keeping centre and zoom. Animated unless
+     * the user asks for reduced motion.
+     */
+    resetNorthPitch?(): void;
+
+    /**
+     * Moves the view by a pixel offset, the way a drag would — positive `dx` shows what
+     * lies east, positive `dy` what lies south. Animated briefly unless the user asks
+     * for reduced motion.
+     *
+     * @param dx - Horizontal offset in CSS pixels.
+     * @param dy - Vertical offset in CSS pixels.
+     */
+    panBy?(dx: number, dy: number): void;
 }

@@ -18,6 +18,7 @@
 const langTemplatePt = {
     "position-share.toolbar.button": "Partilhar",
     "position-share.status.emitting": "A partilhar a minha posição",
+    "position-share.status.stopped": "Partilha da minha posição terminada",
     "position-share.error.noGeolocation":
         "Partilhar a sua posição requer a geolocalização, que esta aplicação não tem.",
     "position-share.error.modeOff": "A partilha da posição está desativada pelo perfil.",

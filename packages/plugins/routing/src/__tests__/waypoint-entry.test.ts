@@ -259,6 +259,20 @@ describe("createWaypointInput — la source, vue depuis le DOM", () => {
         expect(message.textContent).toBe("refus:not-coordinates");
     });
 
+    it("un refus est relié au champ, et levé par l'entrée suivante qui passe", () => {
+        // Coming back to the field says why it was refused: the live region said it once.
+        const { field, add, message } = mount();
+        field.value = "rue de la Paix";
+        add.click();
+        expect(field.getAttribute("aria-invalid")).toBe("true");
+        expect(field.getAttribute("aria-describedby")).toBe(message.id);
+        expect(message.id).toBeTruthy();
+        field.value = "1, 2";
+        add.click();
+        expect(field.hasAttribute("aria-invalid")).toBe(false);
+        expect(field.hasAttribute("aria-describedby")).toBe(false);
+    });
+
     it("🛑 des coordonnées HORS LIMITES ne partent PAS à la recherche", () => {
         // `200, 500` is a mistyped pair, not a place name. Searching it would
         // return something plausible and wrong — the worst of the three outcomes.

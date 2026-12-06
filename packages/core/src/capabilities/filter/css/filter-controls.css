@@ -110,7 +110,12 @@
         gap: 0.3rem;
     }
 
+    /* A <button> since it became keyboard-operable: no native chrome. */
     .gl-filter-tree__arrow {
+        padding: 0;
+        border: 0;
+        background: none;
+        font-family: inherit;
         width: 16px;
         height: 16px;
         display: flex;

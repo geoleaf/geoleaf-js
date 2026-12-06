@@ -17,12 +17,12 @@ import { dispatchToolbarAction } from "../toolbar-dispatch.js";
 import { registerLifecycleTeardown } from "../../shared/lifecycle.js";
 import {
     createToolbarDom,
-    createTooltipDom,
-    attachTooltipHandlers,
     updateNavVisibility,
     refreshFilterButtonState,
     createSvgIcon,
+    syncToolbarTabStops,
 } from "./mobile-toolbar-pill.js";
+import { createTooltipDom, attachTooltipHandlers } from "./toolbar-tooltip.js";
 import {
     createProximityBarDom,
     openProximityBar,
@@ -156,8 +156,6 @@ function _handleGeoloc(): void {
         ".geoleaf-ctrl-geolocation a"
     ) as HTMLAnchorElement | null;
     if (geolocLink) geolocLink.click();
-    const btn = domState.toolbar?.querySelector('[data-gl-sheet="geoloc"]');
-    if (btn instanceof HTMLElement) btn.setAttribute("aria-expanded", "false");
 }
 
 function _dispatchSheetAction(sheetId: string | null, target: HTMLElement): void {
@@ -225,6 +223,7 @@ function _onFullscreenChange(): void {
     ) as HTMLElement | null;
     if (fsBtn) {
         fsBtn.classList.toggle("gl-map-toolbar__btn--active", isFullscreen);
+        fsBtn.setAttribute("aria-pressed", String(isFullscreen));
         fsBtn.innerHTML = ""; // SAFE: empty string — clears before SVG append via DOM API
         const exitPath =
             "M8 3v3a2 2 0 01-2 2H3m18 0h-3a2 2 0 01-2-2V3m0 18v-3a2 2 0 012-2h3M3 16h3a2 2 0 012 2v3";
@@ -240,6 +239,7 @@ function _onGeolocStateChange(e: Event): void {
     const btn = domState.toolbar?.querySelector('[data-gl-sheet="geoloc"]');
     if (btn instanceof HTMLElement) {
         btn.classList.toggle("gl-map-toolbar__btn--active", !!detail?.active);
+        btn.setAttribute("aria-pressed", String(!!detail?.active));
     }
 }
 
@@ -320,6 +320,8 @@ export function initMobileToolbar(options: MobileToolbarOptions): void {
     const toolbarWrapper = createToolbarDom();
     domState.toolbar!.addEventListener("click", onToolbarClick);
     glMain.appendChild(toolbarWrapper);
+    // Only now can the roving tabindex see which buttons are displayed.
+    syncToolbarTabStops(domState.toolbar!);
 
     const tooltipEl = createTooltipDom();
     tooltipEl.style.display = "none";
@@ -392,6 +394,7 @@ export function destroyMobileToolbar(): void {
 
     clearFilterCheckInterval();
     domState.resizeObserver?.disconnect();
+    domState.tabStopObserver?.disconnect();
     // Same guard `_setupDocumentListeners` carries, and for a reason that is not
     // symmetry: this teardown is REGISTERED when the module loads, whether or not
     // anything was ever mounted. Without a document it would throw here, and
@@ -445,6 +448,7 @@ export function destroyMobileToolbar(): void {
     domState.lastFocusedElement = null;
     domState.restoreOnClose = [];
     domState.resizeObserver = null;
+    domState.tabStopObserver = null;
     domState.geolocTarget = null;
     // 🛑 `overlay` LAST among the nodes, and it is not housekeeping: the sheet registers
     // itself as a pane host with `isActive: () => domState.overlay !== null`. Leave it

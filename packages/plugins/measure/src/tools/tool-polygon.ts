@@ -3,7 +3,7 @@
  * © 2026 Mattieu Pottier — MIT License
  *
  * Wires MapLibre map events to the measure engine for polygon surface measurement.
- * Closure: snap on first vertex (snapPx), double-click, or key C.
+ * Closure: snap on first vertex (snapPx), double-click, or key C with the focus on the map.
  * Cumulative: prior measurements stay visible after each finish.
  * https://geoleaf.dev
  */
@@ -20,7 +20,12 @@ import {
 import { isLastVertex } from "../compute.js";
 import { setCursor } from "../draw-layers.js";
 import { getMeasureConfig } from "../config.js";
-import { containerCoord, startCursorGuard, type CursorGuard } from "./tool-shared.js";
+import {
+    containerCoord,
+    startCursorGuard,
+    type CursorGuard,
+    isMapKeystroke,
+} from "./tool-shared.js";
 import type { MeasureMap, MeasureMapMouseEvent } from "../types.js";
 
 // ---------------------------------------------------------------------------
@@ -151,7 +156,7 @@ function _onDblClick(e: MeasureMapMouseEvent): void {
 }
 
 function _onKeyDown(e: KeyboardEvent): void {
-    if (!_active) return;
+    if (!_active || !isMapKeystroke(e, _map)) return;
     if (e.key === "c" || e.key === "C") {
         e.preventDefault();
         if ((getSession()?.vertices.length ?? 0) >= 3) {

@@ -54,6 +54,7 @@ import {
 import { ensureGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { MaplibreAdapter } from "../../adapters/maplibre/maplibre-adapter.js";
 import { failBoot } from "../boot-failure.js";
+import { publishMapLang } from "../../utils/i18n/i18n.js";
 import {
     asFn,
     asGeoLeafConfig,
@@ -506,6 +507,11 @@ export const CoreMapLifecycle = {
             });
             return;
         }
+
+        // The map's container says the map's language, whatever `ui.syncDocumentLang` leaves
+        // to the host page (`publishMapLang`). Optional: a partial adapter has no container.
+        const mapRoot = map.getContainer?.();
+        if (mapRoot) publishMapLang(mapRoot);
 
         // #6 — (removed, S5) Secondary-module preload. This used to fire
         // `GeoLeaf._loadAllSecondaryModules()` here and await it in `UIModule.init()`.

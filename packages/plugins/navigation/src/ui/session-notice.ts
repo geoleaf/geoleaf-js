@@ -58,6 +58,16 @@ interface ContainerCapableMap {
 
 /** The one notice a page may show. */
 let mounted: HTMLElement | null = null;
+/** The container it publishes its height on, and the observer that keeps that height true. */
+let host: HTMLElement | null = null;
+let sizer: ResizeObserver | null = null;
+
+/**
+ * The CSS variable the notice's height is published under, on the map container. On a narrow
+ * screen the session controls sit at the bottom as well, and they read it to stand above the
+ * notice rather than behind it.
+ */
+const HEIGHT_VAR = "--gl-nav-notice-height";
 
 /**
  * Shows the start-of-session notice.
@@ -92,6 +102,14 @@ export function showSessionNotice(labels: NoticeLabels): SessionNotice {
 
     container.append(el);
     mounted = el;
+    host = container;
+    const publish = (): void => container.style.setProperty(HEIGHT_VAR, `${el.offsetHeight}px`);
+    publish();
+    // Its height changes with the width (a rotated phone, a longer translation).
+    if (typeof ResizeObserver !== "undefined") {
+        sizer = new ResizeObserver(publish);
+        sizer.observe(el);
+    }
     return { remove: removeSessionNotice };
 }
 
@@ -102,6 +120,10 @@ export function showSessionNotice(labels: NoticeLabels): SessionNotice {
  * introduces tells a driver about a session that is over.
  */
 export function removeSessionNotice(): void {
+    sizer?.disconnect();
+    sizer = null;
+    host?.style.removeProperty(HEIGHT_VAR);
+    host = null;
     mounted?.remove();
     mounted = null;
 }

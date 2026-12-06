@@ -37,8 +37,10 @@
 
     .gl-layer-manager__label-toggle--on {
         background: var(--gl-color-accent-soft);
-        border-color: var(--gl-color-accent);
-        box-shadow: var(--gl-shadow-soft);
+        border-color: var(--gl-color-state-indicator);
+        box-shadow:
+            inset 0 0 0 1px var(--gl-color-state-indicator),
+            var(--gl-shadow-soft);
     }
 
     .gl-layer-manager__label-toggle--on:hover {

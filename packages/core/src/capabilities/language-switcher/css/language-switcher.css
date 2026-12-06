@@ -49,6 +49,10 @@
         border-radius: 8px;
         background: var(--gl-color-bg-surface, #fff);
         box-shadow: var(--gl-shadow-panel, 0 8px 24px rgba(15, 23, 42, 0.18));
+        /* Kept inside a short window: set on opening by utils/controls/choice-popover.ts. */
+        max-height: var(--gl-choice-max-height, none);
+        overflow-y: auto;
+        translate: 0 var(--gl-choice-shift, 0);
     }
 
     /* The mobile toolbar sits on the LEFT edge of the screen: the desktop anchor

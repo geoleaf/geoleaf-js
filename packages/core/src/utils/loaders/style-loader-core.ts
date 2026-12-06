@@ -19,6 +19,7 @@
 import { Log } from "../log/index.js";
 import { StyleValidator } from "../validators/style-validator.js";
 import { getGeoLeaf } from "../general/geoleaf-global.js";
+import { normalizeProfilesBasePath } from "../general/profiles-base-path.js";
 import { styleCache, styleDocumentStore } from "./style-cache.js";
 import { extractLabelConfig } from "./label-extractor.js";
 
@@ -38,13 +39,11 @@ interface LoadedStyleResult {
 
 function getProfilesBasePath(): string {
     const cfg = getGeoLeaf()?.Config;
-    if (cfg && typeof cfg.get === "function") {
-        const configured = cfg.get("data.profilesBasePath", "profiles");
-        if (typeof configured === "string" && configured.trim().length > 0) {
-            return configured.endsWith("/") ? configured.slice(0, -1) : configured;
-        }
-    }
-    return "profiles";
+    const configured =
+        cfg && typeof cfg.get === "function"
+            ? cfg.get("data.profilesBasePath", "profiles")
+            : undefined;
+    return normalizeProfilesBasePath(configured, "profiles");
 }
 
 async function _parseStyleJson(

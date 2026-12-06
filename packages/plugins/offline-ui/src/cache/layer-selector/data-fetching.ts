@@ -12,6 +12,7 @@
 
 import { Log, fetchWithTimeout } from "@geoleaf/host-runtime";
 import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
+import { readProfilesBasePath, resolveProfileDataPath } from "@geoleaf/host-runtime";
 import { LS } from "./core.js";
 import { getLayerConfig } from "./config-cache.js";
 // The core's PUBLISHED subpath, same mechanism as `profile-layers.js`: the
@@ -55,14 +56,17 @@ Object.assign(LS, {
             const profileId = configGet("data.activeProfile", "") as string;
             if (!profileId) return 0;
 
-            const profilesBasePath = configGet("data.profilesBasePath", "profiles") as string;
-
             let dataUrl: string | null = null;
 
-            if (layer.layerDir && layer.dataFile) {
-                dataUrl = `${profilesBasePath}/${profileId}/${layer.layerDir}/${layer.dataFile}`;
-            } else if (layer.dataFile) {
-                dataUrl = `${profilesBasePath}/${profileId}/${layer.dataFile}`;
+            // The core loader's rule: an absolute URL or a `/`-rooted path as-is, `../` against
+            // the profile folder, anything else under the layer directory.
+            if (layer.dataFile) {
+                dataUrl = resolveProfileDataPath(
+                    layer.dataFile,
+                    readProfilesBasePath(),
+                    profileId,
+                    layer.layerDir
+                );
             } else if (layer.url) {
                 dataUrl = layer.url;
             } else {

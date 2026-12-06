@@ -230,6 +230,8 @@ test.describe("profile-switcher — sélecteur de profil", () => {
         await expect(page.locator(SELECT).first()).toBeVisible();
 
         await page.locator(SELECT).first().selectOption(String(target));
+        // Choosing only selects (no navigation on input): « Apply » commits the switch.
+        await page.locator(".gl-profile-switcher__apply").first().click();
 
         // The switch navigates: wait for the new boot, then check the active profile.
         await page.waitForURL(new RegExp(`profile=${target}`), { timeout: 25000 });

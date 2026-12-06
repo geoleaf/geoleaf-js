@@ -33,7 +33,7 @@ test.describe("02-storage", () => {
         expect(critical).toHaveLength(0);
     });
 
-    test("[a11y] storage page passes WCAG 2.1 AA axe scan", async ({ page }) => {
+    test("[a11y] storage page passes WCAG 2.2 AA axe scan", async ({ page }) => {
         await page.goto("/");
         await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 15000 });
         const results = await scanPage(page);

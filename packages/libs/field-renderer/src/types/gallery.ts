@@ -17,7 +17,7 @@
  */
 import type { ComponentDefinition, FieldConfig, RenderCtx } from "../contract.js";
 import { required as vRequired } from "../validators.js";
-import { _el, _getLabel } from "../helpers.js";
+import { _el, _getLabel, _getLabelWith } from "../helpers.js";
 
 import {
     ACCEPTED_ACCEPT,
@@ -40,12 +40,13 @@ function formRender(
     const maxSizeMb = fieldConfig.maxSizeMb != null ? Number(fieldConfig.maxSizeMb) : 5;
     let dragSrcIdx: number | null = null;
 
-    const wrap = _el("div", "gl-form-field gl-form-gallery");
+    // A group under a legend, and not a label tied to the hidden file input: the group is the
+    // control that stays while the grid is rebuilt, so the error can describe it.
+    const wrap = _el("fieldset", "gl-form-field gl-form-gallery");
 
-    const labelEl = _el("label", "gl-form-label");
+    const labelEl = _el("legend", "gl-form-label");
     labelEl.textContent = fieldConfig.label;
     if (fieldConfig.required) labelEl.dataset.required = "true";
-    labelEl.htmlFor = `gl-field-${fieldConfig.id}-file`;
 
     const grid = _el("div", "gl-form-gallery__editor");
 
@@ -77,12 +78,20 @@ function formRender(
             removeBtn.type = "button";
             removeBtn.className = "gl-form-gallery__remove";
             removeBtn.textContent = "×";
-            removeBtn.setAttribute("aria-label", _getLabel("form.aria.imageRemove"));
+            removeBtn.setAttribute("aria-label", _getLabelWith("form.aria.galleryRemove", idx + 1));
             removeBtn.disabled = !!ctx.readOnly;
             removeBtn.addEventListener("click", () => {
                 urls.splice(idx, 1);
                 onChange([...urls]);
                 renderGrid();
+                // The button is gone with its photo: the focus goes to the photo now in its
+                // place, else to the add button — never back to <body>.
+                const removes = grid.querySelectorAll<HTMLElement>(".gl-form-gallery__remove");
+                const next =
+                    removes[idx] ??
+                    grid.querySelector<HTMLElement>(".gl-form-gallery__add-slot") ??
+                    removes[removes.length - 1];
+                next?.focus();
             });
 
             item.addEventListener("dragstart", () => {
@@ -111,12 +120,16 @@ function formRender(
 
             item.appendChild(img);
             item.appendChild(removeBtn);
+            if (!ctx.readOnly && urls.length > 1) item.appendChild(moveButtons(idx));
             grid.appendChild(item);
         });
 
         // Upload slot (shown when below maxCount)
         if (!ctx.readOnly && urls.length < maxCount) {
-            const addSlot = _el("div", "gl-form-gallery__add-slot");
+            // A real button: the clickable `div` around an input hidden by `display: none` could
+            // not be reached from the keyboard, so no photo could be added without a pointer.
+            const addSlot = _el("button", "gl-form-gallery__add-slot");
+            addSlot.type = "button";
 
             const fileInput = _el("input");
             fileInput.type = "file";
@@ -144,10 +157,51 @@ function formRender(
 
             const addLabel = _el("span");
             addLabel.textContent = "+";
-            addSlot.appendChild(addLabel);
-            addSlot.appendChild(fileInput);
-            grid.appendChild(addSlot);
+            addLabel.setAttribute("aria-hidden", "true");
+            const addWords = _el("span", "gl-form-sr-only");
+            addWords.textContent = _getLabel("form.label.galleryAdd");
+            addSlot.append(addLabel, addWords);
+            grid.append(addSlot, fileInput);
         }
+    }
+
+    /**
+     * Moves the photo at `from` by one place, keeping the focus on the button pressed — on its
+     * other one when the photo reached an end. The buttons are the keyboard's and the finger's
+     * way; dragging stays for the mouse. The new place is said by the focused button's own name
+     * (« move photo 2 back »): no announcer is pulled in for it.
+     */
+    function move(from: number, to: number, direction: "up" | "down"): void {
+        const [moved] = urls.splice(from, 1);
+        if (moved === undefined) return;
+        urls.splice(to, 0, moved);
+        onChange([...urls]);
+        renderGrid();
+        const item = grid.querySelectorAll(".gl-form-gallery__item")[to];
+        const same = item?.querySelector<HTMLButtonElement>(`.gl-form-gallery__move--${direction}`);
+        const other = item?.querySelector<HTMLButtonElement>(
+            direction === "up" ? ".gl-form-gallery__move--down" : ".gl-form-gallery__move--up"
+        );
+        (same && !same.disabled ? same : other)?.focus();
+    }
+
+    /** The two buttons that move the photo at `idx` one place back or forth. */
+    function moveButtons(idx: number): HTMLElement {
+        const box = _el("div", "gl-form-gallery__moves");
+        const up = _el("button", "gl-form-gallery__move gl-form-gallery__move--up");
+        up.type = "button";
+        up.textContent = "‹";
+        up.setAttribute("aria-label", _getLabelWith("form.aria.galleryMoveUp", idx + 1));
+        up.disabled = idx === 0;
+        up.addEventListener("click", () => move(idx, idx - 1, "up"));
+        const down = _el("button", "gl-form-gallery__move gl-form-gallery__move--down");
+        down.type = "button";
+        down.textContent = "›";
+        down.setAttribute("aria-label", _getLabelWith("form.aria.galleryMoveDown", idx + 1));
+        down.disabled = idx === urls.length - 1;
+        down.addEventListener("click", () => move(idx, idx + 1, "down"));
+        box.append(up, down);
+        return box;
     }
 
     async function handleFiles(files: File[]): Promise<void> {

@@ -76,12 +76,17 @@ const SEAMS = [
                 // re-take. Targeted re-pin, not a global `SEAM_PIN=1` — the latter would
                 // also have absorbed a real drift elsewhere without showing it.
                 rel: "src/kernel/ui/pill-search.ts",
-                hash: "1f5647fb085868302d3f0442b5eed7fa353a84e3b198ca347473902352976932",
+                // Re-pinned 05/12/2026 with its twin: both `_createIcon` mark the icon
+                // `aria-hidden` — the same two lines on each side, the button carrying the name.
+                // Re-pinned 06/12/2026 with its twin: both fields take their `aria-label` as
+                // `title` too (RGAA 11.1.3) — the same line on each side, read on the diff.
+                hash: "e2dbc54286e9132f1de29533e9585a3fbc8716175145768173bcdbc45a672b7b",
             },
             {
                 pkg: "geocoding",
                 rel: "src/ui/pill-search.ts",
-                hash: "ce78cae5276868e728c35d3552d2576587330bcee6f119a65cc4f24c581bb886",
+                // Re-pinned 06/12/2026 with its twin (the `title` line, identical).
+                hash: "028571e2a33b99e06464c7efbe5a510d231e1cbc3f505f3cd4af1efa1ab3f3e2",
             },
         ],
     },
@@ -162,12 +167,15 @@ const SEAMS = [
                 // index.ts` cycle). `createSVGIcon`, the body this seam exists to
                 // re-confront with host-runtime, is UNCHANGED — verified on the diff.
                 rel: "src/kernel/security/dom-security.ts",
-                hash: "461cba5b577ecc37405097835e8ca2ee9648f589fd1270de2e2dd1422f76c99c",
+                // Re-pinned 06/12/2026 with its twin: `createSVGIcon` sets `aria-hidden` and
+                // `focusable="false"` on both sides — the same four lines, read on the diff.
+                hash: "a8c33a97f54efba34f8b4d1ffa0aa1a8a48e8e3c2337b3aed6ab6a730f66e0d1",
             },
             {
                 pkg: "host-runtime",
                 rel: "src/core-utils-seam.ts",
-                hash: "593246fd92307b75e7d76f54adf7eb007a501c77bc64c9efa3b1db580bb94f73",
+                // Re-pinned 06/12/2026 with its twin (`aria-hidden`, `focusable`, identical).
+                hash: "8ec1e55f0ad67557dae68d2b4ad8eb99f4b3db2624ef8d55ce118a068a5eebbd",
             },
         ],
     },

@@ -433,7 +433,7 @@ test.describe("10-lifecycle — create → destroy → recreate", () => {
         expect(pageErrors, `uncaught errors: ${pageErrors.join(" | ")}`).toEqual([]);
     });
 
-    test("[a11y] page passes WCAG 2.1 AA after a destroy → recreate cycle", async ({ page }) => {
+    test("[a11y] page passes WCAG 2.2 AA after a destroy → recreate cycle", async ({ page }) => {
         await waitForMap(page);
         const state = await readMapState(page);
 

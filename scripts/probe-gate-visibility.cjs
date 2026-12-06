@@ -206,6 +206,12 @@ function plantProbe() {
         'export const fr = {\n    probe: {\n        nested: "interdit — le dictionnaire doit être plat",\n    },\n};\n'
     );
 
+    // check-hardcoded-ui-labels: an interface word written straight into an aria-label.
+    fs.writeFileSync(
+        path.join(PROBE_DIR, "src", "probe-label.ts"),
+        'export function probeLabel(el: HTMLElement): void {\n    el.setAttribute("aria-label", "Probe label");\n}\n'
+    );
+
     // purgecss / CSS scanning: a class that exists nowhere else.
     fs.writeFileSync(
         path.join(PROBE_DIR, "src", "probe.css"),
@@ -480,6 +486,7 @@ try {
     assertGateSees("check-package-files", ["scripts/check-package-files.cjs"]);
     assertGateSees("check-versions", ["scripts/check-versions.cjs"]);
     assertGateSees("check-i18n-dict-shape", ["scripts/check-i18n-dict-shape.cjs"]);
+    assertGateSees("check-hardcoded-ui-labels", ["scripts/check-hardcoded-ui-labels.cjs"]);
     assertGateSees("count-any", ["scripts/count-any.cjs"]);
     // verify-plugin-shared-fork enumerates `registry.all()`: the __probe__
     // probe carries `src/fork.ts` (a `coreConfigGet` re-definition, outside

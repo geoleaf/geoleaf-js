@@ -218,6 +218,67 @@ describe("captureExtent — idle timeout", () => {
     });
 });
 
+/**
+ * A move whose last tiles in flight fail. MapLibre marks such a tile `errored` and fires
+ * `error`, without painting again (`tile_manager.ts`); `idle` is only fired at the end of a
+ * render (`map.ts`). So the map was loaded, no `idle` came, and the composition waited for the
+ * backstop: measured in the full E2E run, the print preview never appeared within 240 s while
+ * the basemap's tiles were answered 504.
+ */
+describe("captureExtent — the last tiles fail", () => {
+    it("asks for a repaint, and settles on the idle that follows it", async () => {
+        const idle: Array<() => void> = [];
+        const on: Record<string, Array<() => void>> = {};
+        const map = makeMockMaplibreMap();
+        map.once = vi.fn((type: string, cb: () => void) => {
+            if (type === "idle") idle.push(cb);
+            return map;
+        });
+        map.on = vi.fn((type: string, cb: () => void) => {
+            (on[type] ??= []).push(cb);
+            return map;
+        });
+        map.off = vi.fn((type: string, cb: () => void) => {
+            on[type] = (on[type] ?? []).filter((f) => f !== cb);
+            return map;
+        });
+        // A render on a loaded map ends with `idle`.
+        map.triggerRepaint = vi.fn(() => {
+            for (const cb of idle.splice(0)) cb();
+        });
+        ctorReturns(_mockMapCtor, map);
+
+        const capture = captureExtent(BBOX_PARIS, { format: "A4" });
+        await new Promise((r) => setTimeout(r, 0));
+        // The last tile fails: the map is loaded now, and says so only through `error`.
+        for (const cb of [...(on.error ?? [])]) cb();
+        const outcome = await Promise.race([
+            capture.then(() => "settled"),
+            new Promise((r) => setTimeout(() => r("still waiting"), 50)),
+        ]);
+        expect(outcome).toBe("settled");
+        expect(map.triggerRepaint).toHaveBeenCalledOnce();
+        // Nothing left listening once settled.
+        expect(on.error ?? []).toEqual([]);
+    });
+
+    it("an error while tiles are still in flight asks for nothing", async () => {
+        const on: Record<string, Array<() => void>> = {};
+        const map = makeMockMaplibreMap({ idleError: new Error("never idle") });
+        map.on = vi.fn((type: string, cb: () => void) => {
+            (on[type] ??= []).push(cb);
+            return map;
+        });
+        map.loaded = vi.fn(() => false);
+        ctorReturns(_mockMapCtor, map);
+
+        void captureExtent(BBOX_PARIS, { format: "A4" }).catch(() => undefined);
+        await new Promise((r) => setTimeout(r, 0));
+        for (const cb of [...(on.error ?? [])]) cb();
+        expect(map.triggerRepaint).not.toHaveBeenCalled();
+    });
+});
+
 // ---------------------------------------------------------------------------
 // captureExtent — events
 // ---------------------------------------------------------------------------

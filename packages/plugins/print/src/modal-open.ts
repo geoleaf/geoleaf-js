@@ -6,30 +6,26 @@
  * Resolves with the exported Blob, `null` on cancel/close, or `"redefine"` when
  * the user asks to redraw the extent so `flow.ts` can restart.
  *
- * Structure lives in `modal-dom.ts`, geometry in `modal-compose.ts`; this file
- * owns the state and the wiring between them.
+ * Structure lives in `modal-dom.ts`, geometry in `modal-compose.ts`, the export in
+ * `modal-export.ts`; the frame — overlay, dialog role and name, focus trap, return of the
+ * focus — is the shared modal shell's. This file owns the state and the wiring between them.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 
 import type * as MaplibreGL from "maplibre-gl";
-import { getGeoLeaf } from "@geoleaf/host-runtime";
+import { createModalShell, getGeoLeaf } from "@geoleaf/host-runtime";
 import { OffscreenSession } from "./offscreen-render.js";
 import { createComposedCanvas } from "./layout-composer.js";
-import { getPrintConfig, type PrintConfig } from "./config.js";
+import { getPrintConfig } from "./config.js";
 import { _getNativeMap, _liveTransformRequest } from "./internal.js";
-import { downloadBlob } from "@geoleaf/host-runtime";
-import { tryServerFallback, buildServerPayload } from "./server-fallback.js";
-import { MODAL_ID, buildModalDom, type ModalDom } from "./modal-dom.js";
-import {
-    buildComposeArgs,
-    mapViewport,
-    type ComposeArgs,
-    type ComposeInputs,
-} from "./modal-compose.js";
+import { MODAL_ID, buildModalDom, showPreview } from "./modal-dom.js";
+import { buildComposeArgs, mapViewport, type ComposeInputs } from "./modal-compose.js";
+import { downloadExport, runExport, showFailure, type ExportState } from "./modal-export.js";
+import { formatScaleDenominator } from "./scale-format.js";
 import type { EmpriseResult } from "./emprise-selector.js";
-import type { ComposedExportOpts, PageOrientation, PrintFlowOptions } from "./types.js";
+import type { PrintFlowOptions } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Constants and types
@@ -41,15 +37,8 @@ const DEBOUNCE_MS = 150;
 type ModalResult = Blob | null | "redefine";
 
 /** Everything the modal's handlers read and mutate while it is open. */
-interface ModalState {
-    dom: ModalDom;
-    config: PrintConfig;
+interface ModalState extends ExportState {
     emprise: EmpriseResult;
-    orientation: PageOrientation;
-    /** Selected paper format — changes when the user picks another one. */
-    format: string;
-    /** Last off-screen capture; null until the session is ready. */
-    mapCanvas: HTMLCanvasElement | null;
     session: OffscreenSession | null;
     /** Debounces the format change, which re-renders the map off-screen. */
     debounceTimer: ReturnType<typeof setTimeout> | null;
@@ -62,12 +51,7 @@ interface ModalState {
      * while the selector reads A3.
      */
     composeTimer: ReturnType<typeof setTimeout> | null;
-    /** Why the last export produced nothing — an i18n key, read when the click finds no blob. */
-    failure: string | null;
 }
-
-/** Signature of a format exporter registered on `GeoLeaf.Print._getExporter`. */
-type CanvasExporter = (canvas: HTMLCanvasElement, opts: ComposedExportOpts) => Promise<Blob | null>;
 
 // ---------------------------------------------------------------------------
 // Composition
@@ -129,7 +113,11 @@ async function _recompose(state: ModalState): Promise<void> {
         args.targetPx,
         args.composeOpts
     );
-    state.dom.previewImg.src = composed.toDataURL("image/jpeg", 0.7);
+    showPreview(state.dom, composed.toDataURL("image/jpeg", 0.7));
+    // The page is the image's whole content: say which page, at which scale.
+    state.dom.previewImg.alt = (getGeoLeaf()?.I18n?.getLabel?.("print.modal.previewAlt") ?? "")
+        .replace("{format}", state.format)
+        .replace("{scale}", formatScaleDenominator(state.emprise.scaleDenominator));
     _emitPreviewReady();
 }
 
@@ -189,125 +177,6 @@ async function _safeRerender(state: ModalState): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Export
-// ---------------------------------------------------------------------------
-
-/**
- * Calls the exporter registered for the given format.
- * Returns null when no exporter is found or when the exporter fails with a
- * non-security error. Re-throws DOMException (SecurityError) so the caller can
- * detect a tainted canvas and activate the server fallback.
- */
-async function _tryExport(
-    format: string,
-    canvas: HTMLCanvasElement,
-    opts: ComposedExportOpts
-): Promise<Blob | null> {
-    const exporter = (
-        getGeoLeaf()?.Print as
-            { _getExporter?(format: string): CanvasExporter | undefined } | undefined
-    )?._getExporter?.(format);
-    if (typeof exporter !== "function") {
-        console.warn(`[GeoLeaf.Print] No exporter registered for format "${format}".`);
-        return null;
-    }
-    try {
-        return await exporter(canvas, opts);
-    } catch (err) {
-        // Re-throw SecurityError so the caller can try the server fallback.
-        if (err instanceof DOMException) throw err;
-        console.warn(`[GeoLeaf.Print] Exporter "${format}" failed:`, err);
-        return null;
-    }
-}
-
-/** Server-side re-render, used when the local canvas is tainted by a non-CORS tile source. */
-async function _serverFallback(
-    state: ModalState,
-    args: ComposeArgs,
-    format: string,
-    nativeMap: MaplibreGL.Map | null
-): Promise<Blob | null> {
-    const { config, dom } = state;
-    if (!config.serverEndpoint || !nativeMap) {
-        state.failure = "print.error.tainted";
-        const msg =
-            getGeoLeaf()?.I18n?.getLabel?.("print.error.tainted") ??
-            "Export impossible : certains fonds de carte ne supportent pas le CORS.";
-        console.warn("[GeoLeaf.Print]", msg);
-        return null;
-    }
-    const payload = buildServerPayload(
-        nativeMap,
-        args.bbox,
-        {
-            format: state.format,
-            orientation: state.orientation,
-            dpi: config.dpi,
-            margins: config.margins,
-        },
-        {
-            title: dom.titleInput.value,
-            description: dom.descArea.value,
-            includeLegend: dom.legend.input.checked,
-            includeScale: dom.scale.input.checked,
-            includeNorthArrow: dom.north.input.checked,
-        },
-        format
-    );
-    const blob = await tryServerFallback(payload, config);
-    if (!blob) state.failure = "print.error.serverFailed";
-    return blob;
-}
-
-/** Composes at full quality then hands the canvas to the format exporter. */
-async function _runExport(
-    state: ModalState,
-    args: ComposeArgs,
-    format: string,
-    nativeMap: MaplibreGL.Map | null
-): Promise<Blob | null> {
-    const composed = await createComposedCanvas(
-        state.mapCanvas!,
-        args.zones,
-        args.targetPx,
-        args.composeOpts
-    );
-    const exportOpts: ComposedExportOpts = {
-        format,
-        orientation: state.orientation,
-        widthMm: args.widthMm,
-        heightMm: args.heightMm,
-        quality: state.config.jpgQuality,
-    };
-    try {
-        return await _tryExport(format, composed, exportOpts);
-    } catch {
-        // DOMException (SecurityError) = tainted canvas.
-        return _serverFallback(state, args, format, nativeMap);
-    }
-}
-
-/** Shows, or clears, the failure line of the modal. */
-function _showFailure(state: ModalState, key: string | null): void {
-    const { status } = state.dom;
-    status.hidden = key === null;
-    status.textContent = key === null ? "" : (getGeoLeaf()?.I18n?.getLabel?.(key) ?? key);
-}
-
-/** Downloads the exported blob under a filename derived from the title. */
-async function _download(state: ModalState, blob: Blob, format: string): Promise<void> {
-    const slug = (state.dom.titleInput.value.trim() || "carte")
-        .replace(/[^a-zA-Z0-9À-ɏ_-]/g, "_")
-        .slice(0, 80);
-    // The extension the exporter DECLARED: everything that was not PDF was named `.jpg`.
-    const declared = (
-        getGeoLeaf()?.Print as { _getExporterMeta?(f: string): { extension?: string } } | undefined
-    )?._getExporterMeta?.(format)?.extension;
-    await downloadBlob(blob, `${slug}.${declared ?? (format === "pdf" ? "pdf" : "jpg")}`);
-}
-
-// ---------------------------------------------------------------------------
 // Wiring
 // ---------------------------------------------------------------------------
 
@@ -319,12 +188,8 @@ function _wireInteractions(
 ): void {
     const { dom } = state;
 
-    dom.overlay.onclick = () => close(null);
     dom.closeBtn.onclick = () => close(null);
-    dom.redefineLink.onclick = (e) => {
-        e.preventDefault();
-        close("redefine");
-    };
+    dom.redefineBtn.onclick = () => close("redefine");
 
     // ⚠️ DEBOUNCED — the four band toggles, the title and the description — like the
     // format selector below, and for a reason the format one already had:
@@ -361,16 +226,16 @@ function _wireInteractions(
             const args = buildComposeArgs(_composeInputs(state));
             if (!args) return;
             state.failure = null;
-            _showFailure(state, null);
-            const blob = await _runExport(state, args, format, nativeMap);
+            showFailure(state, null);
+            const blob = await runExport(state, args, format, nativeMap);
             // 🛑 An export that produced nothing used to CLOSE the window, the failure only in
             // the console: the user saw the modal vanish and no file arrive. It now says why,
             // and stays open — the user can change format or retry.
             if (!blob) {
-                _showFailure(state, state.failure ?? "print.error.render");
+                showFailure(state, state.failure ?? "print.error.render");
                 return;
             }
-            await _download(state, blob, format);
+            await downloadExport(state, blob, format);
             close(blob);
         };
     }
@@ -430,13 +295,22 @@ export function closeOpenModal(): void {
 }
 
 /**
- * Opens the print preview modal.
- * Returns the exported Blob, `null` on cancel/close, or `"redefine"` when the
- * user clicks « Redéfinir l'emprise ».
+ * Opens the print preview modal — a modal dialog in the shared shell — over the chosen extent.
+ *
+ * @param empriseResult - The extent, its locked scale and the page orientation.
+ * @param opts - The flow's options: default format, pre-filled title, bands ticked.
+ * @param returnFocusTo - Where the focus goes when the modal closes: the control that opened
+ *   the print flow.
+ * @returns The exported Blob, `null` on cancel or close, or `"redefine"` when the user asks
+ *   to redraw the extent.
+ * @example
+ * const result = await openModal(emprise, { defaultFormat: "A4" }, printButton);
+ * if (result === "redefine") selector.activate();
  */
 export async function openModal(
     empriseResult: EmpriseResult,
-    opts: PrintFlowOptions
+    opts: PrintFlowOptions,
+    returnFocusTo: HTMLElement | null = null
 ): Promise<ModalResult> {
     const config = getPrintConfig();
     const gl = getGeoLeaf();
@@ -444,7 +318,8 @@ export async function openModal(
     const getLabel = gl?.I18n?.getLabel ?? ((k: string) => k);
     const format = opts.defaultFormat ?? config.defaultFormat;
 
-    // Remove any stale modal
+    // A modal still open resolves `null`, as on cancel, before this one takes its place.
+    _closeOpen?.();
     document.getElementById(MODAL_ID)?.remove();
 
     const dom = buildModalDom({
@@ -477,38 +352,49 @@ export async function openModal(
         function _spinnerHide(): void {
             dom.spinner.style.display = "none";
         }
-        function _keyHandler(e: KeyboardEvent): void {
-            if (e.key === "Escape") {
-                e.preventDefault();
-                close(null);
-            }
-        }
 
+        let closed = false;
         function close(result: ModalResult): void {
+            if (closed) return;
+            closed = true;
+            if (_closeOpen === closeThis) _closeOpen = null;
             if (state.debounceTimer) clearTimeout(state.debounceTimer);
             if (state.composeTimer) clearTimeout(state.composeTimer);
             state.session?.destroy();
             state.session = null;
-            document.removeEventListener("keydown", _keyHandler);
             document.removeEventListener("geoleaf:print:render:start", _spinnerShow);
             document.removeEventListener("geoleaf:print:render:end", _spinnerHide);
-            document.getElementById(MODAL_ID)?.remove();
+            shell.close();
             document.body.classList.remove("gl-print-modal-open");
-            _closeOpen = null;
             resolve(result);
         }
-        _closeOpen = () => close(null);
+        const closeThis = (): void => close(null);
 
         // Registered before the session is created — it emits geoleaf:print:render:start.
         document.addEventListener("geoleaf:print:render:start", _spinnerShow);
         document.addEventListener("geoleaf:print:render:end", _spinnerHide);
-        document.addEventListener("keydown", _keyHandler);
+
+        // Role, name, focus trap (Escape included) and the return of the focus are the shell's.
+        const shell = createModalShell({
+            role: "dialog",
+            panelClass: "gl-print-modal__content",
+            ...(returnFocusTo && { returnFocusTo }),
+            onDismiss: () => close(null),
+            fill(panel) {
+                panel.append(...dom.parts);
+                return { title: dom.heading, initialFocus: dom.titleInput };
+            },
+        });
+        shell.overlay.id = MODAL_ID;
+        shell.overlay.classList.add("gl-print-modal");
+        // A click on the dimmed area around the dialog — not one inside it — closes.
+        shell.overlay.addEventListener("click", (e) => {
+            if (e.target === shell.overlay) close(null);
+        });
+        document.body.classList.add("gl-print-modal-open");
+        _closeOpen = closeThis;
 
         _wireInteractions(state, nativeMap, close);
-
-        document.body.appendChild(dom.modal);
-        document.body.classList.add("gl-print-modal-open");
-        requestAnimationFrame(() => dom.titleInput.focus());
 
         void _bootSession(state, nativeMap, () => close(null)).catch((err) => {
             console.error(

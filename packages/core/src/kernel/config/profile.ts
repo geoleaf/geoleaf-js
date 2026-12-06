@@ -6,6 +6,7 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
 import { ConfigLoader } from "./loader.js";
 import { ProfileLoader as ModularProfileLoader } from "./profile-loader.js";
 import { mergeModulesBag } from "./geoleaf-config/module-config.js";
@@ -320,7 +321,7 @@ function _buildProfileDispatchArgs(
     // the same key falls back to "profiles" (offline cache excepted, deliberately) — so with
     // no explicit config the profile loaded from one directory and its layers resolved from
     // another. The allowed default set is pinned by profiles-base-path-defaults.guard.test.js.
-    const basePath = (dataCfg.profilesBasePath as string) ?? "profiles";
+    const basePath = normalizeProfilesBasePath(dataCfg.profilesBasePath, "profiles");
     const baseUrl = `${basePath}/${profileId}`;
     Log.info("[GeoLeaf.Config.Profile] Starting profile load:", {
         profileId,

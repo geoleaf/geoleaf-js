@@ -10,15 +10,45 @@
    Containers positioned over the map
    ======================================== */
 
+    /* Room left for the proximity bar while it is open: below 1440 px it is one row at the top
+   centre, over this bar — the tokens are `0px` while it is closed. From 1440 px it sits under
+   the top-left controls and leaves this row free.
+   `--gl-map-search-band` is the height of a top row some other control already holds (a
+   search field top left, which this bar would run under): the primary bar starts below it.
+   The proximity bar opens IN that row, so a bar below the row moves by what the proximity bar
+   adds beyond it only. The secondary bar keeps the whole offset where it shares the top row. */
+    #gl-theme-primary-container,
+    #gl-theme-secondary-container {
+        --gl-theme-proximity-offset: calc(
+            var(--gl-proximity-bar-height, 0px) + var(--gl-proximity-bar-gap, 0px)
+        );
+        --gl-theme-proximity-offset-below-band: max(
+            0px,
+            calc(var(--gl-theme-proximity-offset) - var(--gl-map-search-band, 0px))
+        );
+    }
+
     #gl-theme-primary-container {
         position: absolute;
         /* Décalé par la bande haute quand une surface l'occupe — le jeton vaut `0px` sinon.
            ⚠️ Le producteur n'est nommé nulle part ici, et c'est la réciproque de la note du
            bas de ce fichier : le kernel n'a pas à connaître ce conteneur, ce conteneur n'a
            pas à connaître qui occupe la bande. */
-        top: calc(10px + var(--gl-map-top-inset, 0px));
-        left: 50%;
+        top: calc(
+            10px + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px) +
+                var(--gl-theme-proximity-offset-below-band)
+        );
+        /* Centred in the map, or in what a left column (`--gl-map-left-column`) leaves of it. */
+        left: calc(var(--gl-map-left-column, 0px) + (100% - var(--gl-map-left-column, 0px)) / 2);
         transform: translateX(-50%);
+        /* Never wider than that room, less a 52 px margin on each side that keeps the map's corner
+           controls (compass, 10 px + 34 px) clear: at 800 px beside the open entity list, the bar
+           ran over the list, then over the compass. Narrower, it scrolls sideways (the focused
+           theme is scrolled into view), as on a phone. */
+        box-sizing: border-box;
+        max-width: calc(100% - var(--gl-map-left-column, 0px) - 104px);
+        overflow-x: auto;
+        scrollbar-width: none;
         z-index: var(--gl-z-control-raised);
         pointer-events: none;
     }
@@ -29,7 +59,7 @@
 
     #gl-theme-secondary-container {
         position: absolute;
-        top: calc(10px + var(--gl-map-top-inset, 0px));
+        top: calc(10px + var(--gl-map-top-inset, 0px) + var(--gl-theme-proximity-offset));
         right: 70px;
         z-index: var(--gl-z-control);
         pointer-events: none;
@@ -83,10 +113,12 @@
         color: var(--gl-color-accent-text);
     }
 
+    /* The active theme is told by a contour too, not by its fill and a weight step alone. */
     .gl-theme-btn--active {
         background: var(--gl-color-accent);
         color: var(--gl-color-accent-contrast);
         font-weight: 600;
+        box-shadow: inset 0 0 0 2px var(--gl-color-state-indicator);
     }
 
     .gl-theme-btn--active:hover {
@@ -156,7 +188,6 @@
     }
 
     .gl-theme-dropdown:focus-visible {
-        outline: none;
         background-color: var(--gl-color-accent-soft);
         box-shadow: 0 0 0 2px var(--gl-color-focus-ring);
     }
@@ -322,19 +353,31 @@
         }
     }
 
-    /* Tablet (769px – 1024px): secondary under primary, centred (as on mobile)           */
-    /* Fixes the primary/secondary overlap on narrow non-mobile viewports                 */
-    @media (min-width: 769px) and (max-width: 1024px) {
+    /* Up to 1079 px: secondary under primary, centred (as on mobile). The primary bar (about
+       484 px, centred) and the secondary one (about 216 px, 70 px from the right edge) do not fit
+       side by side below about 1072 px: measured, they overlapped from 1025 to 1055 px, while
+       this rule stopped at 1024 px. */
+    @media (min-width: 769px) and (max-width: 1079px) {
         #gl-theme-secondary-container {
-            top: calc(60px + var(--gl-map-top-inset, 0px));
+            top: calc(
+                60px + var(--gl-map-top-inset, 0px) + var(--gl-map-search-band, 0px) +
+                    var(--gl-theme-proximity-offset-below-band)
+            );
             right: auto;
-            left: 50%;
+            left: calc(
+                var(--gl-map-left-column, 0px) + (100% - var(--gl-map-left-column, 0px)) / 2
+            );
             transform: translateX(-50%);
         }
     }
 
     /* 15" desktop (>=1440px): secondary on the SAME row as primary + toggle. */
     @media (min-width: 1440px) {
+        #gl-theme-primary-container,
+        #gl-theme-secondary-container {
+            --gl-theme-proximity-offset: 0px;
+        }
+
         #gl-theme-secondary-container {
             top: calc(10px + var(--gl-map-top-inset, 0px));
             right: 76px; /* toggle right:10px + width:3.6rem (~58px) = edge at 68px, 8px gap */

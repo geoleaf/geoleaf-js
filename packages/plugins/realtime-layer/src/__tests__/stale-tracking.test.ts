@@ -223,3 +223,89 @@ describe("registerStaleAction", () => {
         expect(handler).toHaveBeenCalledWith("test", "C", expect.any(Object));
     });
 });
+
+// ── said, not only drawn ──────────────────────────────────────────────────────
+
+describe("stale features are said", () => {
+    /** Every sentence the polite region was given for a layer's stale features. */
+    function said(layerId: string): string[] {
+        return [
+            ...document.querySelectorAll<HTMLElement>(
+                `#gl-live-polite [data-gl-key="realtime:stale:${layerId}"]`
+            ),
+        ].map((n) => n.dataset["glText"] ?? "");
+    }
+
+    // Layers of their own: the announcer keeps each key's window from one test to the next, and
+    // the checks above already spoke for "test".
+    afterEach(() => {
+        for (const id of ["said-1", "said-2", "said-a", "said-b", "said-3"]) stopTracking(id);
+        document.getElementById("gl-live-polite")?.remove();
+        document.getElementById("gl-live-assertive")?.remove();
+    });
+
+    it("says the features gone stale in one check ONCE, with their count", async () => {
+        _layers["said-1"] = { features: [] };
+        startTracking("said-1", makeConfig({ staleAction: "dim" }));
+        touch("said-1", "f1");
+        touch("said-1", "f2");
+        touch("said-1", "f3");
+        await vi.advanceTimersByTimeAsync(10_000);
+        await vi.dynamicImportSettled();
+        expect(said("said-1")).toEqual(["said-1: 3"]);
+    });
+
+    it("says nothing while every feature is fresh", async () => {
+        startTracking("said-2", makeConfig());
+        touch("said-2", "f1");
+        await vi.advanceTimersByTimeAsync(4_000);
+        touch("said-2", "f1");
+        await vi.advanceTimersByTimeAsync(4_000);
+        expect(said("said-2")).toEqual([]);
+    });
+
+    it("speaks per layer: two layers, two sentences", async () => {
+        startTracking("said-a", makeConfig());
+        startTracking("said-b", makeConfig());
+        touch("said-a", "a1");
+        touch("said-b", "b1");
+        touch("said-b", "b2");
+        await vi.advanceTimersByTimeAsync(10_000);
+        await vi.dynamicImportSettled();
+        expect(said("said-a")).toEqual(["said-a: 1"]);
+        expect(said("said-b")).toEqual(["said-b: 2"]);
+    });
+
+    // 🛑 The region drops a sentence after a few seconds, and with it the announcer's window: a
+    // feed dying feature by feature spoke at every check, every 10 s.
+    it("a feed dying feature by feature speaks once a minute, then the features held", async () => {
+        const log: string[] = [];
+        const observer = new MutationObserver((records) => {
+            for (const r of records) {
+                for (const n of r.addedNodes) {
+                    const el = n as HTMLElement;
+                    if (el.dataset?.["glKey"] === "realtime:stale:said-3") {
+                        log.push(el.dataset["glText"] ?? "");
+                    }
+                }
+            }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        startTracking("said-3", makeConfig({ staleAction: "dim" }));
+        touch("said-3", "f1");
+        touch("said-3", "f2");
+        // f2 kept alive until f1 has been said.
+        for (let i = 0; i < 20 && log.length === 0; i++) {
+            await vi.advanceTimersByTimeAsync(1_000);
+            await vi.dynamicImportSettled();
+            touch("said-3", "f2");
+        }
+        expect(log).toEqual(["said-3: 1"]);
+        // f2 goes stale within the minute: held, not said.
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(log).toEqual(["said-3: 1"]);
+        await vi.advanceTimersByTimeAsync(40_000);
+        expect(log).toEqual(["said-3: 1", "said-3: 1"]);
+        observer.disconnect();
+    });
+});

@@ -20,9 +20,17 @@ const langConnectorFr = {
     "connector.error.invalidResponse":
         "Le serveur a répondu sans jeton de session. Contactez l'administrateur.",
     "connector.session.hostManaged": "La session est gérée par l'application.",
+    "connector.session.expiringTitle": "Votre session va expirer",
+    "connector.session.expiringText":
+        "Elle se termine à {time}. Reconnectez-vous pour la prolonger.",
+    "connector.session.extend": "Prolonger la session",
+    "connector.session.later": "Plus tard",
+    "connector.button.signIn": "Connexion",
+    "connector.button.signedIn": "Session ouverte",
     "connector.error.generic": "Erreur : ",
     "connector.error.unexpected": "Une erreur inattendue est survenue.",
     "connector.error.tooManyAttempts": "Trop de tentatives. Réessayez dans {seconds} s.",
+    "connector.error.retryNow": "Vous pouvez réessayer.",
     "connector.error.tooManyAttemptsLater": "Trop de tentatives. Réessayez plus tard.",
 } satisfies Record<string, string>;
 

@@ -85,7 +85,7 @@ describe("capabilities/scale — ScaleControl", () => {
             }
             ScaleControl._updateScale();
             expect(ScaleControl._numericElement.textContent).toMatch(/1:|\d/);
-            expect(ScaleControl._zoomElement.textContent).toMatch(/Zoom:/);
+            expect(ScaleControl._zoomElement.textContent).toMatch(/Zoom ?:/);
         });
 
         it("creates editable scale when scaleNumericEditable true", () => {

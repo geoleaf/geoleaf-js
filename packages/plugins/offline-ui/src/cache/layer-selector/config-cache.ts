@@ -27,6 +27,7 @@
 
 import { Log, fetchWithTimeout } from "@geoleaf/host-runtime";
 import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
+import { readProfilesBasePath } from "@geoleaf/host-runtime";
 import { StorageContract } from "../../shared/storage-contract.js";
 import type { LayerLike } from "./layer-selector-types.js";
 
@@ -70,8 +71,7 @@ function resolveLayerConfigPath(layer: LayerLike): string | null {
     if (!layer.configFile) return null;
     const profileId = configGet("data.activeProfile", "") as string;
     if (!profileId) return null;
-    const profilesBasePath = configGet("data.profilesBasePath", "profiles") as string;
-    return `${profilesBasePath}/${profileId}/${layer.configFile}`;
+    return `${readProfilesBasePath()}/${profileId}/${layer.configFile}`;
 }
 
 async function _fetchLayerConfig(configPath: string): Promise<LayerConfigJson | null> {

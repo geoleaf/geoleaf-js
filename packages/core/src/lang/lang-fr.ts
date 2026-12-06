@@ -98,6 +98,85 @@ const lang_fr: LangDict = {
     "tooltip.toolbar.themes": "Th\u00e8mes / options th\u00e8mes secondaires",
     "aria.toolbar.legend": "L\u00e9gende",
     "tooltip.toolbar.legend": "L\u00e9gende de la carte",
+    // ── Keyboard access to the map (map-access capability) ──────────────────
+    "aria.toolbar.map_access": "Entités de la carte",
+    "map_access.panel.title": "Entités de la carte",
+    "map_access.panel.close": "Fermer la liste des entités",
+    "map_access.map.description":
+        "Description détaillée de la carte : la liste de ses entités, ouverte par le bouton « {0} ».",
+    "map_access.search.label": "Rechercher une entité",
+    "map_access.count": "{0} entités dans la vue",
+    "map_access.count.one": "1 entité dans la vue",
+    "map_access.count.none": "Aucune entité dans la vue",
+    "map_access.search.result": "Correspondances : {0}",
+    "map_access.search.result.clusters":
+        "Correspondances : {0} ; groupes non dépliés, qui peuvent en contenir : {1}",
+    "map_access.truncated": "{0} entités listées sur {1} : zoomez pour affiner",
+    "map_access.cluster": "Groupe de {0} entités",
+    "map_access.entity.untitled": "Entité sans nom {0}",
+    "map_access.pointer.prompt": "Désigner un point",
+    "map_access.pointer.prompt.session": "Désigner des points",
+    "map_access.pointer.hint":
+        "Flèches : déplacer la carte (Maj : grands pas). + et − : zoomer. Entrée sur « Valider ce point » : prendre le centre. Échap : annuler.",
+    "map_access.pointer.hint.session":
+        "Flèches : déplacer la carte (Maj : grands pas). + et − : zoomer. Entrée sur « Ajouter ce point » : prendre le centre. Retour arrière : défaire le dernier point. Échap : annuler.",
+    "map_access.pointer.position": "Centre : {0}, {1} — zoom {2}",
+    "map_access.pointer.validate": "Valider ce point",
+    "map_access.pointer.add": "Ajouter ce point",
+    "map_access.pointer.undo": "Défaire le dernier point",
+    "map_access.pointer.finish": "Terminer",
+    "map_access.pointer.cancel": "Annuler",
+    "map_access.pointer.points": "{0} points désignés",
+    "map_access.pointer.points.one": "1 point désigné",
+    "map_access.pointer.points.none": "Aucun point désigné",
+    "map_access.pointer.added": "Point {0} ajouté",
+    "map_access.pointer.undone": "Dernier point défait",
+    "map_access.pointer.nothing_to_undo": "Aucun point à défaire",
+    "map_access.pointer.search.label": "Coordonnées ou adresse",
+    "map_access.pointer.search.go": "Aller",
+    "map_access.pointer.search.not_found": "Aucune adresse trouvée",
+    "map_access.pointer.search.no_geocoding": "Saisissez des coordonnées : latitude, longitude",
+    "map_access.pointer.search.out_of_range":
+        "Coordonnées hors limites : latitude entre −90 et 90, longitude entre −180 et 180",
+    "map_access.pointer.search.failed": "La recherche d'adresse a échoué",
+    "map_access.pointer.search.results": "Adresses trouvées : {0}",
+    "map_access.pointer.pan.label": "Déplacer la carte",
+    "map_access.pointer.pan.north": "Déplacer vers le nord",
+    "map_access.pointer.pan.south": "Déplacer vers le sud",
+    "map_access.pointer.pan.east": "Déplacer vers l'est",
+    "map_access.pointer.pan.west": "Déplacer vers l'ouest",
+    "map_access.extent.prompt": "Désigner une emprise",
+    "map_access.extent.current_view": "La vue courante",
+    "map_access.extent.two_corners": "Désigner deux coins",
+    "map_access.extent.first_corner": "Premier coin de l'emprise",
+    "map_access.extent.second_corner": "Second coin de l'emprise",
+    "map_access.compass.label":
+        "Remettre le nord en haut et la vue à plat (orientation {0}°, inclinaison {1}°)",
+    "map_access.compass.reset": "Nord en haut, vue à plat",
+    "maplibre.AttributionControl.MapFeedback": "Signaler une erreur de carte",
+    "maplibre.AttributionControl.ToggleAttribution": "Afficher ou masquer les crédits",
+    "maplibre.CooperativeGesturesHandler.MacHelpText":
+        "Utilisez ⌘ + défilement pour zoomer la carte",
+    "maplibre.CooperativeGesturesHandler.MobileHelpText":
+        "Utilisez deux doigts pour déplacer la carte",
+    "maplibre.CooperativeGesturesHandler.WindowsHelpText":
+        "Utilisez Ctrl + défilement pour zoomer la carte",
+    "maplibre.FullscreenControl.Enter": "Passer en plein écran",
+    "maplibre.FullscreenControl.Exit": "Quitter le plein écran",
+    "maplibre.GeolocateControl.FindMyLocation": "Trouver ma position",
+    "maplibre.GeolocateControl.LocationNotAvailable": "Position indisponible",
+    "maplibre.GlobeControl.Disable": "Désactiver le globe",
+    "maplibre.GlobeControl.Enable": "Activer le globe",
+    "maplibre.LogoControl.Title": "Logo MapLibre",
+    "maplibre.Map.Title": "Carte",
+    "maplibre.Map.Title.profile": "Carte — {0}",
+    "maplibre.Marker.Title": "Marqueur de carte",
+    "maplibre.NavigationControl.ResetBearing": "Remettre le nord en haut",
+    "maplibre.NavigationControl.ZoomIn": "Zoom avant",
+    "maplibre.NavigationControl.ZoomOut": "Zoom arrière",
+    "maplibre.Popup.Close": "Fermer la fenêtre",
+    "maplibre.TerrainControl.Disable": "Désactiver le relief",
+    "maplibre.TerrainControl.Enable": "Activer le relief",
     "aria.toolbar.layers": "Couches",
     "tooltip.toolbar.layers": "Gestionnaire de couches",
     "aria.toolbar.poi_add": "Ajouter un POI",
@@ -119,6 +198,7 @@ const lang_fr: LangDict = {
     "share.modal.qr_loading": "Chargement\u2026",
     "share.modal.qr_failed": "Erreur QR",
     "share.modal.close": "Fermer",
+    "aria.share.qr": "QR code du lien de partage",
     "pwa.install.button": "Installer",
     "pwa.install.close": "Fermer la bannière d'installation",
     "pwa.install.title": "Installer l'application {0}",
@@ -147,6 +227,9 @@ const lang_fr: LangDict = {
 
     // ── Aria / Layer manager ─────────────────────────────────────────────────
     "aria.layer.toggle": "Afficher / masquer la couche",
+    "aria.layer.toggle_named": "Afficher la couche {0}",
+    "aria.layer.loading": "Chargement de la couche {0}…",
+    "aria.layer.loaded": "Couche {0} affichée",
     "aria.layer.style_select": "Sélecteur de style de la couche",
     "aria.layer.basemap_select": "Sélecteur de fond de carte",
 
@@ -159,8 +242,11 @@ const lang_fr: LangDict = {
 
     // ── Aria / Filter panel ──────────────────────────────────────────────────
     "aria.filter_panel.open": "Ouvrir le panel de filtres",
+    "aria.filter_panel.toggle": "Filtres",
+    "coordinates.display": "Lat : {0}, Long : {1}",
     "aria.filter_panel.close": "Fermer le panel de filtres",
     "aria.filter_panel.close_inner": "Fermer le panel",
+    "aria.filter_panel.subcategories": "Sous-catégories de {0}",
 
     // ── Aria / Desktop Panel ─────────────────────────────────────────────────
     "aria.panel.nav": "Panneau de navigation",
@@ -176,12 +262,18 @@ const lang_fr: LangDict = {
     "aria.lightbox.prev": "Image pr\u00e9c\u00e9dente",
     "aria.lightbox.next": "Image suivante",
     "aria.lightbox.counter": "Image {0} sur {1}",
+    "aria.feature_info.photo": "Photo",
 
     // ── Aria / Legend ────────────────────────────────────────────────────────
     "aria.legend.toggle": "Basculer la l\u00e9gende",
+    "aria.legend.loading": "Chargement de la légende…",
+    "aria.scale.edit": "Échelle 1:{0}, modifier",
+    "aria.scale.input": "Dénominateur de l’échelle (1:…)",
+    "ui.scale.zoom": "Zoom : {0}",
 
     // ── Aria / Labels ────────────────────────────────────────────────────────
     "aria.labels.toggle": "Afficher/masquer les \u00e9tiquettes",
+    "aria.labels.toggle_named": "Afficher les étiquettes de {0}",
 
     // ── Aria / Theme toggle ──────────────────────────────────────────────────
     "aria.theme.toggle_to_light": "Basculer en th\u00e8me clair",
@@ -196,6 +288,8 @@ const lang_fr: LangDict = {
     // ── UI texts / Proximity ─────────────────────────────────────────────────
     "ui.proximity.point_placed": "\u2713 Ajustez le rayon",
     "ui.proximity.instruction_initial": "Toucher la carte",
+    "ui.proximity.keyboard": "Désigner au clavier",
+    "ui.proximity.keyboard_prompt": "Centre de la recherche par proximité",
     // ── UI texts / Filter actions ────────────────────────────────────────────
     "ui.filter.activate": "Activer",
     "ui.filter.disable": "D\u00e9sactiver",
@@ -213,9 +307,11 @@ const lang_fr: LangDict = {
     // ── UI texts / Layer manager ─────────────────────────────────────────────
     "ui.layer_manager.title": "Gestionnaire de couches",
     "ui.profile_switcher.label": "Profil",
+    "ui.profile_switcher.apply": "Appliquer",
     "aria.profile_switcher.select": "Sélecteur de profil de données",
     "ui.language.button": "Langue",
     "aria.language.select": "Sélecteur de langue",
+    "aria.language.current": "{0} : {1}",
     "ui.palette.button": "Palette de couleurs",
     "ui.palette.title": "Couleur d’accent",
     "aria.palette.select": "Sélecteur de palette",

@@ -46,6 +46,9 @@ export function makeMockMaplibreMap(opts?: { idleError?: Error; tainted?: boolea
             return map;
         }),
         on: vi.fn(),
+        off: vi.fn(),
+        loaded: vi.fn(() => true),
+        triggerRepaint: vi.fn(),
         getCanvas: vi.fn(() => canvas),
         getStyle: vi.fn(() => ({ version: 8, sources: {}, layers: [] })),
         getZoom: vi.fn(() => 12),

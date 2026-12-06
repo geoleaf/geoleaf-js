@@ -46,6 +46,9 @@ vi.mock("../table-renderer-virtual-scroll.js", () => ({
     createTableBodyVirtual: vi.fn(() => document.createElement("tbody")),
     initVirtualState: vi.fn(),
     setupVirtualScroll: vi.fn(),
+    updateVirtualRows: vi.fn(),
+    rowFocusIn: vi.fn(() => null),
+    restoreRowFocus: vi.fn(),
 }));
 vi.mock("../selection-actions.js", () => ({
     handleRowSelection: vi.fn(),

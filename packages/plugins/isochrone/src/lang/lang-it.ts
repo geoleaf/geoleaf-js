@@ -28,6 +28,7 @@ const langTemplateIt = {
     "isochrone.form.durations": "Durata",
     "isochrone.form.minutes": "{minutes} min",
     "isochrone.form.pick": "Posiziona il punto",
+    "isochrone.form.pickPrompt": "Origine delle zone",
     "isochrone.form.myPosition": "La mia posizione",
     "isochrone.form.cancel": "Annulla",
     "isochrone.origin.label": "Punto di partenza",
@@ -37,6 +38,8 @@ const langTemplateIt = {
     "isochrone.status.computing": "Calcolo in corso…",
     "isochrone.status.locating": "Ricerca della posizione…",
     "isochrone.status.picking": "Fai clic sulla mappa per posizionare il punto — Esc per annullare",
+    "isochrone.status.pickingPointer":
+        "Scegli il punto: frecce, coordinate o clic sulla mappa — Esc per annullare",
     "isochrone.status.done": "Zone aggiunte: {count}",
     "isochrone.status.cancelled": "Calcolo annullato",
     "isochrone.status.cleared": "Tutte le zone sono state rimosse",

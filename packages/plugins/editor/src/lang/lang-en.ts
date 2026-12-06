@@ -147,6 +147,13 @@ const lang_en: Record<string, string> = {
     "editor.export.session": "Export this session",
     "editor.export.empty": "No feature created in this session.",
     "editor.export.done": "{count} feature(s) exported.",
+    "editor.keyboard.geometry.title": "Entity geometry",
+    "editor.keyboard.vertex": "Vertex {index} of {count}",
+    "editor.keyboard.vertexPrompt": "New place of vertex {index}",
+    "editor.keyboard.moveFeature": "Move the entity",
+    "editor.keyboard.movePrompt": "New place of the entity's centre",
+    "editor.keyboard.done": "Done",
+    "editor.keyboard.noOpenFeature": "First open the information of the entity to edit.",
 };
 
 export default lang_en;

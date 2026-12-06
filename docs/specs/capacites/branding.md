@@ -4,8 +4,8 @@ title: branding — la ligne de marque posée en surimpression sur la carte
 capability_id: branding
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 4e3aa031a
-date: 23 novembre 2026
+verifie_contre: 97c51a1a1
+date: 05 décembre 2026
 ---
 
 # branding — la ligne de marque posée en surimpression sur la carte

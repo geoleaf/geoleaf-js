@@ -89,6 +89,15 @@ export function activateRect(map: MeasureMap): void {
 }
 
 /**
+ * Adds the rectangle spanned by two opposite corners — the keyboard's two points.
+ * @param p1 - One corner, `[lng, lat]`.
+ * @param p2 - The opposite corner, `[lng, lat]`.
+ */
+export function commitRect(p1: [number, number], p2: [number, number]): void {
+    _finishRect(p1, p2);
+}
+
+/**
  * Disarms the rectangle tool: removes event listeners and clears preview.
  */
 export function deactivateRect(): void {

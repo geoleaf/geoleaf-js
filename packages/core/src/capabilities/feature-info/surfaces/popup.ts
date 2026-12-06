@@ -15,7 +15,12 @@ import { buildSidePanelBody } from "../render/sidepanel-content.js";
 import type { RenderField } from "../render/dom.js";
 import { hasFields, resolveSurfaceFields, toRenderFields } from "../convert.js";
 import { openSidePanel } from "./sidepanel.js";
-import type { GeoLeafFeatureClickDetail, SidePanelLayout } from "../types.js";
+import type {
+    FeatureSurfaceOpenOptions,
+    GeoLeafFeatureClickDetail,
+    SidePanelLayout,
+} from "../types.js";
+import { restoreFocus, setReturnFocus } from "./return-focus.js";
 import { getFeatureInfoConfig } from "../config.js";
 
 /** Structural view of the runtime `maplibregl.Popup` (never imported as a value). */
@@ -25,6 +30,14 @@ interface MaplibrePopupLike {
     addTo(map: unknown): MaplibrePopupLike;
     remove(): MaplibrePopupLike;
     on(type: string, listener: () => void): MaplibrePopupLike;
+    getElement?(): HTMLElement | undefined;
+}
+
+/** The map's members the popup reads to stay within it. */
+interface NativeMapLike {
+    getContainer?: () => HTMLElement;
+    on?: (type: string, listener: () => void) => void;
+    off?: (type: string, listener: () => void) => void;
 }
 
 interface MaplibreGlobal {
@@ -52,7 +65,38 @@ function getNativeMap(): Record<string, unknown> | null {
 }
 
 let _popup: MaplibrePopupLike | null = null;
+// The popup's content root — what the focus return tests containment against.
+let _node: HTMLElement | null = null;
 let _keyHandler: ((e: Event) => void) | null = null;
+// Detaches the map's resize listener that keeps the popup within the map.
+let _stopFitting: (() => void) | null = null;
+
+/** Room left between the popup and the map's edge, the tip included. */
+const POPUP_EDGE_ROOM = 24;
+
+/**
+ * Bounds the popup to half the map's height, the rest scrolled inside it. A popup taller than
+ * the map was cut by it with nothing to bring the rest back: measured at 320 × 256 (a 400 %
+ * zoom), the address, the badge and « Voir plus » sat under the map's lower edge (RGAA 10.11).
+ * Half and not all: MapLibre anchors the popup on whichever side of the entity has room, and
+ * an entity opened by identifier is kept away from the edges — half the map fits on one side.
+ * Followed on every resize of the map while the popup is open.
+ */
+function _fitToMap(popup: MaplibrePopupLike, map: NativeMapLike): void {
+    const fit = (): void => {
+        const box = map.getContainer?.();
+        const el = popup.getElement?.();
+        if (!box || !el || !box.clientHeight) return;
+        const room = Math.max(96, Math.floor(box.clientHeight / 2) - POPUP_EDGE_ROOM);
+        el.style.setProperty("--gl-fi-popup-max-height", `${room}px`);
+    };
+    fit();
+    map.on?.("resize", fit);
+    _stopFitting = () => {
+        map.off?.("resize", fit);
+        _stopFitting = null;
+    };
+}
 
 // Retained so "Voir plus" opens the side-panel for the originating feature after
 // the popup DOM has been built, forwarding the same override layout if any.
@@ -68,10 +112,25 @@ function _detachKeyHandler(): void {
 
 /** Clears all popup state (no map/DOM side effects — the caller removes the popup). */
 function _resetState(): void {
+    // Before the node leaves the DOM: the focus still sits inside it when the popup was
+    // closed from within (Escape, close cross).
+    restoreFocus(_node);
+    _node = null;
+    _stopFitting?.();
     _detachKeyHandler();
     _currentDetail = null;
     _currentLayout = undefined;
     _popup = null;
+}
+
+/**
+ * The entity the open popup shows: its layer and identifier, or `null` when no popup is open
+ * or the entity has no identifier.
+ */
+export function getPopupFeature(): { layerId: string; featureId: string | number } | null {
+    const d = _currentDetail;
+    if (!_popup || !d || d.featureId === null || d.featureId === undefined) return null;
+    return { layerId: d.layerId, featureId: d.featureId };
 }
 
 /** Closes the popup and clears its state. */
@@ -100,6 +159,17 @@ function _panelWouldShow(
 }
 
 /**
+ * The element the focus returns to after a POINTER opening: the map's canvas, which
+ * MapLibre makes focusable. A click names no trigger, and without one the closing surface
+ * dropped the focus on `<body>`, sending a keyboard user back to the top of the page.
+ */
+function mapFocusTarget(map: Record<string, unknown>): HTMLElement | null {
+    const getCanvas = map.getCanvas;
+    const canvas: unknown = typeof getCanvas === "function" ? getCanvas.call(map) : null;
+    return canvas instanceof HTMLElement ? canvas : null;
+}
+
+/**
  * Handles a `geoleaf:feature:click` event and opens / replaces the popup.
  * `layout` — when given — fully overrides the auto-resolved layer binding
  * (no merge). No-op when MapLibre or the map is unavailable.
@@ -114,11 +184,25 @@ function _panelWouldShow(
  *
  * A layer that sends no field to the popup gets no popup: the click opens the side panel
  * directly when it has something to show for this entity, and nothing otherwise.
+ *
+ * An opening that names no `returnFocusTo` (a click on the map) names the map's canvas
+ * instead: closing the popup or the side panel then gives the focus back to the map.
  */
-export function handleClick(detail: GeoLeafFeatureClickDetail, layout?: SidePanelLayout): void {
+export function handleClick(
+    detail: GeoLeafFeatureClickDetail,
+    layout?: SidePanelLayout,
+    options?: FeatureSurfaceOpenOptions
+): void {
     const mgl = getMaplibre();
     const map = getNativeMap();
     if (!mgl || !map) return;
+    // Only an opening that names its trigger moves the focus INTO the popup: a mouse click
+    // on the map keeps the focus where it is, and only borrows the map as its return target.
+    const namedTrigger = !!options?.returnFocusTo;
+    if (!namedTrigger) {
+        const canvas = mapFocusTarget(map);
+        if (canvas) options = { ...options, returnFocusTo: canvas };
+    }
 
     // ⚠️ The former fallback — "no binding, so render every property" — is gone with
     // the `"all"` mode it duplicated. A layer that declares no reading paints nothing.
@@ -142,7 +226,7 @@ export function handleClick(detail: GeoLeafFeatureClickDetail, layout?: SidePane
         // more" was the panel's only door — the click opens the panel itself instead.
         if (fields.length === 0) {
             closePopup();
-            if (hasSidepanel) openSidePanel(detail);
+            if (hasSidepanel) openSidePanel(detail, undefined, options);
             return;
         }
     }
@@ -171,8 +255,11 @@ export function handleClick(detail: GeoLeafFeatureClickDetail, layout?: SidePane
         closePopup();
     });
 
-    // Replace any existing popup, then anchor the new one to the feature.
+    // Replace any existing popup, then anchor the new one to the feature. The trigger is
+    // named AFTER the close: closing the previous popup must not hand the focus to it.
     closePopup();
+    if (options?.returnFocusTo) setReturnFocus(options.returnFocusTo);
+    _node = node;
     _currentDetail = detail;
     _currentLayout = layout;
     _popup = new mgl.Popup({
@@ -188,6 +275,13 @@ export function handleClick(detail: GeoLeafFeatureClickDetail, layout?: SidePane
         .setDOMContent(node)
         .addTo(map);
     _popup.on("close", _resetState);
+    _fitToMap(_popup, map as NativeMapLike);
+    // A keyboard opening lands inside the popup. MapLibre already focuses its first
+    // focusable element (`focusAfterOpen`); a popup with none takes the focus on its root.
+    if (namedTrigger && !node.contains(document.activeElement)) {
+        node.tabIndex = -1;
+        node.focus();
+    }
 
     _keyHandler = (e: Event) => {
         if ((e as KeyboardEvent).key === "Escape") closePopup();

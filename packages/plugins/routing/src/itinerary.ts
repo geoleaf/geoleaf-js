@@ -111,9 +111,15 @@ function labels(): PanelLabels {
         origin: t("step.origin"),
         via: t("step.via"),
         destination: t("step.destination"),
-        moveUp: t("step.moveUp"),
-        moveDown: t("step.moveDown"),
-        remove: t("step.remove"),
+        list: t("steps.label"),
+        moveUp: (name) => t("step.moveUp").replace("{name}", name),
+        moveDown: (name) => t("step.moveDown").replace("{name}", name),
+        remove: (name) => t("step.remove").replace("{name}", name),
+        moved: (name, rank, count) =>
+            t("step.moved")
+                .replace("{name}", name)
+                .replace("{rank}", String(rank))
+                .replace("{count}", String(count)),
         leg: (metres, seconds) => `${formatDistance(metres)} · ${formatDuration(seconds)}`,
         total: (metres, seconds) => `${formatDistance(metres)} · ${formatDuration(seconds)}`,
         failure: (reason) => t(`error.${FAILURE_KEYS[reason] ?? "http"}`),

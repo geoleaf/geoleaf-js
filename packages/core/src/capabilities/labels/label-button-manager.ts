@@ -26,14 +26,23 @@ import type {
 /** GeoJSON core typed via the labels structural accessor (no `any`). */
 const _GeoJSONCore = GeoJSONCore as unknown as LabelsGeoJSONCore;
 
-function _buildLabelToggleButton(): HTMLButtonElement {
+/**
+ * Builds the labels toggle of one layer row. Its name says which layer — `layerName`, the
+ * label the row shows — since every row carries one; without it a screen reader listed the
+ * same « Afficher/masquer les étiquettes » once per layer. The glyph is decoration.
+ */
+function _buildLabelToggleButton(layerName: string | null): HTMLButtonElement {
     const labelToggle = domCreate("button", "gl-layer-manager__label-toggle");
     labelToggle.type = "button";
-    labelToggle.setAttribute("aria-label", getLabel("aria.labels.toggle"));
+    labelToggle.setAttribute(
+        "aria-label",
+        layerName ? getLabel("aria.labels.toggle_named", layerName) : getLabel("aria.labels.toggle")
+    );
     labelToggle.disabled = true;
     labelToggle.classList.add("gl-layer-manager__label-toggle--disabled");
     const iconSpan = document.createElement("span");
     iconSpan.className = "gl-layer-manager__label-toggle-icon";
+    iconSpan.setAttribute("aria-hidden", "true");
     iconSpan.textContent = "🏷️";
     labelToggle.appendChild(iconSpan);
     labelToggle.title = getLabel("aria.labels.toggle");
@@ -81,7 +90,11 @@ const LabelButtonManager: LabelButtonManagerApi = {
         }
         const existingButton = controlsContainer.querySelector(".gl-layer-manager__label-toggle");
         if (existingButton) return existingButton as HTMLElement;
-        const labelToggle = _buildLabelToggleButton();
+        const rowLabel = controlsContainer
+            .closest("[data-layer-id]")
+            ?.querySelector(".gl-layer-manager__label")
+            ?.textContent?.trim();
+        const labelToggle = _buildLabelToggleButton(rowLabel || null);
         const onLabelToggle = _buildLabelToggleHandler(labelToggle, layerId);
         _UIComponents.attachEventHandler(labelToggle, "click", onLabelToggle);
         const visibilityToggle = controlsContainer.querySelector(".gl-layer-manager__item-toggle");

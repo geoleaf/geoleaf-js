@@ -109,7 +109,9 @@ body.gl-theme-dark .geoleaf-ctrl a:hover {
    The badge is built by the kernel's network detector, which sets everything but this.
 ===================================================== */
 .geoleaf-offline-badge-control {
-    top: 0;
+    /* The sync strip opens on the same event, over the map: like every surface anchored to the
+       top, the badge adds the strip's published height (`0px` while nothing occupies the band). */
+    top: var(--gl-map-top-inset, 0px);
 }
 
 /* 🛑 On a phone the theme selector takes the top row, from the toolbar to the right edge:
@@ -117,7 +119,7 @@ body.gl-theme-dark .geoleaf-ctrl a:hover {
    down. It drops below the row instead. */
 @media (max-width: 768px) {
     .geoleaf-offline-badge-control {
-        top: 56px;
+        top: calc(56px + var(--gl-map-top-inset, 0px));
     }
 }
 
@@ -132,4 +134,11 @@ body.gl-theme-dark .geoleaf-ctrl a:hover {
         calc(-1 * max(var(--gl-attrib-clearance, 0px), var(--gl-sheet-peek-clearance, 0px)))
     );
     transition: transform 160ms ease-out;
+}
+
+/* MapLibre's corner, lifted above the credit line: Outside the accessibility floor, which reaches GeoLeaf's own elements only. */
+@media (prefers-reduced-motion: reduce) {
+    .maplibregl-ctrl-bottom-left {
+        transition: none;
+    }
 }

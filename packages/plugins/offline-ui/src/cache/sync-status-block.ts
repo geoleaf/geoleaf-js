@@ -151,17 +151,24 @@ async function _refresh(root: HTMLElement): Promise<void> {
  */
 export function buildSyncStatusBlock(self: CacheControlState, bodyEl: HTMLElement): void {
     const root = createElement("div", "gl-cache-sync-status", bodyEl);
-    root.setAttribute("role", "status");
-    root.setAttribute("aria-live", "polite");
+    // 🛑 The live region is the TEXT, not the block: the block also holds the sync button, and a
+    // live region that contains a control is read out again whenever the control changes.
+    const text = createElement("span", "gl-cache-sync-status__text", root);
+    text.setAttribute("role", "status");
 
-    createElement("span", "gl-cache-sync-status__dot", root);
-    createElement("span", "gl-cache-sync-status__net", root);
-    const sep = createElement("span", "gl-cache-sync-status__sep", root);
+    createElement("span", "gl-cache-sync-status__dot", text);
+    createElement("span", "gl-cache-sync-status__net", text);
+    const sep = createElement("span", "gl-cache-sync-status__sep", text);
     sep.textContent = "·";
-    createElement("span", "gl-cache-sync-status__pending", root);
-    const quar = createElement("span", "gl-cache-sync-status__quarantine", root);
+    sep.setAttribute("aria-hidden", "true");
+    createElement("span", "gl-cache-sync-status__pending", text);
+    const quar = createElement("span", "gl-cache-sync-status__quarantine", text);
     quar.hidden = true;
-    createElement("span", "gl-cache-sync-status__last", root);
+    createElement("span", "gl-cache-sync-status__last", text);
+    // A space between the parts: the block lays them out by `gap`, which a screen reader does
+    // not hear — it read « Rien en attentejamais synchronisé ». A flex container does not
+    // render whitespace-only text, so nothing moves on screen.
+    for (const part of [...text.children].slice(0, -1)) part.after(" ");
 
     const action = createElement("button", "gl-cache-sync-status__action", root);
     action.type = "button";

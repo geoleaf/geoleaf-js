@@ -236,14 +236,19 @@ describe("options communes aux deux présentations", () => {
         fillAndSubmit();
         await vi.advanceTimersByTimeAsync(0);
         const submit = panel.querySelector<HTMLButtonElement>("button[type=submit]")!;
-        const error = document.getElementById("gc-error")!;
-        expect(submit.disabled).toBe(true);
-        expect(error.textContent).toContain("3 s");
-        await vi.advanceTimersByTimeAsync(1000);
-        expect(error.textContent).toContain("2 s");
-        await vi.advanceTimersByTimeAsync(2000);
+        // The countdown has a line of its own, which is not live: the error line, an alert,
+        // read it out again at every tick.
+        const hold = document.getElementById("gc-hold")!;
+        // Held, not disabled: the focus stays where the user left it during the countdown.
+        expect(submit.getAttribute("aria-disabled")).toBe("true");
         expect(submit.disabled).toBe(false);
-        expect(error.hidden).toBe(true);
+        expect(hold.textContent).toContain("3 s");
+        expect(submit.getAttribute("aria-describedby")).toBe("gc-hold");
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(hold.textContent).toContain("2 s");
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(submit.hasAttribute("aria-disabled")).toBe(false);
+        expect(hold.hidden).toBe(true);
         (panel.querySelector(".gc-close") as HTMLButtonElement).click();
     });
 
@@ -257,7 +262,9 @@ describe("options communes aux deux présentations", () => {
         await vi.waitFor(() =>
             expect(document.getElementById("gc-error")!.textContent).toContain("plus tard")
         );
-        expect(panel.querySelector<HTMLButtonElement>("button[type=submit]")!.disabled).toBe(false);
+        const submit = panel.querySelector<HTMLButtonElement>("button[type=submit]")!;
+        expect(submit.disabled).toBe(false);
+        expect(submit.hasAttribute("aria-disabled")).toBe(false);
         (panel.querySelector(".gc-close") as HTMLButtonElement).click();
     });
 });

@@ -137,7 +137,19 @@
         margin-top: 12px;
     }
 
+    /* The main image and the thumbnails are <button>s (keyboard reachable): reset the
+       native button chrome so they draw exactly as the former <div>s. */
+    .gl-poi-gallery__main,
+    .gl-poi-gallery__thumb {
+        display: block;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        appearance: none;
+    }
+
     .gl-poi-gallery__main {
+        border: 0;
         width: 100%;
         aspect-ratio: 16/10;
         overflow: hidden;
@@ -160,7 +172,10 @@
     }
 
     .gl-poi-gallery__main::after {
+        /* Decoration: an empty alternative keeps the glyph out of the button's name. The
+           first declaration is the fallback of an engine that does not read the second. */
         content: "🔍";
+        content: "🔍" / "";
         position: absolute;
         top: 12px;
         right: 12px;
@@ -177,7 +192,8 @@
         transition: opacity 0.2s ease;
     }
 
-    .gl-poi-gallery__main:hover::after {
+    .gl-poi-gallery__main:hover::after,
+    .gl-poi-gallery__main:focus-visible::after {
         opacity: 1;
     }
 
@@ -204,6 +220,7 @@
     }
 
     .gl-poi-gallery__thumb {
+        background: none;
         flex: 0 0 80px;
         height: 60px;
         overflow: hidden;

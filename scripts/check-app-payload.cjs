@@ -134,11 +134,12 @@ const DETAIL = process.argv.includes("--detail");
 // names, i.e. a few hundred bytes. 5 % is ~58 KB — nobody gets there without meaning
 // to. The budget is then edited BY HAND, with the matching history line.
 //
-//   deploy-core : 1,245.4 measured → warn 1,271, fail 1,308
-//   deploy-full : 1,286.4 measured → warn 1,313, fail 1,351
+//   deploy-core : 1,304.2 measured → warn 1,331, fail 1,370
+//   deploy-full : 1,351.2 measured → warn 1,379, fail 1,419
 //
 // ⚠️ These two lines read `1,192.5 → 1,217 / 1,253` and `1,223.9 → 1,249 / 1,286` from
-// 08/08 to 05/10/2026. The anchoring they describe is the LAST line of the history below
+// 08/08 to 05/10/2026, then `1,245.4 → 1,271 / 1,308` and `1,286.4 → 1,313 / 1,351` until
+// 06/12/2026. The anchoring they describe is the LAST line of the history below
 // that says so, not the last line of the history.
 //
 // 📉 Ratchet history, so the descent is readable and a climb shows:
@@ -153,6 +154,22 @@ const DETAIL = process.argv.includes("--detail");
 //                              RE-ANCHORED — the only climb that spends margin, see below
 //   17/10 — 1,273.6 / 1,315.8  (+28.2 / +29.4 KB gz, of which MapLibre 6.7.0 → 6.12.0
 //                              ≈ +15) 🔺 climb — WARNING LINE ONLY re-anchored, see below
+//   06/12 — 1,304.2 / 1,351.2  (+30.6 / +35.4 KB gz, itemised below) 🔺 CLIMB,
+//                              BOTH LINES RE-ANCHORED, see below
+//
+// 🔺 **FIFTH CLIMB — 06/12/2026, on the maintainer's decision: both lines re-anchored.**
+// `deploy-full` crossed its fail line, 1,351.2 / 1,351, on the run that closed a set of
+// fixes worth +0.3 KB; the green run before them already read 1,350.9. This time the
+// growth is itemised, by rebuilding the tree as it stood before the accessibility work
+// came in and weighing it with this very script:
+//   · 17/10 → that tree: +13.4 / +17.0 KB gz — two months of plugin and profile work;
+//   · that tree → 06/12: +17.2 / +18.4 KB gz — the accessibility work (accessible names,
+//     keyboard paths, live regions, the map's text description, the entity list), plus
+//     the 0.3 KB of the fixes that tripped the gate.
+// The split at that point: shell 590.8 / 636.6, first-screen data 696.2 on both. The
+// re-anchoring hands out a fresh 5 % (65.8 / 67.8 KB gz). Putting `cog` back eager
+// (≈ 99 KB gz) would land near 1,450 on `deploy-full`, 31 KB over the new wall —
+// computed from the 17/10 measurement, not re-seen on this anchoring.
 //
 // 🔺 **FOURTH CLIMB — 17/10/2026, on the maintainer's decision: the WARNING line alone is
 // re-anchored, the FAIL line is not.** Both variants had crossed their warning (1,273.6 >
@@ -252,8 +269,8 @@ const DETAIL = process.argv.includes("--detail");
 // `build-deploy.cjs`, at the `GEOJSON_TOLERANCE_DEG` comment. Do not "reclaim" those
 // 25 KB without re-reading that record.
 const BUDGETS = {
-    "deploy-core": { warn: 1300, fail: 1308 },
-    "deploy-full": { warn: 1343, fail: 1351 },
+    "deploy-core": { warn: 1331, fail: 1370 },
+    "deploy-full": { warn: 1379, fail: 1419 },
 };
 
 // Variants deliberately out of budget, with their reason. ⚠️ The reason is not

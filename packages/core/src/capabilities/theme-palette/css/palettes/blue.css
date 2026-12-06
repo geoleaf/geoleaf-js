@@ -60,7 +60,7 @@
         --gl-color-bg-surface: #e1ecf8;
         --gl-color-bg-surface-muted: #f3f7ff;
         --gl-color-bg-overlay: rgba(255, 255, 255, 0.82);
-        --gl-color-text-muted: #64748b;
+        --gl-color-text-muted: #56657a; /* 4.96:1 on the tinted surface */
 
         /* Accent (boutons, icônes, toggles actifs) – BLEU */
         --gl-color-accent: #2563eb; /* Bleu principal */
@@ -104,6 +104,7 @@
         --gl-color-accent-contrast: #f9fafb;
         --gl-color-accent-hover: #1d4ed8;
         --gl-color-accent-text: #1d4ed8;
+        --gl-color-state-indicator: var(--gl-color-accent-text);
 
         /* Aliases utilitaires pour harmoniser toutes les couches UI */
 
@@ -124,7 +125,7 @@
         --gl-color-bg-surface: #f8f8fd;
         --gl-color-bg-surface-muted: #f8f8fd;
         --gl-color-bg-overlay: rgba(255, 255, 255, 0.82);
-        --gl-color-text-muted: #64748b;
+        --gl-color-text-muted: #56657a;
 
         /* Accent bleu */
         --gl-color-accent: #2563eb;
@@ -182,6 +183,7 @@
         --gl-color-accent-contrast: #020617;
         --gl-color-accent-hover: #7dd3fc;
         --gl-color-accent-text: #38bdf8;
+        --gl-color-state-indicator: var(--gl-color-accent-text);
 
         --gl-color-legend-bg: rgba(15, 23, 42, 0.82);
         --gl-color-legend-border: rgba(30, 64, 175, 0.9);

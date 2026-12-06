@@ -47,6 +47,56 @@ describe("floating-menu", () => {
     // initMenu / DOM creation
     // -------------------------------------------------------------------------
 
+    /**
+     * 🛑 The menu was mouse-only: opening it left the focus on the map toolbar, nothing inside
+     * answered an arrow or Escape, and its handle was hidden from assistive technology.
+     */
+    describe("keyboard — a toolbar the keyboard can reach, walk and leave", () => {
+        const press = (target: Element, key: string): void => {
+            target.dispatchEvent(
+                new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+            );
+        };
+        // A detached element cannot take the focus: the mock map's container goes in the page.
+        beforeEach(() => {
+            document.body.appendChild(container);
+        });
+        afterEach(() => {
+            container.remove();
+        });
+
+        it("is a named toolbar; opening moves the focus in, Escape gives it back", () => {
+            initMenu(getMeasureConfig(), {});
+            const menu = container.querySelector<HTMLElement>(".gl-measure-menu")!;
+            expect(menu.getAttribute("role")).toBe("toolbar");
+            expect(menu.getAttribute("aria-label")).toBeTruthy();
+            const opener = document.createElement("button");
+            document.body.appendChild(opener);
+            opener.focus();
+            toggleMeasureMenu();
+            const first = menu.querySelector<HTMLButtonElement>("button[data-tool]")!;
+            expect(document.activeElement).toBe(first);
+            press(first, "ArrowDown");
+            expect(menu.contains(document.activeElement)).toBe(true);
+            expect(document.activeElement).not.toBe(first);
+            press(document.activeElement!, "Escape");
+            expect(menu.classList.contains("gl-measure-menu--hidden")).toBe(true);
+            expect(document.activeElement).toBe(opener);
+            opener.remove();
+        });
+
+        it("its handle is a named control the keyboard reaches; the scroll arrows are not tools", () => {
+            initMenu(getMeasureConfig(), {});
+            const handle = container.querySelector<HTMLElement>(".gl-measure-menu__handle")!;
+            expect(handle.tabIndex).toBe(0);
+            expect(handle.getAttribute("aria-label")).toBeTruthy();
+            expect(handle.hasAttribute("aria-hidden")).toBe(false);
+            for (const nav of container.querySelectorAll<HTMLElement>(".gl-measure-menu__nav")) {
+                expect(nav.tabIndex).toBe(-1);
+            }
+        });
+    });
+
     it("initMenu creates .gl-measure-root in the map container", () => {
         initMenu(getMeasureConfig(), {});
         expect(container.querySelector(".gl-measure-root")).not.toBeNull();
@@ -160,8 +210,17 @@ describe("floating-menu", () => {
         initMenu(getMeasureConfig(), { onToolSelect });
         toggleMeasureMenu();
         const distBtn = container.querySelector<HTMLButtonElement>('button[data-tool="distance"]')!;
-        distBtn.click();
-        expect(onToolSelect).toHaveBeenCalledWith("distance");
+        distBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+        expect(onToolSelect).toHaveBeenCalledWith("distance", undefined);
+    });
+
+    it("a tool pressed from the keyboard hands its button over, for a keyboard run", () => {
+        const onToolSelect = vi.fn();
+        initMenu(getMeasureConfig(), { onToolSelect });
+        toggleMeasureMenu();
+        const distBtn = container.querySelector<HTMLButtonElement>('button[data-tool="distance"]')!;
+        distBtn.click(); // `detail === 0`, as Enter or Space on the button
+        expect(onToolSelect).toHaveBeenCalledWith("distance", distBtn);
     });
 
     it("clicking the active tool button disarms it (calls onToolSelect(null))", () => {
@@ -169,9 +228,11 @@ describe("floating-menu", () => {
         initMenu(getMeasureConfig(), { onToolSelect });
         toggleMeasureMenu();
         const distBtn = container.querySelector<HTMLButtonElement>('button[data-tool="distance"]')!;
-        distBtn.click(); // arm
-        distBtn.click(); // disarm
-        expect(onToolSelect).toHaveBeenLastCalledWith(null);
+        const pointer = (): boolean =>
+            distBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+        pointer(); // arm
+        pointer(); // disarm
+        expect(onToolSelect).toHaveBeenLastCalledWith(null, undefined);
     });
 
     it("clicking a tool button adds --active class and sets aria-pressed=true", () => {
@@ -513,13 +574,22 @@ describe("floating-menu", () => {
         expect(tip.classList.contains("gl-is-visible")).toBe(true);
     });
 
-    it("tooltip hides on mouseleave", () => {
-        initMenu(getMeasureConfig(), {});
-        const btn = container.querySelector<HTMLElement>("[data-tooltip]")!;
-        btn.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-        btn.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
-        const tip = container.querySelector<HTMLElement>(".gl-measure-tooltip")!;
-        expect(tip.classList.contains("gl-is-visible")).toBe(false);
+    it("tooltip hides on mouseleave, after the delay that lets the pointer reach it", () => {
+        vi.useFakeTimers();
+        try {
+            initMenu(getMeasureConfig(), {});
+            const btn = container.querySelector<HTMLElement>("[data-tooltip]")!;
+            btn.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+            btn.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
+            const tip = container.querySelector<HTMLElement>(".gl-measure-tooltip")!;
+            // WCAG 1.4.13: still shown while the pointer travels to it…
+            expect(tip.classList.contains("gl-is-visible")).toBe(true);
+            vi.runAllTimers();
+            // …and gone once the delay has run out.
+            expect(tip.classList.contains("gl-is-visible")).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("tooltip hides on focusout", () => {
@@ -675,7 +745,7 @@ describe("floating-menu — arming path (finding #1)", () => {
         const onToolSelect = vi.fn();
         initMenu(getMeasureConfig(), { onToolSelect });
         selectTool("polygon");
-        expect(onToolSelect).toHaveBeenCalledWith("polygon");
+        expect(onToolSelect).toHaveBeenCalledWith("polygon", undefined);
         expect(getCurrentTool()).toBe("polygon");
     });
 

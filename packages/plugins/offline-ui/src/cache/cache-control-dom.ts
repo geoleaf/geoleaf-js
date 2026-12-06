@@ -32,6 +32,7 @@ export function buildStructure(self: CacheControlState): void {
     const iconSpan = document.createElement("span");
     iconSpan.className = "gl-cache-control__icon";
     iconSpan.textContent = "\u{1F4BE}";
+    iconSpan.setAttribute("aria-hidden", "true");
     const textNode = document.createTextNode(" " + t("storage.toolbar.button"));
     titleEl.appendChild(iconSpan);
     titleEl.appendChild(textNode);
@@ -45,6 +46,9 @@ export function buildStructure(self: CacheControlState): void {
         self._toggleBtn = toggleBtn;
         toggleBtn.type = "button";
         toggleBtn.setAttribute("aria-label", t("storage.toolbar.button"));
+        // A disclosure: it says whether the panel is open, and which element it opens.
+        toggleBtn.setAttribute("aria-controls", "gl-cache-control-body");
+        toggleBtn.setAttribute("aria-expanded", String(!self.options.collapsed));
         toggleBtn.textContent = "\u27F1";
 
         toggleBtn.addEventListener("click", (ev) => {
@@ -54,6 +58,7 @@ export function buildStructure(self: CacheControlState): void {
     }
 
     self._bodyEl = createElement("div", "gl-cache-control__body", wrapper);
+    self._bodyEl.id = "gl-cache-control-body";
 
     if (self.options.collapsed && container) {
         container.classList.add("gl-cache-control--collapsed");
@@ -136,6 +141,7 @@ function buildAdministrationBlocks(self: CacheControlState, bodyEl: HTMLElement)
     const statusIcon = document.createElement("span");
     statusIcon.className = "gl-cache-status__icon";
     statusIcon.textContent = "\u{1F4CA}";
+    statusIcon.setAttribute("aria-hidden", "true");
     const statusLabel = document.createElement("span");
     statusLabel.className = "gl-cache-status__label";
     statusLabel.textContent = t("storage.status.title");
@@ -147,9 +153,12 @@ function buildAdministrationBlocks(self: CacheControlState, bodyEl: HTMLElement)
     statusToggleBtn.type = "button";
     statusToggleBtn.textContent = "\u25BC";
     statusToggleBtn.setAttribute("aria-label", t("storage.status.title"));
+    statusToggleBtn.setAttribute("aria-controls", "gl-cache-status-info");
+    statusToggleBtn.setAttribute("aria-expanded", "true");
 
     // Collapsible content container
     const statusInfo = createElement("div", "gl-cache-status__info", statusSection);
+    statusInfo.id = "gl-cache-status-info";
     statusInfo.style.display = "block"; // Open by default
 
     // Status rows
@@ -194,6 +203,7 @@ function buildDownloadButton(self: CacheControlState, actionsSection: HTMLElemen
     const dlIcon = document.createElement("span");
     dlIcon.className = "gl-btn__icon";
     dlIcon.textContent = "\u2B07\uFE0F";
+    dlIcon.setAttribute("aria-hidden", "true");
     const dlText = document.createElement("span");
     dlText.className = "gl-btn__text";
     dlText.textContent = t("storage.download.btn");
@@ -215,6 +225,7 @@ function buildClearButton(self: CacheControlState, actionsSection: HTMLElement):
     const clearIcon = document.createElement("span");
     clearIcon.className = "gl-btn__icon";
     clearIcon.textContent = "\u{1F5D1}\uFE0F";
+    clearIcon.setAttribute("aria-hidden", "true");
     const clearText = document.createElement("span");
     clearText.className = "gl-btn__text";
     clearText.textContent = t("storage.download.clearBtn");
@@ -229,7 +240,12 @@ function buildProgress(self: CacheControlState, bodyEl: HTMLElement): void {
     progressEl.id = "gl-cache-progress";
     progressEl.style.display = "none";
 
+    // A progress bar named by its text line, which also states the value in words.
     const progressBar = createElement("div", "gl-cache-progress__bar", progressEl);
+    progressBar.setAttribute("role", "progressbar");
+    progressBar.setAttribute("aria-valuemin", "0");
+    progressBar.setAttribute("aria-valuemax", "100");
+    progressBar.setAttribute("aria-labelledby", "gl-cache-progress-text");
     const progressFill = createElement("div", "gl-cache-progress__fill", progressBar);
     self._progressFill = progressFill;
     progressFill.id = "gl-cache-progress-fill";
@@ -246,6 +262,7 @@ function buildProgress(self: CacheControlState, bodyEl: HTMLElement): void {
     const stopIcon = document.createElement("span");
     stopIcon.className = "gl-btn__icon";
     stopIcon.textContent = "\u23F9\uFE0F";
+    stopIcon.setAttribute("aria-hidden", "true");
     const stopText = document.createElement("span");
     stopText.className = "gl-btn__text";
     stopText.textContent = t("storage.download.stop");
@@ -264,6 +281,7 @@ function buildLayerSelectionSection(self: CacheControlState, parentEl: HTMLEleme
     const layerIcon = document.createElement("span");
     layerIcon.className = "gl-cache-layers__icon";
     layerIcon.textContent = "\u2699\uFE0F";
+    layerIcon.setAttribute("aria-hidden", "true");
     const layerLabel = document.createElement("span");
     layerLabel.className = "gl-cache-layers__label";
     layerLabel.textContent = t("storage.config.title");
@@ -275,9 +293,12 @@ function buildLayerSelectionSection(self: CacheControlState, parentEl: HTMLEleme
     layersToggleBtn.type = "button";
     layersToggleBtn.textContent = "\u25BC";
     layersToggleBtn.setAttribute("aria-label", t("storage.config.title"));
+    layersToggleBtn.setAttribute("aria-controls", "gl-cache-layers-content");
+    layersToggleBtn.setAttribute("aria-expanded", "true");
 
     // Collapsible content container
     self._layersContent = createElement("div", "gl-cache-layers__content", layersSection);
+    self._layersContent.id = "gl-cache-layers-content";
     self._layersContent.style.display = "block"; // Open by default
 
     // Placeholder - will be populated by _populateLayerSelection

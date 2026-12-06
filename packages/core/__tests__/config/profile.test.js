@@ -122,6 +122,20 @@ describe("config/profile", () => {
             expect(ProfileManager.getActiveProfile()).toEqual(profileData);
         });
 
+        // A profile served by another server is addressed by an absolute base, often written
+        // with its trailing slash. Joined as-is it produced `…/geoleaf//p1/profile.json` —
+        // merged by nginx, a 404 on an object store that keys `//` apart.
+        test("an absolute base with a trailing slash asks profile.json without a doubled slash", async () => {
+            const cfg = {
+                data: { activeProfile: "p1", profilesBasePath: "https://cdn.test/geoleaf/" },
+            };
+            ProfileManager.init(cfg);
+            fetchJsonMock.mockResolvedValue({ layers: [] });
+            await ProfileManager.loadActiveProfileResources({});
+            const url = fetchJsonMock.mock.calls[0][0];
+            expect(url.startsWith("https://cdn.test/geoleaf/p1/profile.json")).toBe(true);
+        });
+
         test("non-legacy path: creates profiles object when missing", async () => {
             const cfg = { data: { activeProfile: "p1" } };
             ProfileManager.init(cfg);

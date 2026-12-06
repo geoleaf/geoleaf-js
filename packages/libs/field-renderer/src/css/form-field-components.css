@@ -150,6 +150,8 @@
 }
 
 .gl-form-tags__wrap:focus-within {
+    /* Painted by forced colours, where the ring below (a shadow) is dropped. */
+    outline: 2px solid transparent;
     border-color: var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
     box-shadow: 0 0 0 3px var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
 }

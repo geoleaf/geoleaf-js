@@ -150,8 +150,9 @@ export function chooseDialog(opts: ChooseDialogOptions): Promise<string | null> 
             role: "alertdialog",
             onDismiss: () => settle(onDismiss),
             fill(panel) {
+                let title: HTMLElement | undefined;
                 if (opts.title) {
-                    const title = createEl("h2", "gl-form-modal__delete-title");
+                    title = createEl("h2", "gl-form-modal__delete-title");
                     title.textContent = opts.title;
                     panel.appendChild(title);
                 }
@@ -176,19 +177,21 @@ export function chooseDialog(opts: ChooseDialogOptions): Promise<string | null> 
                     firstButton ??= btn;
                 }
                 panel.appendChild(footer);
+
+                // Named by its heading and described by its question; a message-only dialog is
+                // named by the question itself — the one text it has.
+                // Default focus on the FIRST action, which callers must keep safe. The button
+                // is CAPTURED at fill time rather than re-queried from the panel: a lookup
+                // would re-couple this code to a CSS class to find an object it just created.
+                return title
+                    ? {
+                          title,
+                          description: body,
+                          ...(firstButton && { initialFocus: firstButton }),
+                      }
+                    : { title: body, ...(firstButton && { initialFocus: firstButton }) };
             },
         });
-
-        // Default focus on the FIRST action, which callers must keep safe.
-        // ⚠️ The button is CAPTURED at fill time rather than re-queried from
-        // the panel: the selector lookup required a type assertion the
-        // useless-assertion rule flags, and above all it re-coupled this code
-        // to a CSS class name to find an object it had just created.
-        // ⚠️ REDUNDANT and kept as such: activating the trap already does
-        // `focusable[0].focus()` and this button IS the panel's first.
-        // This line thus only protects against a future DOM reordering — it
-        // does not carry the behaviour today. Measured: removing it turns no test red.
-        firstButton?.focus();
 
         shell.overlay.addEventListener("click", (e) => {
             if (e.target === shell.overlay) settle(onDismiss);

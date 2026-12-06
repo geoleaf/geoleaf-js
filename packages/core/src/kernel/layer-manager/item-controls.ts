@@ -85,6 +85,13 @@ function renderToggleControls(item: LMItem, mainRow: HTMLElement, itemEl: HTMLEl
         className: "gl-layer-manager__item-toggle",
         title: getLabel("aria.layer.toggle"),
     });
+    // The name says WHICH layer: the shared `title` was the same on every row, so a screen
+    // reader listed « Afficher / masquer la couche » as many times as there are layers.
+    // The on / off state is `aria-pressed`.
+    toggleBtn.setAttribute(
+        "aria-label",
+        getLabel("aria.layer.toggle_named", item.label || item.id)
+    );
 
     // Attach the toggle handler (checkLayerVisibility injected as a callback)
     attachToggleHandler(

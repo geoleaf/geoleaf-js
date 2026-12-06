@@ -25,6 +25,7 @@
 import { Log } from "../../utils/log/index.js";
 import { styleDocumentStore } from "../../utils/loaders/style-cache.js";
 import { ensureGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
 import {
     ensureProfileSpriteInjectedSync,
     isProfileSpriteReady,
@@ -266,7 +267,7 @@ function _resolveStyleFilePath(
     const dataCfg = Config?.get
         ? (Config.get("data") as { profilesBasePath?: string } | null)
         : null;
-    const profilesBasePath = dataCfg?.profilesBasePath ?? "profiles";
+    const profilesBasePath = normalizeProfilesBasePath(dataCfg?.profilesBasePath, "profiles");
     return `${profilesBasePath}/${profileId}/${layerDir}/${stylesDir}/${styleFile}`;
 }
 

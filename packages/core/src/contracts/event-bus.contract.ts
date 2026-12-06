@@ -187,9 +187,10 @@ export interface GeoLeafFeatureClickDetail {
  * Detail payload for `geoleaf:feature:hover`.
  *
  * Dispatched on pointer move (`phase: "move"`) and leave (`phase: "leave"`) over
- * an interactive GeoJSON / vector-tile feature. `zIndex` lets a consumer show
- * only the topmost overlapping layer's tooltip. On `"leave"`, feature fields are
- * reset (`featureId: null`, empty `properties`).
+ * an interactive GeoJSON / vector-tile feature — and, for the keyboard, when an entry of the
+ * map-access entity list takes the focus (`"move"`) or loses it (`"leave"`), with a `zIndex`
+ * above every layer. `zIndex` lets a consumer show only the topmost overlapping layer's
+ * tooltip. On `"leave"`, feature fields are reset (`featureId: null`, empty `properties`).
  */
 export interface GeoLeafFeatureHoverDetail {
     /** GeoLeaf layer id the feature belongs to. */

@@ -517,6 +517,47 @@ function _scanProfileNeeds(node) {
     return out;
 }
 
+// The page's own words: the skip link, the level-one heading and the <title>.
+//
+// The shell owns these three, not the core: they are the PAGE, and an integrator mounting the
+// map in a page of their own writes them there. `index.html` carries French starting values
+// (like its `lang`); once the boot has resolved the language and the profile, they are replaced.
+// The title is the profile's display title, "GeoLeaf" when it declares none — the same reading
+// as the map canvas's name (`maplibre-locale.ts`), so the page and the map name the same thing.
+(function () {
+    const gl = window.GeoLeaf;
+    if (!gl?.I18n || !gl?.Config) return;
+    gl.I18n.registerDict("app", {
+        fr: { "app.skip_to_map": "Aller à la carte" },
+        en: { "app.skip_to_map": "Skip to map" },
+        es: { "app.skip_to_map": "Ir al mapa" },
+        pt: { "app.skip_to_map": "Ir para o mapa" },
+        it: { "app.skip_to_map": "Vai alla mappa" },
+        de: { "app.skip_to_map": "Zur Karte springen" },
+    });
+    const profileTitle = () => {
+        const profile = gl.Config.getActiveProfile?.() ?? {};
+        for (const v of [profile.displayLabel, profile.label]) {
+            if (typeof v === "string" && v.trim() !== "") return v.trim();
+        }
+        return null;
+    };
+    document.addEventListener(
+        "geoleaf:app:ready",
+        () => {
+            const skip = document.querySelector(".gl-skip-link");
+            if (skip) skip.textContent = gl.I18n.getLabel("app.skip_to_map");
+            const title = profileTitle();
+            if (!title) return;
+            const heading = document.getElementById("gl-app-title");
+            if (heading) heading.textContent = title;
+            // i18n-neutral: the profile's own title and the product name, never translated
+            document.title = `${title} — GeoLeaf`;
+        },
+        { once: true }
+    );
+})();
+
 // The GeoJSON worker's URL, with its content token.
 //
 // The core finds its worker by itself — `geojson-worker.js`, next to the bundle — and asks for

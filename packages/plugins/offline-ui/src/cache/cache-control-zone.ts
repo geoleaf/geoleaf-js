@@ -114,6 +114,7 @@ export function buildZoneSelectionSection(self: CacheControlState, parentEl: HTM
     const icon = document.createElement("span");
     icon.className = "gl-cache-zone__icon";
     icon.textContent = "\u{1F5FA}️";
+    icon.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
     label.className = "gl-cache-zone__label";
     label.textContent = t("storage.zone.title");
@@ -170,6 +171,8 @@ export function buildZoneSelectionSection(self: CacheControlState, parentEl: HTM
     for (const z of ZOOM_CEILINGS) {
         const opt = document.createElement("option");
         opt.value = String(z);
+        // The select itself is named by its <label>.
+        // i18n-neutral: zoom-level notation (« z12 »), the same in every language
         opt.textContent = `z${z}`;
         if (z === DEFAULT_CEILING) opt.selected = true;
         select.appendChild(opt);

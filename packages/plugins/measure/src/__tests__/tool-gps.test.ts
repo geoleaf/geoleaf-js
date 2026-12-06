@@ -477,6 +477,19 @@ describe("Space key", () => {
         expect(getEngineCollection().features).toHaveLength(0);
     });
 
+    it("leaves Space to a button of the page: the GPS measure goes on", () => {
+        const onStop = vi.fn();
+        activateGps(map, onStop);
+        geo._firePosition(COORD_A, makeTs(0));
+        geo._firePosition(COORD_B, makeTs(0, 10_000));
+        const button = document.createElement("button");
+        document.body.append(button);
+        button.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+        expect(onStop).not.toHaveBeenCalled();
+        expect(getEngineCollection().features).toHaveLength(0);
+        button.remove();
+    });
+
     it("Space → calls onStop callback", () => {
         const onStop = vi.fn();
         activateGps(map, onStop);

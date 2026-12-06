@@ -105,6 +105,34 @@ describe("share-modal", () => {
         expect(document.activeElement).toBe(document.querySelector(".gl-share-modal__copy"));
     });
 
+    // The drawn code landed in an `aria-live` container: a screen reader read the raw SVG
+    // markup or nothing, and the code itself had no name. « Copied » changed the button's
+    // text only, which a screen reader does not re-read on its own.
+    test("the QR code is ONE named image, outside any live region", async () => {
+        openShareModal();
+        document.querySelector(".gl-share-modal__qr-btn").click();
+        await vi.waitFor(() =>
+            expect(document.querySelector(".gl-share-modal__qr-container svg")).not.toBeNull()
+        );
+        const container = document.querySelector(".gl-share-modal__qr-container");
+        expect(container.hasAttribute("aria-live")).toBe(false);
+        expect(container.getAttribute("role")).toBe("img");
+        expect(container.getAttribute("aria-label")).toBeTruthy();
+    });
+
+    test("the copy outcome is announced, not only written on the button", async () => {
+        Object.defineProperty(navigator, "clipboard", {
+            value: { writeText: vi.fn(() => Promise.resolve()) },
+            configurable: true,
+        });
+        openShareModal();
+        const copyBtn = document.querySelector(".gl-share-modal__copy");
+        copyBtn.click();
+        await vi.waitFor(() => expect(copyBtn.classList.contains("gl-is-success")).toBe(true));
+        const said = document.querySelector("[data-gl-key='share:copy']");
+        expect(said?.dataset.glText).toBe(copyBtn.textContent);
+    });
+
     test("copy button calls navigator.clipboard.writeText", async () => {
         const writeText = vi.fn(() => Promise.resolve());
         Object.defineProperty(navigator, "clipboard", {

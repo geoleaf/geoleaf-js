@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
     handleHover,
     destroyTooltip,
@@ -103,11 +103,41 @@ describe("handleHover()", () => {
         handleHover({ ...MOVE, properties: { name: "Lac", area: 42 } });
         expect(tt().textContent).toBe("Lac | 42");
     });
-    it("hides the tooltip on leave", () => {
+    it("hides the tooltip shortly after leave — time to reach it (WCAG 1.4.13)", () => {
+        vi.useFakeTimers();
+        try {
+            handleHover(MOVE);
+            handleHover(LEAVE);
+            expect(tt().style.display).not.toBe("none");
+            vi.runAllTimers();
+            expect(tt().style.display).toBe("none");
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    it("🛑 hoverable — the pointer on the tooltip keeps it, leaving it hides it", () => {
+        vi.useFakeTimers();
+        try {
+            handleHover(MOVE);
+            handleHover(LEAVE);
+            tt().dispatchEvent(new Event("mouseenter"));
+            vi.runAllTimers();
+            expect(tt().style.display).not.toBe("none");
+            tt().dispatchEvent(new Event("mouseleave"));
+            expect(tt().style.display).toBe("none");
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    it("🛑 dismissible — Escape hides it, and it stays hidden until this hover ends", () => {
         handleHover(MOVE);
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        expect(tt().style.display).toBe("none");
+        handleHover(MOVE);
+        expect(tt().style.display).toBe("none");
         handleHover(LEAVE);
-        const el = tt();
-        if (el) expect(el.style.display).toBe("none");
+        handleHover(MOVE);
+        expect(tt().style.display).not.toBe("none");
     });
     it("suppresses the tooltip when binding.tooltip === false", () => {
         stubGeoLeaf({ tooltip: false });
