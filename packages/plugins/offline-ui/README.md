@@ -113,7 +113,11 @@ full window, which is the default (`"full"`) and is unchanged. Since 1.8.2, when
 list is short, a line says so (« Layers to prepare: 12 of 43 ») with a button that ticks every
 layer, and no basemap. In both windows, a download over an empty layer list asks first (« No
 layer is selected… Download anyway? ») only when the profile offers a layer to prepare; a profile
-with none downloads without the question (1.8.4). An unknown mode is warned about
+with none downloads without the question (1.8.4). Since 1.8.5, in both windows,
+the button of the saved zone (current view or profile area) is marked as chosen
+(`aria-pressed="true"`) — never the route corridor, which estimates and does not choose —
+« Stop » leaves as soon as the gesture ends, and the zone line and its estimate are written in the
+active language (« Zone : … · z14 », « ~860 ko »). An unknown mode is warned about
 and opens the full window. Switching mode between two openings rebuilds the window's body.
 
 ```js

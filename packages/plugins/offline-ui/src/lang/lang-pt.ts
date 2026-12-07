@@ -48,7 +48,7 @@ const langStoragePt: StorageLangDict = {
     "storage.zone.useCurrentView": "Usar a vista atual",
     "storage.zone.useProfileArea": "Área do perfil",
     "storage.zone.useRouteCorridor": "Corredor do trajeto",
-    "storage.zone.corridorSummary": "Corredor",
+    "storage.zone.corridorSummary": "Corredor: {0}",
     "storage.zone.corridor.no-engine": "O motor offline não está disponível.",
     "storage.zone.corridor.no-route": "Nenhum trajeto preparado.",
     "storage.zone.corridor.degenerate-line":
@@ -60,11 +60,11 @@ const langStoragePt: StorageLangDict = {
     "storage.zone.zoomCeiling": "Zoom máximo",
     "storage.zone.note": "Mais alto = mais nítido mas mais pesado.",
     "storage.zone.noZone": "Nenhuma área selecionada.",
-    "storage.zone.summary": "Área",
+    "storage.zone.summary": "Área: {0}",
     "storage.zone.skippedZooms": "zooms {0} omitidos (demasiados mosaicos)",
     "storage.zone.capped": "total limitado",
     "storage.notif.download.skippedZooms": "{0} nível(is) de zoom omitido(s) (demasiados mosaicos)",
-    "storage.zone.estimate": "Estimativa",
+    "storage.zone.estimate": "Estimativa: {0}",
     "storage.zone.noOfflineBasemap":
         "Nenhum mapa base offline neste perfil: nenhuma tela será preparada para esta zona",
     "storage.zone.tiles": "telas",

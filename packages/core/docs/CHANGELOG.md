@@ -11,6 +11,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## `@geoleaf-plugins/offline-ui` 1.8.5 - 2026-12-07
+
+Published without a core release: `@geoleaf/core` stays at 3.23.1.
+
+### Fixed
+
+- **`@geoleaf-plugins/offline-ui` 1.8.5 — the preparation window says what is chosen and what is
+  left to do, in the user's language.** The zone buttons had no chosen state: what stayed lit was
+  the hover or the focus of the last click, and a zone taken from the current view could read as
+  the route corridor. The button of the saved zone is now marked (`aria-pressed`), and the corridor
+  button never is: it estimates, the download reads the saved zone. « Stop » stayed for three
+  seconds over a finished download; it now leaves when the gesture ends, and comes back with the
+  next one. The zone line, its estimate and the progress sizes go through the plugin's catalogue
+  and the active language's units: « Zone : … · z14 » and « ~860 ko » in French, where the window
+  wrote « Zone: … · z14–14 » and « ~860,00 KB ».
+
 ## `@geoleaf-plugins/offline-ui` 1.8.4 - 2026-12-07
 
 Published without a core release: `@geoleaf/core` stays at 3.23.1.

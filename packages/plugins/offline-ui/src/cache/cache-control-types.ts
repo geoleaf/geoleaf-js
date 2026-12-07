@@ -109,6 +109,8 @@ export interface CacheControlState {
     _zoneContent?: HTMLElement | null;
     _zoneSummaryEl?: HTMLElement | null;
     _zoneEstimateEl?: HTMLElement | null;
+    /** The three zone buttons (view, profile, corridor), which carry the chosen state. */
+    _zoneSourceButtons?: HTMLButtonElement[];
     _zoomCeilingSelect?: HTMLSelectElement | null;
     // Bound method references (set once, called by sub-modules via self)
     _buildStructure(): void;

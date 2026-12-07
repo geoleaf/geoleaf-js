@@ -492,3 +492,89 @@ describe("La zone et la liste des couches écrivent la MÊME préférence", () =
         expect(store.current()?.vectorZone?.source).toBe("profile");
     });
 });
+
+describe("en français, comme l'utilisateur la lit", () => {
+    let _i18n;
+    beforeEach(async () => {
+        const dict = (await import("../lang/lang-fr.js")).default;
+        _i18n = globalThis.GeoLeaf.I18n;
+        globalThis.GeoLeaf.I18n = { getLabel: (key) => dict[key] ?? key };
+    });
+    afterEach(() => {
+        globalThis.GeoLeaf.I18n = _i18n;
+    });
+
+    test("🛑 espace insécable avant les deux-points, un seul niveau écrit « z14 », taille en unités françaises", async () => {
+        // A view already at the ceiling: min and max zoom are the same level.
+        self._map = { ...methodMap(), getZoom: () => 14 };
+        installStorage();
+        buildZoneSelectionSection(self, parent);
+        await flush();
+        self._zoomCeilingSelect.value = "14";
+
+        zoneButtons()[0].click();
+        await flush();
+
+        const summary = self._zoneSummaryEl.textContent;
+        expect(summary.startsWith("Zone\u00a0: N ")).toBe(true);
+        expect(summary.endsWith("· z14")).toBe(true);
+        const estimate = self._zoneEstimateEl.textContent;
+        expect(estimate.startsWith("Estimation\u00a0: ~")).toBe(true);
+        expect(estimate).toMatch(/~\d+(,\d)?(\u00a0|\u202f| )(ko|Mo|Go)/);
+        expect(estimate).not.toMatch(/KB|MB|GB/);
+    });
+
+    test("une plage de zooms garde « z11–14 »", async () => {
+        installStorage();
+        buildZoneSelectionSection(self, parent);
+        await flush();
+        self._zoomCeilingSelect.value = "14";
+        zoneButtons()[0].click();
+        await flush();
+        expect(self._zoneSummaryEl.textContent.endsWith("· z11\u201314")).toBe(true);
+    });
+});
+
+describe("le bouton de la zone choisie", () => {
+    const pressed = () => [...zoneButtons()].map((b) => b.getAttribute("aria-pressed"));
+
+    test("aucune zone enregistrée → aucun bouton marqué", async () => {
+        installStorage();
+        buildZoneSelectionSection(self, parent);
+        await flush();
+        expect(pressed()).toEqual(["false", "false", "false"]);
+    });
+
+    test("🛑 la surbrillance suit la zone appliquée, vue puis profil", async () => {
+        installStorage();
+        buildZoneSelectionSection(self, parent);
+        await flush();
+
+        zoneButtons()[0].click();
+        await flush();
+        expect(pressed()).toEqual(["true", "false", "false"]);
+        expect(zoneButtons()[0].classList.contains("gl-cache-zone__btn--chosen")).toBe(true);
+
+        zoneButtons()[1].click();
+        await flush();
+        expect(pressed()).toEqual(["false", "true", "false"]);
+        expect(zoneButtons()[0].classList.contains("gl-cache-zone__btn--chosen")).toBe(false);
+    });
+
+    test("une zone enregistrée se relit marquée à la réouverture", async () => {
+        installStorage({
+            selection: {
+                layers: [],
+                vectorZone: {
+                    bounds: { north: 1, south: 0, east: 1, west: 0 },
+                    cacheMinZoom: 12,
+                    cacheMaxZoom: 14,
+                    source: "profile",
+                },
+            },
+        });
+        buildZoneSelectionSection(self, parent);
+        await flush();
+        expect(pressed()).toEqual(["false", "true", "false"]);
+    });
+});

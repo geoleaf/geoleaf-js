@@ -47,7 +47,7 @@ const langStorageFr = {
     "storage.zone.useCurrentView": "Utiliser la vue actuelle",
     "storage.zone.useProfileArea": "Zone du profil",
     "storage.zone.useRouteCorridor": "Corridor de l'itinéraire",
-    "storage.zone.corridorSummary": "Corridor",
+    "storage.zone.corridorSummary": "Corridor\u00a0: {0}",
     "storage.zone.corridor.no-engine": "Le moteur hors-ligne n'est pas disponible.",
     "storage.zone.corridor.no-route": "Aucun itinéraire préparé.",
     "storage.zone.corridor.degenerate-line":
@@ -59,11 +59,11 @@ const langStorageFr = {
     "storage.zone.zoomCeiling": "Plafond de zoom",
     "storage.zone.note": "Plus haut = plus net mais plus volumineux.",
     "storage.zone.noZone": "Aucune zone sélectionnée.",
-    "storage.zone.summary": "Zone",
+    "storage.zone.summary": "Zone\u00a0: {0}",
     "storage.zone.skippedZooms": "zooms {0} omis (trop de tuiles)",
     "storage.zone.capped": "total plafonné",
     "storage.notif.download.skippedZooms": "{0} niveau(x) de zoom omis (trop de tuiles)",
-    "storage.zone.estimate": "Estimation",
+    "storage.zone.estimate": "Estimation\u00a0: {0}",
     "storage.zone.noOfflineBasemap":
         "Aucun fond de carte hors ligne dans ce profil : aucune tuile ne sera préparée pour cette zone",
     "storage.zone.tiles": "tuiles",

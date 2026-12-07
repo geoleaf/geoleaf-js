@@ -891,7 +891,7 @@ CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-
 CallSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector-types.TableFill.end.end | doc:3e0333082d82
 CallSignature | @geoleaf-plugins/offline-ui.cache/log-export-block.buildLogExportBlock.buildLogExportBlock | doc:751fdb12f9af
 CallSignature | @geoleaf-plugins/offline-ui.cache/preflight-block.buildPreflightBlock.buildPreflightBlock | doc:f732394ec658
-CallSignature | @geoleaf-plugins/offline-ui.cache/progress-bar.hideProgressBarLater.hideProgressBarLater | doc:b79661f33c9b
+CallSignature | @geoleaf-plugins/offline-ui.cache/progress-bar.hideProgressBarLater.hideProgressBarLater | doc:86cbbd4edc30
 CallSignature | @geoleaf-plugins/offline-ui.cache/progress-bar.showProgressBar.showProgressBar | doc:cac436428349
 CallSignature | @geoleaf-plugins/offline-ui.cache/quarantine-block.buildQuarantineBlock.buildQuarantineBlock | doc:fec8368743c0
 CallSignature | @geoleaf-plugins/offline-ui.cache/selection-writer.updateSelection.updateSelection | doc:3ab83cc4b5a5
@@ -16385,6 +16385,7 @@ Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlSta
 Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlState._toggleBtn | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlState._zoneContent | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlState._zoneEstimateEl | doc:-
+Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlState._zoneSourceButtons | doc:1823e892de67
 Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlState._zoneSummaryEl | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlState._zoneToggleBtn | doc:-
 Property | @geoleaf-plugins/offline-ui.cache/cache-control-types.CacheControlState._zoomCeilingSelect | doc:-

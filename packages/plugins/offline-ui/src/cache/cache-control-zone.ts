@@ -17,7 +17,7 @@ import "./layer-selector/selection-cache.js";
 // calls it nowhere. See the header of `sync/vector-zone-estimate.ts`.
 import { estimateVectorZone } from "../sync/vector-zone-estimate.js";
 import { proposeCorridor } from "./corridor-selection.js";
-import { formatFileSize } from "../utils/core-utils.js";
+import { formatSize } from "../utils/size-format.js";
 import { createElement } from "../utils/dom-helpers.js";
 import { ButtonControl } from "../ui/cache-button/button-control.js";
 import { tLabel as t } from "@geoleaf/host-runtime";
@@ -141,11 +141,13 @@ export function buildZoneSelectionSection(self: CacheControlState, parentEl: HTM
 
     const viewBtn = createElement("button", "gl-btn gl-btn--secondary", buttons);
     viewBtn.type = "button";
+    viewBtn.dataset.zoneSource = "view";
     viewBtn.textContent = t("storage.zone.useCurrentView");
     viewBtn.addEventListener("click", () => void applyZone(self, "view"));
 
     const profileBtn = createElement("button", "gl-btn gl-btn--secondary", buttons);
     profileBtn.type = "button";
+    profileBtn.dataset.zoneSource = "profile";
     profileBtn.textContent = t("storage.zone.useProfileArea");
     profileBtn.addEventListener("click", () => void applyZone(self, "profile"));
 
@@ -160,6 +162,8 @@ export function buildZoneSelectionSection(self: CacheControlState, parentEl: HTM
     corridorBtn.type = "button";
     corridorBtn.textContent = t("storage.zone.useRouteCorridor");
     corridorBtn.addEventListener("click", () => void applyCorridor(self, corridorBtn));
+    self._zoneSourceButtons = [viewBtn, profileBtn, corridorBtn];
+    markZoneSource(self, null);
 
     // Zoom ceiling selector.
     const zoomRow = createElement("div", "gl-cache-zone__row", content);
@@ -208,7 +212,51 @@ async function hydrateZone(self: CacheControlState): Promise<void> {
             self._zoomCeilingSelect.value = String(selection.vectorZone.cacheMaxZoom);
         }
         renderZone(self, selection.vectorZone);
+        markZoneSource(self, selection.vectorZone.source ?? null);
     }
+}
+
+/**
+ * Marks the button of the zone the download will use, and only that one.
+ *
+ * 🛑 The highlight said nothing before: the buttons had no chosen state, and what stayed lit was
+ * the hover or the focus of the last click — a field user read « Route corridor » as the chosen
+ * mode over a zone taken from the current view. The state is the SAVED zone's source. The
+ * corridor button never carries it: it estimates a corridor, the download still reads the saved
+ * bbox.
+ *
+ * @param self - The control, which holds the three zone buttons.
+ * @param source - The saved zone's source (`"view"`, `"profile"`), or `null` when none is saved.
+ */
+function markZoneSource(self: CacheControlState, source: string | null): void {
+    for (const btn of self._zoneSourceButtons ?? []) {
+        const chosen = source !== null && btn.dataset.zoneSource === source;
+        btn.setAttribute("aria-pressed", String(chosen));
+        btn.classList.toggle("gl-cache-zone__btn--chosen", chosen);
+    }
+}
+
+/**
+ * « Label : value » as the active language writes it — the colon, and the space before it in
+ * French, belong to the catalogue (`"{0}"` placeholder). A host catalogue that still carries the
+ * bare label gets the plugin's own spacing.
+ */
+function labelled(key: string, value: string): string {
+    const label = t(key);
+    return label.includes("{0}") ? label.replace("{0}", value) : `${label} : ${value}`;
+}
+
+/**
+ * An estimate's size in the active language: whole kilobytes (« 860 ko »), one decimal above
+ * (« 1,4 Mo ») — « 860,00 KB » claimed a precision an estimate does not have, in English units.
+ */
+function approxSize(bytes: number): string {
+    return formatSize(bytes, bytes >= 1024 * 1024 ? 1 : 0);
+}
+
+/** A zoom span: « z14 » for a single level, « z12–14 » for a range. */
+function zoomSpan(min: number, max: number): string {
+    return min === max ? `z${min}` : `z${min}\u2013${max}`;
 }
 
 /** Captures a bbox from the map (view or profile) and persists it as the zone. */
@@ -248,6 +296,7 @@ async function applyZone(self: CacheControlState, source: "view" | "profile"): P
 
     await persistZone(zone);
     renderZone(self, zone);
+    markZoneSource(self, source);
     refreshSelectionTotals();
 }
 
@@ -282,7 +331,7 @@ async function applyCorridor(self: CacheControlState, btn: HTMLButtonElement): P
         // saying what to lower shows a wall, not a dial — the step-cap refusal's
         // lesson, and it holds here word for word.
         const levers = (outcome.levers ?? [])
-            .map((l) => `${t(`storage.zone.lever.${l.kind}`)} ${l.to} → ${formatFileSize(l.bytes)}`)
+            .map((l) => `${t(`storage.zone.lever.${l.kind}`)} ${l.to} → ${approxSize(l.bytes)}`)
             .join(" · ");
         if (self._zoneEstimateEl) {
             self._zoneEstimateEl.textContent =
@@ -293,14 +342,16 @@ async function applyCorridor(self: CacheControlState, btn: HTMLButtonElement): P
 
     const { selection } = outcome;
     if (self._zoneSummaryEl) {
-        self._zoneSummaryEl.textContent =
-            `${t("storage.zone.corridorSummary")}: ${selection.routeId} · ` +
-            `${selection.bufferMetres} m · z${selection.minZoom}–${selection.maxZoom}`;
+        self._zoneSummaryEl.textContent = labelled(
+            "storage.zone.corridorSummary",
+            `${selection.routeId} · ${selection.bufferMetres} m · ${zoomSpan(selection.minZoom, selection.maxZoom)}`
+        );
     }
     if (self._zoneEstimateEl) {
-        self._zoneEstimateEl.textContent =
-            `${t("storage.zone.estimate")}: ~${formatFileSize(selection.bytes)} ` +
-            `(${selection.tiles} ${t("storage.zone.tiles")})`;
+        self._zoneEstimateEl.textContent = labelled(
+            "storage.zone.estimate",
+            `~${approxSize(selection.bytes)} (${selection.tiles} ${t("storage.zone.tiles")})`
+        );
     }
     btn.blur();
 }
@@ -371,10 +422,11 @@ function zoneFeedsABasemap(): boolean {
 function renderZone(self: CacheControlState, zone: VectorZone): void {
     if (self._zoneSummaryEl) {
         const b = zone.bounds;
-        self._zoneSummaryEl.textContent =
-            `${t("storage.zone.summary")}: ` +
+        self._zoneSummaryEl.textContent = labelled(
+            "storage.zone.summary",
             `N ${b.north.toFixed(3)}, S ${b.south.toFixed(3)}, ` +
-            `E ${b.east.toFixed(3)}, W ${b.west.toFixed(3)} · z${zone.cacheMinZoom}–${zone.cacheMaxZoom}`;
+                `E ${b.east.toFixed(3)}, W ${b.west.toFixed(3)} · ${zoomSpan(zone.cacheMinZoom, zone.cacheMaxZoom)}`
+        );
     }
     if (self._zoneEstimateEl && !zoneFeedsABasemap()) {
         self._zoneEstimateEl.textContent = t("storage.zone.noOfflineBasemap");
@@ -386,9 +438,10 @@ function renderZone(self: CacheControlState, zone: VectorZone): void {
                 ? ` · ${t("storage.zone.skippedZooms").replace("{0}", skippedZooms.join(", "))}`
                 : "";
         const cut = capped ? ` · ${t("storage.zone.capped")}` : "";
-        self._zoneEstimateEl.textContent =
-            `${t("storage.zone.estimate")}: ~${formatFileSize(bytes)} ` +
-            `(${tiles} ${t("storage.zone.tiles")})${omitted}${cut}`;
+        self._zoneEstimateEl.textContent = labelled(
+            "storage.zone.estimate",
+            `~${approxSize(bytes)} (${tiles} ${t("storage.zone.tiles")})${omitted}${cut}`
+        );
     }
 }
 

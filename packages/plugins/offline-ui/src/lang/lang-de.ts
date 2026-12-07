@@ -48,7 +48,7 @@ const langStorageDe: StorageLangDict = {
     "storage.zone.useCurrentView": "Aktuelle Ansicht verwenden",
     "storage.zone.useProfileArea": "Profilbereich",
     "storage.zone.useRouteCorridor": "Routenkorridor",
-    "storage.zone.corridorSummary": "Korridor",
+    "storage.zone.corridorSummary": "Korridor: {0}",
     "storage.zone.corridor.no-engine": "Die Offline-Engine ist nicht verfügbar.",
     "storage.zone.corridor.no-route": "Es wurde keine Route vorbereitet.",
     "storage.zone.corridor.degenerate-line":
@@ -60,11 +60,11 @@ const langStorageDe: StorageLangDict = {
     "storage.zone.zoomCeiling": "Maximaler Zoom",
     "storage.zone.note": "Höher = schärfer, aber größer.",
     "storage.zone.noZone": "Kein Bereich ausgewählt.",
-    "storage.zone.summary": "Bereich",
+    "storage.zone.summary": "Bereich: {0}",
     "storage.zone.skippedZooms": "Zoomstufen {0} ausgelassen (zu viele Kacheln)",
     "storage.zone.capped": "Gesamtzahl begrenzt",
     "storage.notif.download.skippedZooms": "{0} Zoomstufe(n) ausgelassen (zu viele Kacheln)",
-    "storage.zone.estimate": "Schätzung",
+    "storage.zone.estimate": "Schätzung: {0}",
     "storage.zone.noOfflineBasemap":
         "Keine Offline-Basiskarte in diesem Profil: für diese Zone werden keine Kacheln vorbereitet",
     "storage.zone.tiles": "Kacheln",

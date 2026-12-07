@@ -115,9 +115,8 @@ export function updateProgress(self: CacheControlState, progress: CacheProgressD
 
     // Append downloaded / total size
     if (progress.downloadedSize && progress.totalSize) {
-        const downloadedMB = (progress.downloadedSize / 1024 / 1024).toFixed(1);
-        const totalMB = (progress.totalSize / 1024 / 1024).toFixed(1);
-        text += ` \u2022 ${downloadedMB}/${totalMB} MB`;
+        // In the active language's unit (« Mo », « MB »): a bare « MB » was written in every one.
+        text += ` \u2022 ${formatSize(progress.downloadedSize, 1)}/${formatSize(progress.totalSize, 1)}`;
     }
 
     // Instantaneous speed

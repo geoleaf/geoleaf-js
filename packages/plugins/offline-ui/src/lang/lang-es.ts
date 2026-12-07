@@ -49,7 +49,7 @@ const langStorageEs: StorageLangDict = {
     "storage.zone.useCurrentView": "Usar la vista actual",
     "storage.zone.useProfileArea": "Área del perfil",
     "storage.zone.useRouteCorridor": "Corredor de la ruta",
-    "storage.zone.corridorSummary": "Corredor",
+    "storage.zone.corridorSummary": "Corredor: {0}",
     "storage.zone.corridor.no-engine": "El motor sin conexión no está disponible.",
     "storage.zone.corridor.no-route": "No se ha preparado ninguna ruta.",
     "storage.zone.corridor.degenerate-line":
@@ -61,11 +61,11 @@ const langStorageEs: StorageLangDict = {
     "storage.zone.zoomCeiling": "Zoom máximo",
     "storage.zone.note": "Más alto = más nítido pero más pesado.",
     "storage.zone.noZone": "Ninguna área seleccionada.",
-    "storage.zone.summary": "Área",
+    "storage.zone.summary": "Área: {0}",
     "storage.zone.skippedZooms": "zooms {0} omitidos (demasiadas teselas)",
     "storage.zone.capped": "total limitado",
     "storage.notif.download.skippedZooms": "{0} nivel(es) de zoom omitido(s) (demasiadas teselas)",
-    "storage.zone.estimate": "Estimación",
+    "storage.zone.estimate": "Estimación: {0}",
     "storage.zone.noOfflineBasemap":
         "Ningún mapa base sin conexión en este perfil: no se prepararán teselas para esta zona",
     "storage.zone.tiles": "teselas",

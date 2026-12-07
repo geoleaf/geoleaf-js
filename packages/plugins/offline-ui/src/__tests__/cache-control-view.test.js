@@ -570,7 +570,8 @@ describe("updateProgress", () => {
 
         // 1/10 files = 10%, but 5/10 MB = 50%: the byte is what decides.
         expect(self._progressFill.style.width).toBe("50%");
-        expect(self._progressText.textContent).toContain("5.0/10.0 MB");
+        // In the active language's unit: a bare « MB » was written in every language.
+        expect(self._progressText.textContent).toMatch(/5\s?Mo\/10\s?Mo/u);
     });
 
     test("retombe sur le compte de fichiers si totalSize vaut zéro", () => {

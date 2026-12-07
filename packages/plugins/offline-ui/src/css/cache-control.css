@@ -573,6 +573,14 @@
     flex: 1 1 auto;
 }
 
+/* The zone the download will read — set from the saved zone, never from a hover or a focus. */
+.gl-cache-zone__buttons .gl-btn.gl-cache-zone__btn--chosen {
+    background: var(--gl-color-accent-soft, rgba(249, 115, 22, 0.14));
+    border-color: var(--gl-color-accent, #f97316);
+    box-shadow: inset 0 0 0 1px var(--gl-color-accent, #f97316);
+    font-weight: 600;
+}
+
 .gl-cache-zone__row {
     display: flex;
     align-items: center;

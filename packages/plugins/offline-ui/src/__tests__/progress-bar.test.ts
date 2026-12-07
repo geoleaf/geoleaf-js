@@ -21,6 +21,7 @@ const confirm = vi.mocked(confirmDialog);
 
 let bar: HTMLElement;
 let fill: HTMLElement;
+let stop: HTMLElement;
 let cacheProfile: ReturnType<typeof vi.fn>;
 let clearCache: ReturnType<typeof vi.fn>;
 
@@ -52,6 +53,9 @@ beforeEach(() => {
     };
     bar = document.createElement("div");
     fill = document.createElement("div");
+    stop = document.createElement("button");
+    stop.className = "gl-cache-btn-stop";
+    bar.appendChild(stop);
     DownloadHandler.init(
         {},
         {
@@ -106,6 +110,20 @@ describe.each(Object.entries(ENDINGS))("la barre après %s", (_name, end) => {
         expect(bar.style.display).toBe("none");
         expect(fill.style.width).toBe("0%");
         expect(fill.style.backgroundColor).toBe("");
+    });
+
+    test("🛑 « Arrêter » part dès la fin, sans attendre la barre", async () => {
+        await end();
+        expect(bar.style.display, "la barre reste lisible").toBe("block");
+        expect(stop.style.display, "« Arrêter » offert sur un geste fini").toBe("none");
+    });
+
+    test("« Arrêter » revient au geste suivant", async () => {
+        await end();
+        cacheProfile.mockImplementationOnce(pending);
+        void DownloadHandler.handleDownload();
+        await vi.advanceTimersByTimeAsync(600);
+        expect(stop.style.display).toBe("");
     });
 
     test("reste pendant un téléchargement lancé aussitôt", async () => {

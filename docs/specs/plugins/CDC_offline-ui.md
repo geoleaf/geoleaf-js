@@ -4,7 +4,7 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5a7f6d8bf
+verifie_contre: aaf667675
 date: 07 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 07 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/offline-ui` ·
 **Code :** `packages/plugins/offline-ui/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 07/12/2026 (soir) couvre** — offline-ui 1.8.5. `aaf667675` : le bouton de la zone enregistrée porte `aria-pressed` et `gl-cache-zone__btn--chosen` (`markZoneSource`, `cache/cache-control-zone.ts`), posés au geste et relus à la réouverture ; le corridor n'est jamais marqué, il estime et n'est pas persisté — le téléchargement lit la zone enregistrée (OU-13, OU-14). « Arrêter » part à la fin du geste, la barre gardant son délai (`cache/progress-bar.ts`, complète « ① bis »). Résumé, estimation et corridor par le catalogue (gabarit `{0}`, espace insécable en français), `z14` pour un seul niveau, tailles par `formatSize`. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 07/12/2026 couvre** — offline-ui 1.8.4. `5a7f6d8bf` : la question « Aucune couche n'est sélectionnée… » ne se pose plus que si le tableau, complet, offre une case de couche active (`_hasPreparableLayer`, §Décisions, « Un tableau qui se remplit n'est pas une sélection »). Relu et inchangé : le reste.
 

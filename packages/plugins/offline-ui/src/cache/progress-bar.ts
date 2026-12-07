@@ -20,6 +20,18 @@ function _cancelHide(bar: HTMLElement): void {
     _pending.delete(bar);
 }
 
+/**
+ * Shows or hides « Stop », which the bar carries.
+ *
+ * 🛑 It goes at the END of the gesture, not with the bar: the bar stays a few seconds so the
+ * outcome can be read, and « Stop » stayed with it over a download already finished — a gesture
+ * offered that had nothing left to act on.
+ */
+function _stopButton(bar: HTMLElement, shown: boolean): void {
+    const stop = bar.querySelector<HTMLElement>(".gl-cache-btn-stop");
+    if (stop) stop.style.display = shown ? "" : "none";
+}
+
 function _reset(fill: HTMLElement | null | undefined): void {
     if (!fill) return;
     fill.style.width = "0%";
@@ -39,11 +51,13 @@ export function showProgressBar(
     _reset(fill);
     if (!bar) return;
     _cancelHide(bar);
+    _stopButton(bar, true);
     bar.style.display = "block";
 }
 
 /**
- * Hides the bar and empties it once the delay has passed, unless a gesture starts before.
+ * Takes « Stop » away at once, then hides the bar and empties it once the delay has passed,
+ * unless a gesture starts before.
  *
  * @param bar - The progress block; nothing is done without it.
  * @param fill - The moving part, emptied and given its colour back.
@@ -56,6 +70,7 @@ export function hideProgressBarLater(
 ): void {
     if (!bar) return;
     _cancelHide(bar);
+    _stopButton(bar, false);
     _pending.set(
         bar,
         setTimeout(() => {
