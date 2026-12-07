@@ -343,20 +343,42 @@ const DownloadHandler = {
     },
 
     /**
-     * A selection with no layer prepares none: said before the download, never after.
+     * A selection with no layer prepares none: said before the download, never after — but only
+     * when that empty list was a CHOICE. A profile with no layer to prepare saves `layers: []`
+     * too, and asking there, at every download, named a choice nobody had.
      *
      * @returns `true` to proceed — the selection holds a layer, none was ever saved (every layer
-     *   is then prepared), or the user confirmed.
+     *   is then prepared), the profile has no layer that can be prepared, or the user confirmed.
      * @private
      */
     async _confirmNoLayer(selection: Record<string, unknown> | null): Promise<boolean> {
         const layers = selection?.layers;
         if (!Array.isArray(layers) || layers.length > 0) return true;
+        if (!(await this._hasPreparableLayer())) return true;
         return confirmDialog({
             message: t("storage.confirm.noLayer.message"),
             confirmLabel: t("storage.btn.confirm"),
             cancelLabel: t("storage.btn.cancel"),
         });
+    },
+
+    /**
+     * Whether the window's layer table offers at least one layer to prepare: an enabled box.
+     *
+     * Both modes build that table — hidden in the simple one — so one reading serves both. It
+     * is read once whole: a table still filling is waited for. A table that could not load, or
+     * none at all, says nothing about the profile, and the answer is then `true`: the question
+     * stays asked, as before.
+     *
+     * @returns `false` only when the whole table holds no enabled layer box.
+     * @private
+     */
+    async _hasPreparableLayer(): Promise<boolean> {
+        const fill = LayerSelectorCore._fill;
+        if (fill && !(await fill.done)) return true;
+        const table = LayerSelectorCore._layersContent;
+        if (!table) return true;
+        return table.querySelector("input[data-layer-id]:not(:disabled)") !== null;
     },
 
     /**

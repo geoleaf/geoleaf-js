@@ -11,6 +11,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## `@geoleaf-plugins/offline-ui` 1.8.4 - 2026-12-07
+
+Published without a core release: `@geoleaf/core` stays at 3.23.1.
+
+### Fixed
+
+- **`@geoleaf-plugins/offline-ui` 1.8.4 — a profile with no layer to prepare downloads without a
+  question.** Since 1.8.1 such a profile saves an empty layer list, and every download, in the full
+  window as in the field one, asked « No layer is selected… Download anyway? » about a choice
+  nobody had. The question is now asked only when the profile offers at least one layer to prepare
+  and none is kept; its wording is unchanged.
+
 ## [3.23.1] - 2026-12-07
 
 ### Fixed

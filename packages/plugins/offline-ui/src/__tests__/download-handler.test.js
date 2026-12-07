@@ -443,24 +443,124 @@ describe("handleDownload — la sélection qu'il lit", () => {
         await run;
         expect(cacheProfile).toHaveBeenCalledTimes(1);
     });
+});
 
-    test("aucune couche sélectionnée : le dit, et un refus ne télécharge rien", async () => {
-        const { cacheProfile } = installStorage({ selection: { layers: [] } });
-        vi.mocked(confirmDialog).mockResolvedValueOnce(false);
+// The window's layer table, as both modes build it (hidden in the simple one): one box per
+// layer the profile declares, disabled when the layer cannot be prepared.
+function setLayerTable({ boxes = [], hidden = false, fill = null } = {}) {
+    const content = document.createElement("div");
+    content.hidden = hidden;
+    boxes.forEach(({ disabled = false } = {}, i) => {
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.dataset.layerId = `layer-${i}`;
+        box.disabled = disabled;
+        content.appendChild(box);
+    });
+    LayerSelectorCore._layersContent = content;
+    LayerSelectorCore._fill = fill;
+}
+
+describe("handleDownload — une sélection sans couche", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        LayerSelectorCore._layersContent = null;
+        LayerSelectorCore._fill = null;
+    });
+
+    async function download() {
         const run = DownloadHandler.handleDownload();
         await vi.runAllTimersAsync();
         await run;
+    }
+
+    test("le profil a des couches et aucune n'est retenue : le dit, et un refus ne télécharge rien", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        setLayerTable({ boxes: [{}, {}] });
+        vi.mocked(confirmDialog).mockResolvedValueOnce(false);
+        await download();
         expect(confirmDialog).toHaveBeenCalled();
         expect(cacheProfile).not.toHaveBeenCalled();
         expect(DownloadHandler._downloadBtn.disabled).toBe(false);
     });
 
-    test("aucune couche sélectionnée, et c'est voulu : le téléchargement part", async () => {
+    test("le profil a des couches, aucune retenue, et c'est voulu : le téléchargement part", async () => {
         const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        setLayerTable({ boxes: [{}] });
         vi.mocked(confirmDialog).mockResolvedValueOnce(true);
+        await download();
+        expect(cacheProfile).toHaveBeenCalledTimes(1);
+    });
+
+    test("le profil ne déclare aucune couche : pas de question, le téléchargement part", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        setLayerTable({ boxes: [] });
+        await download();
+        expect(confirmDialog, "rien n'était à choisir").not.toHaveBeenCalled();
+        expect(cacheProfile).toHaveBeenCalledTimes(1);
+        expect(notif.success).toHaveBeenCalled();
+    });
+
+    test("fenêtre de terrain (tableau caché), profil sans couche : même règle", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        setLayerTable({ boxes: [], hidden: true });
+        await download();
+        expect(confirmDialog).not.toHaveBeenCalled();
+        expect(cacheProfile).toHaveBeenCalledTimes(1);
+    });
+
+    test("fenêtre de terrain (tableau caché), profil avec couches : la question est posée", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        setLayerTable({ boxes: [{}], hidden: true });
+        vi.mocked(confirmDialog).mockResolvedValueOnce(false);
+        await download();
+        expect(confirmDialog).toHaveBeenCalled();
+        expect(cacheProfile).not.toHaveBeenCalled();
+    });
+
+    test("aucune couche préparable (toutes désactivées) : pas de question", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        setLayerTable({ boxes: [{ disabled: true }, { disabled: true }] });
+        await download();
+        expect(confirmDialog).not.toHaveBeenCalled();
+        expect(cacheProfile).toHaveBeenCalledTimes(1);
+    });
+
+    test("le tableau n'a pas pu charger : la question reste posée", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        setLayerTable({ boxes: [], fill: { done: Promise.resolve(false), end: () => {} } });
+        vi.mocked(confirmDialog).mockResolvedValueOnce(false);
+        await download();
+        expect(
+            confirmDialog,
+            "un tableau vide faute de chargement ne dit rien du profil"
+        ).toHaveBeenCalled();
+        expect(cacheProfile).not.toHaveBeenCalled();
+    });
+
+    test("le tableau se remplit encore : la règle se lit une fois qu'il est complet", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        let settle;
+        const fill = { done: new Promise((r) => (settle = r)), end: () => {} };
+        setLayerTable({ boxes: [], fill });
         const run = DownloadHandler.handleDownload();
+        for (let i = 0; i < 8; i++) await Promise.resolve();
+        expect(cacheProfile).not.toHaveBeenCalled();
+        LayerSelectorCore._fill = null;
+        settle(true);
         await vi.runAllTimersAsync();
         await run;
+        expect(confirmDialog).not.toHaveBeenCalled();
+        expect(cacheProfile).toHaveBeenCalledTimes(1);
+    });
+
+    test("sans tableau monté : la question reste posée", async () => {
+        const { cacheProfile } = installStorage({ selection: { layers: [] } });
+        vi.mocked(confirmDialog).mockResolvedValueOnce(true);
+        await download();
+        expect(confirmDialog).toHaveBeenCalled();
         expect(cacheProfile).toHaveBeenCalledTimes(1);
     });
 });
