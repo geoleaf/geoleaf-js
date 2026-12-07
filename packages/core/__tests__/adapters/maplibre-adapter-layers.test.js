@@ -526,6 +526,21 @@ describe("MaplibreAdapter — Layers", () => {
             expect(mockMapInstance.addLayer.mock.calls.length).toBe(before);
         });
 
+        it("🛑 deux couches regroupées ajoutées du rang BAS au rang HAUT : chaque compteur reste sur tous les cercles", () => {
+            // The count band sits under the sentinel; a higher-ranked layer added afterwards
+            // anchored on the sentinel too and drew its circles over the earlier count.
+            const adapter = createInitedAdapter();
+            adapter.addGeoJSONLayer("A", fc("Point"), { cluster: true, zIndex: 1 });
+            adapter.addGeoJSONLayer("B", fc("Point"), { cluster: true, zIndex: 2 });
+            const order = mockMapInstance.getLayersOrder();
+            const at = (id) => order.indexOf(id);
+            const circles = ["gl-A-clusters", "gl-B-clusters"].map(at);
+            const counts = ["gl-A-cluster-count", "gl-B-cluster-count"].map(at);
+            expect(Math.min(...counts)).toBeGreaterThan(Math.max(...circles));
+            // And the rank still holds between the circles.
+            expect(at("gl-B-clusters")).toBeGreaterThan(at("gl-A-clusters"));
+        });
+
         it("une couche recréée sous le même id repart de ses propres options", () => {
             const adapter = createInitedAdapter();
             adapter.addGeoJSONLayer("L", fc("Point"));

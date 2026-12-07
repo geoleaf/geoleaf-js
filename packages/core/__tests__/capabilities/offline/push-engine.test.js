@@ -63,12 +63,15 @@ describe("4.5 — push et réconciliation d'identité", () => {
      * test is that the drain COMPARES that field to now; how a past value is obtained
      * — by waiting, or by writing one — changes nothing to what is proven, and faking
      * `Date` here would also move `createdAt` and the minted entry ids.
+     *
+     * ⚠️ A PAST date, never `0`: `0` is what a re-edit or a requeue writes to RE-ARM an entry,
+     * and the mute-network ladder starts again on it. Elapsed time leaves a past date behind.
      */
     async function rewind() {
         const outbox = IndexedDB._ensureModule("Outbox");
         for (const row of await readAll("outbox")) {
             if (row.nextAttemptAt)
-                await outbox.updateState(row.id, row.state, { nextAttemptAt: 0 });
+                await outbox.updateState(row.id, row.state, { nextAttemptAt: 1 });
         }
     }
 
@@ -941,6 +944,58 @@ describe("4.5 — push et réconciliation d'identité", () => {
 
         expect(first).toBeGreaterThan(0);
         expect(second).toBeGreaterThan(first);
+    });
+
+    test("🛑 sous réseau MUET aussi, le report CROÎT — sans entamer le budget", async () => {
+        // A mute network does not spend the budget (no quarantine for a walk off-network), but
+        // the deferral was computed on that unspent budget: 30 s, forever. A field terminal
+        // facing a dead server woke up twice a minute for the whole tour.
+        await applyEdit({ layerId: "sites", kind: "create", feature: feature("tournée") });
+        globalThis.fetch = vi.fn(async () => {
+            throw new TypeError("Failed to fetch");
+        });
+
+        await pushOutbox();
+        const first = (await readAll("outbox"))[0];
+        await rewind();
+        await pushOutbox();
+        const second = (await readAll("outbox"))[0];
+
+        expect(first.attempts).toBe(0);
+        expect(second.attempts).toBe(0);
+        expect(second.nextAttemptAt - Date.now()).toBeGreaterThan(
+            first.nextAttemptAt - Date.now() + 60_000
+        );
+    });
+
+    test("🛑 une saisie RÉ-ÉDITÉE repart du premier palier, même sous réseau muet", async () => {
+        // A re-edit is a new intention: it re-arms the entry (`nextAttemptAt: 0`). The mute
+        // ladder, kept beside it, climbed on regardless — a create waited 8 minutes for a
+        // server back within the minute (e2e/74, red under the first version of this fix).
+        const created = await applyEdit({
+            layerId: "sites",
+            kind: "create",
+            feature: feature("reprise"),
+        });
+        globalThis.fetch = vi.fn(async () => {
+            throw new TypeError("Failed to fetch");
+        });
+        await pushOutbox();
+        await rewind();
+        await pushOutbox();
+
+        await applyEdit({
+            layerId: "sites",
+            kind: "update",
+            localId: created.localId,
+            feature: feature("reprise corrigée"),
+        });
+        await pushOutbox();
+
+        const [row] = await readAll("outbox");
+        const wait = row.nextAttemptAt - Date.now();
+        expect(wait).toBeGreaterThan(0);
+        expect(wait).toBeLessThanOrEqual(30_000);
     });
 
     test("🛑 le TROISIÈME échec diffère de 8 min — l'entrée n'est mise de côté qu'au quatrième", async () => {

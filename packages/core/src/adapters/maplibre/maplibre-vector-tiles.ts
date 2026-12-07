@@ -324,7 +324,7 @@ export function buildVectorTileLayer(
     // rank a few lines below. Two effects, both measured in a browser: the tile layer sat
     // above every GeoJSON layer already there, and a GeoJSON layer of lower rank added
     // afterwards, anchored on it, ended above layers of higher rank.
-    const anchor = registry.getInsertBeforeId(spec.zIndex ?? 0);
+    const anchor = registry.getInsertBeforeId(spec.zIndex ?? 0, undefined, map.getLayersOrder?.());
     const beforeId = map.getLayer(anchor) ? anchor : undefined;
     const vtZoom = _buildVtZoom(spec.subLayerZoom);
 

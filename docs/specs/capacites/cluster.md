@@ -226,6 +226,13 @@ d'une autre couche. La sous-couche du compteur se pose en haut de la bande des c
 (juste sous la sentinelle des POI), le cercle garde le rang de sa couche, et un reclassement ne
 déplace pas le compteur (`maplibre-cluster-builders.ts`, `maplibre-layer-order.ts`).
 
+⚠️ **La bande tient quel que soit l'ordre d'ajout (3.23.1).** Une couche de rang le plus haut
+s'ancrait sur la sentinelle, donc au-dessus des compteurs déjà posés : ajoutée APRÈS une couche
+regroupée de rang inférieur, elle couvrait son compteur — le défaut de la 3.20.6, rejoué par le
+chargement par lots. Faute de couche de rang supérieur, l'ancre est désormais le compteur le plus bas
+de l'ordre du style (`getInsertBeforeId(…, map.getLayersOrder())`, `maplibre-layer-registry.ts`), à
+l'ajout, au reclassement et pour une couche tuilée.
+
 ### Événements
 
 **Aucun** émis, **aucun** écouté. La capacité est une fonction de la configuration et de la

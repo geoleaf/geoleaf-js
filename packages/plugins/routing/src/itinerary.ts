@@ -63,6 +63,11 @@ let waypoints: readonly Waypoint[] = [];
  * a line the user has already edited away.
  */
 let lastRoute: RouteResult | null = null;
+/**
+ * Bumped whenever the itinerary stops being the one a recompute was asked for — stops edited,
+ * panel rebuilt or destroyed. A recompute answering after a bump describes nothing on screen.
+ */
+let itineraryEpoch = 0;
 
 /**
  * The live "pick a stop on the map" mode, when there is one.
@@ -222,6 +227,7 @@ export function destroyPanel(): void {
     panel = null;
     waypoints = [];
     lastRoute = null;
+    itineraryEpoch++;
 }
 
 /**
@@ -242,11 +248,13 @@ export function ensurePanel(): ItineraryPanel {
     // would leave on the old computation. A guidance following a line not
     // before your eyes is the worst of both worlds — it looks like it works.
     lastRoute = null;
+    itineraryEpoch++;
     panel = openItineraryPanel(labels(), {
         onChange: (next) => {
             waypoints = next;
             // The drawn route describes an itinerary that no longer exists.
             lastRoute = null;
+            itineraryEpoch++;
             clearRoute();
         },
         onCompute: (next) => {
@@ -398,6 +406,7 @@ async function startGuidance(): Promise<void> {
             // initial computation and a recompute an hour later.
             const provider = createProvider();
             if (!provider) return { ok: false, reason: "refused" };
+            const asked = itineraryEpoch;
             const outcome = await provider.route({
                 waypoints: [{ coordinates: from }, ...remaining],
                 profile: travelProfile(),
@@ -407,7 +416,9 @@ async function startGuidance(): Promise<void> {
             // the core's seam like the first one. Without it the driver followed a line the map
             // did not draw, under the one they had just left. Neither the panel nor the framing:
             // the panel is closed, and the follow camera holds the view.
-            if (outcome.ok) {
+            // ⚠️ Not if the itinerary changed while the answer flew: drawn, a line from the old
+            // position came back over an edited list, and kept, guidance would restart on it.
+            if (outcome.ok && asked === itineraryEpoch) {
                 lastRoute = outcome.route;
                 publishRoute(outcome.route);
             }

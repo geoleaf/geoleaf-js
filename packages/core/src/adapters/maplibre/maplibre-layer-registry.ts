@@ -275,17 +275,28 @@ export class MaplibreLayerRegistry {
      * Computes the `beforeId` for placing a layer at the given z-index.
      *
      * Finds the entry with the lowest **strictly higher** z-index and returns its first
-     * sub-layer ID. If none exists, returns the sentinel layer ID so the layer goes just below
-     * the POI boundary. Among entries of the same rank the first registered answers: it is the
-     * bottom of its group, every later layer of that rank having been placed above it.
+     * sub-layer ID. If none exists, the layer goes to the top of the ranked band: under the
+     * lowest cluster count when `layersOrder` shows one, else just below the POI sentinel. Among
+     * entries of the same rank the first registered answers: it is the bottom of its group,
+     * every later layer of that rank having been placed above it.
+     *
+     * 🛑 Cluster counts sit ABOVE every ranked layer, just under the sentinel
+     * (`maplibre-cluster-builders.ts`). Anchored on the sentinel, a top-ranked layer added after
+     * a clustered one drew its circles over that layer's count.
      *
      * @param zIndex - The z-index of the layer being placed.
      * @param excludeLayerId - A layer left out of the search: the one being re-ranked, which
-     *   must not anchor on itself.
+     *   must not anchor on itself. Its count still bounds the band: it stays above its circles.
+     * @param layersOrder - The style's layer IDs, bottom to top (`map.getLayersOrder()`); without
+     *   it, the count band is not known and the sentinel answers.
      * @returns The MapLibre layer ID to pass as `beforeId` to `map.addLayer()` or
      *   `map.moveLayer()`.
      */
-    getInsertBeforeId(zIndex: number, excludeLayerId?: string): string {
+    getInsertBeforeId(
+        zIndex: number,
+        excludeLayerId?: string,
+        layersOrder?: readonly string[]
+    ): string {
         let bestId: string | null = null;
         let bestZ = Infinity;
 
@@ -297,7 +308,23 @@ export class MaplibreLayerRegistry {
             }
         }
 
-        return bestId ?? SENTINEL_POI;
+        return bestId ?? this._countBandFloor(layersOrder) ?? SENTINEL_POI;
+    }
+
+    /**
+     * The lowest cluster count in the style, every registered layer counted.
+     *
+     * @param layersOrder - The style's layer IDs, bottom to top.
+     * @returns Its ID, or `null` when the order is unknown or no count is drawn.
+     */
+    private _countBandFloor(layersOrder?: readonly string[]): string | null {
+        if (!layersOrder) return null;
+        const counts = new Set<string>();
+        for (const [layerId, entry] of this._entries) {
+            const countId = toSubLayerId(layerId, "cluster-count");
+            if (entry.subLayerIds.includes(countId)) counts.add(countId);
+        }
+        return layersOrder.find((id) => counts.has(id)) ?? null;
     }
 
     // ── Cleanup ──────────────────────────────────────────────────────────────

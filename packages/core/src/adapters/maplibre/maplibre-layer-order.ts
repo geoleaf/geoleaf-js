@@ -62,7 +62,7 @@ export function applyLayerZIndex(
 
     // The layer leaves itself out of the search: going down, it would otherwise anchor on its
     // own fill, and its outline would end up under it.
-    const anchor = registry.getInsertBeforeId(zIndex, id);
+    const anchor = registry.getInsertBeforeId(zIndex, id, map.getLayersOrder?.());
     if (!map.getLayer(anchor)) return false;
 
     // One by one under the SAME anchor, in their order: the fill stays under the outline.

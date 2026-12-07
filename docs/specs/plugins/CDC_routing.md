@@ -4,7 +4,7 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ed1ea0100
+verifie_contre: ce670cd92
 date: 06 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 06 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre (revue finale de la recette)** — routing 1.1.4. `ccfa896f2` : une seconde fiche ouverte en destination remplace la première (§La destination ouverte depuis une fiche). `80243e11a` : un recalcul revenu après une modification de l'itinéraire est écarté (§Le passage au guidage). `ce670cd92` : « déjà à l'écran » se juge aussi sur le tracé (§Le cadrage). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : le champ d'étape porte un `title` (RGAA 11.1.3) ; relu et inchangé : le reste.
 
@@ -635,6 +637,10 @@ lieu où l'on voulait aller. L'entrée depuis une fiche ouvre le panneau avec `a
 avant elle (`insertBeforeLast`, `composition.ts`). L'épingle suit l'OBJET : déplacée ou retirée par
 l'utilisateur, la destination cesse d'être tenue, et l'ajout reprend en fin de liste.
 
+Tant qu'elle est tenue, une **seconde fiche ouverte en destination la remplace** (1.1.4) : passée par
+l'ajout, elle s'insérait avant elle, et l'itinéraire partait de la nouvelle destination vers
+l'ancienne. Les étapes tapées par l'utilisateur restent.
+
 ## Publication — le plugin ne DESSINE pas
 
 🛑 Il pousse des features par la couture du cœur et s'arrête là. Aucune source MapLibre créée,
@@ -714,6 +720,11 @@ Ajouté le 21/08/2026. Le panneau porte un bouton
 couture que le premier (`publishRoute`, dans le `recompute` remis au guidage) — sans le panneau,
 fermé, ni le cadrage, que tient la caméra du guidage. Jusqu'à la 1.1.3, le guidage suivait le
 tracé neuf sous l'ancien, celui que le conducteur venait de quitter.
+
+⚠️ **Sauf si l'itinéraire a changé pendant le vol de la réponse (1.1.4)** : étapes modifiées,
+panneau reconstruit ou détruit. Une époque (`itineraryEpoch`) relevée à l'appel et relue au retour
+écarte la réponse : dessinée, elle remettait sur la carte un tracé parti de l'ancienne position,
+et retenue, « Démarrer le guidage » repartait dessus.
 
 🛑 **Le bouton n'existe que si le guidage est joignable, et le garde est l'ABSENCE du handler** :
 le contrôleur ne fournit `onStartGuidance` que lorsque le plugin est là, que
@@ -889,9 +900,11 @@ couvrant depuis x ≈ 1084, caméra inclinée à 60°). `coveredInsets` (`@geole
 avec `isochrone`) mesure ce que le panneau latéral (`#gl-right-panel`), la feuille mobile
 (`.gl-sheet-panel`), la barre des thèmes (`#gl-theme-primary-container`), la barre d'outils
 (`.gl-map-toolbar`) et le crédit du fond de carte (`.maplibregl-ctrl-attrib`) recouvrent, bord par
-bord ; le test d'inclusion projette les étapes à l'écran (`map.project`, juste sous une caméra
-inclinée) contre la zone non recouverte, et la marge du cadrage ajoute ces retraits. Sans projection
-lisible, la règle d'avant s'applique.
+bord ; le test d'inclusion projette les étapes **et chaque sommet du tracé** à l'écran
+(`map.project`, juste sous une caméra inclinée) contre la zone non recouverte, et la marge du
+cadrage ajoute ces retraits. Sans projection lisible, la règle d'avant s'applique. Jugé sur les
+seules étapes (jusqu'à la 1.1.4), un tracé qui contourne une côte passait sous le panneau sans que
+la carte bouge.
 
 🛑 **Une surface occupe le bord dont le retrait qu'elle impose est la plus petite part de la carte
 sur cet axe.** Rangée au contact ou à la profondeur brute, la feuille mobile allait à gauche (412 px)

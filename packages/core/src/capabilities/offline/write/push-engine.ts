@@ -122,6 +122,16 @@ const RETRY_BACKOFF_FACTOR = 4;
 const RETRY_BACKOFF_MAX_MS = 480_000;
 
 /**
+ * Network failures in a row, per entry, for this session — the rung of the deferral when the
+ * network is mute, since a mute network leaves `attempts` untouched.
+ *
+ * ⚠️ In memory and not on {@link OutboxEntry}: the entry type is published, and a reload starting
+ * the ladder again at 30 s costs one early retry, not a capture. Cleared by any other outcome, and
+ * ignored for an entry re-armed since (`nextAttemptAt` reset by a re-edit or a requeue).
+ */
+const _networkFailures = new Map<string, number>();
+
+/**
  * Age past which an `inFlight` entry is considered abandoned rather than in flight.
  *
  * 🛑 **A WIDE MULTIPLE OF THE TRANSPORT CAP, AND THE MULTIPLE IS THE POINT.**
@@ -374,7 +384,17 @@ async function markFailure(
     // pass, and a mute network spent a field capture's whole budget in ten minutes, the operator
     // still walking. It is deferred like any failure, never set aside for it.
     const spent = (entry.attempts ?? 0) + 1;
-    const attempts = lastFailure === "networkError" ? (entry.attempts ?? 0) : spent;
+    const mute = lastFailure === "networkError";
+    const attempts = mute ? (entry.attempts ?? 0) : spent;
+    // 🛑 The deferral still CLIMBS on a mute network: computed on the unspent budget, it stayed
+    // at 30 s for a whole tour facing a dead server — a field terminal woken twice a minute.
+    // An entry re-armed (`nextAttemptAt` back to 0 by a re-edit or « retry ») starts the ladder
+    // again: kept, a create re-edited during an outage waited 8 min for a server back in one.
+    const previous = entry.nextAttemptAt ? (_networkFailures.get(entry.id) ?? 0) : 0;
+    const muteRun = mute ? previous + 1 : 0;
+    if (mute) _networkFailures.set(entry.id, muteRun);
+    else _networkFailures.delete(entry.id);
+    const rung = mute ? attempts + muteRun : spent;
     // ⚠️ An IMMEDIATE quarantine does not consume the budget, it short-circuits it:
     // replaying a layer that lost its `write` block through the whole budget only waits.
     //
@@ -394,6 +414,7 @@ async function markFailure(
         lastFailure === "rejectedByServer" ? "rejectedByServer" : "retryBudgetExhausted";
     const quarantine = reason ?? (attempts >= MAX_REPLAY_ATTEMPTS ? exhausted : null);
     if (quarantine) {
+        _networkFailures.delete(entry.id);
         Log.warn(
             `[Offline.Push] ${entry.id} — QUARANTINE (${quarantine}) after ${attempts} attempt(s). ` +
                 "The entry stays in the database: the contract forbids destroying it."
@@ -415,7 +436,7 @@ async function markFailure(
     // at the first new path. `attempts` says HOW MANY, `nextAttemptAt` says NOT BEFORE
     // WHEN — a counter without the second measured a number of operator gestures.
     const backoff = Math.min(
-        RETRY_BACKOFF_BASE_MS * RETRY_BACKOFF_FACTOR ** (spent - 1),
+        RETRY_BACKOFF_BASE_MS * RETRY_BACKOFF_FACTOR ** (rung - 1),
         RETRY_BACKOFF_MAX_MS
     );
     await outbox.updateState(entry.id, "failed", {
@@ -1344,6 +1365,7 @@ async function storeAccepted(
         }
     }
     await outbox.remove(entry.id);
+    _networkFailures.delete(entry.id);
 }
 
 /**

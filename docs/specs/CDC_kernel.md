@@ -3,13 +3,15 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 46d0013d1
+verifie_contre: 72333168d
 date: 06 décembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre (revue finale de la recette, core 3.23.1).** `3c74e841a` et `72333168d` : capacité `offline`, le report d'une saisie monte aussi sous réseau muet, et repart du premier palier pour une entrée réarmée (sa fiche, §budget). `4d27d02fa` : adaptateur MapLibre, une couche au sommet des rangs s'ancre sous le compteur de grappe le plus bas (§Rangs, et la fiche `cluster`). `cf09bd007` : TSDoc de `validateUrl` (base réelle d'une URL relative). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (borne de la bulle).** `46d0013d1` : la borne de hauteur de la bulle de `feature-info` compte son rembourrage (FE-31, dans sa fiche) ; le noyau, relu, inchangé.
 >
@@ -588,7 +590,9 @@ les mêmes raisons : `false` veut dire « rien n'a bougé, l'appelant reconstrui
   une mineure sans casser un appelant — l'inverse demanderait une version majeure.
 - **Le compteur d'une couche regroupée ne bouge pas** : il vit en haut de la bande des couches
   classées, au-dessus de tous les cercles, quel que soit le rang de sa couche
-  (`maplibre-cluster-builders.ts`) ; ses autres sous-calques suivent le rang demandé.
+  (`maplibre-cluster-builders.ts`) ; ses autres sous-calques suivent le rang demandé. Au sommet
+  des rangs, une couche s'ancre sous le compteur le plus bas, pas sous la sentinelle (3.23.1) :
+  sinon, ajoutée après une couche regroupée, elle couvrait son compteur.
 - **Le registre retire puis repose l'entrée** (`setZIndex`) : parmi des rangs égaux, la première
   entrée est tenue pour le bas du groupe par `getInsertBeforeId`. Réécrit en place, le rang d'une
   couche montée la laissait première de son rang tout en étant dessinée au-dessus — et l'insertion

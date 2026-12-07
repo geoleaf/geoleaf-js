@@ -132,7 +132,8 @@ export interface ItineraryPanel {
     setWaypoints(waypoints: readonly Waypoint[]): void;
     /**
      * Adds `waypoint` as the DESTINATION, kept last: stops added after it are inserted before it.
-     * The pin follows the object — moved or removed by the user, it stops holding.
+     * The pin follows the object — moved or removed by the user, it stops holding. While it holds,
+     * a new destination replaces it rather than stacking behind it.
      */
     setDestination(waypoint: Waypoint): void;
     /** Appends a waypoint, honouring the cap; shows the refusal when there is one. */
@@ -257,6 +258,11 @@ function appendMyPositionButton(panel: HTMLElement, label: string, onClick: () =
     panel.append(textButton("gl-routing-panel__my-position", label, onClick));
 }
 
+/** Whether `destination` is still the last stop — the pin follows the object, not the slot. */
+function isPinned(waypoints: readonly Waypoint[], destination: Waypoint | null): boolean {
+    return destination !== null && waypoints[waypoints.length - 1] === destination;
+}
+
 /**
  * Opens the itinerary panel.
  *
@@ -367,12 +373,13 @@ export function openItineraryPanel(
             set([...next]);
         },
         setDestination(wp) {
-            api.addWaypoint(wp);
+            if (isPinned(waypoints, destination)) set([...waypoints.slice(0, -1), wp]);
+            else api.addWaypoint(wp);
             if (waypoints[waypoints.length - 1] === wp) destination = wp;
         },
         addWaypoint(wp) {
-            const pinned = destination !== null && waypoints[waypoints.length - 1] === destination;
-            const r = pinned ? insertBeforeLast(waypoints, wp) : addWaypoint(waypoints, wp);
+            const place = isPinned(waypoints, destination) ? insertBeforeLast : addWaypoint;
+            const r = place(waypoints, wp);
             if (r.ok) {
                 set(r.waypoints);
                 return;

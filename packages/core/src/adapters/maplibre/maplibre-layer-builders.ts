@@ -133,7 +133,7 @@ export function buildGeoJSONLayer(
     const layoutBase = visible
         ? { visibility: "visible" as const }
         : { visibility: "none" as const };
-    const beforeId = registry.getInsertBeforeId(zIndex);
+    const beforeId = registry.getInsertBeforeId(zIndex, undefined, map.getLayersOrder?.());
 
     ensureSentinel();
     const effectiveBeforeId = safeBeforeId(map, beforeId);
@@ -279,7 +279,7 @@ export function growGeoJSONLayer(
         let top = order.length - 1;
         while (top >= 0 && !own.has(order[top] ?? "")) top--;
         return top === -1
-            ? safeBeforeId(map, registry.getInsertBeforeId(entry.zIndex, id))
+            ? safeBeforeId(map, registry.getInsertBeforeId(entry.zIndex, id, order))
             : order[top + 1];
     };
 

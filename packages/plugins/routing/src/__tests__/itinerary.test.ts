@@ -380,6 +380,62 @@ describe("le point d'entrée du guidage", () => {
         }
     });
 
+    it("🛑 un recalcul revenu APRÈS une modification des étapes n'est ni dessiné ni retenu", async () => {
+        // The answer of a recompute in flight described an itinerary the user had since
+        // changed: drawn, a line computed from the old GPS position came back on the map, and
+        // « Démarrer le guidage » would have left on it.
+        const route = (tag: string) => ({
+            distance: 1,
+            duration: 1,
+            legs: [],
+            geometry: "",
+            waypoints: [{ coordinates: [1, 2] }],
+            tag,
+        });
+        _published = { ok: true, layerId: "x", features: 3 };
+        let release: (() => void) | undefined;
+        let call = 0;
+        _provider = {
+            id: "x",
+            route: async () => {
+                if (call++ === 0) return { ok: true, route: route("initial") };
+                await new Promise<void>((r) => (release = r));
+                return { ok: true, route: route("en retard") };
+            },
+        };
+        const load = vi.fn().mockResolvedValue(undefined);
+        const start = vi.fn();
+        _plugins = { isLoaded: () => false, isLazyAvailable: () => true, load };
+        _navigation = { start };
+        try {
+            openPanel();
+            captured!.handlers.onCompute([]);
+            await new Promise((r) => setTimeout(r, 0));
+            captured?.handlers.onStartGuidance?.();
+            await new Promise((r) => setTimeout(r, 0));
+            const deps = start.mock.calls[0]![2] as {
+                recompute(from: [number, number], remaining: unknown[]): Promise<unknown>;
+            };
+            _publishedRoutes.length = 0;
+
+            const flying = deps.recompute([1, 2], []);
+            await new Promise((r) => setTimeout(r, 0));
+            captured!.handlers.onChange([]);
+            release!();
+            await flying;
+
+            expect(_publishedRoutes).toEqual([]);
+            // Nothing to guide on: the late route was not kept as the last one.
+            start.mockClear();
+            captured?.handlers.onStartGuidance?.();
+            await new Promise((r) => setTimeout(r, 0));
+            expect(start).not.toHaveBeenCalled();
+        } finally {
+            _navigation = undefined;
+            _published = { ok: false, reason: "no-such-layer", layerId: "x" };
+        }
+    });
+
     it("🛑 un panneau NEUF ne garde AUCUN itinéraire d'une session précédente", async () => {
         const load = vi.fn().mockResolvedValue(undefined);
         const start = vi.fn();

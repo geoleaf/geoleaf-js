@@ -325,6 +325,28 @@ describe("the visible area — what the application lays over the map", () => {
         expect(fits).toHaveLength(0);
     });
 
+    it("🛑 refits when the stops are uncovered but the LINE runs under the panel", () => {
+        // A road along a coast bulges past its stops: judged on the stops alone, the map did not
+        // move and part of the route stayed hidden.
+        const fits = projectingMap(stage(true));
+        const r = {
+            ...route([
+                [0.2, 0.5],
+                [0.6, 0.5],
+            ]),
+            geometry: encodePolyline(
+                [
+                    [0.2, 0.5],
+                    [0.95, 0.5],
+                    [0.6, 0.5],
+                ],
+                5
+            ),
+        } as RouteResult;
+        expect(fitRouteIfOutOfView(r)).toBe(true);
+        expect(fits).toHaveLength(1);
+    });
+
     it("without anything over the map, the same arrival needs no move", () => {
         const fits = projectingMap(stage(false));
         expect(

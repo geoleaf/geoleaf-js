@@ -209,4 +209,20 @@ describe("startEmission refuses what it cannot carry out, and says so", () => {
         await vi.advanceTimersByTimeAsync(0);
         expect(isIndicatorVisible()).toBe(true);
     });
+
+    it("🛑 the badge comes down when the GPS stops — nothing leaves any more", async () => {
+        // Raised with the first fix, it stayed up once the user switched the GPS off from the
+        // core's control: « sharing my position » over a loop that emits nothing.
+        setGeolocation(true, { lat: 48.85, lng: 2.35 });
+        startEmission(cfg());
+        await vi.advanceTimersByTimeAsync(0);
+        expect(isIndicatorVisible()).toBe(true);
+        setGeolocation(false, null);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(isIndicatorVisible()).toBe(false);
+        // And back up with the next fix.
+        setGeolocation(true, { lat: 48.86, lng: 2.35 });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(isIndicatorVisible()).toBe(true);
+    });
 });

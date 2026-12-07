@@ -31,16 +31,34 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.22.1 <Badge type="tip" text="2026-12-01" />
+## Release v3.23.0 <Badge type="tip" text="2026-12-06" />
 
-A security release of `@geoleaf/core`.
+A minor release of `@geoleaf/core`, published with fifteen packages, among them
+`@geoleaf/field-renderer` 1.4.7, `@geoleaf-plugins/editor` 1.6.8, `@geoleaf-plugins/table` 1.2.5,
+`@geoleaf-plugins/navigation` 1.1.0 and `@geoleaf-plugins/geocoding` 1.3.0. Its subject is
+accessibility: the map, the input on the map, the table and every dialog work from the keyboard
+alone and read right to a screen reader. Where GeoLeaf stands against RGAA 4.1.2 and WCAG 2.2 is in
+[the accessibility guide](./ACCESSIBILITY.md).
 
-- **Security** — `GeoLeaf.Security.sanitizeSvgContent()` keeps the elements and the addresses it knows,
-  and drops everything else: active content could be left in the SVG it returned. **Update if you pass
-  it an SVG you do not control.** GeoLeaf itself does not call it. What it now drops is in the
-  [changelog](CHANGELOG).
+**Highlights:**
+
+- **Added** — keyboard access to the map: the `map-access` capability, active by default, lists the
+  entities drawn in the view and opens them, and designates a position with a crosshair, the arrows,
+  typed coordinates or an address.
+- **Changed** — the table is an alternative to the map, on the keyboard and to a screen reader;
+  printing, editing and measuring work from the keyboard.
+- **Changed** — every control shows its focus with a real outline, states are drawn with a contour
+  and not only a tint, field borders reach 3:1 and placeholders 4.5:1.
+- **Fixed** — a profile can live on another server than the application.
+- **Fixed** — `navigation` 1.1.0: a stop or an arrival survives the screen going dark, and a refused
+  or silent GPS is said on screen.
+- **Fixed** — `geocoding` 1.3.0: an unknown `provider` is refused.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.22.1 (2026-12-01) — a security release of `@geoleaf/core`:
+`GeoLeaf.Security.sanitizeSvgContent()` keeps the elements and the addresses it knows, and drops
+everything else.
 
 Release v3.22.0 (2026-12-01) — a minor release of `@geoleaf/core`, published with
 `@geoleaf-plugins/connector` 1.6.0, `@geoleaf-plugins/offline-ui` 1.8.2, `@geoleaf-plugins/editor`

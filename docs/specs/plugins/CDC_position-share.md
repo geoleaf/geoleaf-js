@@ -4,7 +4,7 @@ title: position-share — la position du terrain qui remonte, et celle des autre
 plugin_id: position-share
 package: "@geoleaf-plugins/position-share"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 344a19a5a
+verifie_contre: 984f7eb7b
 date: 05 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 05 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/position-share` ·
 **Code :** `packages/plugins/position-share/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre (revue finale de la recette)** — position-share 1.0.6. `984f7eb7b` : l'indicateur descend quand un cycle n'a plus de point et n'est plus levé avant le premier (PS-10). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — position-share 1.0.5 au `package.json`, sans bump, deux commits. `0a7677c50` : l'indicateur n'est plus une région vivante, le début et l'arrêt du partage sont dits par la région polie de la page (PS-11). `344a19a5a` : le fond de l'indicateur est opaque. Relu et inchangé : le reste.
 
@@ -149,7 +151,7 @@ exactement comme `packages/plugins/table/src/entry.ts`.
 | **PS-07** | Identifiant client stable  | Frappé une fois, persisté, préfixe `loc:` ; **`clearClientId()` l'efface** (RGPD art. 17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **PS-08** | Réception des autres       | `showOthers(true)` délègue à `RealtimeLayer.start(layerId)` ; `false` → `stop`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **PS-09** | Pastille de barre d'outils | Visible si `showButton` et la capacité `geolocation` ; bascule l'émission, sauf en `off`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **PS-10** | Indicateur d'émission      | L'utilisateur voit que sa position part — non négociable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **PS-10** | Indicateur d'émission      | L'utilisateur voit que sa position part — non négociable. Levé au premier point reçu, **baissé dès qu'un cycle n'en a plus** (GPS coupé depuis le contrôle du core) et relevé au suivant (1.0.6) : il montait au démarrage et ne redescendait jamais tant que la boucle tournait                                                                                                                                                                                                                                                                                                                                    |
 | **PS-11** | Changement d'état dit      | Le début et l'arrêt du partage sont dits par la région polie de la page (`announce`, clé `position-share:status`) : à l'apparition de l'indicateur, son texte (`position-share.status.emitting`) ; à son retrait, `position-share.status.stopped` (« Partage de ma position arrêté »), six langues. L'indicateur lui-même n'est **pas** une région vivante — créée avec son texte déjà dedans, elle n'était jamais lue — et son fond est opaque (`css/geoleaf-position-share.css`), pour que le contraste de son texte sur la carte se mesure. Rien n'est dit si l'indicateur n'a pas pu se monter (`indicator.ts`) |
 
 ---

@@ -88,9 +88,7 @@ export function routeBbox(route: RouteResult): Bbox | null {
     let east = -Infinity;
     let north = -Infinity;
 
-    const line = route.geometry ? decodePolyline(route.geometry, 5) : [];
-    const points = [...route.waypoints.map((wp) => wp.coordinates), ...line];
-    for (const [lon, lat] of points) {
+    for (const [lon, lat] of routePositions(route)) {
         if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
         if (lon < west) west = lon;
         if (lon > east) east = lon;
@@ -100,6 +98,18 @@ export function routeBbox(route: RouteResult): Bbox | null {
 
     if (!Number.isFinite(west) || !Number.isFinite(south)) return null;
     return [west, south, east, north];
+}
+
+/**
+ * Every position a route shows: its stops AND its decoded line — see {@link routeBbox} for why
+ * neither suffices alone.
+ *
+ * @param route The computed route.
+ * @returns The positions, as `[lon, lat]`; non-finite ones are left to the caller.
+ */
+function routePositions(route: RouteResult): readonly (readonly [number, number])[] {
+    const line = route.geometry ? decodePolyline(route.geometry, 5) : [];
+    return [...route.waypoints.map((wp) => wp.coordinates), ...line];
 }
 
 /**
@@ -319,7 +329,7 @@ function roomAround(
 }
 
 /**
- * Whether every stop of `route` projects inside the uncovered part of the map.
+ * Whether every stop and line vertex of `route` projects inside the uncovered part of the map.
  *
  * Read on screen positions rather than a geographic box: a pitched camera does not show a
  * rectangle of the ground, and only the projection says what the user sees.
@@ -336,8 +346,10 @@ function routeInVisibleArea(
     const { width, height } = container.getBoundingClientRect();
     if (!(width > 0 && height > 0)) return null;
     const project = map.project.bind(map);
-    return route.waypoints.every((wp) => {
-        const p = project(wp.coordinates);
+    // 🛑 The LINE too, not the stops alone: a road along a coast bulges past its stops, and judged
+    // on them the map stayed still with part of the route under a panel.
+    return routePositions(route).every((position) => {
+        const p = project(position);
         return (
             p.x >= insets.left &&
             p.x <= width - insets.right &&

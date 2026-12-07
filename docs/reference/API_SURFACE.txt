@@ -1202,7 +1202,7 @@ CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.addWa
 CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.close.close | doc:fe184bed7ff1
 CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.destroy.destroy | doc:44ff33061c8a
 CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.setComputing.setComputing | doc:d427cd3a38d1
-CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.setDestination.setDestination | doc:df8fc1d1ebf3
+CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.setDestination.setDestination | doc:77abc6b8adfa
 CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.setPicking.setPicking | doc:29429bf2f924
 CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.setRoute.setRoute | doc:7717bf5dec2b
 CallSignature | @geoleaf-plugins/routing.ui/itinerary-panel.ItineraryPanel.setWaypoints.setWaypoints | doc:1d402a485a03
@@ -1621,7 +1621,7 @@ CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.Mapli
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.get.get | doc:222f86ed8022
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getAllLayerIds.getAllLayerIds | doc:1d6f0ef88b4b
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getGeometryTypes.getGeometryTypes | doc:1b9cb7f50a9b
-CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getInsertBeforeId.getInsertBeforeId | doc:b0c8fe680779
+CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getInsertBeforeId.getInsertBeforeId | doc:592a9f7bf69e
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getSourceId.getSourceId | doc:115bb9497621
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getSubLayerIds.getSubLayerIds | doc:d43a05fc85f4
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.has.has | doc:18db0de0d727
@@ -11590,7 +11590,8 @@ Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreL
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.extend.extend.layerId | doc:fad31822d983
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.get.get.layerId | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getGeometryTypes.getGeometryTypes.layerId | doc:-
-Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getInsertBeforeId.getInsertBeforeId.excludeLayerId | doc:a83c25615bd0
+Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getInsertBeforeId.getInsertBeforeId.excludeLayerId | doc:fc0d1ca1bd83
+Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getInsertBeforeId.getInsertBeforeId.layersOrder | doc:441926150613
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getInsertBeforeId.getInsertBeforeId.zIndex | doc:ab3e64c52767
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getSourceId.getSourceId.layerId | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.getSubLayerIds.getSubLayerIds.layerId | doc:-
@@ -14090,7 +14091,7 @@ Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateCoordinates
 Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateNumber.__type.__type.max | doc:64533de19c34
 Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateNumber.__type.__type.min | doc:36dfc65f1766
 Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateNumber.__type.__type.value | doc:20b5bf829fe6
-Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateUrl.__type.__type.baseUrl | doc:2ecd4810b8ae
+Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateUrl.__type.__type.baseUrl | doc:95d2316ff6bf
 Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateUrl.__type.__type.options | doc:4d0415c5f01a
 Parameter | GeoLeaf Core API.kernel/security.Security.__type.validateUrl.__type.__type.url | doc:c1eb0d9589c5
 Parameter | GeoLeaf Core API.kernel/security.containsDangerousHtml.containsDangerousHtml.str | doc:841fa1940343
@@ -14106,7 +14107,7 @@ Parameter | GeoLeaf Core API.kernel/security.validateCoordinates.validateCoordin
 Parameter | GeoLeaf Core API.kernel/security.validateNumber.validateNumber.max | doc:64533de19c34
 Parameter | GeoLeaf Core API.kernel/security.validateNumber.validateNumber.min | doc:36dfc65f1766
 Parameter | GeoLeaf Core API.kernel/security.validateNumber.validateNumber.value | doc:20b5bf829fe6
-Parameter | GeoLeaf Core API.kernel/security.validateUrl.validateUrl.baseUrl | doc:2ecd4810b8ae
+Parameter | GeoLeaf Core API.kernel/security.validateUrl.validateUrl.baseUrl | doc:95d2316ff6bf
 Parameter | GeoLeaf Core API.kernel/security.validateUrl.validateUrl.options | doc:4d0415c5f01a
 Parameter | GeoLeaf Core API.kernel/security.validateUrl.validateUrl.url | doc:c1eb0d9589c5
 Parameter | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type.clearElement.__type.__type.element | doc:-
@@ -14144,7 +14145,7 @@ Parameter | GeoLeaf Core API.kernel/security/validators.validateCoordinates.vali
 Parameter | GeoLeaf Core API.kernel/security/validators.validateNumber.validateNumber.max | doc:64533de19c34
 Parameter | GeoLeaf Core API.kernel/security/validators.validateNumber.validateNumber.min | doc:36dfc65f1766
 Parameter | GeoLeaf Core API.kernel/security/validators.validateNumber.validateNumber.value | doc:20b5bf829fe6
-Parameter | GeoLeaf Core API.kernel/security/validators.validateUrl.validateUrl.baseUrl | doc:2ecd4810b8ae
+Parameter | GeoLeaf Core API.kernel/security/validators.validateUrl.validateUrl.baseUrl | doc:95d2316ff6bf
 Parameter | GeoLeaf Core API.kernel/security/validators.validateUrl.validateUrl.options | doc:4d0415c5f01a
 Parameter | GeoLeaf Core API.kernel/security/validators.validateUrl.validateUrl.url | doc:c1eb0d9589c5
 Parameter | GeoLeaf Core API.kernel/shared.profileLayerConfig.profileLayerConfig.layerId | doc:e5dd6c6ac374

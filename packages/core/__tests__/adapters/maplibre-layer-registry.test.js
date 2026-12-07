@@ -268,6 +268,22 @@ describe("MaplibreLayerRegistry", () => {
             expect(registry.getInsertBeforeId(40, "moving")).toBe("gl-above-fill");
             expect(registry.getInsertBeforeId(60, "above")).toBe(SENTINEL_POI);
         });
+
+        it("🛑 au sommet des rangs, se pose SOUS la bande des compteurs, pas sous la sentinelle", () => {
+            // Counts sit right under the sentinel, above every ranked circle. A layer of higher
+            // rank added AFTER a clustered one anchored on the sentinel too, so its circles
+            // landed above the earlier layer's count — « 589 » over « 1.xk » again.
+            registry.register("a", ["clusters", "cluster-count"], 1, {
+                customSubLayerIds: ["gl-a-clusters", "gl-a-cluster-count"],
+            });
+            const order = ["gl-a-clusters", "gl-a-cluster-count", SENTINEL_POI];
+
+            expect(registry.getInsertBeforeId(2, undefined, order)).toBe("gl-a-cluster-count");
+            // Re-ranking the clustered layer itself to the top: its own count stays above it.
+            expect(registry.getInsertBeforeId(2, "a", order)).toBe("gl-a-cluster-count");
+            // Without the style's order, the previous answer.
+            expect(registry.getInsertBeforeId(2)).toBe(SENTINEL_POI);
+        });
     });
 
     // ── setZIndex ───────────────────────────────────────────────────────────

@@ -248,6 +248,22 @@ describe("la destination ouverte depuis une fiche reste la destination", () => {
         expect(last.map((w) => w.name)).toEqual(["Départ", "Étape", "Reserva"]);
     });
 
+    it("une seconde fiche ouverte en destination REMPLACE la première, sans toucher aux étapes", () => {
+        const { panel, handlers } = open();
+        panel.setDestination(wp("Reserva"));
+        panel.addWaypoint(wp("Départ"));
+        const second = wp("Plage");
+        panel.setDestination(second);
+        const last = (handlers.onChange as ReturnType<typeof vi.fn>).mock
+            .lastCall![0] as Waypoint[];
+        expect(last.map((w) => w.name)).toEqual(["Départ", "Plage"]);
+        // The new destination is pinned in turn: a stop typed afterwards goes before it.
+        panel.addWaypoint(wp("Étape"));
+        const after = (handlers.onChange as ReturnType<typeof vi.fn>).mock
+            .lastCall![0] as Waypoint[];
+        expect(after.map((w) => w.name)).toEqual(["Départ", "Étape", "Plage"]);
+    });
+
     it("une fois la destination déplacée par l'utilisateur, l'ajout reprend en fin de liste", () => {
         const { panel, handlers } = open();
         const dest = wp("Reserva");

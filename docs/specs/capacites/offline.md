@@ -4,7 +4,7 @@ title: offline — le moteur hors ligne, et la façade que pilote son interface
 capability_id: offline
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 448871c8d
+verifie_contre: 72333168d
 date: 03 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 03 décembre 2026
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/offline/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 06/12/2026 couvre (revue finale de la recette, core 3.23.1).** `3c74e841a` : sous réseau muet, le report monte (30 s, 2 min, 8 min) sans entamer le budget, compteur en mémoire par entrée (§budget) ; `72333168d` : une entrée réarmée repart du premier palier. Relu et inchangé : le reste.
 
 > ⚠️ **Puis, le même jour** — deux correctifs du lot suivant. `3abdd4a7d` : « Arrêter » pendant le
 > rapatriement n'écrit plus de manifeste, et `geoleaf:cache:completed` part de `cacheProfile` à la
@@ -572,8 +574,17 @@ délais sont attendus ; une saisie n'apparaît bloquée qu'après une dizaine de
 🛑 **UN RÉSEAU MUET N'ENTAME PLUS LE BUDGET — décidé le 01/12/2026, corrigé le 02/12 (core 3.23.0).**
 Hors réseau, chaque saisie lance une passe : quatre échecs en une dizaine de minutes écartaient une
 saisie pendant que l'opérateur marchait encore. Seule une **réponse** du serveur consomme un essai ;
-une erreur réseau ou un délai dépassé reporte l'entrée de 30 s (`nextAttemptAt`) sans toucher
+une erreur réseau ou un délai dépassé reporte l'entrée (`nextAttemptAt`) sans toucher
 `attempts`, et ne la met jamais de côté (`markFailure`, `push-engine.ts`).
+
+⚠️ **Le report, lui, monte aussi sous réseau muet (core 3.23.1)** : 30 s, 2 min, puis 8 min. Calculé
+sur le budget épargné, il restait à 30 s toute une tournée devant un serveur mort — un terminal
+réveillé deux fois par minute. Le rang vient d'un compteur d'échecs réseau consécutifs par entrée,
+**en mémoire** (`_networkFailures`) et non sur `OutboxEntry`, type publié : un rechargement repart
+de 30 s, ce qui coûte un essai précoce et jamais une saisie. Toute autre issue le remet à zéro, et
+une entrée **réarmée** (`nextAttemptAt` remis à 0 par une ré-édition ou « Réessayer ») repart du
+premier palier : sinon, une création ré-éditée pendant une panne attendait 8 min un serveur revenu
+en une (vu rouge par `e2e/74-gallery-photo-token.spec.js`).
 
 ⚠️ **Le report vit sur l'ENTRÉE, jamais dans le transport.** `fetchBounded` ne réessaie
 délibérément pas (deux autorités de rejeu se compteraient l'une l'autre) ; attendre dans l'envoi
@@ -638,7 +649,7 @@ _Gaté par `__tests__/capabilities/offline/push-engine.test.js` §①quater._
 
 | Réponse                                    | Budget             | Motif au plafond                          | Rejouable par l'opérateur |
 | ------------------------------------------ | ------------------ | ----------------------------------------- | ------------------------- |
-| réseau muet, délai dépassé                 | **épargné**        | — (reporté de 30 s, jamais écarté)        | —                         |
+| réseau muet, délai dépassé                 | **épargné**        | — (report croissant, jamais écarté)       | —                         |
 | 408, 429, 500, 502, 503, 504               | consommé           | `retryBudgetExhausted`                    | ✅                        |
 | **501**                                    | **court-circuité** | `notImplementedByServer`                  | ✅                        |
 | **401**                                    | **court-circuité** | **`authRequired`**                        | ✅                        |

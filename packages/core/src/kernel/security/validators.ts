@@ -111,7 +111,9 @@ function _validateDataUrl(url: string): void {
  *
  * @security Rejects javascript:, vbscript:, data:text/html and other dangerous protocols.
  * @param url - The URL string to validate.
- * @param baseUrl - Optional base URL for relative URL resolution. Defaults to `location.origin`.
+ * @param baseUrl - Optional base URL for relative URL resolution. Defaults to the document's
+ *   `baseURI`, then the page's address, then its origin (`resolveBaseUrl`) — so a relative URL
+ *   resolves under the page's sub-path, not at the site root.
  * @param options - Optional: set `httpsOnly: true` to reject http: (production hardening).
  * @returns The normalized absolute URL string.
  * @throws {Error} If the URL is invalid or the protocol is not allowed.

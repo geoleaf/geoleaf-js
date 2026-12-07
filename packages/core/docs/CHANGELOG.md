@@ -11,7 +11,36 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
-## [Unreleased]
+## [3.23.1] - 2026-12-07
+
+### Fixed
+
+- **Offline sync: the retry delay climbs on a mute network too (3.23.1).** A network error does not
+  spend the replay budget (unchanged), but the delay was computed on that unspent budget and stayed
+  at 30 s for as long as the server stayed silent. It now climbs 30 s → 2 min → 8 min, counted per
+  entry for the session; any other outcome resets it, and a re-edited or requeued entry starts
+  again at 30 s.
+- **Cluster counts stay above every circle whatever the order layers are added in (3.23.1).** A
+  top-ranked layer anchored on the POI sentinel, hence above the counts already lifted there: added
+  after a lower-ranked clustered layer, its circles covered that layer's count. It now anchors under
+  the lowest count in the style.
+- **`@geoleaf-plugins/routing` 1.1.4: a second feature opened as destination replaces the first.**
+  With a destination already opened from a feature, « itinéraire » on another feature inserted it
+  before the first one, and the route ran from the place the user asked to go to. The new
+  destination now replaces the pinned one; stops typed by the user are kept.
+- **`@geoleaf-plugins/routing` 1.1.4: a recompute that answers after the itinerary changed is
+  dropped.** During guidance, a recompute still in flight when the user edited the stops (or the
+  panel was rebuilt) drew a route from the old position over the edited list, and kept it for
+  the next « Start guidance ».
+- **`@geoleaf-plugins/routing` 1.1.4: the « already on screen » check reads the route line, not
+  only its stops.** Stops in view with the line bulging under the side panel or the mobile sheet
+  left the map still; every line vertex is now projected against the uncovered area.
+- **`@geoleaf-plugins/position-share` 1.0.6: the « sharing my position » badge comes down when
+  nothing leaves.** Raised with the first fix, it stayed up after the GPS was switched off from the
+  core's control while the loop emitted nothing; it now follows each cycle, and is no longer raised
+  at start before a fix exists (which said « sharing » then « stopped » in a row).
+
+## [3.23.0] - 2026-12-06
 
 ### Added
 

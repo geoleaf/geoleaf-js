@@ -22,7 +22,7 @@ import { getPluginConfig, validateConfig, type PluginConfig } from "./config.js"
 import { getClientId } from "./client-id.js";
 import { hasMovedEnough, type LatLng } from "./distance.js";
 import { setIndicator } from "./indicator.js";
-import { ensureWatch, isWatchActive } from "./gps-watch.js";
+import { ensureWatch } from "./gps-watch.js";
 import { registerBuiltinTransports } from "./transports/builtins.js";
 import { resolveTransport } from "./transports/registry.js";
 import type { IPositionTransport, PositionPayload } from "./transports/contract.js";
@@ -72,6 +72,9 @@ function readFix(): PositionPayload | null {
 async function tick(cfg: PluginConfig): Promise<void> {
     const fix = readFix();
     if (!fix) {
+        // 🛑 Nothing leaves, so the badge says nothing leaves: raised with a fix, it stayed up
+        // once the GPS was switched off from the core's control.
+        setIndicator(false);
         // Not an error: the user may simply not have started the GPS watch. Said once, so a
         // 30-second loop cannot turn a normal state into a wall of console noise.
         if (!_inactiveWarned) {
@@ -179,9 +182,8 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
         void tick(cfg);
     }, cfg.intervalMs);
 
-    // The badge comes with the first fix (`tick`): raised here only when the watch already
-    // runs, so a refused or pending permission does not announce a sharing that is not there.
-    if (isWatchActive()) setIndicator(true);
+    // The badge is `tick`'s alone, raised with a fix and lowered without one: raised here too, a
+    // watch still waiting for its first fix said « sharing » then « stopped » in the same breath.
 
     // Emit once immediately: waiting a full period before the first sample makes the feature
     // look broken at exactly the moment someone switches it on to check that it works.
