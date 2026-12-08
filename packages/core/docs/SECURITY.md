@@ -150,6 +150,10 @@ it means for security:
   same channel. What isolates a hostile script is another origin.
 - What a server says of a refusal — a problem's `detail`, or the message `auth.readRefusal` gives —
   is shown as **text**, cut at 300 characters.
+- A sign-in in two steps (`auth.secondFactor`, connector 1.7.0) sends the password **once**: the
+  second step carries the server's single-use challenge and the code. Neither the password, the
+  challenge nor the code reaches an event, a message or the console; a refusal of the second step
+  reaches `login-failed` without its body, which may echo the challenge.
 
 ---
 

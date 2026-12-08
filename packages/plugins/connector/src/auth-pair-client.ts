@@ -33,6 +33,8 @@ import {
 } from "./auth-client.js";
 import { anonymousInit } from "./request-mark.js";
 import type { ReadRefusal } from "./config.js";
+import { bodyCodeOf, challengeOf, secondStepBody } from "./second-factor.js";
+import type { SecondFactorChallenge, SecondFactorOptions } from "./second-factor.js";
 
 /** A pair as the server issued it — lifetimes in seconds. */
 export interface PairSession {
@@ -43,6 +45,11 @@ export interface PairSession {
     /** Lifetime of the refresh token, seconds — absent when the server does not say. */
     readonly refreshExpiresIn?: number;
 }
+
+/** What a first step concluded: the pair, or the second step the server asked for. */
+type PairSignIn =
+    | { readonly kind: "signed-in"; readonly session: PairSession }
+    | ({ readonly kind: "second-factor" } & SecondFactorChallenge);
 
 /**
  * What presenting a refresh token concluded.
@@ -120,13 +127,52 @@ function _post(url: string, body: unknown): Promise<Response> {
 }
 
 /**
- * Signs in with login + password, and returns the pair for the caller to store.
+ * Reads the answer to a sign-in step — the pair it issued, within the exchange's budget.
+ *
+ * @throws AuthError `"Network unavailable"` when the body is cut or stalls, `"Invalid server
+ *   response…"` when it carries no usable pair.
+ */
+async function _pairOf(response: Response, deadline: number): Promise<PairSession> {
+    let text: string;
+    try {
+        text = await readWithin(response, deadline);
+    } catch {
+        throw new AuthError("Network unavailable");
+    }
+    const session = pairFrom(text);
+    if (!session) {
+        throw new AuthError(
+            "Invalid server response: missing access_token, refresh_token or expires_in"
+        );
+    }
+    return session;
+}
+
+/**
+ * The second step a refusal announces — `null` unless `auth.secondFactor` is set, the answer is a
+ * `403` with its `refusalCode`, and the body carries a challenge.
+ */
+function _secondStepOf(
+    refusal: Awaited<ReturnType<typeof refusalOf>>,
+    secondFactor: SecondFactorOptions | undefined
+): SecondFactorChallenge | null {
+    if (!secondFactor || refusal.status !== 403) return null;
+    const code = codeOf(refusal) ?? bodyCodeOf(refusal.body);
+    if (code !== secondFactor.refusalCode) return null;
+    return challengeOf(refusal.problem?.body ?? refusal.body, secondFactor);
+}
+
+/**
+ * Signs in with login + password: the pair for the caller to store, or — under
+ * `auth.secondFactor` — the challenge of the second step the server asked for.
  *
  * @param url - `auth.endpoint`.
  * @param login - The identifier typed.
- * @param password - The password typed — overwritten before the function returns.
+ * @param password - The password typed — overwritten before the function returns, and never
+ *   sent again: the second step carries the challenge instead.
  * @param readRefusal - `auth.readRefusal`, when the host declared it.
- * @returns The pair issued.
+ * @param secondFactor - `auth.secondFactor`, when the host declared it.
+ * @returns The pair issued, or the challenge of the second step.
  * @throws AuthError `"Invalid credentials"` on a 401, `"Too many attempts"` on a 429 (with
  *   `retryAfter` when the server said how long), `"Network unavailable"` when the exchange
  *   does not conclude in time or in transit, another message otherwise. A refusal carries its
@@ -136,8 +182,9 @@ async function loginPair(
     url: string,
     login: string,
     password: string,
-    readRefusal?: ReadRefusal
-): Promise<PairSession> {
+    readRefusal?: ReadRefusal,
+    secondFactor?: SecondFactorOptions
+): Promise<PairSignIn> {
     const deadline = Date.now() + EXCHANGE_TIMEOUT_MS;
     let pwd = password;
     try {
@@ -147,25 +194,71 @@ async function loginPair(
         } catch {
             throw new AuthError("Network unavailable");
         }
-        if (!response.ok) throw signInRefusal(await refusalOf(response, deadline, readRefusal));
-        let text: string;
-        try {
-            text = await readWithin(response, deadline);
-        } catch {
-            throw new AuthError("Network unavailable");
+        if (!response.ok) {
+            const refusal = await refusalOf(response, deadline, readRefusal, !!secondFactor);
+            const step = _secondStepOf(refusal, secondFactor);
+            if (step) return { kind: "second-factor", ...step };
+            throw signInRefusal(refusal);
         }
-        const session = pairFrom(text);
-        if (!session) {
-            throw new AuthError(
-                "Invalid server response: missing access_token, refresh_token or expires_in"
-            );
-        }
-        return session;
+        return { kind: "signed-in", session: await _pairOf(response, deadline) };
     } finally {
         // Memory hygiene, as in `AuthClient.login`: nothing reads `pwd` afterwards, which is
         // exactly what the rule detects. Directive must stay glued to the statement below.
         // eslint-disable-next-line no-useless-assignment
         pwd = "";
+    }
+}
+
+/**
+ * The second step of a two-step sign-in: posts the challenge and the code to `auth.endpoint`,
+ * and returns the pair for the caller to store.
+ *
+ * 🛑 A refusal of this step carries its `status`, its `code` and the server's words
+ * (`serverMessage`), but never its `problem`: that body is the one that may echo the challenge,
+ * and an `AuthError` reaches the host's event.
+ *
+ * @param url - `auth.endpoint`.
+ * @param challenge - The challenge the first step received.
+ * @param code - The code typed — overwritten before the function returns.
+ * @param secondFactor - `auth.secondFactor`.
+ * @param readRefusal - `auth.readRefusal`, when the host declared it.
+ * @returns The pair issued.
+ * @throws AuthError on a refusal (`"Invalid credentials"` on a 401, `"Too many attempts"` on a
+ *   429…), `"Network unavailable"` when the exchange does not conclude.
+ */
+async function confirmPair(
+    url: string,
+    challenge: string,
+    code: string,
+    secondFactor: SecondFactorOptions,
+    readRefusal?: ReadRefusal
+): Promise<PairSession> {
+    const deadline = Date.now() + EXCHANGE_TIMEOUT_MS;
+    let typed = code;
+    try {
+        let response: Response;
+        try {
+            response = await _post(url, secondStepBody(challenge, typed, secondFactor));
+        } catch {
+            throw new AuthError("Network unavailable");
+        }
+        if (!response.ok) {
+            const refusal = await refusalOf(response, deadline, readRefusal, true);
+            const refusalCode = codeOf(refusal) ?? bodyCodeOf(refusal.body);
+            const words =
+                refusal.problem?.detail ?? refusal.problem?.title ?? refusal.serverMessage;
+            throw signInRefusal({
+                status: refusal.status,
+                ...(refusalCode !== undefined && { code: refusalCode }),
+                ...(words !== undefined && { serverMessage: words }),
+                ...(refusal.retryAfter !== undefined && { retryAfter: refusal.retryAfter }),
+            });
+        }
+        return await _pairOf(response, deadline);
+    } finally {
+        // Same hygiene as the password: nothing reads `typed` afterwards.
+        // eslint-disable-next-line no-useless-assignment
+        typed = "";
     }
 }
 
@@ -271,6 +364,7 @@ async function probe(url: string): Promise<boolean> {
 /** The `"pair"` contract's network side — see {@link PairSession}. */
 export const PairAuthClient = {
     login: loginPair,
+    confirm: confirmPair,
     refresh: refreshPair,
     revoke: revokePair,
     probe,

@@ -188,6 +188,44 @@ C'est pour un hôte qui exécute un script tiers tant que personne n'est connect
 anti-robot), et qui veut que ce script ne partage jamais une page avec un jeton. ⚠️ C'est une
 hygiène, pas une frontière : un script hostile de la même origine lit la base lui-même.
 
+### Connexion en deux temps — `secondFactor`
+
+Pour un serveur qui demande un second facteur (code à six chiffres d'une application
+d'authentification) (1.7.0). Le premier appel est refusé en `403` avec un code de refus qui
+l'annonce et, dans le corps, un **défi** opaque ; le second appel poste le défi et le code au
+**même** `endpoint`, et reçoit la même paire qu'une connexion en un temps.
+
+```js
+await GeoLeaf.Connector.configure({
+    baseUrl: "https://api.example.com",
+    auth: {
+        contract: "pair",
+        endpoint: "https://api.example.com/oauth/token",
+        refreshEndpoint: "https://api.example.com/oauth/refresh",
+        secondFactor: {
+            refusalCode: "second_factor_required", // obligatoire
+            invalidCodeRefusal: "invalid_code", // code faux : le défi reste valable
+            expiredRefusal: "challenge_expired", // défi expiré ou servi : retour au mot de passe
+        },
+        ui: true,
+    },
+});
+```
+
+Les autres membres nomment où lire le défi et sa durée dans le corps du refus (`challengePath`,
+`expiresInPath`, chemins pointés, `"challenge"` et `"expires_in"` par défaut) et les champs du
+second appel (`challengeField`, `codeField`, `"challenge"` et `"code"` par défaut). Le code de refus
+se lit comme tout refus (problème `code` ou `error`, ou `auth.readRefusal`) et, sous ce réglage, dans
+le `code` ou l'`error` d'un corps JSON simple.
+
+La fenêtre demande le code dans le même formulaire (clavier numérique, code proposé par l'appareil),
+avec **Recommencer** pour revenir au mot de passe. Un code faux redemande ; un défi expiré — le
+serveur le dit, ou son `expires_in` s'écoule sur l'appareil — ramène au mot de passe, avec un message.
+Le mot de passe n'est pas gardé pour le second temps ; ni mot de passe, ni défi, ni code n'entre
+dans un événement, un message ou la console. Un refus du second temps arrive en `login-failed`
+(`status`, `code`, sans `problem`). Sans réglage, rien ne change ; réglage actif mais `403` sans
+défi, la connexion finit comme avant. La session ouverte en deux temps se renouvelle comme une autre.
+
 ### S4 — Provider async (SDK d'identité tiers)
 
 Le fournisseur est appelé à **chaque** requête qui a besoin du jeton : chaque `fetch` intercepté, chaque tuile vectorielle, chaque chargement GeoJSON de l'ouvrier. Une promesse atteint les tuiles avec MapLibre ≥ 5.21 et l'ouvrier avec `@geoleaf/core` ≥ 3.4.0. Un fournisseur qui jette ou rejette fait échouer la requête de la page ; tuiles et chargements de l'ouvrier partent alors sans jeton, jusqu'à ce qu'il réponde de nouveau.
@@ -255,6 +293,23 @@ la rejoint, et sa promesse se règle avec elle.
 ```js
 GeoLeaf.Connector.openLoginModal();
 ```
+
+### `GeoLeaf.Connector.signIn(login, password)` et `confirmSecondFactor(challenge, code)`
+
+La connexion sans la fenêtre (1.7.0), pour un hôte qui tient son propre écran.
+
+```js
+const resultat = await GeoLeaf.Connector.signIn(identifiant, motDePasse);
+if (resultat.status === "second-factor") {
+    await GeoLeaf.Connector.confirmSecondFactor(resultat.challenge, code);
+}
+```
+
+`signIn()` rend `{ status: "signed-in" }` une fois la session stockée, ou, sous
+`auth.secondFactor`, `{ status: "second-factor", challenge, expiresIn? }` sans rien stocker.
+`confirmSecondFactor()` se résout une fois la session stockée ; son refus est un `AuthError` dont le
+`code` est celui du serveur. Un succès émet `authenticated` ; un refus rejette l'appel sans
+`login-failed`. Les deux exigent un `configure()` portant `auth`.
 
 ### `GeoLeaf.Connector.getSession()`
 

@@ -128,6 +128,7 @@ All the members below are refused under the default contract, where they would b
 | `reuseInterval`   | `0`       | How long, in seconds, the **server** tolerates a refresh token presented again. Within it, an answer lost or a reload during a renewal does not end the session.                |
 | `refreshLifetime` | —         | The refresh token's lifetime, in seconds, when the server does not send `refresh_expires_in`.                                                                                   |
 | `sharedSession`   | `"adopt"` | `"notify"`: a signed-out tab takes no session another one opens. See below.                                                                                                     |
+| `secondFactor`    | —         | A sign-in in two steps: password, then a one-time code. See below.                                                                                                              |
 
 > ⚠️ **Declare `probeEndpoint` when the application is used in the field.** A browser does not say
 > whether a request that failed had left. Without a probe, only `navigator.onLine` being `false`
@@ -159,6 +160,59 @@ script of the same origin reads the database by itself. Without `BroadcastChanne
 aside and is told nothing. `logout()` ends the device's session from any tab, this one included.
 
 ---
+
+### A sign-in in two steps — `secondFactor`
+
+A server that asks for a second factor (a six-digit code from an authenticator application)
+refuses the first call with a `403`, a refusal code saying so, and an opaque **challenge** in the
+body. The second call posts the challenge and the code to the **same** `endpoint`, and receives
+the same pair as a one-step sign-in (1.7.0):
+
+```javascript
+await GeoLeaf.Connector.configure({
+    baseUrl: "https://api.example.com",
+    auth: {
+        contract: "pair",
+        endpoint: "https://api.example.com/oauth/token",
+        refreshEndpoint: "https://api.example.com/oauth/refresh",
+        secondFactor: {
+            refusalCode: "second_factor_required", // the 403's code — required
+            challengePath: "challenge", // where the body carries the challenge (dotted path)
+            expiresInPath: "expires_in", // its lifetime in seconds — optional in the body
+            challengeField: "challenge", // member names of the second call
+            codeField: "code",
+            invalidCodeRefusal: "invalid_code", // a wrong code: the challenge stays valid
+            expiredRefusal: "challenge_expired", // expired or used: back to the password
+        },
+        ui: true,
+    },
+});
+```
+
+| Step        | Request                                   | Answer expected                                                   |
+| ----------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| First call  | `POST endpoint` `{ "login", "password" }` | `403`, code `refusalCode`, body `{ challenge, expires_in? }`      |
+| Second call | `POST endpoint` `{ "challenge", "code" }` | the pair — `{ access_token, refresh_token, expires_in, … }`       |
+| Wrong code  | the same                                  | a refusal of code `invalidCodeRefusal`: the challenge stays valid |
+| Expired     | the same                                  | a refusal of code `expiredRefusal`: the user starts again         |
+
+The refusal code is read as for any refusal — a problem's `code` or `error`, or `auth.readRefusal`
+— and, under this setting, the `code` or `error` member of a plain JSON body.
+
+- The window asks for the code in the same form: a numeric field that takes the one-time code the
+  device offers (`autocomplete="one-time-code"`), a button to send it, and **Start over**, back to
+  the password. A wrong code asks again; an expired challenge — the server says so, or its
+  `expires_in` runs out on the device — goes back to the password, saying why.
+- The **password is not kept** for the second step, and the challenge never leaves the plugin: no
+  event, message or console line carries the password, the challenge or the code.
+- A refusal of the second call reaches the host as `login-failed`, with its `status` and `code`
+  and without `problem` (that body may echo the challenge). The `403` that asks for the code is not
+  a failure: no event.
+- Without the setting, nothing changes. With it, a `403` of that code whose body carries no
+  challenge fails as it did.
+- The session opened in two steps renews like any other.
+- A host that keeps its own screen runs the same two steps with `signIn()` and
+  `confirmSecondFactor()` — see the API.
 
 ## API
 
@@ -246,6 +300,28 @@ promise settles with it.
 ```javascript
 GeoLeaf.Connector.openLoginModal();
 ```
+
+### `GeoLeaf.Connector.signIn(login, password)` and `confirmSecondFactor(challenge, code)`
+
+The sign-in without the window (1.7.0), for a host that keeps its own screen — the same exchange,
+under the configured contract.
+
+```javascript
+const result = await GeoLeaf.Connector.signIn(login, password);
+if (result.status === "second-factor") {
+    // Ask the user for the code, then — `result.challenge` as is:
+    await GeoLeaf.Connector.confirmSecondFactor(result.challenge, code);
+}
+```
+
+- `signIn()` resolves `{ status: "signed-in" }` once the session is stored, or — under
+  `auth.secondFactor` — `{ status: "second-factor", challenge, expiresIn? }`, with nothing stored.
+- `confirmSecondFactor()` resolves once the session is stored. Its refusal is an `AuthError` whose
+  `code` is the server's: `invalidCodeRefusal` keeps the challenge for another try,
+  `expiredRefusal` asks for `signIn()` again. It never carries the challenge.
+- A success emits `geoleaf:connector:authenticated`. A refusal rejects the call and is **not**
+  announced as `login-failed`: the host that called is the one told.
+- Both reject with a `ConfigError` before a `configure()` carrying `auth`.
 
 ### `GeoLeaf.Connector.getSession()`
 

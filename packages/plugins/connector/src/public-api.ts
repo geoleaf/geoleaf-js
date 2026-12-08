@@ -34,9 +34,16 @@
  * rejects any other declaration.
  */
 
-import { configure, getSession, openLoginModal, logout } from "./connector-api.js";
+import {
+    configure,
+    confirmSecondFactor,
+    getSession,
+    openLoginModal,
+    logout,
+    signIn,
+} from "./connector-api.js";
 
 /** @internal Returns the plugin's public surface, in the shape mounted on the namespace. */
 export function buildPublicApi() {
-    return { configure, openLoginModal, logout, getSession };
+    return { configure, openLoginModal, logout, getSession, signIn, confirmSecondFactor };
 }

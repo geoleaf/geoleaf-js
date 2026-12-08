@@ -31,6 +31,14 @@ const langConnectorEn = {
     "connector.error.tooManyAttempts": "Too many attempts. Try again in {seconds} s.",
     "connector.error.retryNow": "You can try again.",
     "connector.error.tooManyAttemptsLater": "Too many attempts. Try again later.",
+    "connector.secondFactor.hint": "Enter the code from your authenticator app.",
+    "connector.secondFactor.codeLabel": "Code",
+    "connector.secondFactor.submit": "Verify",
+    "connector.secondFactor.submitting": "Verifying…",
+    "connector.secondFactor.restart": "Start over",
+    "connector.secondFactor.emptyCode": "Enter the code.",
+    "connector.secondFactor.wrongCode": "Wrong code. Try again.",
+    "connector.secondFactor.expired": "The code has expired. Sign in again.",
 } satisfies Record<string, string>;
 
 export default langConnectorEn;

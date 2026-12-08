@@ -11,6 +11,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## `@geoleaf-plugins/connector` 1.7.0 - 2026-12-08
+
+Published without a core release: `@geoleaf/core` stays at 3.23.1.
+
+### Added
+
+- **`@geoleaf-plugins/connector` 1.7.0 — a sign-in in two steps (`auth.secondFactor`).** Under
+  `contract: "pair"`, a server that requires a second factor refuses the first call with a `403`, a
+  refusal code saying so and an opaque challenge in the body; the connector now asks for the code
+  instead of ending the sign-in, and posts `{ challenge, code }` (member names configurable) to the
+  same endpoint, which answers the usual pair. The login window shows a numeric code field
+  (`autocomplete="one-time-code"`), a button to send it and « Start over », back to the password. A
+  wrong code (`invalidCodeRefusal`) keeps the challenge; an expired one (`expiredRefusal`, any other
+  `401`/`400`, or its `expires_in` run out on the device) goes back to the password with a message.
+  The password is sent once and never kept; neither it, the challenge nor the code reaches an event,
+  a message or the console — a refusal of the second step reaches `login-failed` with its `status`
+  and `code`, without `problem`. The session opened in two steps renews like any other. Without the
+  setting nothing changes; with it, a `403` of that code that carries no challenge fails as before.
+  Six languages.
+- **`GeoLeaf.Connector.signIn(login, password)` and `confirmSecondFactor(challenge, code)`.** The
+  same sign-in without the window, for a host that keeps its own screen: `signIn()` resolves
+  `{ status: "signed-in" }` or `{ status: "second-factor", challenge, expiresIn? }`;
+  `confirmSecondFactor()` stores the session. A success emits `authenticated`; a refusal rejects
+  the call with an `AuthError` carrying the server's `code`, and is not announced as `login-failed`.
+
 ## `@geoleaf-plugins/offline-ui` 1.8.5 - 2026-12-07
 
 Published without a core release: `@geoleaf/core` stays at 3.23.1.

@@ -39,7 +39,10 @@ vi.mock("../auth-client.js", () => ({
 
 vi.mock("../auth-pair-client.js", () => ({
     PairAuthClient: {
-        login: vi.fn().mockResolvedValue({ accessToken: "at", expiresIn: 900, refreshToken: "rt" }),
+        login: vi.fn().mockResolvedValue({
+            kind: "signed-in",
+            session: { accessToken: "at", expiresIn: 900, refreshToken: "rt" },
+        }),
     },
 }));
 

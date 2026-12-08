@@ -299,7 +299,13 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // and the button with their sheet 6.2, `config` 1.6, the six dictionaries 3.0 — no dead key.
     // Nothing to defer: all of it decides what a page may send before its first request, except
     // the form, whose deferral would put a network round trip before a sign-in window.
-    connector: { boot: { warn: 20, fail: 23 }, total: { warn: 20, fail: 23 } }, // 17.2
+    // 🛑 RE-ANCHORED A THIRD TIME on 2026-12-08, 23 → 27, as decided with the editor: the 1.7.0
+    // sign-in in two steps took it from 21.3 to 23.8, past the failure line. Decomposed (gz, each
+    // alone): the window's second step 1.4, reading the challenge and the second call 0.7, the
+    // windowless `signIn()` / `confirmSecondFactor()` 0.7, eight keys in six dictionaries 0.75 —
+    // no dead key. Deferring the step was weighed and declined: it would split this single-file
+    // package into chunks, and put a network round trip between the password and the code.
+    connector: { boot: { warn: 25, fail: 27 }, total: { warn: 25, fail: 27 } }, // 23.8
     websocket: { boot: { warn: 5, fail: 6 }, total: { warn: 5, fail: 6 } }, // 4.3
     // routing / navigation — the navigation module's two halves, `lazyChunks: false`,
     // hence boot = total. Measured 2026-08-21 at the first pass: 1.56 and 1.49 KB gz.

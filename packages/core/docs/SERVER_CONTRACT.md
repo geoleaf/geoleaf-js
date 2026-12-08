@@ -384,6 +384,36 @@ greater than 0; `refresh_expires_in` is optional, and bounds the session the con
 handed to the host as the refusal's code. A `429` is read with its `Retry-After`, in seconds or as
 an HTTP date: the login window waits that long, up to an hour.
 
+**Sign-in in two steps** — optional, from `@geoleaf-plugins/connector` 1.7.0, under
+`auth.secondFactor`. A server that requires a second factor (a one-time code) refuses the first call
+with a `403` whose refusal code is the one declared in `auth.secondFactor.refusalCode`, and whose
+body carries an opaque, single-use challenge and, optionally, its lifetime in seconds:
+
+```
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{ "code": "second_factor_required", "challenge": "…", "expires_in": 300 }
+```
+
+The second call goes to the **same** `auth.endpoint`, with the challenge and the code — member names
+configurable — and is answered with the pair, exactly as a one-step sign-in:
+
+```
+POST {auth.endpoint}
+Content-Type: application/json
+
+{ "challenge": "…", "code": "123456" }
+```
+
+The refusal code is read as above — problem details, or `auth.readRefusal` — and, under this setting,
+from the `code` or `error` member of a plain JSON body. Paths of the challenge and of its lifetime are
+configurable (dotted paths). A wrong code should keep the challenge valid and answer a refusal of its
+own code (`invalidCodeRefusal`); an expired or already used challenge a refusal of another
+(`expiredRefusal`): the user then starts again from the password. A `401` or `400` of any other code
+is read as an expired challenge. The password is sent once: the challenge is what proves the first
+step.
+
 **Renewal** — `POST {auth.refreshEndpoint}`, **without `Authorization`**:
 
 ```

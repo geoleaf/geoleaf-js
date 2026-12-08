@@ -48,10 +48,13 @@ describe("connexion", () => {
         const fetchFn = respond(200, { ...PAIR, refresh_expires_in: 86400 });
         const session = await PairAuthClient.login(URL_LOGIN, "user", SECRET_PASSWORD);
         expect(session).toEqual({
-            accessToken: "at-1",
-            refreshToken: "rt-1",
-            expiresIn: 900,
-            refreshExpiresIn: 86400,
+            kind: "signed-in",
+            session: {
+                accessToken: "at-1",
+                refreshToken: "rt-1",
+                expiresIn: 900,
+                refreshExpiresIn: 86400,
+            },
         });
         const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
         expect(url).toBe(URL_LOGIN);
@@ -220,9 +223,8 @@ describe("lecture de la paire", () => {
     it("ignore un refresh_expires_in inutilisable sans refuser la paire", async () => {
         respond(200, { ...PAIR, refresh_expires_in: -1 });
         expect(await PairAuthClient.login(URL_LOGIN, "user", SECRET_PASSWORD)).toEqual({
-            accessToken: "at-1",
-            refreshToken: "rt-1",
-            expiresIn: 900,
+            kind: "signed-in",
+            session: { accessToken: "at-1", refreshToken: "rt-1", expiresIn: 900 },
         });
     });
 

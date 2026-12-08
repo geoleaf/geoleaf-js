@@ -15,11 +15,9 @@
  */
 
 import type { ConnectorConfig, LoginUiOptions } from "./config.js";
-import { isPairContract, pairOptionsOf } from "./config.js";
-import { TokenStore } from "./token-store.js";
-import { AuthClient, AuthError } from "./auth-client.js";
-import { PairAuthClient } from "./auth-pair-client.js";
-import { PairSessions } from "./pair-session.js";
+import { AuthError } from "./auth-client.js";
+import { announceSignedIn, signInWith } from "./sign-in.js";
+import { createSecondFactorStep } from "./second-factor-step.js";
 import { adoptStylesheet, announce, holdButton, setBusy, tLabel as t } from "@geoleaf/host-runtime";
 import { LOGIN_CSS } from "./login-styles.js";
 
@@ -30,6 +28,8 @@ export interface FormElements {
     closeBtn: HTMLButtonElement;
     loginInput: HTMLInputElement;
     passwordInput: HTMLInputElement;
+    /** The code field of the second step, while it is shown (`auth.secondFactor`). */
+    codeInput?: HTMLInputElement;
     submitBtn: HTMLButtonElement;
     errorEl: HTMLParagraphElement;
     /** The wait a `429` asks for, counted down — visible, and not a live region. */
@@ -236,28 +236,19 @@ function _announceFailure(baseUrl: string, err: AuthError): void {
     );
 }
 
-/** Signs in under the configured contract and stores what the server issued. */
-async function _signIn(config: ConnectorConfig, login: string, password: string): Promise<void> {
-    const endpoint = config.auth?.endpoint ?? "";
-    const readRefusal = config.auth?.readRefusal;
-    if (isPairContract(config)) {
-        const pair = await PairAuthClient.login(endpoint, login, password, readRefusal);
-        await PairSessions.establish(config.baseUrl, pair, pairOptionsOf(config) ?? {});
-        return;
-    }
-    const result = await AuthClient.login(endpoint, login, password, readRefusal);
-    await TokenStore.save(config.baseUrl, result.token, Date.now() + result.expiresIn * 1000);
-}
-
 /** The error line, and the loading and waiting states of the form. */
 function _formState(els: FormElements) {
-    const inputs = [els.loginInput, els.passwordInput];
+    const inputs = (): HTMLInputElement[] => [
+        els.loginInput,
+        els.passwordInput,
+        ...(els.codeInput ? [els.codeInput] : []),
+    ];
     // `reason` is the SERVER's text — the motive of a refusal, in its own language. It is
     // set through `textContent`, never parsed, and cut to a length a window can hold.
     // `fields` are the inputs the error is about: marked invalid and described by it, so a
     // screen reader landing on one reads why — the alert itself is heard once.
     const showError = (msg: string, reason?: string, fields: HTMLInputElement[] = []): void => {
-        for (const input of inputs) {
+        for (const input of inputs()) {
             const concerned = fields.includes(input);
             if (concerned) {
                 input.setAttribute("aria-invalid", "true");
@@ -280,7 +271,7 @@ function _formState(els: FormElements) {
     const clearError = (): void => {
         els.errorEl.textContent = "";
         els.errorEl.hidden = true;
-        for (const input of inputs) {
+        for (const input of inputs()) {
             input.removeAttribute("aria-invalid");
             input.removeAttribute("aria-describedby");
         }
@@ -396,7 +387,8 @@ function _onFailure(
  * `connector:authenticated`, resolves, and reloads the page when `reloadOnSuccess` asks for it;
  * on failure it surfaces a localized message — with the server's own motive under it when the
  * refusal declared one, a countdown on a `429` that said how long — and dispatches
- * `connector:login-failed`.
+ * `connector:login-failed`. Under `auth.secondFactor`, a first step the server answers with a
+ * challenge turns the form into its second step (`second-factor-step.ts`) instead.
  */
 export function wireSubmit(
     els: FormElements,
@@ -405,10 +397,23 @@ export function wireSubmit(
     done: { cleanup: () => void; resolve: () => void }
 ): void {
     const state = _formState(els);
+    const succeed = (): void => {
+        done.cleanup();
+        announceSignedIn(config);
+        done.resolve();
+        if (options.reloadOnSuccess) location.reload();
+    };
+    const secondStep = createSecondFactorStep(els, config, {
+        showError: state.showError,
+        clearError: state.clearError,
+        fail: (err) => _onFailure(els, config, state, err),
+        announceRefusal: (err) => _announceFailure(config.baseUrl, err),
+        succeed,
+    });
 
     els.form.addEventListener("submit", (e) => {
         e.preventDefault();
-        void handleSubmit();
+        void (secondStep.isActive() ? secondStep.submit() : handleSubmit());
     });
 
     async function handleSubmit(): Promise<void> {
@@ -434,19 +439,18 @@ export function wireSubmit(
         }
         state.setLoading(true);
         els.passwordInput.value = "";
+        let result;
         try {
-            await _signIn(config, loginValue, passwordValue);
+            result = await signInWith(config, loginValue, passwordValue);
         } catch (err) {
             _onFailure(els, config, state, err);
             return;
         }
-        done.cleanup();
-        document.dispatchEvent(
-            new CustomEvent("geoleaf:connector:authenticated", {
-                detail: { baseUrl: config.baseUrl },
-            })
-        );
-        done.resolve();
-        if (options.reloadOnSuccess) location.reload();
+        if (result.status === "second-factor") {
+            state.setLoading(false);
+            secondStep.enter(result.challenge, result.expiresIn);
+            return;
+        }
+        succeed();
     }
 }

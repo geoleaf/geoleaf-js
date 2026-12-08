@@ -39,6 +39,11 @@ interface AuthRefusal {
     /** The code and the message the host read in an answer that declared no problem. */
     readonly code?: string;
     readonly serverMessage?: string;
+    /**
+     * The parsed body, kept only when the caller asked for it (`auth.secondFactor` reads its
+     * challenge there). Never copied onto {@link AuthError}: it may carry the challenge.
+     */
+    readonly body?: unknown;
 }
 
 /**
@@ -121,36 +126,59 @@ function retryAfterOf(response: Response, now: number = Date.now()): number | un
 
 /**
  * The refusal a non-2xx answer carries: its status, the problem it declared — or, when it declared
- * none, what the host reads in it — and the wait a `429` asked for.
+ * none, what the host reads in it — and the wait a `429` asked for. With `keepBody`, the parsed
+ * body too, for a reader of the plugin's own (the second factor's challenge).
+ *
+ * The body is read once, and only when something reads it: an answer that declares no problem,
+ * with no `auth.readRefusal` and no `keepBody`, is refused without waiting for its body.
  */
 export async function refusalOf(
     response: Response,
     deadline: number,
-    readRefusal?: ReadRefusal
+    readRefusal?: ReadRefusal,
+    keepBody = false
 ): Promise<AuthRefusal> {
-    const problem = await problemOf(response, deadline);
-    const read = !problem && readRefusal ? await _hostReads(response, deadline, readRefusal) : {};
+    const declared = response.headers?.get("content-type") ?? "";
+    const isProblem = PROBLEM_TYPE.test(declared);
+    const text =
+        isProblem || readRefusal || keepBody ? await _boundedText(response, deadline) : null;
+    const problem = isProblem && text !== null ? problemOf(text) : undefined;
+    const read =
+        !problem && readRefusal && text !== null ? _hostReads(response, text, readRefusal) : {};
     const retryAfter = response.status === 429 ? retryAfterOf(response) : undefined;
+    const body = keepBody && text !== null ? _jsonOrText(text) : undefined;
     return {
         status: response.status,
         ...(problem && { problem }),
         ...read,
         ...(retryAfter !== undefined && { retryAfter }),
+        ...(body !== undefined && { body }),
     };
+}
+
+/**
+ * The body of a refusal, read within the exchange's budget — `null` when it stalls, fails, or
+ * is longer than a refusal needs to be.
+ */
+async function _boundedText(response: Response, deadline: number): Promise<string | null> {
+    try {
+        const text = await readWithin(response, deadline);
+        return text.length > PROBLEM_MAX_CHARS ? null : text;
+    } catch {
+        return null;
+    }
 }
 
 /**
  * What `auth.readRefusal` reads in an answer, checked: only non-empty strings are kept. The host's
  * code runs on the server's text — its failure, or its absence of an answer, costs nothing.
  */
-async function _hostReads(
+function _hostReads(
     response: Response,
-    deadline: number,
+    text: string,
     readRefusal: ReadRefusal
-): Promise<{ code?: string; serverMessage?: string }> {
+): { code?: string; serverMessage?: string } {
     try {
-        const text = await readWithin(response, deadline);
-        if (text.length > PROBLEM_MAX_CHARS) return {};
         const read = readRefusal({
             status: response.status,
             contentType: response.headers?.get("content-type") ?? "",
@@ -280,22 +308,20 @@ async function _parseAuthResponse(
 /** Past this many characters a problem body is not read as one: a refusal names a motive. */
 const PROBLEM_MAX_CHARS = 16_384;
 
+/** The media type of RFC 9457 problem details. */
+const PROBLEM_TYPE = /^\s*application\/problem\+json\s*(;|$)/i;
+
 /**
- * The problem a refusal declared — `undefined` unless the answer says it is
- * `application/problem+json` and its body is a JSON object.
+ * The problem a refusal declared — `undefined` unless its body, already read from an answer that
+ * says it is `application/problem+json`, is a JSON object.
  *
  * Optional for the server and harmless when absent: a refusal without it fails exactly as
  * before. The read shares the exchange's time budget, so a problem body that stalls delays
  * the refusal by what is left of it and no more, and is then dropped.
  */
-async function problemOf(response: Response, deadline: number): Promise<AuthProblem | undefined> {
-    // `?.`: a host or a test may hand `fetch` a double whose answers carry no headers.
-    const declared = response.headers?.get("content-type") ?? "";
-    if (!/^\s*application\/problem\+json\s*(;|$)/i.test(declared)) return undefined;
+function problemOf(text: string): AuthProblem | undefined {
     let data: unknown;
     try {
-        const text = await readWithin(response, deadline);
-        if (text.length > PROBLEM_MAX_CHARS) return undefined;
         data = JSON.parse(text);
     } catch {
         return undefined;

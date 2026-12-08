@@ -168,6 +168,35 @@ export const LOGIN_CSS = `
   padding: 1.25rem;
   font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
 }
+/* \`display: block\` on the fields and labels would override the hidden attribute: the second
+   step of a sign-in hides the first one's. */
+.gc-modal [hidden] {
+  display: none;
+}
+.gc-hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--gl-color-text-main, #0f172a);
+}
+.gc-restart {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: transparent;
+  color: var(--gl-color-accent-text, var(--gl-color-accent, #3b82f6));
+  border: 1px solid var(--gl-color-border-strong, rgba(15,23,42,0.22));
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.gc-restart:hover {
+  background: var(--gl-color-bg-surface-muted, #f3f4f6);
+}
+.gc-restart:focus-visible {
+  outline: 2px solid var(--gl-color-focus-ring, #2684FF);
+  outline-offset: 1px;
+}
 .gc-notice {
   margin: 0 0 1rem;
   padding: 0.5rem 0.75rem;

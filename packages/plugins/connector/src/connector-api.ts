@@ -66,6 +66,8 @@ import { armSessionWarning, disarmSessionWarning } from "./session-warning.js";
 import { PairSessions } from "./pair-session.js";
 import { concludeStanding, startStanding } from "./session-aside.js";
 import { refusalDetail } from "./session-end.js";
+import { announceSignedIn, confirmSignIn, signInWith } from "./sign-in.js";
+import type { SignInResult } from "./sign-in.js";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -501,6 +503,61 @@ export async function openLoginModal(): Promise<void> {
         );
     }
     return showLoginModal(_currentConfig);
+}
+
+/** The configuration in force, with its `auth` — or the `ConfigError` a sign-in throws. */
+function _authConfig(method: string): ConnectorConfig {
+    if (!_currentConfig?.auth) {
+        throw new ConfigError(
+            `[GeoLeaf Connector] ${method}() requires auth to be configured. ` +
+                "Call GeoLeaf.Connector.configure() with auth first."
+        );
+    }
+    return _currentConfig;
+}
+
+/**
+ * Signs in without the login window, for a host that keeps its own screen.
+ *
+ * The same exchange as the window's, under the configured contract: on success the session is
+ * stored and `geoleaf:connector:authenticated` is emitted. Under `auth.secondFactor`, a server
+ * that asks for a second step makes it resolve with `status: "second-factor"` and the challenge,
+ * to hand back to {@link confirmSecondFactor} with the code the user types — nothing is stored
+ * meanwhile, and the password is not kept.
+ *
+ * A refusal rejects with an `AuthError` (`status`, `code`, `problem`), and is NOT announced as
+ * `login-failed`: the host that called is the one told.
+ *
+ * @param login - The identifier.
+ * @param password - The password — sent once, never kept.
+ * Rejects with a `ConfigError` when `configure()` set no `auth`.
+ *
+ * @returns `{ status: "signed-in" }`, or `{ status: "second-factor", challenge, expiresIn? }`.
+ */
+export async function signIn(login: string, password: string): Promise<SignInResult> {
+    const config = _authConfig("signIn");
+    const result = await signInWith(config, login, password);
+    if (result.status === "signed-in") announceSignedIn(config);
+    return result;
+}
+
+/**
+ * Sends the code of a second step, after {@link signIn} resolved with `"second-factor"`.
+ *
+ * On success the session is stored — it renews like any other — and
+ * `geoleaf:connector:authenticated` is emitted. A refusal rejects with an `AuthError` whose
+ * `code` is the server's: `auth.secondFactor.invalidCodeRefusal` keeps the challenge for another
+ * try, `expiredRefusal` asks for `signIn()` again. The error never carries the challenge.
+ *
+ * @param challenge - The challenge `signIn()` returned, as is.
+ * Rejects with a `ConfigError` when `configure()` set no `auth`.
+ *
+ * @param code - The code the user typed.
+ */
+export async function confirmSecondFactor(challenge: string, code: string): Promise<void> {
+    const config = _authConfig("confirmSecondFactor");
+    await confirmSignIn(config, challenge, code);
+    announceSignedIn(config);
 }
 
 /**

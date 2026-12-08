@@ -7,6 +7,8 @@
  */
 
 import type { PairOptions } from "./pair-session.js";
+import { secondFactorProblem } from "./second-factor.js";
+import type { SecondFactorOptions } from "./second-factor.js";
 
 /**
  * Configuration for @geoleaf-plugins/connector.
@@ -199,6 +201,19 @@ export interface ConnectorConfig {
          * ```
          */
         readRefusal?: ReadRefusal;
+        /**
+         * A sign-in in two steps, under `contract: "pair"` — refused otherwise. Absent: one step,
+         * as before.
+         *
+         * When the first call is refused with `403` and `refusalCode`, and the refusal's body
+         * carries a challenge (`challengePath`), the window asks for a code — a one-time code of
+         * six digits, typically — and posts `{ challenge, code }` to `endpoint`, which answers
+         * the same pair as a one-step sign-in. A `403` with that code but no readable challenge
+         * fails as it would without the setting. The password is not kept for the second step.
+         * Without the window, `GeoLeaf.Connector.signIn()` and `confirmSecondFactor()` run the
+         * same two steps. See {@link SecondFactorOptions}.
+         */
+        secondFactor?: SecondFactorOptions;
         /**
          * The login window. `true` (or an object) renders it when no valid session is found at
          * startup, and again when a session ends; `false` or absent leaves it to the host.
@@ -446,6 +461,7 @@ const PAIR_ONLY = [
     "reuseInterval",
     "refreshLifetime",
     "sharedSession",
+    "secondFactor",
 ] as const;
 
 /**
@@ -483,6 +499,8 @@ function _validateContract(config: ConnectorConfig): void {
     _validateExternalUrl(auth.probeEndpoint, "auth.probeEndpoint");
     _validateSeconds(auth.reuseInterval, "auth.reuseInterval", true);
     _validateSeconds(auth.refreshLifetime, "auth.refreshLifetime", false);
+    const secondFactor = secondFactorProblem(auth.secondFactor);
+    if (secondFactor) throw new ConfigError(`[GeoLeaf Connector] ${secondFactor}`);
     if (!["adopt", "notify", undefined].includes(auth.sharedSession)) {
         throw new ConfigError(
             '[GeoLeaf Connector] auth.sharedSession must be "adopt" or "notify". ' +

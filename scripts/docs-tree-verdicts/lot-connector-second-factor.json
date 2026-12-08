@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "connector-second-factor",
+    "scope": [
+        "packages/plugins/connector/src/second-factor.ts",
+        "packages/plugins/connector/src/second-factor-step.ts",
+        "packages/plugins/connector/src/sign-in.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/connector/src/second-factor.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Réglage auth.secondFactor du contrat pair : forme, validation sans dépendance, lecture du défi et de sa durée par chemin pointé, corps du second appel, classement d'un refus du second temps (code faux, défi expiré, autre)",
+            "confidence": "haute",
+            "rationale": "Module pur, sans import : config.ts le lit pour valider sans cycle, auth-pair-client.ts pour lire le défi. Séparé du client réseau et de la fenêtre, qui ont chacun leur module"
+        },
+        "packages/plugins/connector/src/second-factor-step.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Second temps de la fenêtre de connexion : champ code (clavier numérique, one-time-code), Valider, Recommencer, durée locale du défi, retour au mot de passe sur défi expiré ; le défi ne vit que dans sa fermeture",
+            "confidence": "haute",
+            "rationale": "Sorti de login-form.ts, qui approchait de la limite douce : le formulaire lui prête son affichage d'erreur et son échec ; le suffixe -step dit l'étape du formulaire"
+        },
+        "packages/plugins/connector/src/sign-in.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Connexion partagée par la fenêtre et l'API publique : premier temps sous le contrat configuré, second temps par le défi et le code, stockage de la session et annonce authenticated",
+            "confidence": "haute",
+            "rationale": "Un seul chemin pour les deux appelants, pour qu'une session ouverte en deux temps soit la même qu'une autre ; les corps de l'API restent dans connector-api.ts avec l'état qu'ils lisent"
+        }
+    }
+}
