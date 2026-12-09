@@ -1690,10 +1690,10 @@ describe("degenerate field configs degrade instead of throwing (B.11)", () => {
 // ---------------------------------------------------------------------------
 
 describe("registerBuiltinComponents (B.9)", () => {
-    it("registers all 23 built-ins, matching the index.ts export list", () => {
+    it("registers all 24 built-ins, matching the index.ts export list", () => {
         registerBuiltinComponents();
         const ids = builtinComponentIds();
-        expect(ids).toHaveLength(23);
+        expect(ids).toHaveLength(24);
         // Spot-check the 13 that plugin-addpoi did NOT list: before this existed they
         // resolved only when plugin-editor happened to be loaded, and silently fell back
         // to `text` otherwise.

@@ -87,6 +87,27 @@ function resolveLayerParams(options?: GeoLeafLayerOptions) {
         maxZoom: typeof options?.maxZoom === "number" ? options.maxZoom : undefined,
         showIconsOnMap: options?.showIconsOnMap === true,
         configGeometry: options?.geometry as string | undefined,
+        lineHitTolerance:
+            typeof options?.lineHitTolerance === "number" ? options.lineHitTolerance : undefined,
+    };
+}
+
+/**
+ * The options of the sub-layer builders that a creation and a growth hand over alike — the
+ * zoom range and the placement are each one's own. Absent values stay absent.
+ */
+function _familyOptions(params: ReturnType<typeof resolveLayerParams>): {
+    styleRules?: GeoJSONStyleRule[];
+    showIconsOnMap?: boolean;
+    configGeometry?: string;
+    lineHitTolerance?: number;
+} {
+    const { styleRules, showIconsOnMap, configGeometry, lineHitTolerance } = params;
+    return {
+        ...(styleRules !== undefined && { styleRules }),
+        ...(showIconsOnMap && { showIconsOnMap }),
+        ...(configGeometry !== undefined && { configGeometry }),
+        ...(lineHitTolerance !== undefined && { lineHitTolerance }),
     };
 }
 
@@ -128,8 +149,8 @@ export function buildGeoJSONLayer(
 
     // Resolve style + zoom/geometry params (extracted to resolveLayerParams to keep
     // this function under the complexity budget). Values feed the sub-layer builders.
-    const { styleRules, flat, zIndex, visible, minZoom, maxZoom, showIconsOnMap, configGeometry } =
-        resolveLayerParams(options);
+    const params = resolveLayerParams(options);
+    const { flat, zIndex, visible, minZoom, maxZoom } = params;
     const layoutBase = visible
         ? { visibility: "visible" as const }
         : { visibility: "none" as const };
@@ -146,11 +167,9 @@ export function buildGeoJSONLayer(
         layoutBase,
         effectiveBeforeId,
         {
-            ...(styleRules !== undefined && { styleRules }),
+            ..._familyOptions(params),
             ...(minZoom !== undefined && { minZoom }),
             ...(maxZoom !== undefined && { maxZoom }),
-            ...(showIconsOnMap && { showIconsOnMap }),
-            ...(configGeometry !== undefined && { configGeometry }),
         }
     );
 
@@ -203,17 +222,23 @@ const _STACK: readonly SubLayerType[] = [
     "fill",
     "fill-extrusion",
     "casing",
+    "hit",
     "line",
     "circle",
     "symbol",
 ];
 
-/** True once a layer holds a sub-layer for each of the three geometry families. */
-function _drawsEveryFamily(types: ReadonlySet<SubLayerType>): boolean {
+/**
+ * True once a layer holds a sub-layer for each of the three geometry families — and its line
+ * hit band, when it is given one: a layer born with polygons and points draws a `line` for the
+ * outlines, and still needs its band the day it receives a line.
+ */
+function _drawsEveryFamily(types: ReadonlySet<SubLayerType>, wantsHit: boolean): boolean {
     return (
         (types.has("fill") || types.has("fill-extrusion")) &&
         types.has("line") &&
-        types.has("circle")
+        types.has("circle") &&
+        (!wantsHit || types.has("hit"))
     );
 }
 
@@ -253,7 +278,9 @@ export function growGeoJSONLayer(
     options?: GeoLeafLayerOptions
 ): SubLayerType[] {
     const entry = registry.get(id);
-    if (!entry || entry.isVectorTile || _drawsEveryFamily(entry.subLayerTypes)) return [];
+    if (!entry || entry.isVectorTile) return [];
+    const wantsHit = typeof options?.lineHitTolerance === "number" && options.lineHitTolerance > 0;
+    if (_drawsEveryFamily(entry.subLayerTypes, wantsHit)) return [];
     if (entry.subLayerIds.some((subId) => subId.endsWith("-clusters"))) return [];
     // What the data SHOWS: an empty write, or features without a geometry, add nothing.
     const collection = Array.isArray((data as { features?: unknown })?.features)
@@ -263,7 +290,7 @@ export function growGeoJSONLayer(
     const fresh = [...scanGeometryTypes(collection)].filter((type) => !known.has(type));
     if (fresh.length === 0) return [];
 
-    const { styleRules, flat, showIconsOnMap, configGeometry } = resolveLayerParams(options);
+    const params = resolveLayerParams(options);
     const sibling = entry.subLayerIds.find((subId) => map.getLayer(subId));
     const range = sibling ? map.getLayer(sibling) : undefined;
     const own = new Set(_STACK.map((type) => toSubLayerId(id, type)));
@@ -288,15 +315,13 @@ export function growGeoJSONLayer(
         id,
         entry.sourceId,
         new Set(fresh),
-        flat,
+        params.flat,
         { visibility: entry.visible ? "visible" : "none" },
         undefined,
         {
-            ...(styleRules !== undefined && { styleRules }),
+            ..._familyOptions(params),
             ...(typeof range?.minzoom === "number" && { minZoom: range.minzoom }),
             ...(typeof range?.maxzoom === "number" && { maxZoom: range.maxzoom }),
-            ...(showIconsOnMap && { showIconsOnMap }),
-            ...(configGeometry !== undefined && { configGeometry }),
             placeBefore,
         }
     );

@@ -387,6 +387,14 @@ const CLASS_D = [
     "packages/libs/field-renderer/src/types/field-media.ts::_createObjectUrl",
     "packages/libs/field-renderer/src/types/field-media.ts::_openLightbox",
     "packages/libs/field-renderer/src/types/field-media.ts::_safeImageSrc",
+    // The studio's closed list of the form components it registers, exported for the guard that
+    // holds it equal to every widget the descriptor generator emits: a widget added to the
+    // generator and forgotten here would fall back to a text field, and nothing would say so.
+    "packages/plugins/studio/src/ui/param-field.ts::FORM_COMPONENT_IDS",
+    // The defaults a file's values are weighed against when it is written. Its production caller
+    // is the profile's export, which is not wired yet; the minimal-write rule is proven by its
+    // tests now, before anything is written. Leaves this list when the export imports it.
+    "packages/plugins/studio/src/services/descriptor.ts::defaultsOf",
 ];
 
 /**
@@ -442,6 +450,7 @@ const CLASS_C = [
     "packages/plugins/print/src/entry.ts::PrintApi",
     "packages/plugins/realtime-layer/src/entry.ts::RealtimeLayerApi",
     "packages/plugins/routing/src/entry.ts::RoutingApi",
+    "packages/plugins/studio/src/entry.ts::StudioApi",
     "packages/plugins/table/src/entry.ts::TableApi",
     "packages/plugins/websocket/src/entry.ts::WsApi",
 ];

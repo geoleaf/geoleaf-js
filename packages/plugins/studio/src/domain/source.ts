@@ -1,0 +1,181 @@
+/*!
+ * @geoleaf-plugins/studio — where a layer's data comes from
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * A layer has no type: the map picks its source from the keys present, in a fixed order — a
+ * plugin, then vector tiles, then OGC API Features, then a GeoJSON file or URL, then inline data —
+ * and the first family found wins without a word. Declaring a source here therefore writes ONE
+ * family and switches every other one off, so that what the user chose is what the map reads.
+ *
+ * Two keys are not families but complements of a GeoJSON source: `mapping` (with `itemsPath`)
+ * reshapes a third-party JSON, and `realtime` updates the features the file or URL loaded at boot.
+ * They are kept with a GeoJSON source and switched off with any other.
+ */
+
+import { type JsonObject, type JsonValue } from "./json.js";
+import { layerDataDir } from "./assets.js";
+
+/** How a layer gets its data. */
+export type SourceDecl =
+    /** A file of the layer's data folder, by name. */
+    | { readonly kind: "file"; readonly file: string; readonly mapping?: MappingDecl }
+    /** A GeoJSON or JSON file served elsewhere, by public `https://` link. */
+    | { readonly kind: "httpsFile"; readonly url: string; readonly mapping?: MappingDecl }
+    /** A GeoJSON service — a WFS asked for `application/json`, an open-data API. */
+    | { readonly kind: "dataUrl"; readonly url: string; readonly mapping?: MappingDecl }
+    /** A FlatGeobuf file — of the layer's data folder (`file`) or by `https://` link (`url`). */
+    | { readonly kind: "flatgeobuf"; readonly file?: string; readonly url?: string }
+    /** An OGC API Features collection. */
+    | { readonly kind: "ogcApi"; readonly url: string; readonly collectionId?: string }
+    /** Vector tiles (MVT). */
+    | { readonly kind: "vectorTiles"; readonly tilesUrl: string; readonly layerName?: string }
+    /** An empty layer, filled by the host at run time. */
+    | { readonly kind: "inline" };
+
+/** A third-party JSON reshaped by a block of `mapping.json`. */
+interface MappingDecl {
+    /** Name of the block in the profile's mapping file (`mapping.json`, under `config/core`). */
+    readonly name: string;
+    /** Where the list of items sits in the response (`"results"`), when it is not the root. */
+    readonly itemsPath?: string;
+}
+
+/** The plugin the `realtime` complement needs. */
+const REALTIME_PLUGIN = "realtime-layer";
+
+/**
+ * Every key of a layer configuration that selects a source family or complements one. Declaring
+ * a source switches all of them off before writing its own.
+ */
+export const SOURCE_POINTERS: readonly string[] = [
+    "/plugin",
+    "/url",
+    "/dataFile",
+    "/data/directory",
+    "/data/file",
+    "/data/dataUrl",
+    "/data/url",
+    "/data/ogcApi",
+    "/data/vectorTiles",
+    "/data/mapping",
+    "/data/itemsPath",
+    "/data/realtime",
+    "/inlineData",
+];
+
+/** Kinds that read GeoJSON, and so may carry `mapping` and `realtime`. */
+const GEOJSON_KINDS: ReadonlySet<SourceDecl["kind"]> = new Set(["file", "httpsFile", "dataUrl"]);
+
+/**
+ * Tells whether a kind reads GeoJSON — the only kind `mapping` and `realtime` complement.
+ *
+ * @param kind - A source kind.
+ * @returns `true` for a file, a link or a GeoJSON service.
+ */
+export function readsGeoJson(kind: SourceDecl["kind"]): boolean {
+    return GEOJSON_KINDS.has(kind);
+}
+
+/**
+ * The keys a source writes in its layer's configuration, as JSON pointers and values.
+ *
+ * Paths follow the map's own rules: a file of the layer is named relative to the layer's data
+ * folder; a FlatGeobuf file relative to the PROFILE root, as the plugin resolves it; a link
+ * passes as it is.
+ *
+ * @param layerId - The layer, a checked identifier.
+ * @param decl - The source.
+ * @returns The entries to set, in writing order.
+ * @example
+ * sourceEntries("sites", { kind: "dataUrl", url: "https://example.org/wfs?outputFormat=application/json" });
+ * // [["/data/dataUrl", "https://example.org/wfs?outputFormat=application/json"]]
+ */
+export function sourceEntries(layerId: string, decl: SourceDecl): Array<[string, JsonValue]> {
+    const out: Array<[string, JsonValue]> = [];
+    switch (decl.kind) {
+        case "file":
+            out.push(["/data/directory", "data"], ["/data/file", decl.file]);
+            break;
+        case "httpsFile":
+            out.push(["/data/file", decl.url]);
+            break;
+        case "dataUrl":
+            out.push(["/data/dataUrl", decl.url]);
+            break;
+        case "flatgeobuf": {
+            const url = decl.file ? `${layerDataDir(layerId)}/${decl.file}` : (decl.url ?? "");
+            out.push(["/plugin", "flatgeobuf"], ["/data/url", url]);
+            break;
+        }
+        case "ogcApi":
+            out.push(["/data/ogcApi", compact({ url: decl.url, collectionId: decl.collectionId })]);
+            break;
+        case "vectorTiles":
+            out.push([
+                "/data/vectorTiles",
+                compact({ enabled: true, tilesUrl: decl.tilesUrl, layerName: decl.layerName }),
+            ]);
+            break;
+        case "inline":
+            out.push(["/inlineData", { type: "FeatureCollection", features: [] }]);
+            break;
+    }
+    if ("mapping" in decl && decl.mapping) {
+        out.push(["/data/mapping", decl.mapping.name]);
+        if (decl.mapping.itemsPath) out.push(["/data/itemsPath", decl.mapping.itemsPath]);
+    }
+    return out;
+}
+
+/**
+ * Reads which source family a layer configuration declares — in the order the map applies, so
+ * that what is shown is what the map will load.
+ *
+ * @param config - The layer configuration as it will be written.
+ * @returns The family's kind, or `null` when the layer declares no source yet.
+ */
+export function sourceKindOf(config: JsonObject): SourceDecl["kind"] | null {
+    const data = isObject(config.data) ? config.data : {};
+    if (typeof config.plugin === "string" && config.plugin) {
+        return config.plugin === "flatgeobuf" ? "flatgeobuf" : null;
+    }
+    if (isObject(data.vectorTiles)) return "vectorTiles";
+    if (isObject(data.ogcApi)) return "ogcApi";
+    if (typeof data.file === "string" && data.file) {
+        return /^https:\/\//i.test(data.file) ? "httpsFile" : "file";
+    }
+    if (typeof data.dataUrl === "string" && data.dataUrl) return "dataUrl";
+    if (isObject(config.inlineData)) return "inline";
+    return null;
+}
+
+/**
+ * The plugins a layer configuration needs: the one its source family names, and the one its
+ * `realtime` complement needs.
+ *
+ * @param config - The layer configuration as it will be written.
+ * @returns Plugin identifiers, without duplicates.
+ */
+export function pluginsRequiredBy(config: JsonObject): string[] {
+    const out: string[] = [];
+    if (typeof config.plugin === "string" && config.plugin) out.push(config.plugin);
+    const data = isObject(config.data) ? config.data : {};
+    if (isObject(data.realtime) && data.realtime.enabled !== false) out.push(REALTIME_PLUGIN);
+    return [...new Set(out)];
+}
+
+function isObject(value: JsonValue | undefined): value is JsonObject {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Drops the keys left undefined, so an absent option is not written as `null`. */
+function compact(entries: Record<string, JsonValue | undefined>): JsonObject {
+    return Object.fromEntries(
+        Object.entries(entries).filter(
+            (entry): entry is [string, JsonValue] => entry[1] !== undefined
+        )
+    );
+}

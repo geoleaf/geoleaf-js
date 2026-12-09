@@ -82,6 +82,8 @@
         "build:connector": "turbo run build --filter=@geoleaf-plugins/connector",
         "gen:config-reference": "node scripts/gen-config-reference.cjs",
         "gen:config-reference:check": "node scripts/gen-config-reference.cjs --check",
+        "gen:studio-descriptor": "node scripts/gen-studio-descriptor.cjs",
+        "gen:studio-descriptor:check": "node scripts/gen-studio-descriptor.cjs --check",
         "publish:core": "node scripts/publish-one.cjs @geoleaf/core",
         "publish:storage": "node scripts/publish-one.cjs @geoleaf-plugins/offline-ui",
         "publish:connector": "node scripts/publish-one.cjs @geoleaf-plugins/connector",

@@ -1553,6 +1553,8 @@ declare global {
         Editor?: GeoLeafPluginApi<"Editor">;
         /** `@geoleaf-plugins/websocket` — WebSocket feeds (mounted as `Ws`, not `Websocket`). */
         Ws?: GeoLeafPluginApi<"Ws">;
+        /** `@geoleaf-plugins/studio` — in-app profile editor. */
+        Studio?: GeoLeafPluginApi<"Studio">;
 
         /** @internal Service Worker registration (`kernel/storage/sw-register.ts`). */
 

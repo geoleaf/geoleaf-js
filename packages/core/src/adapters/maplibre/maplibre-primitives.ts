@@ -84,6 +84,41 @@ export function toMapLibreBounds(b: GeoLeafBounds): [[number, number], [number, 
     ];
 }
 
+/**
+ * Widest longitude span handed to the engine as a navigation limit: a full turn, less 1e-6°
+ * (about 0.1 m at the equator).
+ */
+const MAX_BOUNDS_LNG_SPAN = 360 - 1e-6;
+
+/**
+ * Converts a GeoLeafBounds to the `maxBounds` the map is constructed with.
+ *
+ * 🛑 MapLibre 6 THROWS in its constructor on a limit spanning exactly 360° of longitude
+ * (`[[-180, s], [180, n]]`): "Cannot read properties of null (reading '0')", raised from the
+ * resize that constrains the camera — whatever the centre, the zoom or the latitudes. The map
+ * is then never created and the boot fails. That is the very box a near-world `map.bounds`
+ * under `positionFixed` yields once `padBounds` (`kernel/map/map-container.ts`) clamps it to
+ * ±180°. A span at or above a full turn already allows every longitude, so it is handed over
+ * as `[-180, -180 + MAX_BOUNDS_LNG_SPAN]`: the latitudes still bound the navigation, and the
+ * unreachable sliver is under a metre wide. A span over 360° does not throw, but the engine
+ * then moved the centre onto the antimeridian where it was measured: it is narrowed the same
+ * way.
+ *
+ * @param b - The navigation limit, as GeoLeaf declares it.
+ * @returns MapLibre `[[west, south], [east, north]]`, its longitude span below 360°.
+ * @example
+ * toMapLibreMaxBounds({ south: -85, west: -180, north: 85, east: 180 });
+ * // → [[-180, -85], [179.999999, 85]]
+ */
+export function toMapLibreMaxBounds(b: GeoLeafBounds): [[number, number], [number, number]] {
+    const box = toMapLibreBounds(b);
+    if (box[1][0] - box[0][0] < 360) return box;
+    return [
+        [-180, b.south],
+        [-180 + MAX_BOUNDS_LNG_SPAN, b.north],
+    ];
+}
+
 /** Converts a MapLibre LngLatBounds to a GeoLeafBounds object. */
 export function fromMapLibreBounds(b: LngLatBounds): GeoLeafBounds {
     const sw = b.getSouthWest();
@@ -132,6 +167,8 @@ import {
     toCasingPaint,
     toCasingLayout,
     toLineLayout,
+    toHitPaint,
+    HIT_LAYOUT,
     collectHatchPatterns,
     styleRulesToPaint,
     type CasingConfig,
@@ -248,6 +285,12 @@ interface AddSubLayersOptions {
      * GROWS inserts each new sub-layer at its own place among those it already has.
      */
     placeBefore?: (type: SubLayerType) => string | undefined;
+    /**
+     * Pixels on each side of a line's axis that a click or a hover still lands on it: a
+     * transparent `hit` sub-layer, `2 × lineHitTolerance` wide, is drawn under the line.
+     * Absent or `0`: no band — the layers a capability draws for itself get none.
+     */
+    lineHitTolerance?: number;
 }
 
 /** Shared rendering context passed to the per-geometry sub-layer builders. */
@@ -263,6 +306,8 @@ interface SubLayerCtx {
     // constructor of this context (`addSubLayers`) always sets it; the value may be empty
     // but the key never is. Internal interface, not exported.
     options: AddSubLayersOptions | undefined;
+    /** The layer holds lines proper — not only polygon outlines: it may get a hit band. */
+    lines: boolean;
 }
 
 /**
@@ -319,6 +364,9 @@ const _GUARDED_GEOMETRY: Readonly<Partial<Record<SubLayerType, readonly string[]
     // Lines also draw polygon OUTLINES — the same widening the geometry test below applies.
     line: ["LineString", "MultiLineString", "Polygon", "MultiPolygon"],
     casing: ["LineString", "MultiLineString", "Polygon", "MultiPolygon"],
+    // Lines ONLY: the inside of a polygon is clicked through its fill, and a band along its
+    // outline would widen the polygon outwards.
+    hit: ["LineString", "MultiLineString"],
     circle: ["Point", "MultiPoint"],
     symbol: ["Point", "MultiPoint"],
 };
@@ -386,7 +434,17 @@ export function addSubLayers(
     // Zoom constraints applied to every sub-layer
     const zoomProps = buildZoomProps(options);
 
-    const ctx: SubLayerCtx = { map, id, sourceId, flat, layoutBase, beforeId, zoomProps, options };
+    const ctx: SubLayerCtx = {
+        map,
+        id,
+        sourceId,
+        flat,
+        layoutBase,
+        beforeId,
+        zoomProps,
+        options,
+        lines: has("LineString", "MultiLineString"),
+    };
     const created: SubLayerType[] = [];
 
     if (has("Polygon", "MultiPolygon")) {
@@ -485,6 +543,10 @@ function _addLineSubLayers(ctx: SubLayerCtx): SubLayerType[] {
         if (placedCasing) created.push("casing");
     }
 
+    // Between the casing and the line: sub-layers sharing one `beforeId` stack in the order
+    // they are added, so the band must come before the line to be drawn under it.
+    if (ctx.lines) created.push(..._addHitSubLayer(ctx));
+
     const linePaint = (
         options?.styleRules?.length
             ? styleRulesToPaint(options.styleRules, flat, "line")
@@ -505,6 +567,34 @@ function _addLineSubLayers(ctx: SubLayerCtx): SubLayerType[] {
     } as MaplibreLayerSpec);
     if (placedLine) created.push("line");
     return created;
+}
+
+/**
+ * Adds the hit band of a line layer: a transparent `line`, `2 × lineHitTolerance` wide, drawn
+ * right UNDER the line — between `casing` and `line`, at a creation as at a growth.
+ *
+ * Under it, so that what is drawn above — another layer's point, a polygon, this layer's own
+ * points — keeps the click it touches: the band only answers where nothing interactive is
+ * drawn above it. Same source, and every filter the layer will carry, so the feature a gesture
+ * reports is the line's: same `id`, same `properties`.
+ *
+ * No band without a tolerance: a layer a capability draws for itself, which is handed none,
+ * and a layer whose tolerance is `0`, are exactly what they were before the band existed.
+ */
+function _addHitSubLayer(ctx: SubLayerCtx): SubLayerType[] {
+    const tolerance = ctx.options?.lineHitTolerance;
+    if (typeof tolerance !== "number" || !(tolerance > 0)) return [];
+    const { id, sourceId, layoutBase, zoomProps } = ctx;
+    const placed = _place(ctx, "hit", {
+        id: toSubLayerId(id, "hit"),
+        type: "line",
+        source: sourceId,
+        filter: geometryGuard("hit"),
+        paint: toHitPaint(tolerance),
+        layout: { ...layoutBase, ...HIT_LAYOUT },
+        ...zoomProps,
+    } as MaplibreLayerSpec);
+    return placed ? ["hit"] : [];
 }
 
 /**

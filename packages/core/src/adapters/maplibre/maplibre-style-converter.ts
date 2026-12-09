@@ -272,6 +272,31 @@ export function toLinePaint(style: FlatStyle): LinePaint {
 }
 
 /**
+ * The paint of a line's hit band: transparent, `2 × tolerance` pixels wide — `tolerance` on each
+ * side of the axis.
+ *
+ * A constant width, not `max(stroke, 2 × tolerance)`: the line sub-layer is bound to the same
+ * listener, so a stroke wider than the band is clicked through itself. And a zoom expression
+ * cannot be wrapped in `max` — MapLibre accepts `["zoom"]` only at the top of a `step` or an
+ * `interpolate`.
+ *
+ * Transparent through its COLOUR, opacity left at 1: the engine still queries the band
+ * (`queryRenderedFeatures`), and draws nothing a user can see.
+ *
+ * @param tolerance - Pixels on each side of the axis; greater than 0.
+ * @returns `line-color` and `line-width`.
+ */
+export function toHitPaint(tolerance: number): Record<string, unknown> {
+    return { "line-color": "rgba(0, 0, 0, 0)", "line-width": tolerance * 2 };
+}
+
+/**
+ * The layout of a line's hit band: round caps and joins, so that the band also reaches past
+ * the ends of the line and around its corners, by the same tolerance.
+ */
+export const HIT_LAYOUT: Readonly<LineLayout> = { "line-cap": "round", "line-join": "round" };
+
+/**
  * The layout of a line layer: `lineCap` and `lineJoin`, which MapLibre reads from the LAYOUT.
  *
  * @param style - The flat style.

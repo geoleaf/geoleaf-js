@@ -67,3 +67,9 @@ e2e/fixtures/**/*.topojson
 # par `skills-sync --check` (hook pre-commit). Prettier la réécrivait dans le commit même qui la
 # posait, et la copie dérivait aussitôt de sa source. Elle se corrige à la source, pas ici.
 .claude/skills/
+# 08/12/2026 — même régime, même question (« qui écrit ce fichier ? ») : le descripteur de
+# paramètres du studio est GÉNÉRÉ par `npm run gen:studio-descriptor` et vérifié à l'octet
+# près par `gen:studio-descriptor:check` (et par `verify:config-coverage`). Il est émis un
+# paramètre par ligne ; Prettier le déplierait. Motif sans parent, pour survivre à un
+# déplacement du paquet.
+**/src/generated/

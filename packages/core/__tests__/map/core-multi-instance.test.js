@@ -102,6 +102,20 @@ describe("Core multi-instance — init / registry", () => {
     });
 });
 
+describe("Core — the container it is handed", () => {
+    it("an element of another window reaches the adapter as given — never looked up by id", () => {
+        // An element created by another window fails `instanceof HTMLElement` here (its
+        // prototype is that window's). happy-dom shares its classes, so a proxy hides it.
+        const el = new Proxy(document.createElement("div"), {
+            getPrototypeOf: () => Object.prototype,
+        });
+        const adapter = Core.init({ mapId: "m", _container: el });
+
+        expect(adapter.init.mock.calls[0][0].container).toBe(el);
+        expect(mapFactory.resolveMapContainer).not.toHaveBeenCalled();
+    });
+});
+
 describe("Core — isAttached", () => {
     it("false for an unknown id", () => {
         expect(Core.isAttached("nope")).toBe(false);

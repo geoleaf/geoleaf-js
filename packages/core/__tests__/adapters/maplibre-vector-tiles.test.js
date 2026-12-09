@@ -89,6 +89,44 @@ describe("adapters/maplibre-vector-tiles — buildVectorTileLayer (socle B.1)", 
         });
     });
 
+    it("line geometry with a hit tolerance → the hit band, under the line, lines only", () => {
+        const ids = buildVectorTileLayer(
+            map,
+            registry,
+            ensureSentinel,
+            "rp",
+            spec({ geometryType: "line", sourceLayer: "roads", lineHitTolerance: 6 })
+        );
+        expect(ids).toEqual(["gl-rp-hit", "gl-rp-line"]);
+        const hit = map.addLayer.mock.calls[0][0];
+        expect(hit).toMatchObject({
+            type: "line",
+            "source-layer": "roads",
+            paint: { "line-color": "rgba(0, 0, 0, 0)", "line-width": 12 },
+            layout: { "line-cap": "round", "line-join": "round" },
+            filter: ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false],
+        });
+    });
+
+    it("no hit band without a tolerance, nor on a polygon layer", () => {
+        const lines = buildVectorTileLayer(
+            map,
+            registry,
+            ensureSentinel,
+            "a",
+            spec({ geometryType: "line" })
+        );
+        const polygons = buildVectorTileLayer(
+            map,
+            registry,
+            ensureSentinel,
+            "b",
+            spec({ geometryType: "polygon", lineHitTolerance: 6 })
+        );
+        expect(lines).toEqual(["gl-a-line"]);
+        expect(polygons).toEqual(["gl-b-fill", "gl-b-line"]);
+    });
+
     it("polygon geometry → fill + line sub-layers", () => {
         const ids = buildVectorTileLayer(
             map,

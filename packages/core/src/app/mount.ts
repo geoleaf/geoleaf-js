@@ -59,6 +59,7 @@ import { resetConfigStore } from "../kernel/config/geoleaf-config/config-core.js
 import { abortBoot, resetBootFailure } from "./boot-failure.js";
 import { hideBootVeil } from "./init-reveal.js";
 import { GeoLeafError } from "../utils/errors/errors.js";
+import { isElement } from "../utils/general/type-guards.js";
 import { Log } from "../utils/log/index.js";
 
 type BootFailedDetail = GeoLeafEventMap["geoleaf:boot:failed"];
@@ -224,7 +225,19 @@ interface Session {
 /** Resolves `mount()`'s first argument into what the boot reads. */
 function _resolveTarget(target: unknown): MountTarget {
     if (typeof target === "string" && target.length > 0) return { mapId: target, element: null };
-    if (typeof HTMLElement !== "undefined" && target instanceof HTMLElement) {
+    // `isElement`, not `instanceof HTMLElement`: an element created by another window (a page
+    // editor that prepares its blocks in its own document, then inserts them) fails `instanceof`
+    // even once it is in this page.
+    if (isElement(target)) {
+        // Inserted in this page, such an element is adopted: its `ownerDocument` is this one, and
+        // the application finds it. Left in another document, it is not mountable — the shell
+        // looks its panels up, listens to the keyboard and goes fullscreen through THIS
+        // document — so it is refused here, in clear, rather than half-mounted.
+        if (typeof document !== "undefined" && target.ownerDocument !== document) {
+            throw new GeoLeafError(
+                "GeoLeaf.mount(el, options): `el` belongs to another document — insert it into this page before mounting it."
+            );
+        }
         return { mapId: target.id || DEFAULT_MAP_ID, element: target };
     }
     throw new GeoLeafError(

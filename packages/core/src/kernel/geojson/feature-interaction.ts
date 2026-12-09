@@ -34,8 +34,67 @@ interface InteractionFeature {
     properties?: Record<string, unknown> | null;
 }
 
-/** The sub-layer families that draw FEATURES — the ones a gesture can land on. */
-const _FEATURE_SUFFIXES = ["-fill", "-fill-extrusion", "-line", "-circle", "-symbol"] as const;
+/**
+ * The sub-layer families a gesture can land on: those that draw FEATURES, and `-hit`, the
+ * transparent band under a line that widens where the line is clicked (see
+ * {@link resolveLineHitTolerance}).
+ */
+const _FEATURE_SUFFIXES = [
+    "-fill",
+    "-fill-extrusion",
+    "-line",
+    "-hit",
+    "-circle",
+    "-symbol",
+] as const;
+
+/**
+ * Pixels on each side of a line's axis that a click or a hover still lands on the line, when
+ * neither the layer nor the profile says otherwise — a band 12 px wide.
+ */
+const DEFAULT_LINE_HIT_TOLERANCE = 6;
+
+/** A declared tolerance: `false` is `0`, a finite number ≥ 0 is itself, anything else `null`. */
+function _tolerance(value: unknown): number | null {
+    if (value === false) return 0;
+    return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/**
+ * The hit tolerance of a layer's lines, in pixels on each side of the axis: the layer's
+ * `interaction.lineHitTolerance`, else the profile's `ui.lineHitTolerance`, else 6.
+ *
+ * A line is only clicked where its stroke is DRAWN: a line 3 px wide is missed by a click 2 px
+ * from its axis — on a touch screen, almost always. The tolerance gives the line a transparent
+ * band under it, `2 × tolerance` wide, bound to the same listener as the line; what is drawn
+ * above keeps the click it touches.
+ *
+ * `0` (or `false`) draws no band: the layer behaves as it did before the band existed. A layer
+ * that is not interactive (`interactiveShape: false`) gets `0`, whatever is declared.
+ *
+ * @param def - The layer definition; read for `interactiveShape` and `interaction`.
+ * @param profileDefault - The profile's `ui.lineHitTolerance`, as read from the configuration.
+ * @returns The tolerance in pixels, `0` for none.
+ *
+ * @example
+ * ```ts
+ * resolveLineHitTolerance({ interaction: { lineHitTolerance: 10 } }, 4); // 10
+ * resolveLineHitTolerance({}, false); // 0 — the profile turns the band off
+ * resolveLineHitTolerance({}, undefined); // 6
+ * ```
+ */
+export function resolveLineHitTolerance(
+    def: Record<string, unknown>,
+    profileDefault: unknown
+): number {
+    if (def.interactiveShape === false) return 0;
+    const interaction = def.interaction as { lineHitTolerance?: unknown } | undefined;
+    return (
+        _tolerance(interaction?.lineHitTolerance) ??
+        _tolerance(profileDefault) ??
+        DEFAULT_LINE_HIT_TOLERANCE
+    );
+}
 
 /**
  * Returns the sub-layer IDs that carry **interaction** events — click AND hover, which share
@@ -57,7 +116,8 @@ const _FEATURE_SUFFIXES = ["-fill", "-fill-extrusion", "-line", "-circle", "-sym
  * event; a second `map.on` would.
  *
  * ⚠️ **Left out, on purpose.** `-casing` lies under its line and is wider: listing it would
- * widen the line's clickable band by the casing's overhang. `-clusters` / `-cluster-count`
+ * widen the line's clickable band by the casing's overhang — a width the STYLE decides. The
+ * band a gesture is given is `-hit`'s, which the tolerance decides. `-clusters` / `-cluster-count`
  * draw aggregates, which carry no attributes (see `_isCluster`).
  */
 function _interactionSubLayerIds(subLayerIds: string[]): string[] {

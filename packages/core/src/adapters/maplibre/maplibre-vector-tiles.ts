@@ -28,6 +28,8 @@ import {
     styleRulesToPaint,
     collectHatchPatterns,
     lineLayoutFor,
+    toHitPaint,
+    HIT_LAYOUT,
     type CasingConfig,
 } from "./maplibre-style-converter.js";
 import { setLayoutAt, setPaintAt, withGeometryGuard } from "./maplibre-primitives.js";
@@ -93,6 +95,8 @@ interface VtBuildCtx {
      * nothing to confine, and its sub-layers carry no filter.
      */
     confine: boolean;
+    /** Pixels on each side of a line's axis that still land on it — `0`: no hit band. */
+    lineHitTolerance: number;
 }
 
 /**
@@ -112,6 +116,7 @@ const _VT_SUB_LAYER_TYPES: readonly SubLayerType[] = [
     "fill",
     "line",
     "casing",
+    "hit",
     "circle",
 ];
 
@@ -278,12 +283,41 @@ function _addVtFillExtrusionLayer(ctx: VtBuildCtx, geomType: string): void {
     _addVtSubLayer(ctx, "fill-extrusion", "fill-extrusion");
 }
 
+/**
+ * Line kinds → the hit band: a transparent line `2 × lineHitTolerance` wide, under the line —
+ * the same band as a GeoJSON layer's (`maplibre-primitives.ts`, `_addHitSubLayer`).
+ *
+ * Always confined to lines, mixed source-layer or not: a polygon's outline gets no band. Its
+ * paint depends on the tolerance alone, so a re-style leaves it as it is
+ * ({@link resolveVtSubLayerPaint} answers `null` for it).
+ */
+function _addVtHitLayer(ctx: VtBuildCtx): void {
+    if (!(ctx.lineHitTolerance > 0) || !_vtHas(ctx, "LineString", "MultiLineString")) return;
+    const subId = toSubLayerId(ctx.layerId, "hit");
+    ctx.map.addLayer(
+        {
+            id: subId,
+            type: "line",
+            source: ctx.sourceId,
+            "source-layer": ctx.sourceLayer,
+            paint: toHitPaint(ctx.lineHitTolerance),
+            layout: { ...HIT_LAYOUT },
+            filter: withGeometryGuard("hit", null),
+            ...ctx.vtZoom,
+        } as MaplibreLayerSpec,
+        ctx.beforeId
+    );
+    ctx.createdSubIds.push(subId);
+    ctx.createdTypes.push("hit");
+}
+
 /** Polygon/line/mixed → optional casing + line sub-layer. Lines also draw polygon outlines. */
 function _addVtLineLayers(ctx: VtBuildCtx): void {
     if (!_vtHas(ctx, "LineString", "MultiLineString", "Polygon", "MultiPolygon")) return;
     // Casing first: a thicker line behind the main stroke, so it must be added below it.
-    // Self-skipping when casing is disabled (null paint).
+    // Self-skipping when casing is disabled (null paint). The hit band next, under the line.
     _addVtSubLayer(ctx, "casing", "line");
+    _addVtHitLayer(ctx);
     _addVtSubLayer(ctx, "line", "line");
 }
 
@@ -343,6 +377,7 @@ export function buildVectorTileLayer(
         createdTypes,
         geometryTypes: _vtGeometryTypes(geomType),
         confine: geomType === "mixed",
+        lineHitTolerance: typeof spec.lineHitTolerance === "number" ? spec.lineHitTolerance : 0,
     };
     // Each helper self-guards on the declared geometry.
     _addVtFillLayer(ctx);

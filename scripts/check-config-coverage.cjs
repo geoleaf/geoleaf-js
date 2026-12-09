@@ -18,9 +18,15 @@
  * ui: config/core/ui.json ; B4: config/core/{basemaps,themes,taxonomy}.json ;
  * B5: config/core/layers.json + layers/<id>/<id>_config.json ;
  * B6: layers/<id>/styles/<style>.json ;
- * B7: config/plugins/<id>.json → modules.<id> [code-sourced explicitLeaves] + config/core/mapping.json).
+ * B7: config/plugins/<id>.json → modules.<id> [derived from the code, see derivedModuleLeaves] +
+ *     config/core/mapping.json).
  * Phase B complete (B1→B7) → WIRED into the pre-commit gate (.husky/pre-commit, S9). Run manually:
  *     node scripts/check-config-coverage.cjs
+ *
+ * It also holds the studio's settings descriptor equal to these same sources (S8 below): the
+ * descriptor is generated from the inventory, the schemas and the module code, and a source
+ * that moved without regeneration — or that contradicts another — fails here. Widening this
+ * gate rather than adding one is the admission rule: the class it guards is the same.
  *
  * Testability: set CONFIG_INVENTORY to point at an alternate inventory file.
  */
@@ -28,6 +34,12 @@ const fs = require("fs");
 const path = require("path");
 
 const docsPaths = require("./lib/docs-paths.cjs");
+const {
+    readCapabilitySchemas,
+    readPluginDefaults,
+    moduleLeaves,
+} = require("./lib/module-config-read.cjs");
+const studioDescriptor = require("./gen-studio-descriptor.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const SCHEMA_DIR = path.join(ROOT, "profiles", "schemas");
@@ -299,362 +311,38 @@ const FAMILIES = {
     B7: {
         label: "B7 — plugins modules.<id> + mapping.json légacy (config/plugins/<id>.json + config/core/mapping.json)",
         sectionHeading: "## B7 —",
-        // Plugin configs (modules.<id>.*) have NO schema anywhere: no plugin ships one, and
-        // profile.schema.json keeps each `modules.<id>` open (additionalProperties:true) — a
-        // plugin's keys are whatever its code reads. So every plugin key is CODE-SOURCED and listed by hand
-        // in explicitLeaves (grep coreConfigGet/Config.get + each plugin's *_CONFIG_DEFAULTS, S9).
-        // mapping.json DOES have a schema (mapping.schema.json) → its 13 leaves are schema-driven
-        // like B1–B6 (flattenLeaves: source/description/coordinateFields.*/filter.*/mapping/
-        // categoryMapping/subcategoryMapping/gbif.* — `mapping` opaque additionalProperties = 1 leaf).
+        // Module blocks (modules.<id>.*) have NO JSON schema: profile.schema.json keeps each
+        // `modules.<id>` open. Their keys are what the CODE states — an in-core capability's
+        // `configSchema`, a plugin's defaults table — and `derivedModuleLeaves` reads both
+        // (lib/module-config-read.cjs, through the TypeScript AST). That derivation replaced a
+        // hand-kept list of 221 keys, which had already missed `modules.studio.*`,
+        // `modules.map-access.*` and four more: a key added to a capability's schema or to a
+        // plugin's defaults now needs its inventory row, with no list to update.
+        // mapping.json DOES have a schema (mapping.schema.json) → its leaves are schema-driven
+        // like B1–B6 (`mapping` opaque additionalProperties = 1 leaf).
+        derivedModuleLeaves: true,
         schemas: [{ file: "mapping.schema.json", excludeTop: [] }],
+        // What the derivation cannot see: an OPTIONAL plugin key the code reads but gives no
+        // default, so it appears in no defaults table — and the members of two open maps whose
+        // entries a capability declares without `properties` (`modules.route.layers`, the
+        // named strategies of `modules.cluster.clusterStrategies`). Each line here is read by
+        // the code; none can be derived.
         explicitLeaves: [
-            // offline (in-core capability) + pwa (in-core capability; the
-            // `app/init.ts` once cited here no longer exists — the PWA gate is
-            // `capabilities/pwa/lifecycle.ts`, called by `shared.module` #7).
-            // ⚠ `modules.pwa` has TWO consumers, and these leaves stay listed here
-            // (they must be inventoried) but are not all runtime:
-            //   runtime + build : `name`, `short_name` (install banner + manifest)
-            //   build ONLY      : `description`, `theme_color`, `background_color`
-            //                     (`scripts/build-deploy.cjs` → deployed
-            //                      manifest.json; 0 reads in packages/core/src, where
-            //                      they are only type members). The split is
-            //                      documented at the declaration (`pwa-capability.ts`)
-            //                      and pinned by
-            //                      `__tests__/capabilities/pwa/manifest-only-keys.test.js`.
-            "modules.pwa.enabled",
-            "modules.pwa.name",
-            "modules.pwa.short_name",
-            "modules.pwa.description",
-            "modules.pwa.theme_color",
-            "modules.pwa.background_color",
-            "modules.pwa.installPrompt.enabled",
-            "modules.pwa.offlineDetector.enabled",
-            "modules.pwa.offlineDetector.badgePosition",
-            // ⚠️ ADDED at closure time. The work laid the key in the `configSchema`,
-            // its inventory row AND its reader (`data-origins.ts`, re-read by the
-            // Service Worker) — but not this leaf. The gate thus flagged the
-            // inventory row as STALE, i.e. it was **blind** to a very alive key: the
-            // inventory→schema direction could not see it, and the schema→inventory
-            // one neither. A code-sourced family only declares itself here.
-            "modules.offline.dataOrigins",
-            // The capability's own gate. It was in the `configSchema` and in neither this
-            // list nor the inventory: the same blindness as `dataOrigins` above, found the
-            // day the inventory was confronted to the capabilities' schemas.
-            "modules.offline.enabled",
-            "modules.offline.banner.enabled",
-            "modules.offline.drain.pollIntervalMs",
-            "modules.offline.cache.enableProfileCache",
-            "modules.offline.cache.enableTileCache",
-            // maxCacheBytes: read at cache-manager.ts (_enforceCacheQuota),
-            // 250 MB default set at cache-manager.ts — a key read yet undeclared
-            // in the configSchema.
-            "modules.offline.cache.maxCacheBytes",
-            // maxTileCacheEntries: read at lifecycle.ts (parseTileCacheBudget), declared
-            // in the configSchema, mirrored by the Service Worker's own fallback.
-            "modules.offline.cache.maxTileCacheEntries",
-            // cluster (capabilities/cluster config.ts getClusterConfig — in-core
-            // capability, native MapLibre clustering, opt-out; ex-poiConfig.cluster*).
-            // The whole family was missing from the gate AND the inventory
-            // (discovered while settling the read-but-undeclared keys, of which only
-            // clusterStrategies was listed). radius/max-zoom defaults = constants.ts.
-            "modules.cluster.enabled",
-            "modules.cluster.clustering",
-            "modules.cluster.clusterRadius",
-            "modules.cluster.disableClusteringAtZoom",
-            "modules.cluster.clusterStrategy",
-            "modules.cluster.clusterStrategies",
             'modules.cluster.clusterStrategies["by-source"].sources.geojson',
             'modules.cluster.clusterStrategies["json-only"].geojsonClustering',
-            // geocoding (plugin-geocoding config.ts getPluginConfig + GeocodingConfig defaults ;
-            // migrated from features.json geocodingConfig — extraction roadmap geocoding S4)
-            "modules.geocoding.enabled",
-            "modules.geocoding.provider",
-            "modules.geocoding.countrycodes",
-            "modules.geocoding.bbox",
-            "modules.geocoding.debounceMs",
-            "modules.geocoding.minChars",
-            "modules.geocoding.resultLimit",
-            "modules.geocoding.position",
-            "modules.geocoding.placeholder",
-            "modules.geocoding.flyToZoom",
-            // table (plugin-table config.ts getPluginConfig + TableConfig DEFAULTS ; showButton = slot
-            // profileKey in entry.ts read by the core registry ; pageSize/virtualScrolling orphans
-            // ANO-038/039 ; migrated from ui.json tableConfig + ui.showTable — extraction roadmap table S4)
-            "modules.table.enabled",
-            "modules.table.showButton",
-            "modules.table.defaultVisible",
-            "modules.table.pageSize",
-            "modules.table.maxRowsPerLayer",
-            "modules.table.enableExportButton",
-            "modules.table.virtualScrolling",
-            "modules.table.defaultHeight",
-            "modules.table.minHeight",
-            "modules.table.maxHeight",
-            "modules.table.resizable",
-            // position-share (plugin-position-share config.ts getPluginConfig + DEFAULTS ;
-            // showButton = slot profileKey in entry.ts, read by the core registry).
-            // ⚠️ `enabled` AND `mode` both default closed, and the redundancy is deliberate:
-            // what travels here is a person's location, so no half-filled profile can start an
-            // emission. `endpoint` and `channel` have no default — each is required by exactly
-            // one transport, which is a cross-field rule no schema expresses (validateConfig).
-            "modules.position-share.enabled",
-            "modules.position-share.mode",
-            "modules.position-share.transport",
-            "modules.position-share.endpoint",
-            "modules.position-share.channel",
-            "modules.position-share.intervalMs",
-            "modules.position-share.minDistanceM",
-            "modules.position-share.showButton",
-            "modules.position-share.receive.enabled",
-            "modules.position-share.receive.layerId",
-            // routing (plugin-routing config.ts getPluginConfig + DEFAULTS ;
-            // showButton = slot profileKey in entry.ts, read by the core registry).
-            // ⚠️ `labelField` has a constraint NO schema expresses: the property it
-            // names must ALSO appear in the profile's `action` widget `payloadFields`.
-            // Without both, the event arrives without the property and the
-            // destination has no name — a profile valid on both sides that renders a
-            // mute panel.
-            // ⚠️ An empty `endpoint` is NOT a missing default: it selects the
-            // provider's default endpoint. A non-`https://` value is REFUSED and
-            // never downgraded.
-            "modules.routing.enabled",
-            "modules.routing.showButton",
-            "modules.routing.provider",
-            "modules.routing.endpoint",
-            "modules.routing.timeoutMs",
-            "modules.routing.maxWaypoints",
-            "modules.routing.layerId",
-            "modules.routing.labelField",
-            // isochrone (plugin-isochrone config.ts getPluginConfig + DEFAULTS ;
-            // showButton = slot profileKey in entry.ts, read by the core registry).
-            "modules.isochrone.enabled",
-            "modules.isochrone.showButton",
-            "modules.isochrone.provider",
-            "modules.isochrone.endpoint",
-            "modules.isochrone.timeoutMs",
-            "modules.isochrone.mode",
-            "modules.isochrone.modes",
-            "modules.isochrone.durations",
-            "modules.isochrone.maxLayers",
-            "modules.isochrone.zIndex",
-            "modules.isochrone.palette",
-            "modules.isochrone.fillOpacity",
-
-            // ⚠️ `modules.navigation` had NO entry here before 2026-08-21, while the
-            // plugin already read `enabled` and `showButton`: the gate was green
-            // because nobody had told it. A gate whose corpus is a hand-kept list
-            // goes green on everything omitted from the list.
-            "modules.navigation.enabled",
-            "modules.navigation.arrivalRadiusMetres",
-            "modules.navigation.offRouteThresholdMetres",
-            "modules.navigation.confirmExit",
-            "modules.navigation.confirmReturn",
-            "modules.navigation.retryAfterFixes",
-            "modules.navigation.maxRetryFixes",
-            "modules.navigation.voiceEnabled",
-            "modules.navigation.voiceAnnounceAtMetres",
-            "modules.navigation.keepScreenAwake",
-            "modules.navigation.followZoom",
-            "modules.navigation.followPitch",
-            "modules.navigation.cameraMaxTransitionMs",
-            // taxonomy (capabilities/taxonomy — the POINT SYMBOL: icon, iconColor, marker disc,
-            // pill badges). `taxonomies` and `layers` are opaque user-data subtrees (named
-            // taxonomies / per-layer bindings), 1 leaf each like `mapping` — so `marker` and
-            // `iconColor`, which live inside a category, cost nothing here.
-            "modules.taxonomy.enabled",
-            "modules.taxonomy.icons.spriteUrl",
-            "modules.taxonomy.icons.symbolPrefix",
-            "modules.taxonomy.icons.defaultIcon",
-            "modules.taxonomy.icons.iconSize",
-            "modules.taxonomy.icons.showOnMap",
-            "modules.taxonomy.taxonomies",
-            "modules.taxonomy.layers",
-            // render.* — per-surface decorations (resolver.ts → feature-info render seam).
-            "modules.taxonomy.render.popup.showIconCategory",
-            "modules.taxonomy.render.popup.showIconSubcategory",
-            "modules.taxonomy.render.popup.colorBadges",
-            "modules.taxonomy.render.tooltip.showIconCategory",
-            "modules.taxonomy.render.tooltip.showIconSubcategory",
-            "modules.taxonomy.render.tooltip.colorBadges",
-            "modules.taxonomy.render.sidepanel.showIconCategory",
-            "modules.taxonomy.render.sidepanel.showIconSubcategory",
-            "modules.taxonomy.render.sidepanel.colorBadges",
-            // feature-info (capabilities/feature-info/config.ts getFeatureInfoConfig;
-            // the "plugin-feature-info" name and the "getPluginConfig" accessor were
-            // two vestiges of the former plugin, renamed since).
-            // Per-layer bindings live under capabilities.feature-info in {id}_config.json (opaque, B5).
-            "modules.feature-info.enabled",
-            "modules.feature-info.popup.closeButton",
-            // labels (capabilities/labels config.ts getLabelsConfig).
-            // Capability gate only; per-layer label styling lives in style files (B6, label.*).
-            "modules.labels.enabled",
-            // filter (capabilities/filter config.ts getFilterConfig).
-            // In-core generic attribute filter; `fields` is an opaque descriptor array (1 leaf, like
-            // taxonomies/layers). Migrated from ui.json searchConfig + ui.showFilterPanel.
-            // `searchPlaceholder` REMOVED (schema, type, 9 profiles): 0 read sites,
-            // the panel has no global search field; the rendered placeholder is the
-            // `kind:"text"` descriptor's (`fields[].placeholder`, panel/render.ts).
-            "modules.filter.enabled",
-            "modules.filter.title",
-            "modules.filter.fields",
-            "modules.filter.actions.applyLabel",
-            "modules.filter.actions.resetLabel",
-            // toast-renderer (capabilities/toast-renderer config.ts
-            // getToastRendererConfig). The capability gate, and the « theme applied » notice a profile
-            // may silence (read at the event); the renderer's layout defaults (position,
-            // maxVisible, animations) are code-side, not profile-configurable.
-            "modules.toast-renderer.enabled",
-            "modules.toast-renderer.showThemeApplied",
-            // theme-selector (capabilities/theme-selector — extraction roadmap theme-selector S8/F3).
-            // Capability gate only (opt-out); migrated from ui.showThemeSelector. Gated at boot via
-            // CapabilityRegistry (full + lite) and late by the selector's _createUI on the merged config.
-            "modules.theme-selector.enabled",
-            // branding (capabilities/branding config.ts getBrandingConfig).
-            // App-global (base geoleaf.config.json), opt-in; migrated from the
-            // former root `branding` key. Gate + overlay text + position.
-            "modules.branding.enabled",
-            "modules.branding.text",
-            "modules.branding.position",
-            // coordinates (capabilities/coordinates config.ts getCoordinatesConfig).
-            // Profile-level, opt-out; migrated from `ui.showCoordinates`.
-            // Default-on covers profiles that don't set it (no config/plugins/coordinates.json).
-            "modules.coordinates.enabled",
-            "modules.coordinates.position",
-            "modules.coordinates.decimals",
-            // theme-toggle (capabilities/theme-toggle config.ts getThemeToggleConfig).
-            // Profile-level, opt-in (default OFF, button gated late);
-            // migrated from `ui.showThemeToggle` (code-only flag, never in a profile/schema).
-            "modules.theme-toggle.enabled",
-            "modules.theme-toggle.position",
-            "modules.profile-switcher.enabled",
-            "modules.language-switcher.enabled",
-            "modules.language-switcher.display",
-            "modules.language-switcher.languages",
-            "modules.theme-palette.enabled",
-            "modules.theme-palette.default",
-            "modules.theme-palette.palettes",
-            // scale (capabilities/scale config.ts getScaleConfig).
-            // Profile-level, opt-out; migrated from `ui.showScale` + `scaleConfig`. Defaults reproduce
-            // the uniform real-profile scaleConfig (all on) → renders by default, no per-profile file.
-            "modules.scale.enabled",
-            "modules.scale.scaleGraphic",
-            "modules.scale.scaleNumeric",
-            "modules.scale.scaleNumericEditable",
-            "modules.scale.scaleNivel",
-            "modules.scale.position",
-            // geolocation (capabilities/geolocation config.ts getGeolocationConfig).
-            // Profile-level, opt-out; migrated from `ui.showGeolocation`
-            // (default-on covers profiles, no config/plugins/geolocation.json). GPS state seam =
-            // GeoLeaf.Geolocation.getState().
-            "modules.geolocation.enabled",
-            "modules.geolocation.position",
-            // legend (capabilities/legend config.ts getLegendConfig — extraction roadmap legend S10/F2).
-            // Migrated from ui.showLegend + legendConfig. Gated at boot via CapabilityRegistry (opt-out,
-            // full + lite) and late by LegendLifecycle on the merged config; config
-            // awakened (title/position/collapsedByDefault now active — option B
-            // decision).
-            "modules.legend.enabled",
-            "modules.legend.title",
-            "modules.legend.position",
-            "modules.legend.collapsedByDefault",
-            "modules.route.enabled",
-            "modules.route.layers",
-            "modules.route.layers[].start",
-            "modules.route.layers[].end",
-            "modules.route.layers[].showStart",
-            "modules.route.layers[].showEnd",
-            // permalink (capabilities/permalink config.ts getPermalinkConfig +
-            // permalink-url `mode`; in-core capability, opt-out, gate alone migrated
-            // from ui.permalink — cluster-model without a module, driven by 2 boot
-            // hooks).
-            "modules.permalink.enabled",
-            "modules.permalink.mode",
-            // fields: read at 3 prod sites (permalink-sync.ts, permalink-url.ts
-            // and :257), default = DEFAULT_PERMALINK_FIELDS (constants.ts).
-            "modules.permalink.fields",
-            // share = a permalink sub-feature (modules.permalink.share, migrated
-            // from modules.share / ui.showShareButton). Opt-out gate read at boot +
-            // by the desktop button + the mobile pill on the merged config.
-            "modules.permalink.share.enabled",
-            // editor (plugin-editor config.ts getEditorConfig + EditorConfig/EDITOR_CONFIG_DEFAULTS)
-            "modules.editor.enabled",
-            "modules.editor.showButton",
-            // Session export button. Under `modules.editor.*` because addpoi's two
-            // `ui.showPoi*` flags were unreachable (strict schema, undeclared): their
-            // buttons could neither be hidden nor shown.
-            "modules.editor.showExport",
-            "modules.editor.showAddPoi",
-            "modules.editor.poiAddDefaultPosition",
-            "modules.editor.menuPosition",
-            "modules.editor.enabledTools",
-            "modules.editor.snapPx",
-            // Input-time duplicate guard, in METRES (not to be confused with snapPx,
-            // a drawing comfort in pixels). Absorbed from addpoi, where it lived as
-            // `layer.snapTolerance` — a key no schema declares, on an
-            // `additionalProperties: false` schema: it was therefore UNREACHABLE.
-            "modules.editor.poiSnapMeters",
-            "modules.editor.vertexHandleSize",
-            "modules.editor.midpointHandleSize",
-            "modules.editor.minVerticesLineString",
-            "modules.editor.minVerticesPolygon",
             "modules.editor.api.baseUrl",
-            "modules.editor.api.authHeader",
-            "modules.editor.api.timeoutMs",
-            "modules.editor.api.geometryProperty",
-            "modules.editor.persistence.mode",
-            "modules.editor.persistence.dialect",
-            "modules.editor.persistence.conflictResolution",
-            "modules.editor.undoStackSize",
-            "modules.editor.modal.desktopBreakpointPx",
-            "modules.editor.modal.maxWidthPx",
-            "modules.editor.confirmDelete",
-            "modules.editor.confirmCancelOnDirty",
-            "modules.editor.defaultLayer",
-            "modules.editor.eventNamespace",
-            // print (plugin-print PRINT_CONFIG_DEFAULTS — 0 profile loads it, ANO-081)
-            "modules.print.enabled",
-            "modules.print.showButton",
-            "modules.print.position",
-            "modules.print.defaultFormat",
-            "modules.print.availableFormats",
-            "modules.print.dpi",
-            "modules.print.availableDpi",
-            "modules.print.margins.top",
-            "modules.print.margins.right",
-            "modules.print.margins.bottom",
-            "modules.print.margins.left",
-            "modules.print.includeLegend",
-            "modules.print.includeScale",
-            "modules.print.includeNorthArrow",
-            "modules.print.includeAnnotations",
-            "modules.print.title",
-            "modules.print.exportFormats",
-            "modules.print.jpgQuality",
-            "modules.print.serverEndpoint",
-            "modules.print.serverHeaders",
-            "modules.print.forceServer",
-            "modules.print.maxCanvasPxMobile",
-            // measure (plugin-measure MEASURE_CONFIG_DEFAULTS — 0 profile loads it, ANO-081)
-            "modules.measure.enabled",
-            "modules.measure.showButton",
-            "modules.measure.position",
-            "modules.measure.menuPosition",
-            "modules.measure.defaultDistanceUnit",
-            "modules.measure.defaultAreaUnit",
-            "modules.measure.snapPx",
-            "modules.measure.circleSteps",
-            "modules.measure.enabledTools",
-            "modules.measure.tooltipDefaultSize.width",
-            "modules.measure.tooltipDefaultSize.height",
-            "modules.measure.labelMaxChars",
-            "modules.measure.persist",
-            "modules.measure.storageKey",
-            "modules.measure.maxFeatures",
-            "modules.measure.gpsCloseThresholdM",
-            "modules.measure.gpsMaxJumpMps",
-            "modules.measure.decimals.distance",
-            "modules.measure.decimals.area",
-            "modules.measure.exportFileName",
+            "modules.geocoding.bbox",
+            "modules.geocoding.countrycodes",
+            "modules.geocoding.placeholder",
+            "modules.position-share.channel",
+            "modules.position-share.endpoint",
+            "modules.position-share.receive.layerId",
+            "modules.route.layers[].end",
+            "modules.route.layers[].showEnd",
+            "modules.route.layers[].showStart",
+            "modules.route.layers[].start",
+            "modules.table.pageSize",
+            "modules.table.virtualScrolling",
         ],
         // mapping.json keys read by code but absent from mapping.schema.json: none (the only
         // consumed key, `mapping`, IS a schema leaf — normalization.ts).
@@ -720,6 +408,39 @@ function inventoryKeys(md, heading) {
     return keys;
 }
 
+/** @returns {Set<string>} The module keys the code states (see `derivedModuleLeaves`). */
+function derivedLeaves() {
+    const opts = { tag: "CONFIG-COVERAGE" };
+    return moduleLeaves(readCapabilitySchemas(opts), readPluginDefaults(opts).defaults);
+}
+
+/**
+ * S8 — the studio's descriptor is the generator's output for the CURRENT sources, and the
+ * sources agree with each other.
+ *
+ * @returns {number} 1 on failure, 0 otherwise.
+ */
+function checkStudioDescriptor() {
+    const r = studioDescriptor.render({ inventory: INVENTORY });
+    const problems = [...r.unparsed, ...r.errors];
+    if (problems.length) {
+        console.error(
+            `✗ [descripteur du studio] ${problems.length} contradiction(s) entre les sources :`
+        );
+        for (const p of problems) console.error(`    - ${p}`);
+        return 1;
+    }
+    if (!studioDescriptor.isFresh(r.text)) {
+        console.error(
+            `✗ [descripteur du studio] ${path.relative(ROOT, studioDescriptor.OUT)} périmé — ` +
+                "Run: npm run gen:studio-descriptor"
+        );
+        return 1;
+    }
+    console.log(`✓ [descripteur du studio] ${r.count} paramètres, égal à ses sources`);
+    return 0;
+}
+
 function main() {
     const md = fs.readFileSync(INVENTORY, "utf8");
     let failures = 0;
@@ -731,6 +452,7 @@ function main() {
         // explicitLeaves: keys whose schema position ($ref / additionalProperties / array
         // items) flattenLeaves cannot reach — listed by hand (B4+). No-op for B1–B3.
         for (const k of cfg.explicitLeaves || []) expected.add(k);
+        if (cfg.derivedModuleLeaves) for (const k of derivedLeaves()) expected.add(k);
         for (const s of cfg.schemas) {
             const schema = JSON.parse(fs.readFileSync(path.join(SCHEMA_DIR, s.file), "utf8"));
             for (const leaf of flattenLeaves(schema, "", s.excludeTop)) expected.add(leaf);
@@ -778,6 +500,8 @@ function main() {
             console.warn("  (non bloquant — trier avant de purger ; --fail-stale pour bloquer)");
         }
     }
+
+    failures += checkStudioDescriptor();
 
     if (failures) {
         console.error(`\nÉchec couverture config : ${failures} famille(s) incomplète(s).`);

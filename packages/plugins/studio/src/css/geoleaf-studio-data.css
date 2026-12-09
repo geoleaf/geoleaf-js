@@ -1,0 +1,114 @@
+/*!
+ * @geoleaf-plugins/studio — the Data tab, the icons tab and the inspector
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/* Core tokens only (`--gl-*`), and the studio's own alias of one of them, set on the window by
+   `geoleaf-studio.css`: the studio follows the host's light or dark theme and has none of its own. */
+
+.gl-studio-subtitle {
+    margin: 1rem 0 0.25rem;
+    font-size: 1rem;
+}
+
+/* A plugin a layer needs: said in words, the border only repeats it. */
+.gl-studio-badge {
+    display: inline-block;
+    margin: 0.25rem 0;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--gl-studio-field-border);
+    border-left: 4px solid var(--gl-color-accent-text);
+    border-radius: 4px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    font-size: 0.875rem;
+}
+
+.gl-studio-drop {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    border: 2px dashed var(--gl-studio-field-border);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface);
+}
+
+.gl-studio-drop--over {
+    border-style: solid;
+    border-color: var(--gl-color-accent-text);
+}
+
+.gl-studio-drop__label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.gl-studio-file {
+    max-width: 100%;
+}
+
+.gl-studio-notices {
+    margin: 0.25rem 0 0.75rem;
+    padding-left: 1.25rem;
+    color: var(--gl-color-text-main);
+}
+
+.gl-studio-notices:empty {
+    display: none;
+}
+
+.gl-studio-notices--error {
+    color: var(--gl-color-danger);
+}
+
+.gl-studio-inspector {
+    margin-top: 1rem;
+}
+
+.gl-studio-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.gl-studio-table caption {
+    text-align: left;
+    font-weight: 600;
+    padding: 0.25rem 0;
+}
+
+.gl-studio-table th,
+.gl-studio-table td {
+    padding: 0.25rem 0.5rem;
+    border-bottom: 1px solid var(--gl-studio-field-border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.gl-studio-source-form {
+    margin-top: 1rem;
+}
+
+.gl-studio-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+}
+
+.gl-studio-field[hidden] {
+    display: none;
+}
+
+.gl-studio-wizard {
+    margin: 0.75rem 0 1rem;
+    padding: 0.75rem;
+    border: 1px solid var(--gl-studio-field-border);
+    border-radius: 4px;
+}
+
+.gl-studio-wizard .gl-studio-form + .gl-studio-form {
+    margin-top: 1rem;
+}

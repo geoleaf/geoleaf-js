@@ -4,7 +4,7 @@ title: connector — l'authentification et l'injection de jeton
 plugin_id: connector
 package: "@geoleaf-plugins/connector"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3433fb0cc
+verifie_contre: 5f664184f
 date: 08 décembre 2026
 ---
 

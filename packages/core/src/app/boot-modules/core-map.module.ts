@@ -23,6 +23,7 @@ import type { ILifecycleModule } from "../../contracts/core-module.contract.ts";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.ts";
 import type { IGeoLeafConfig } from "../../contracts/config.contract.ts";
 import { CoreMapLifecycle } from "./core-map-lifecycle.js";
+import { SignalledBootFailure } from "../boot-failure.js";
 
 /**
  * Represents the GeoLeaf runtime core: logging, error classes, constants,
@@ -34,8 +35,17 @@ export class CoreMapModule implements ILifecycleModule {
     // `security` pruned with SecurityModule (facade-only, ordered by the ESM chain).
     readonly dependencies = ["config"] as const;
 
+    /**
+     * Creates the map, or fails the boot.
+     *
+     * @param adapter - The boot-created map adapter, forwarded to {@link CoreMapLifecycle.init}.
+     * @param config - The merged runtime config.
+     * @throws {SignalledBootFailure} When no map could be built: the boot failure is already
+     *   signalled, and the throw makes the registry skip every module that depends on the map.
+     */
     init(adapter: IMapAdapter, config: IGeoLeafConfig): void {
-        CoreMapLifecycle.init(adapter, config);
+        if (CoreMapLifecycle.init(adapter, config)) return;
+        throw new SignalledBootFailure("core-map: no map was built — the boot has failed");
     }
 
     destroy(): void {

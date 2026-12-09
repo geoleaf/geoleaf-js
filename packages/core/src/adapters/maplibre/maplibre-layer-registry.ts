@@ -51,6 +51,8 @@ export type SubLayerType =
     | "circle"
     | "symbol"
     | "casing"
+    /** A transparent, wider line under `line`: the band a click or a hover on a line lands in. */
+    | "hit"
     | "clusters"
     | "cluster-count";
 

@@ -98,10 +98,16 @@ const APP = registry.requireByDirName("geoleaf-app").absDir;
  * closed upstream: each name is resolved by the registry, which THROWS on an
  * absent directory. A rename fails here, loudly, instead of disarming the
  * downstream check.
+ *
+ * ⚠️ DERIVED since the studio joined, from the descriptors the build itself reads: a plugin
+ * is gated when its `package.json#geoleaf.includeFlag` names a variant flag. The list was
+ * written by hand — `offline-ui`, `cog`, `editor` — and a fourth gated plugin would have
+ * shipped with no check that its `init.js` registrations sit inside their markers.
  */
-const GATED_PLUGINS = ["offline-ui", "cog", "editor"].map(
-    (dirName) => registry.requireByDirName(dirName).dirName
-);
+const GATED_PLUGINS = require("./lib/discover-plugins.cjs")
+    .discoverPlugins()
+    .filter((plugin) => plugin.includeFlag !== null)
+    .map((plugin) => registry.requireByDirName(plugin.id).dirName);
 
 const errors = [];
 

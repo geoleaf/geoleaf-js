@@ -59,6 +59,7 @@ vi.mock("../../src/utils/performance/runtime-metrics.js", () => ({}));
 
 // Logic migrated from initApp() → CoreMapModule.init()
 import { CoreMapModule } from "../../src/app/boot-modules/core-map.module.ts";
+import { SignalledBootFailure } from "../../src/app/boot-failure.ts";
 
 const GeoLeaf = mocks.GeoLeaf;
 const BOUNDS = [
@@ -255,9 +256,12 @@ describe("config B1 — profile.json map.* (CoreMapModule seam)", () => {
             expect(fakeMap.fitBounds).not.toHaveBeenCalled();
         });
 
-        it("neither bounds nor center+zoom → early return, no GeoLeaf.init", () => {
+        it("neither bounds nor center+zoom → no GeoLeaf.init, SignalledBootFailure thrown", () => {
             populateInitGeoLeaf(GeoLeaf, fakeMap);
-            new CoreMapModule().init(null, { map: {}, ui: {} });
+            // The failure is signalled, then thrown: the registry skips what depends on the map.
+            expect(() => new CoreMapModule().init(null, { map: {}, ui: {} })).toThrow(
+                SignalledBootFailure
+            );
             expect(GeoLeaf.init).not.toHaveBeenCalled();
             expect(GeoLeaf._app.AppLog.error).toHaveBeenCalledWith(
                 expect.stringContaining("bounds")

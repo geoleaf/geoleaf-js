@@ -352,6 +352,25 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // `dist/`; until this key existed it was weighed against the default 40/60, where it could
     // not have fired before quadrupling.
     isochrone: { boot: { warn: 16, fail: 19 }, total: { warn: 16, fail: 19 } }, // 13.9
+    // studio — `lazyChunks: true`, and the split IS the plugin's weight contract: the entry
+    // holds the toolbar button and the namespace, the application (window, editing model,
+    // storage, stylesheet, dictionaries) is fetched on the first opening. `boot` guards that
+    // contract — a static import of the application on the entry's side multiplies it by ten.
+    // ⚠️ boot `fail` raised 2 → 3 by hand: at 1.0 KB the ×1.15 and ×1.30 rules collide. The entry
+    // is a facade over a hashed chunk (see checkEntryReimported), which the boot walk counts.
+    // ⚠️ `total` was a SHELL at its first measure (12.1), and it bit when the editing tabs arrived.
+    // 🛑 **RE-ANCHORED 12.1 → 44.9 on 2026-12-08, decided by Mattieu** — the parameter forms: the
+    // application chunk takes six field components of `@geoleaf/field-renderer` with the library's
+    // form sheets and dictionaries (11 → 28.2), and the settings descriptor is a chunk of its own
+    // (15.4), fetched when the first form opens. Six components named, not the whole catalogue:
+    // the other eighteen weighed 8 KB more and are never drawn. `boot` unchanged.
+    // 🛑 **RE-ANCHORED 44.9 → 62.2 on 2026-12-08, decided by Mattieu** — the data of a profile:
+    // file import and the inspector, remote sources with their connection test, the basemap
+    // wizard and its GetCapabilities reader (11.7 KB of code), and their labels in two languages
+    // (≈ 6.5 KB of the chunk). All of it is in the application chunk, fetched on opening; the
+    // descriptor (15.4) and `boot` are unchanged.
+    // `ceil(×1.15)` and `ceil(×1.30)` render 72 and 81.
+    studio: { boot: { warn: 2, fail: 3 }, total: { warn: 72, fail: 81 } }, // 1.3 / 62.2
     // ⚠️ `navigation` re-anchored 1.49 → 6.90 on 2026-08-21, and it BIT to make it
     // happen: the guidance engine landed there (projection, progression, hysteresis,
     // state machine), the three platform adapters, the maneuver UI and the camera —
@@ -939,16 +958,52 @@ function checkTwiceBundled(name, file, log) {
 }
 
 /**
+ * A chunk of the plugin that imports the plugin's ENTRY FILE by name. The host page loads that
+ * file with a cache-busting query (`geoleaf-x.plugin.js?v=…`) and the chunk without one: two URLs,
+ * so the browser runs the entry TWICE, and the second run remounts the plugin's namespace on
+ * module state that never saw what the first one did — a window opened by the first copy is one
+ * the second cannot close. Rollup emits that import when the entry exports no value and holds a
+ * module a lazy chunk also needs; `preserveEntrySignatures: "strict"` turns the entry into a
+ * facade over a hashed chunk instead.
+ *
+ * ⚠️ **No budget sees this, and no unit test either**: the weight barely moves, and a test
+ * imports the sources, where there is one module per file. Only a browser behind the query does.
+ *
+ * @param {string} name - The plugin's name, for the message.
+ * @param {string} file - Path to its built entry.
+ * @param {typeof defaultLog} log - Where to report.
+ * @returns {boolean} true when no other chunk imports the entry file.
+ */
+function checkEntryReimported(name, file, log) {
+    const dir = path.dirname(file);
+    const entry = `./${path.basename(file)}`;
+    let ok = true;
+    for (const chunk of fs.readdirSync(dir).filter((f) => f.endsWith(".js"))) {
+        if (path.join(dir, chunk) === file) continue;
+        const code = fs.readFileSync(path.join(dir, chunk), "utf8");
+        if (!staticImportSpecifiers(code).includes(entry)) continue;
+        ok = false;
+        log.err(
+            `${name}: \`${chunk}\` importe le fichier d'entrée \`${entry}\` — que la page charge avec ` +
+                `un \`?v=\` : deux URL, l'entrée s'exécute deux fois. Poser ` +
+                `\`preserveEntrySignatures: "strict"\` dans la config Rollup du greffon. Voir checkEntryReimported.`
+        );
+    }
+    return ok;
+}
+
+/**
  * Checks each plugin against its per-plugin budgets — BOOT (the entry plus every chunk it
  * imports statically, walked by {@link measureEagerBootAt}; dynamic `import()` is not followed)
  * and TOTAL (every `.js` file in the entry's directory). See PLUGIN_BUDGETS_GZ_KB for why both
  * are needed. It also fails on an orphaned host-runtime stylesheet anywhere in the plugin's
  * output ({@link checkOrphanStylesheets}, over the same files as TOTAL), and on a module the
- * output carries twice ({@link checkTwiceBundled}). A plugin with no built entry is skipped
+ * output carries twice ({@link checkTwiceBundled}), and on a chunk that imports the entry file
+ * by name ({@link checkEntryReimported}). A plugin with no built entry is skipped
  * with a warning.
  * @param {{ log?: typeof defaultLog }} [opts]
  * @returns {boolean} true if no hard budget is breached, no orphaned stylesheet is found and
- *   no module is bundled twice (build may proceed)
+ *   no module is bundled twice nor any entry imported back (build may proceed)
  */
 function checkPluginBundles(opts = {}) {
     const log = opts.log || defaultLog;
@@ -981,6 +1036,7 @@ function checkPluginBundles(opts = {}) {
         // not carry AT ALL, so it fails rather than warns — a warn would leave it in place.
         if (!checkOrphanStylesheets(name, file, log)) allOk = false;
         if (!checkTwiceBundled(name, file, log)) allOk = false;
+        if (!checkEntryReimported(name, file, log)) allOk = false;
 
         // A split plugin gets its chunk list printed on breach: "the total is over" is not
         // actionable on its own — which chunk grew is.

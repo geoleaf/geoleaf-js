@@ -1,0 +1,35 @@
+{
+    "format": 1,
+    "presets": [
+        {
+            "id": "osm",
+            "label": "OpenStreetMap",
+            "choice": { "kind": "xyz", "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
+            "attribution": "© OpenStreetMap contributors",
+            "licence": "ODbL — tile usage policy of the OpenStreetMap Foundation applies"
+        },
+        {
+            "id": "ign-plan",
+            "label": "Plan IGN",
+            "choice": {
+                "kind": "style",
+                "url": "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json"
+            },
+            "attribution": "© IGN France — Géoplateforme",
+            "licence": "Licence Ouverte Etalab 2.0"
+        },
+        {
+            "id": "ign-ortho",
+            "label": "Orthophotos IGN",
+            "choice": {
+                "kind": "wmts",
+                "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+                "layer": "ORTHOIMAGERY.ORTHOPHOTOS",
+                "tileMatrixSet": "PM",
+                "format": "image/jpeg"
+            },
+            "attribution": "© IGN France — Géoplateforme",
+            "licence": "Licence Ouverte Etalab 2.0"
+        }
+    ]
+}

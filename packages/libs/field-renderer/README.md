@@ -7,7 +7,7 @@
 ## Overview
 
 Shared form-rendering package extracted from `@geoleaf-plugins/editor`.
-Provides a catalogue of 23+ field components, a responsive modal/drawer, and a set of pure validators. Consumed by `@geoleaf-plugins/editor`.
+Provides a catalogue of 24 field components, a responsive modal/drawer, and a set of pure validators. Consumed by `@geoleaf-plugins/editor` and `@geoleaf-plugins/studio`.
 
 ## Usage
 

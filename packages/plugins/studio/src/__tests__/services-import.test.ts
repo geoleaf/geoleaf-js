@@ -1,0 +1,274 @@
+// @vitest-environment node
+/*!
+ * @geoleaf-plugins/studio — importing a dropped file
+ * © 2026 Mattieu Pottier — MIT License
+ */
+import { describe, expect, it, vi } from "vitest";
+
+import { MAX_FILE_BYTES, MAX_PROFILE_BYTES } from "../domain/assets.js";
+import { summarize } from "../domain/inspect.js";
+import { type DroppedFile, type ImportDeps, importFile } from "../services/import.js";
+
+const ROOMY = { remainingBytes: MAX_PROFILE_BYTES };
+
+/** A dropped file whose reads are counted. */
+function dropped(name: string, content: string | Uint8Array, size?: number) {
+    const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
+    const read = vi.fn(() => Promise.resolve(bytes.slice().buffer));
+    const file: DroppedFile = { name, size: size ?? bytes.byteLength, read };
+    return { file, read };
+}
+
+const POINT = {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [2.35, 48.85] },
+    properties: { kind: "a" },
+};
+const COLLECTION = { type: "FeatureCollection", features: [POINT] };
+
+describe("importFile — what the map reads as it is", () => {
+    it("keeps a GeoJSON collection, under a profile name, with its features for the inspector", async () => {
+        const { file } = dropped("Mes Sites.GeoJSON", JSON.stringify(COLLECTION));
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({
+            ok: true,
+            kind: "geojson",
+            fileName: "mes-sites.geojson",
+            mediaType: "application/geo+json",
+            collection: COLLECTION,
+            notices: [],
+        });
+    });
+
+    it("wraps a lone Feature into a collection", async () => {
+        const { file } = dropped("a.json", JSON.stringify(POINT));
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result.ok && result.collection).toEqual(COLLECTION);
+    });
+
+    it("keeps a JSON that is no GeoJSON, and says it needs a mapping", async () => {
+        const { file } = dropped("api.json", '{"results":[{"lat":1,"lng":2}]}');
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({ ok: true, kind: "json", fileName: "api.json" });
+        expect(result.ok && result.notices.map((n) => n.key)).toEqual([
+            "studio.import.needsMapping",
+        ]);
+    });
+
+    it.each([
+        ["not JSON", "{", "studio.import.badJson"],
+        ["not UTF-8", new Uint8Array([0xff, 0xfe, 0x00]), "studio.import.badJson"],
+        [
+            "a collection without features",
+            '{"type":"FeatureCollection"}',
+            "studio.import.badGeoJson",
+        ],
+        [
+            "an unknown geometry",
+            '{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Circle"}}]}',
+            "studio.import.badFeature",
+        ],
+    ])("refuses %s", async (_name, content, key) => {
+        const { file } = dropped("a.geojson", content);
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toEqual({ ok: false, reason: expect.objectContaining({ key }) });
+    });
+
+    it("keeps a FlatGeobuf file byte for byte, and names the plugin it needs", async () => {
+        const bytes = new Uint8Array([0x66, 0x67, 0x62, 0x03, 0x66, 0x67, 0x62, 0x00, 9, 9]);
+        const { file } = dropped("routes.FGB", bytes);
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({ ok: true, kind: "flatgeobuf", fileName: "routes.fgb" });
+        expect(result.ok && [...result.bytes]).toEqual([...bytes]);
+        expect(result.ok && result.notices[0]?.params).toEqual({ plugin: "flatgeobuf" });
+    });
+
+    it("refuses a .fgb that does not start like FlatGeobuf — a name is only a claim", async () => {
+        const { file } = dropped("x.fgb", '{"type":"FeatureCollection","features":[]}');
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({ ok: false, reason: { key: "studio.import.notFlatGeobuf" } });
+    });
+});
+
+describe("importFile — converted, or refused with the reason", () => {
+    it.each([
+        ["a.shp", "studio.import.refused.shapefile"],
+        ["a.DBF", "studio.import.refused.shapefile"],
+        ["a.gpkg", "studio.import.refused.geopackage"],
+        ["a.tif", "studio.import.refused.raster"],
+        ["a.pmtiles", "studio.import.refused.pmtiles"],
+        ["a.zip", "studio.import.refused.archive"],
+        ["a.xlsx", "studio.import.refused.unknown"],
+        ["noextension", "studio.import.refused.unknown"],
+    ])("refuses %s without reading it", async (name, key) => {
+        const { file, read } = dropped(name, "x");
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({ ok: false, reason: { key } });
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("says which plugin converts a GPX when the host has none", async () => {
+        const { file, read } = dropped("trace.gpx", "<gpx/>");
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toEqual({
+            ok: false,
+            reason: { key: "studio.import.needsFileImport", params: { ext: "gpx" } },
+        });
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("converts through file-import, keeps what it said, and records the format", async () => {
+        const convert = vi.fn(() =>
+            Promise.resolve({ data: COLLECTION, warnings: ["1 point skipped"] })
+        );
+        const { file } = dropped("Trace.gpx", "<gpx/>");
+        const result = await importFile(file, "layer", ROOMY, { convert });
+        expect(convert).toHaveBeenCalledWith(file);
+        expect(result).toMatchObject({
+            ok: true,
+            kind: "geojson",
+            fileName: "trace.geojson",
+            convertedFrom: "gpx",
+            notices: [{ key: "studio.import.converterSaid", params: { text: "1 point skipped" } }],
+        });
+    });
+
+    it("refuses an empty conversion — file-import says a failure that way, it never rejects", async () => {
+        const convert = () =>
+            Promise.resolve({
+                data: { type: "FeatureCollection", features: [] },
+                warnings: ["Conversion failed for a.csv"],
+            });
+        const { file } = dropped("a.csv", "x");
+        const result = await importFile(file, "layer", ROOMY, { convert });
+        expect(result).toMatchObject({
+            ok: false,
+            reason: {
+                key: "studio.import.convertFailed",
+                params: { detail: "Conversion failed for a.csv" },
+            },
+        });
+    });
+});
+
+describe("importFile — the limits come before the bytes", () => {
+    it("refuses a file over the per-file limit on its declared size", async () => {
+        const { file, read } = dropped("big.geojson", "{}", MAX_FILE_BYTES + 1);
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({ ok: false, reason: { key: "studio.import.tooLarge" } });
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("refuses a file the profile has no room for", async () => {
+        const { file, read } = dropped("a.geojson", JSON.stringify(COLLECTION));
+        const result = await importFile(file, "layer", { remainingBytes: 10 }, {});
+        expect(result).toMatchObject({ ok: false, reason: { key: "studio.import.profileFull" } });
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("measures a converted file again: the GeoJSON can outgrow the file dropped", async () => {
+        const convert = () => Promise.resolve({ data: COLLECTION, warnings: [] });
+        const { file } = dropped("a.csv", "x");
+        const result = await importFile(file, "layer", { remainingBytes: 20 }, { convert });
+        expect(result).toMatchObject({ ok: false, reason: { key: "studio.import.profileFull" } });
+    });
+});
+
+describe("importFile — the icon sprite", () => {
+    const deps: ImportDeps = {
+        sanitizeSvg: (text) => text.replace(/<script[^>]*>.*<\/script>/, ""),
+    };
+
+    it("keeps the sprite as the sanitizer gives it back, and says when it changed", async () => {
+        const { file } = dropped("Icons.svg", "<svg><script>x()</script><symbol id='a'/></svg>");
+        const result = await importFile(file, "icons", ROOMY, deps);
+        expect(result).toMatchObject({ ok: true, kind: "svg", fileName: "icons.svg" });
+        expect(result.ok && new TextDecoder().decode(result.bytes)).toBe(
+            "<svg><symbol id='a'/></svg>"
+        );
+        expect(result.ok && result.notices.map((n) => n.key)).toEqual(["studio.import.svgCleaned"]);
+    });
+
+    it.each([
+        ["no sanitizer to vouch for it", {}],
+        ["a sanitizer that rejects it", { sanitizeSvg: () => null }],
+    ])("writes nothing with %s", async (_name, sanitize: ImportDeps) => {
+        const { file } = dropped("a.svg", "<svg/>");
+        expect(await importFile(file, "icons", ROOMY, sanitize)).toMatchObject({
+            ok: false,
+            reason: { key: "studio.import.badSvg" },
+        });
+    });
+
+    it("takes nothing but SVG as the sprite", async () => {
+        const { file, read } = dropped("a.png", "x");
+        expect(await importFile(file, "icons", ROOMY, deps)).toMatchObject({
+            ok: false,
+            reason: { key: "studio.import.refused.notSvg" },
+        });
+        expect(read).not.toHaveBeenCalled();
+    });
+});
+
+describe("summarize — the inspector", () => {
+    it("counts, bounds, types each attribute and lists its first distinct values", () => {
+        const summary = summarize({
+            type: "FeatureCollection",
+            features: [
+                POINT,
+                {
+                    type: "Feature",
+                    geometry: {
+                        type: "LineString",
+                        coordinates: [
+                            [0, 40],
+                            [3, 50],
+                        ],
+                    },
+                    properties: { kind: "b", n: 1 },
+                },
+                { type: "Feature", geometry: null, properties: { kind: "a", n: "x" } },
+            ],
+        });
+        expect(summary).toEqual({
+            count: 3,
+            bbox: [0, 40, 3, 50],
+            geometryTypes: { Point: 1, LineString: 1, null: 1 },
+            fields: [
+                {
+                    name: "kind",
+                    type: "string",
+                    present: 3,
+                    values: ["a", "b"],
+                    distinct: 2,
+                    distinctCapped: false,
+                },
+                {
+                    name: "n",
+                    type: "mixed",
+                    present: 2,
+                    values: [1, "x"],
+                    distinct: 2,
+                    distinctCapped: false,
+                },
+            ],
+            fieldsOmitted: 0,
+        });
+    });
+
+    it("bounds what it keeps of a free-text attribute", () => {
+        const features = Array.from({ length: 1200 }, (_, i) => ({
+            type: "Feature",
+            geometry: null,
+            properties: { id: `f${String(i)}` },
+        }));
+        const [field] = summarize({ type: "FeatureCollection", features }).fields as Array<{
+            values: unknown[];
+            distinct: number;
+            distinctCapped: boolean;
+        }>;
+        expect(field?.values).toHaveLength(50);
+        expect(field?.distinct).toBe(1000);
+        expect(field?.distinctCapped).toBe(true);
+    });
+});

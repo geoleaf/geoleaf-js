@@ -9,11 +9,12 @@
  * ## The variants, and why there are two and no longer three (ARCHI S8)
  *
  * Every plugin of the DISCOVERED fleet ships in EVERY variant, except those whose descriptor
- * (`package.json#geoleaf.includeFlag`) names one of the matrix's three flags: offline-ui
- * (`includeStorage`), cog (`includeCog`) and editor (`includeEditor`). Those three flags
- * are the whole of the matrix below. The plugin count is deliberately NOT written: a
- * plugin joins the workspace without this file changing, so any number here would go
- * stale silently. It is measured on the built tree, per variant:
+ * (`package.json#geoleaf.includeFlag`) names one of the matrix's flags: offline-ui
+ * (`includeStorage`), cog (`includeCog`) and editor (`includeEditor`), which the `full`
+ * variant carries — and studio (`includeStudio`), a workstation tool the `local` variant
+ * alone carries (`WORKSTATION_ONLY_FLAGS`). Those flags are the whole of the matrix below.
+ * The plugin count is deliberately NOT written: a plugin joins the workspace without this
+ * file changing, so any number here would go stale silently. It is measured on the built tree, per variant:
  * `ls deploy/<variant>/dist/ | grep -c '\.plugin\.js$'`.
  *
  * ✅ The ask was "5 variants → 2", and it is **2**. It was 3 for one
@@ -28,6 +29,8 @@
  *   • full                  — core + offline-ui + cog + editor. The only variant
  *                             carrying BOTH the editor and offline-ui, hence the one the
  *                             offline/sync E2E specs target.
+ *   • local                 — full + the workstation bootstrap + studio. Never a
+ *                             deliverable, never built unless named.
  *   • all / --full          — generate all 2 variants
  *
  * Structure (core):
@@ -474,7 +477,7 @@ const DIST = distOf("@geoleaf/core");
 // per plugin lived here until 2026-08-18 — a hand-maintained list that had to be edited in a
 // file the plugin does not own, and whose staleness would not fail: it would silently stop
 // matching. Adding a plugin is now: write its descriptor, and this file never changes.
-const { discoverPlugins } = require("./lib/discover-plugins.cjs");
+const { discoverPlugins, isShippedFile } = require("./lib/discover-plugins.cjs");
 // ⚠️ LAZY, and it has to be: this module is `require()`d by two instruments that never build —
 // the ci-parity witness for its exemption, and the gate-visibility probe (which requires it
 // WHILE a descriptor-less probe package is planted in the workspace). A module-scope
@@ -619,10 +622,10 @@ function buildsAllVariants(mode) {
 }
 
 const BUILD_ALL_VARIANTS = buildsAllVariants(PLUGIN_MODE);
-// `local` carries the SAME plugin set as `full` — it is the working
-// deploy, it must be able to exercise the full cycle against the remote
-// backend. Only the dev bootstrap distinguishes it, and
-// `INCLUDE_DEV_CONNECTOR` below carries that difference, alone.
+// `local` carries `full`'s plugin set — it is the working deploy, it must be
+// able to exercise the full cycle against the remote backend — plus what
+// only a workstation needs: the dev bootstrap (`INCLUDE_DEV_CONNECTOR`) and
+// the workstation tools (`WORKSTATION_ONLY_FLAGS`). Nothing else tells them apart.
 const GATED_MODE = PLUGIN_MODE === "full" || PLUGIN_MODE === "local";
 // Storage ships in the only gated variant — that is precisely why the standalone `storage`
 // variant was dropped at S8.
@@ -645,6 +648,16 @@ const INCLUDE_EDITOR = GATED_MODE;
  */
 const INCLUDE_DEV_CONNECTOR = PLUGIN_MODE === "local";
 /**
+ * Plugin flags carried by the workstation variant ALONE — tools for whoever builds a profile on
+ * the workstation, never part of a deliverable. Each is `true` for `local` and `false` for every
+ * other variant, hardcoded there like `includeDevConnector`.
+ *
+ * Exported so `verify-deploy-local-fresh.cjs` admits, as the workstation's own difference, the
+ * files of exactly these plugins — the list it reads is the one the variants are built from.
+ */
+const WORKSTATION_ONLY_FLAGS = Object.freeze(["includeStudio"]);
+const INCLUDE_STUDIO = PLUGIN_MODE === "local";
+/**
  * Backend origin to write into a SHIPPABLE variant's profiles. Empty by
  * default, and that is the point: without an explicit value, the bindings
  * to the PROOF backend are removed from what leaves for a client (see
@@ -661,8 +674,9 @@ const INCLUDE_DEV_CONNECTOR = PLUGIN_MODE === "local";
  */
 const BACKEND_BASE_URL = process.env.GEOLEAF_BACKEND_BASE_URL?.trim() || null;
 /**
- * Directory names of the two variants that carry the SAME plugin set and differ by
- * `includeDevConnector` alone — the shippable one and the workstation one.
+ * Directory names of the two variants built from the same sources, the workstation one being
+ * the shippable one plus `includeDevConnector` and the `WORKSTATION_ONLY_FLAGS` — the shippable
+ * one and the workstation one.
  *
  * Exported so `verify-deploy-local-fresh.cjs` compares the directories this file WRITES,
  * not a copy of their names. ⚠️ The direction of failure is what earns the export: that
@@ -1370,6 +1384,7 @@ function main({ fingerprint, patchServiceWorker }) {
                   includeStorage: false,
                   includeCog: false,
                   includeEditor: false,
+                  includeStudio: false,
                   includeDevConnector: false,
               },
               // Full bundle. ⚠️ **The ONLY variant carrying editing AND
@@ -1383,6 +1398,8 @@ function main({ fingerprint, patchServiceWorker }) {
                   includeStorage: true,
                   includeCog: true,
                   includeEditor: true,
+                  // Workstation tools are not part of a deliverable (`WORKSTATION_ONLY_FLAGS`).
+                  includeStudio: false,
                   // 🛑 HARDCODED FALSE, AND THAT IS THE POINT. `deploy-full`
                   // is a DELIVERABLE. No condition, no environment
                   // variable, no command-line flag must be able to put a
@@ -1397,6 +1414,7 @@ function main({ fingerprint, patchServiceWorker }) {
                   includeStorage: INCLUDE_STORAGE,
                   includeCog: INCLUDE_COG,
                   includeEditor: INCLUDE_EDITOR,
+                  includeStudio: INCLUDE_STUDIO,
                   includeDevConnector: INCLUDE_DEV_CONNECTOR,
               },
           ];
@@ -1573,13 +1591,10 @@ function main({ fingerprint, patchServiceWorker }) {
             fs.copyFileSync(src, path.join(outDir, "dist", plugin.bundle));
             log.ok(`dist/${plugin.bundle}  (${sizeKB(src)})`);
             if (plugin.lazyChunks) {
-                // Side chunks share the bundle's stem: `geoleaf-<name>.<hash>.js`.
-                const stem = plugin.bundle.replace(/\.plugin\.js$/, "");
-                const chunkRe = new RegExp(
-                    `^${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\..+\\.js$`
-                );
+                // Side chunks share the bundle's stem: `geoleaf-<name>.<hash>.js` — the rule is
+                // `isShippedFile`, read by the workstation gate as well.
                 for (const f of fs.readdirSync(plugin.dist)) {
-                    if (chunkRe.test(f) && f !== plugin.bundle) {
+                    if (isShippedFile(plugin, f) && f !== plugin.bundle) {
                         fs.copyFileSync(path.join(plugin.dist, f), path.join(outDir, "dist", f));
                         log.ok(`dist/${f}  (${sizeKB(path.join(plugin.dist, f))})  [lazy chunk]`);
                     }
@@ -2090,6 +2105,10 @@ function main({ fingerprint, patchServiceWorker }) {
                 initContent = stripGatedInitBlock(initContent, "cog", variantLabel);
                 log.ok("init.js — gated block `cog` stripped (variant ships no cog bundle)");
             }
+            if (!v.includeStudio) {
+                initContent = stripGatedInitBlock(initContent, "studio", variantLabel);
+                log.ok("init.js — gated block `studio` stripped (workstation variant only)");
+            }
             const stamped = stampInitScript(initContent, outDir, variantLabel);
             fs.writeFileSync(path.join(outDir, "init.js"), stamped.js, "utf-8");
             log.ok(
@@ -2358,6 +2377,9 @@ function main({ fingerprint, patchServiceWorker }) {
         }
         if (v.includeEditor) {
             required.push("dist/geoleaf-editor.plugin.js");
+        }
+        if (v.includeStudio) {
+            required.push("dist/geoleaf-studio.plugin.js");
         }
 
         let allOk = true;
@@ -2677,4 +2699,6 @@ module.exports = {
     BACKEND_BASE_URL,
     FULL_VARIANT_NAME,
     WORKSTATION_VARIANT_NAME,
+    WORKSTATION_ONLY_FLAGS,
+    stripGatedInitBlock,
 };

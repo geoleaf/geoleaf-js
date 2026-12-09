@@ -294,6 +294,8 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `inlineData` | object | — | — | — | A layer born empty: an EMPTY GeoJSON FeatureCollection that makes the layer exist at boot without any request, its features written afterwards by the host with `Layers.setData`. Read by the GeoJSON loader (`loader/profile.ts`) and by the theme applier (`theme-applier/deferred.ts`). ⚠️ Empty only: a profile is a static document, and features frozen into it are what `dataFile` exists to avoid — a payload is handed over at runtime (`Layers.create`), never declared here. |
 | `inlineData.features` | array | oui | — | — | Always empty: the features are written at runtime with `Layers.setData`. |
 | `inlineData.type` | — | oui | — | — | Always `FeatureCollection`. |
+| `interaction` | object | — | — | — | How a click or a hover lands on the layer's features. |
+| `interaction.lineHitTolerance` | oneOf | — | — | — | Pixels on each side of a line's axis that a click or a hover still lands on the line: a transparent band, twice as wide, is drawn under it. Lines only — a polygon is clicked through its fill. `0` or `false`: the drawn stroke only. Absent: `ui.lineHitTolerance`, else 6. Ignored when `interactiveShape` is false. |
 | `interactiveShape` | boolean | — | — | — | Whether features are clickable/hoverable. |
 | `label` | string | — | — | — | Display label shown in the layer manager. |
 | `labels` | `labelConfig` | — | — | — | Map labels declared on the layer itself — the same object as a style file's `label`, with the same meaning. A style that carries its own `label` object keeps priority; this block applies otherwise, including when the default style file is missing. `visibleByDefault` defaults to false, as in a style file. |
@@ -459,6 +461,7 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `modules.position-share` | object | — | — | — | Read by @geoleaf-plugins/position-share, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.print` | object | — | — | — | Read by @geoleaf-plugins/print, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.routing` | object | — | — | — | Read by @geoleaf-plugins/routing, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. ⚠️ `labelField` names a feature property that must ALSO appear in the `payloadFields` of the `action` widget declaring the entry-point button: the two are a cross-file rule no schema expresses, and a profile valid on both sides can still render a panel with no destination name. |
+| `modules.studio` | object | — | — | — | Read by @geoleaf-plugins/studio, the in-app profile editor, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.table` | object | — | — | — | Read by @geoleaf-plugins/table, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `performance` | object | — | — | — | Loading tuning. One key: the three once documented here (`maxConcurrentLayers`, `layerLoadDelay`, `fitBoundsOnThemeChange`) have no reader and are refused. |
 | `performance.themeBatchSize` | integer | — | `6` | — | How many layers of a theme are revealed at a time when a theme is applied. Read by the theme applier; absent, 6. |
@@ -636,6 +639,7 @@ ui.json — UI controls, search/filter panel, layer manager and scale configurat
 | `ui` | object | — | — | — | UI control visibility flags and global settings. |
 | `ui.interactiveShapes` | boolean | — | — | — | Make GeoJSON shapes / accuracy circle interactive (clickable). Default false. Read by the GeoJSON style resolver, geolocation accuracy layer and route layers. |
 | `ui.language` | string | — | — | — | — |
+| `ui.lineHitTolerance` | oneOf | — | `6` | — | Default, for every layer, of `interaction.lineHitTolerance`: pixels on each side of a line's axis that a click or a hover still lands on the line, through a transparent band drawn under it. `0` or `false`: the drawn stroke only. A layer's own value wins. |
 | `ui.showBaseLayerControls` | boolean | — | — | — | — |
 | `ui.showCacheButton` | boolean | — | — | — | — |
 | `ui.showCredentialButton` | boolean | — | — | — | — |

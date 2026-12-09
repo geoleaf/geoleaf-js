@@ -40,140 +40,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const docsPaths = require("./lib/docs-paths.cjs");
+const {
+    STATUS_DEFS,
+    parseInventory,
+    findUnparsedFamilyTables,
+} = require("./lib/config-inventory-read.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const SRC = docsPaths.reference("inventaire_config_parametres.md");
 const OUT = docsPaths.reference("reference_parametres_config.html");
 const SRC_REL = path.relative(ROOT, SRC);
 const CHECK = process.argv.includes("--check");
-
-// ─── Status grid (frozen, cf. the inventory's §Grille de statuts) ─────────────
-const STATUS_DEFS = [
-    { sym: "✅", key: "used", label: "utilisé" },
-    { sym: "🟡", key: "partial", label: "partiel" },
-    { sym: "⚪", key: "orphan", label: "orphelin (schéma-only)" },
-    { sym: "🟥", key: "dead", label: "consommateur-mort" },
-    { sym: "🔁", key: "alias", label: "alias/duplicata" },
-    { sym: "🕯", key: "legacy", label: "légacy-déprécié" }, // base codepoint (without VS16)
-    { sym: "❌", key: "broken", label: "cassé (no-mapping)" },
-    { sym: "🔗", key: "ref", label: "renvoi (autre famille)" },
-];
-
-/** First canonical status symbol appearing in the cell (earliest index wins). */
-function detectStatus(cell) {
-    let best = null;
-    let bestIdx = Infinity;
-    for (const d of STATUS_DEFS) {
-        const i = cell.indexOf(d.sym);
-        if (i >= 0 && i < bestIdx) {
-            bestIdx = i;
-            best = d;
-        }
-    }
-    return best || { sym: "", key: "unknown", label: "—" };
-}
-
-/** Map a header cell's text to a canonical column id by keyword. */
-function columnIdOf(header) {
-    const h = header.toLowerCase();
-    if (h.includes("fichier")) return "fichier";
-    if (h.includes("clé") || h.includes("cle")) return "cle";
-    if (h.includes("type")) return "type";
-    if (h.includes("valeur")) return "valeurs";
-    if (h.includes("défaut") || h.includes("defaut")) return "defaut";
-    if (h.includes("consommateur")) return "consommateur";
-    if (h.includes("statut")) return "statut";
-    if (h.includes("effet")) return "effet";
-    if (h.includes("testé") || h.includes("teste")) return "teste";
-    return null;
-}
-
-/** Split a Markdown table row on UNescaped pipes; trim the outer empties. */
-function splitRow(line) {
-    const cells = line.split(/(?<!\\)\|/).map((c) => c.trim());
-    // A well-formed row starts and ends with `|` → first/last are empty.
-    if (cells.length && cells[0] === "") cells.shift();
-    if (cells.length && cells[cells.length - 1] === "") cells.pop();
-    return cells.map((c) => c.replace(/\\\|/g, "|"));
-}
-
-function isSeparatorRow(line) {
-    return /^\s*\|?[\s:|-]+\|?\s*$/.test(line) && line.includes("-");
-}
-
-// ─── Parse the inventory Markdown → flat records ──────────────────────────────
-function parseInventory(md) {
-    const lines = md.split(/\r?\n/);
-    const records = [];
-    let family = null; // { code: "B1", label: "..." }
-    let fileGroup = null; // last `### ` heading text
-    let cols = null; // column-id → index for the current table
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-
-        const mFam = line.match(/^##\s+(B\d)\s+—\s+(.*)$/);
-        if (mFam) {
-            family = { code: mFam[1], label: mFam[2].trim() };
-            fileGroup = null;
-            cols = null;
-            continue;
-        }
-        const mSub = line.match(/^###\s+(.*)$/);
-        if (mSub) {
-            fileGroup = mSub[1].trim();
-            cols = null;
-            continue;
-        }
-
-        // Table header row: starts the param table only when it carries "Fichier".
-        if (/^\s*\|/.test(line) && /\bFichier\b/i.test(line) && !cols) {
-            const headers = splitRow(line);
-            const next = lines[i + 1] || "";
-            if (!isSeparatorRow(next)) continue; // not a real table header
-            const map = {};
-            headers.forEach((h, idx) => {
-                const id = columnIdOf(h);
-                if (id && !(id in map)) map[id] = idx;
-            });
-            if ("cle" in map && family) {
-                cols = map;
-                i++; // skip the separator row
-            }
-            continue;
-        }
-
-        // Data row of the current table.
-        if (cols && /^\s*\|/.test(line)) {
-            if (isSeparatorRow(line)) continue;
-            const c = splitRow(line);
-            const get = (id) => (id in cols && cols[id] < c.length ? c[cols[id]] : "");
-            const cle = get("cle");
-            if (!cle) continue; // skip stray rows
-            const statutRaw = get("statut");
-            records.push({
-                family: family.code,
-                familyLabel: family.label,
-                fileGroup: fileGroup || family.label,
-                fichier: get("fichier"),
-                cle,
-                type: get("type"),
-                valeurs: get("valeurs"),
-                defaut: get("defaut"),
-                consommateur: get("consommateur"),
-                statutRaw,
-                status: detectStatus(statutRaw),
-                effet: get("effet"),
-                teste: get("teste"),
-            });
-            continue;
-        }
-
-        // Any non-table line closes the current table.
-        if (cols && !/^\s*\|/.test(line)) cols = null;
-    }
-    return records;
-}
 
 // ─── Minimal, safe Markdown → HTML for cell content ───────────────────────────
 function esc(s) {
@@ -362,66 +239,6 @@ render();
 }
 
 // ─── Completeness check ───────────────────────────────────────────────────────
-/**
- * Fails if a table inside a `## B<n>` family section was not recognised as a parameter table.
- *
- * Why this exists (27/07/2026). The parser skips silently in two places — a row whose key
- * cell is empty (`parseInventory`, `if (!cle) continue`) and a table whose header carries no
- * recognised `Clé` column (`if ("cle" in map …)`). Until now the ONLY failure mode was
- * `records.length === 0`: lose one table out of the 42 and the HTML came out short, exit 0,
- * nothing red. That is the exact class of defect `probe-gate-visibility.cjs` watches
- * elsewhere in this repo — a gate going green on a corpus it never scanned.
- *
- * ⚠️ A ROW-COUNT comparison does NOT work here, and the first version of this guard proved it
- * the hard way: any counter that resolves columns through `columnIdOf()` shares the parser's
- * blindness, so a renamed header makes BOTH sides drop the same table and they agree. Seen
- * green on a mutation that should have been red. The check therefore asserts a STRUCTURE the
- * parser cannot argue with: inside a family section, every table must expose a key column.
- */
-function findUnparsedFamilyTables(md) {
-    const lines = md.split(/\r?\n/);
-    const offenders = [];
-    let family = null;
-    let heading = null;
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-
-        const mFam = line.match(/^##\s+(B\d)\s+—\s+(.*)$/);
-        if (mFam) {
-            family = mFam[1];
-            heading = mFam[2].trim();
-            continue;
-        }
-        // Any other `## ` heading leaves the family sections.
-        if (/^##\s+/.test(line) && !mFam) family = null;
-        const mSub = line.match(/^###\s+(.*)$/);
-        if (mSub) heading = mSub[1].trim();
-
-        if (!family) continue;
-        // Struck-through sub-sections are migration archives: excluded by design, exactly as
-        // `check-config-coverage.cjs` excludes them from both directions.
-        if (heading && /^~~.*~~$/.test(heading)) continue;
-
-        // A table header is a pipe row immediately followed by a separator row.
-        if (!/^\s*\|/.test(line)) continue;
-        if (isSeparatorRow(line)) continue;
-        if (!isSeparatorRow(lines[i + 1] || "")) continue;
-
-        const headers = splitRow(line);
-        const hasKey = headers.some((h) => columnIdOf(h) === "cle");
-        if (!hasKey) {
-            offenders.push({
-                line: i + 1,
-                family,
-                heading: heading || "(section sans titre)",
-                headers: headers.join(" | "),
-            });
-        }
-    }
-    return offenders;
-}
-
 function assertParsedEverything(md, records) {
     const offenders = findUnparsedFamilyTables(md);
     if (offenders.length === 0) return;

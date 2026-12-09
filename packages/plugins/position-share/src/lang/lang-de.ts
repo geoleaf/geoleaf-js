@@ -24,6 +24,8 @@ const langTemplateDe = {
     "position-share.error.modeOff": "Das Teilen des Standorts ist im Profil ausgeschaltet.",
     "position-share.error.noChannel":
         "Der Echtzeitkanal ist nicht verbunden: Der Standort kann nicht geteilt werden.",
+    "position-share.error.refused":
+        "Der Server hat den Standort abgelehnt: die Freigabe ist beendet.",
 } satisfies Record<string, string>;
 
 export default langTemplateDe;

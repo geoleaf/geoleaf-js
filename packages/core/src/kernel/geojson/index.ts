@@ -23,7 +23,7 @@
 export { GeoJSONCore } from "./core.js";
 export { GeoJSONShared } from "./shared.js";
 export { VisibilityManager } from "./visibility-manager.js";
-export { bindFeatureInteractionEvents } from "./feature-interaction.js";
+export { bindFeatureInteractionEvents, resolveLineHitTolerance } from "./feature-interaction.js";
 
 /**
  * A layer's label configuration — mediation for the `labels` capability, which reads it in three

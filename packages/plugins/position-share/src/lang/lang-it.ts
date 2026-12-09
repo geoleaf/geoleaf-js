@@ -24,6 +24,8 @@ const langTemplateIt = {
     "position-share.error.modeOff": "La condivisione della posizione è disattivata dal profilo.",
     "position-share.error.noChannel":
         "Il canale in tempo reale non è connesso: la posizione non può essere condivisa.",
+    "position-share.error.refused":
+        "Il server ha rifiutato la posizione: la condivisione è interrotta.",
 } satisfies Record<string, string>;
 
 export default langTemplateIt;

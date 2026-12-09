@@ -41,7 +41,12 @@ const path = require("node:path");
 const registry = require("./packages.cjs");
 
 /** Variant flags a descriptor may name — the whole matrix, kept in one place. */
-const KNOWN_INCLUDE_FLAGS = new Set(["includeStorage", "includeCog", "includeEditor"]);
+const KNOWN_INCLUDE_FLAGS = new Set([
+    "includeStorage",
+    "includeCog",
+    "includeEditor",
+    "includeStudio",
+]);
 
 /**
  * Fewer discovered plugins than this is a broken registry, not a slimmed-down repository.
@@ -111,4 +116,24 @@ function discoverPlugins() {
     return fleet.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-module.exports = { discoverPlugins, KNOWN_INCLUDE_FLAGS };
+/**
+ * Tells whether a file of a plugin's `dist/` is one the deploy ships for it: its entry, or — for
+ * a plugin with `lazyChunks` — a side chunk, which shares the entry's stem
+ * (`geoleaf-<name>.<chunk>-<hash>.js`).
+ *
+ * ONE definition, read by the copy loop of `build-deploy.cjs` and by the gate that compares the
+ * workstation variant to the deliverable: a second copy of the pattern would keep matching after
+ * this one changed, and admit files the build no longer writes.
+ *
+ * @param {{bundle: string, lazyChunks: boolean}} plugin A discovered plugin.
+ * @param {string} fileName A bare file name, no directory.
+ * @returns {boolean} `true` for the entry or one of its side chunks.
+ */
+function isShippedFile(plugin, fileName) {
+    if (fileName === plugin.bundle) return true;
+    if (!plugin.lazyChunks) return false;
+    const stem = plugin.bundle.replace(/\.plugin\.js$/, "");
+    return fileName.startsWith(`${stem}.`) && fileName.endsWith(".js");
+}
+
+module.exports = { discoverPlugins, isShippedFile, KNOWN_INCLUDE_FLAGS };

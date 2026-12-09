@@ -15,9 +15,10 @@ export { registerBuiltinComponents, builtinComponentIds } from "./builtins.js";
 // ── Validators namespace ─────────────────────────────────────────────────────
 export * as validators from "./validators.js";
 
-// ── Field component types (23) ───────────────────────────────────────────────
+// ── Field component types (24) ───────────────────────────────────────────────
 export { badgeComponent } from "./types/badge.js";
 export { checkboxComponent } from "./types/checkbox.js";
+export { colorComponent } from "./types/color.js";
 export { coordinatesComponent } from "./types/coordinates.js";
 export { dateComponent } from "./types/date.js";
 export { dropdownComponent } from "./types/dropdown.js";

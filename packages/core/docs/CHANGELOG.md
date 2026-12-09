@@ -11,6 +11,107 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **`@geoleaf-plugins/studio` 1.0.0 edits every parameter of the profile, the core files and the
+  module files.** One form per file, generated from a settings descriptor built at build time from
+  the configuration inventory, the profile schemas, the capabilities' `configSchema` and the
+  plugins' defaults tables. Each key has a switch: on, it is written; off, it is not, and the field
+  shows the default the code applies. A key set to its default is not written, a key switched off
+  leaves no empty object behind, and a key the studio does not know is kept: a file opened and
+  saved without a gesture is the file that was opened. Lists of objects and keyed maps are
+  repeatable groups; anything else structured is edited as JSON, sanitized. Search, « modified
+  only », and the advanced and deprecated keys hidden until asked for; each key says whether it
+  applies live or on reload. The layer and style forms come later.
+
+---
+
+## [3.24.0] - 2026-12-09
+
+### Added
+
+- **The profile schema names `modules.studio` (3.24.0).** The branch read by
+  `@geoleaf-plugins/studio`, the in-app profile editor: open, like every plugin branch, and
+  documented by the plugin's README. A profile that configures the studio no longer meets a block
+  the schema does not name.
+- **`GeoLeaf.Studio` is declared on the global namespace (3.24.0).** Typed by the plugin for
+  whoever installs it, `unknown` otherwise, as for every plugin namespace.
+- **`@geoleaf/field-renderer` 1.5.0 — a `color` field.** The value is the colour as the profile
+  writes it — `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()`, `hsl()`/`hsla()` or a colour
+  name —, kept as typed: a transparency or a name is never rewritten. A native picker beside the
+  text follows any hex value and writes `#rrggbb`. Anything else is refused with
+  `form.error.color`, in the six languages.
+- **`geoleaf:position-share:refused` is typed in the event map (3.24.0).** `{ status, code }`:
+  the position-share emitter stopped on a refusal its profile names.
+- **`@geoleaf-plugins/position-share` 1.1.0 — the payload a server expects, and when to stop.**
+  `longitudeField: "lon"` sends the longitude under that name (never both), `sendClientId: false`
+  leaves the client id out; both shape the built-in transports' wire, and a transport of your own
+  still receives the canonical payload. `resendAfterMs` resends a still position, stamped with the
+  time of sending, once that long has passed without a move — for a server that forgets a position
+  after a few minutes. `stopOnRefusal` lists refusal codes: a `403` whose body declares one (its
+  `code` or `error`) stops the emitter, tells the user, and emits `geoleaf:position-share:refused`;
+  no new attempt follows until someone starts it again. Every default is unchanged but one, below.
+- **`@geoleaf-plugins/editor` 1.7.0 embeds `@geoleaf/field-renderer` 1.5.0.** A layer field declared
+  `type: "color"` gets the colour field; it fell back to a plain text field until now.
+- **A line is clicked beside its stroke, through a hit band (3.24.0).** MapLibre calls a layer's
+  listener only where a feature is DRAWN: a line 3 px wide opened at 1 px from its axis and missed
+  at 2 px — on a touch screen, almost always. Each line of an interactive layer now gets a
+  transparent sub-layer under it (`gl-<id>-hit`), `2 × tolerance` pixels wide, bound to the same
+  listener: one gesture still emits one `geoleaf:feature:click`, reporting the line's feature, and
+  the cursor changes over the band. What is drawn above — another layer's point, a polygon —
+  keeps the click it touches. Lines only: a polygon is clicked through its fill, and a band on its
+  outline would widen it outwards. The tolerance is read from the layer's
+  `interaction.lineHitTolerance`, else the profile's `ui.lineHitTolerance`, else 6 px; `0` or
+  `false` draws no band, and the layer behaves as before. A non-interactive layer
+  (`interactiveShape: false`, or vector tiles with `interactive: false`) gets none, and neither do
+  the layers a capability draws for itself. `IMapAdapter.queryRenderedEntities` leaves the band
+  out, as it leaves out a casing. The editor's picker queries every rendered sub-layer, the band
+  included.
+
+### Changed
+
+- **`@geoleaf-plugins/position-share` 1.1.0 sends nothing while the page is hidden.** A tab in the
+  background or a locked phone kept sharing until now; the page that comes back sends at once. No
+  setting: a position shared while nobody sees the page that shares it is not one the user is
+  watching. Stopping also forgets the last position sent: a restart sends the position of its own
+  moment.
+
+### Fixed
+
+- **`@geoleaf-plugins/realtime-layer` 1.0.11 — its test suite no longer fails a green run under
+  load.** The eviction test let the stale-feature announcement, loaded on first use, outlive the
+  file; on a busy machine Vitest loaded its dictionaries after the environment was torn down and
+  failed the run with every test passing. The test now waits for that import. No change to the
+  published code.
+- **A map that could not be built no longer starts what depends on it (3.24.0).** When
+  `new maplibregl.Map` threw — or the profile declared no extent —, the boot failed and said so,
+  but every module after the map still ran: the profile's layers were loaded, then loaded again by
+  the default theme, each data file requested twice for a map that did not exist, and the
+  geolocation and map-access capabilities threw « map is not ready ». The modules that depend on
+  the map are now skipped — no data request at all —; the others still start, and the failure
+  screen is unchanged. `geoleaf:boot:failed` is dispatched once, as before.
+- **`GeoLeaf.mount(el)` accepts a container created by another window (3.24.0).** A page editor
+  prepares the blocks it drops in its own document — often an iframe — then inserts them in the
+  page; such an element keeps the prototype of the window that created it, and `mount()` refused it
+  (« `el` must be the map container »), while MapLibre mounts it. An element is now recognised
+  whichever window created it (`nodeType === 1` and a `tagName`, MapLibre's rule), at `mount()`
+  and down to the engine, which receives it as given instead of looking its id up again. An
+  element LEFT in another document is refused with its own message (« `el` belongs to another
+  document — insert it into this page before mounting it »): the shell stays bound to the
+  library's window — panels and toolbar looked up through its `document`, fullscreen, keyboard and
+  outside-click listeners on it — so such a mount would be half a mount. `mount(42)`, `mount({})`
+  and a text node are refused as before.
+- **A near-world `map.bounds` under `map.positionFixed` boots again (3.24.0).** The navigation
+  limit is `map.bounds` widened by `map.boundsMargin`, then clamped to ±180° of longitude: a profile
+  covering most of the world — `[[-55, -170], [75, 175]]`, or `[[-50, -120], [70, 120]]` with the
+  default margin — reached exactly `[-180, 180]`, a box MapLibre 6 refuses by throwing in its
+  constructor. The map was never created, the boot failed, and every layer of the start theme was
+  requested twice (once by the profile loader, once by the theme) without being drawn. A limit
+  spanning a full turn of longitude now reaches the engine narrowed by 1e-6° — every longitude
+  still reachable, the latitudes still bounding the navigation.
+
 ## `@geoleaf-plugins/connector` 1.7.0 - 2026-12-08
 
 Published without a core release: `@geoleaf/core` stays at 3.23.1.

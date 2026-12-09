@@ -2,9 +2,11 @@
  * @geoleaf-plugins/position-share — Emission loop
  *
  * Reads a fix from the geolocation seam every `intervalMs`, drops it when the user has not
- * moved far enough, and hands the rest to the resolved transport. A rejected send DROPS the
- * sample: there is no queue anywhere in this plugin, because a position is perishable and
- * replaying a stale one publishes a false fact about where someone is.
+ * moved far enough — unless `resendAfterMs` has passed since the last one left —, and hands the
+ * rest to the resolved transport. Nothing leaves while the page is hidden. A rejected send DROPS
+ * the sample: there is no queue anywhere in this plugin, because a position is perishable and
+ * replaying a stale one publishes a false fact about where someone is. A refusal whose code the
+ * profile lists in `stopOnRefusal` stops the loop instead.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -26,6 +28,7 @@ import { ensureWatch } from "./gps-watch.js";
 import { registerBuiltinTransports } from "./transports/builtins.js";
 import { resolveTransport } from "./transports/registry.js";
 import type { IPositionTransport, PositionPayload } from "./transports/contract.js";
+import type { PositionRefusal } from "./transports/refusal.js";
 
 /** The slice of `GeoLeaf.Geolocation` this module reads — late, never imported. */
 interface GeolocationSurface {
@@ -38,7 +41,11 @@ interface GeolocationSurface {
 let _timer: ReturnType<typeof setInterval> | null = null;
 let _transport: IPositionTransport | null = null;
 let _lastSent: LatLng | null = null;
+/** When the last sample reached the backend — what `resendAfterMs` counts from. */
+let _lastSentAt: number | null = null;
 let _inactiveWarned = false;
+/** The page's return to the foreground, while the loop runs — removed by `stopEmission`. */
+let _onVisible: (() => void) | null = null;
 
 /** Whether the emission loop is currently running. */
 export function isEmitting(): boolean {
@@ -68,8 +75,33 @@ function readFix(): PositionPayload | null {
     return payload;
 }
 
-/** One cycle: read, filter, send. Never throws — a lost sample must not stop the loop. */
+/** Whether the page is hidden — a tab in the background, a phone locked. */
+function _hidden(): boolean {
+    return typeof document !== "undefined" && document.visibilityState === "hidden";
+}
+
+/**
+ * The fix to send this cycle, or `null`: a fix that moved far enough as it is, else — once
+ * `resendAfterMs` has passed since the last sample left — the same position stamped now.
+ */
+function _due(fix: PositionPayload, cfg: PluginConfig): PositionPayload | null {
+    if (hasMovedEnough(_lastSent, fix, cfg.minDistanceM)) return fix;
+    const resend = cfg.resendAfterMs;
+    if (resend === undefined || _lastSentAt === null) return null;
+    const now = Date.now();
+    // The watch still runs and nothing moved: the position is still true, now.
+    return now - _lastSentAt >= resend ? { ...fix, timestamp: now } : null;
+}
+
+/**
+ * One cycle: read, filter, send. Never throws — a lost sample must not stop the loop; a refusal
+ * the profile names does, on purpose.
+ */
 async function tick(cfg: PluginConfig): Promise<void> {
+    // 🛑 Nothing leaves while the page is hidden: a position shared without anyone seeing the
+    // page that shares it is not one the user is watching. The badge stays as it is — the page
+    // that comes back sends at once.
+    if (_hidden()) return;
     const fix = readFix();
     if (!fix) {
         // 🛑 Nothing leaves, so the badge says nothing leaves: raised with a fix, it stayed up
@@ -87,21 +119,56 @@ async function tick(cfg: PluginConfig): Promise<void> {
     // The badge says a position is LEAVING: raised with the first fix, not with the loop.
     setIndicator(true);
 
-    if (!hasMovedEnough(_lastSent, fix, cfg.minDistanceM)) return;
-
+    const due = _due(fix, cfg);
     const transport = _transport;
-    if (!transport) return;
+    if (!due || !transport) return;
 
     try {
-        await transport.send(fix);
-        _lastSent = { lat: fix.lat, lng: fix.lng };
+        await transport.send(due);
+        // Stopped while the sample was on its way: the next start begins from nothing.
+        if (_transport !== transport) return;
+        _lastSent = { lat: due.lat, lng: due.lng };
+        _lastSentAt = Date.now();
     } catch (err) {
+        if (_transport === transport && _stopsOn(err, cfg)) return;
         // The sample is DROPPED, deliberately — no queue, no retry. A position is
         // perishable: replaying it later publishes a false fact about where someone is.
         // `_lastSent` is left untouched so the next fix is judged against what actually
         // reached the backend, not against what we merely tried to send.
         Log.warn("[PositionShare] sample dropped:", err);
     }
+}
+
+/**
+ * Stops the loop when `err` is a `403` whose code `stopOnRefusal` lists — the user turned sharing
+ * off on the server's side —, tells the user and the host, and makes no new attempt.
+ *
+ * @returns `true` when it stopped.
+ */
+function _stopsOn(err: unknown, cfg: PluginConfig): boolean {
+    // Read by shape, not by class: the HTTP transport rejects with a `PositionRefusedError`, and a
+    // transport of the integrator's own stops the loop the same way by rejecting with an error
+    // that carries `status: 403` and the `code`.
+    const refusal = err as Partial<Pick<PositionRefusal, "status" | "code">> | null;
+    if (typeof refusal !== "object" || refusal === null || refusal.status !== 403) return false;
+    const code = refusal.code;
+    if (typeof code !== "string" || !cfg.stopOnRefusal?.includes(code)) return false;
+    stopEmission();
+    Log.info(`[PositionShare] stopped: the server refused with "${code}"`);
+    getUINotifications()?.warning(
+        tLabel(
+            "position-share.error.refused",
+            "The server refused the position: sharing has stopped."
+        )
+    );
+    if (typeof document !== "undefined") {
+        document.dispatchEvent(
+            new CustomEvent("geoleaf:position-share:refused", {
+                detail: { status: 403, code },
+            })
+        );
+    }
+    return true;
 }
 
 /** Tells the user why a start they asked for did not happen. Silent for a start by program. */
@@ -181,6 +248,11 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
     _timer = setInterval(() => {
         void tick(cfg);
     }, cfg.intervalMs);
+    // Back to the foreground: send now rather than at the end of a period the page slept through.
+    _onVisible = () => {
+        if (!_hidden()) void tick(cfg);
+    };
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", _onVisible);
 
     // The badge is `tick`'s alone, raised with a fix and lowered without one: raised here too, a
     // watch still waiting for its first fix said « sharing » then « stopped » in the same breath.
@@ -191,15 +263,25 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
     return true;
 }
 
-/** Stops the loop and releases the transport. Idempotent. */
+/**
+ * Stops the loop and releases the transport. Idempotent.
+ *
+ * The last position sent is forgotten: a restart sends the position of its own moment, never the
+ * one this run left behind.
+ */
 export function stopEmission(): void {
     if (_timer) {
         clearInterval(_timer);
         _timer = null;
     }
+    if (_onVisible && typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", _onVisible);
+    }
+    _onVisible = null;
     _transport?.close?.();
     _transport = null;
     _lastSent = null;
+    _lastSentAt = null;
     _inactiveWarned = false;
     setIndicator(false);
 }

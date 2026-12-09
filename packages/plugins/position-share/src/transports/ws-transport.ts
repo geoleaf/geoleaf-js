@@ -13,6 +13,7 @@ import { getGeoLeaf } from "@geoleaf/host-runtime";
 
 import type { PluginConfig } from "../config.js";
 import type { IPositionTransport, PositionPayload } from "./contract.js";
+import { toWire } from "./wire.js";
 
 /** The slice of `GeoLeaf.Ws` this transport needs — read late, never imported. */
 interface WsSurface {
@@ -35,6 +36,8 @@ interface WsSurface {
  * There is no authentication on this path. The `websocket` plugin's `auth` field is a
  * reservation that was never delivered. Wrap this transport in your own registered one if you
  * need a token.
+ *
+ * The sample is sent under the names `cfg` declares (`longitudeField`, `sendClientId`).
  *
  * @param cfg - The merged plugin configuration; `cfg.channel` must be set.
  * @returns A transport whose `send` rejects with a cause-naming error when `Ws` is missing or
@@ -68,7 +71,7 @@ export function createWsTransport(cfg: PluginConfig): IPositionTransport {
                 );
             }
 
-            ws.send(channel, payload);
+            ws.send(channel, toWire(payload, cfg));
         },
     };
 }

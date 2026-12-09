@@ -4,8 +4,8 @@ title: field-renderer — les composants de champ, la modale et le pont de formu
 lib_id: field-renderer
 package: "@geoleaf/field-renderer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ed1ea0100
-date: 06 décembre 2026
+verifie_contre: 38de90fd5
+date: 08 décembre 2026
 ---
 
 # field-renderer — les composants de champ, la modale et le pont de formulaire
@@ -95,7 +95,7 @@ hôtes qui en poseraient un chacun se donneraient un résultat dépendant de l'o
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Contrats** (types) | `FieldConfig` · `RenderCtx` · `MapLayerHint` · `ComponentDefinition`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **Registre**         | `ComponentRegistry` · `registerBuiltinComponents()` · `builtinComponentIds()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Composants**       | **23**, du `text` au `gallery` — voir ci-dessous                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Composants**       | **24**, du `text` au `gallery` — voir ci-dessous                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Validateurs**      | Un espace `validators`, rendant chacun une chaîne d'erreur **ou `null`**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Modale**           | `createResponsiveModal(...)` + ses types                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **⚠️ Retirés**       | `createFocusTrap` et `confirmDialog` ne sont **plus exportés** — déplacés dans `@geoleaf/host-runtime` le 06/08/2026, **sans ré-export de compatibilité** ; la rupture est assumée et motivée dans `src/index.ts`                                                                                                                                                                                                                                                                                                                                                |
@@ -167,11 +167,21 @@ rattacher le fichier gardé au champ qui le porte.
 
 ⚠️ L'ajout d'une image à une galerie est donc **asynchrone** dans tous les cas, endpoint ou non.
 
-### Les 23 composants
+### Les 24 composants
 
 Texte court et long, nombre, date, prix, mesure, badge, liste, étiquettes, tableau, adresse
-électronique, téléphone, lien, adresse web, case à cocher, bouton radio, liste déroulante, note,
-avis, horaires, coordonnées, image, galerie.
+électronique, téléphone, lien, adresse web, couleur, case à cocher, bouton radio, liste déroulante,
+note, avis, horaires, coordonnées, image, galerie.
+
+**`color` (1.5.0).** La valeur est la chaîne que le profil écrit — `#rgb`, `#rrggbb`, `#rrggbbaa`,
+`rgb()`/`rgba()`, `hsl()`/`hsla()` ou un nom de couleur — et le champ texte la garde telle quelle :
+une transparence ou un nom n'est jamais réécrit. Un sélecteur natif à côté suit toute valeur
+hexadécimale et écrit `#rrggbb` quand on s'en sert ; il passe par le champ texte, si bien qu'un seul
+`onChange` rapporte chaque changement. Le validateur refuse toute autre forme
+(`form.error.color`), et donc toute valeur qui porterait autre chose qu'une couleur. Second
+consommateur de la lib : le studio, dont les formulaires de paramètres l'utilisent pour toute clé de
+couleur ; `editor` l'embarque aussi (1.7.0), et un champ de couche déclaré `type: "color"` y quitte le
+repli sur `text`.
 
 `registerBuiltinComponents()` les enregistre **tous**, et l'appel est **idempotent**.
 
@@ -391,7 +401,7 @@ l'origine de la cellule. Poids : field-renderer passe de 22,4 à 24,0 Ko gz, edi
 
 | Décision                                                                        | Pourquoi                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Alternative écartée                                              |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **Zéro dépendance d'exécution**                                                 | La bibliothèque est regroupée dans chaque paquet qui la consomme — un seul aujourd'hui, `editor` (§Dépendances). Une dépendance y serait payée autant de fois qu'elle a de consommateurs, ou dédupliquée par chance                                                                                                                                                                                                                                                                | Un socle de composants tiers                                     |
+| **Zéro dépendance d'exécution**                                                 | La bibliothèque est regroupée dans chaque paquet qui la consomme — deux aujourd'hui, `editor` et `studio` (§Dépendances). Une dépendance y serait payée autant de fois qu'elle a de consommateurs, ou dédupliquée par chance                                                                                                                                                                                                                                                       | Un socle de composants tiers                                     |
 | **DOM pur, aucun cadre applicatif**                                             | Imposer React ou Vue à un plugin cartographique aurait fixé un choix d'architecture pour tous les intégrateurs                                                                                                                                                                                                                                                                                                                                                                     | Un cadre applicatif                                              |
 | **Un registre singleton, et sa classe non exportée**                            | Deux registres, c'est deux catalogues qui divergent — et un composant introuvable selon l'ordre d'import. Ne pas publier la classe rend le cas impossible                                                                                                                                                                                                                                                                                                                          | Exporter la classe                                               |
 | **Les validateurs sont purs et synchrones**                                     | Un validateur asynchrone impose une machine d'état à tout appelant. Le synchrone se compose sans cadre                                                                                                                                                                                                                                                                                                                                                                             | Des validateurs asynchrones                                      |
@@ -421,7 +431,7 @@ mais ⚠️ `files[]` embarque aussi `src/`, et les sources livrées, elles, le 
 Le paquet est publié en **MIT** sur le
 registre public, et `files[]` embarque `dist/`, `src/`, la licence et le fichier de présentation.
 
-### Le seul consommateur, et ce qu'il prend
+### Les consommateurs, et ce qu'ils prennent
 
 ⚠️ **Cette section a listé TROIS consommateurs — dont deux fois `editor`, séquelle du renommage
 d'`addpoi`.** Le déplacement du piège de focus et du dialogue de confirmation vers
@@ -429,17 +439,18 @@ d'`addpoi`.** Le déplacement du piège de focus et du dialogue de confirmation 
 `@geoleaf/field-renderer` du tout. La liste se mesure, elle ne se recopie pas —
 `grep -rn '"@geoleaf/field-renderer"' packages/*/*/package.json`.
 
-⚠️ **`editor` regroupe cette bibliothèque depuis ses SOURCES, pas depuis son fichier bâti
-(04/10/2026).** Le fichier bâti embarque `host-runtime` ; pris tel quel par un paquet qui importe
+⚠️ **`editor` — puis `studio` — regroupent cette bibliothèque depuis ses SOURCES, pas depuis son
+fichier bâti (04/10/2026).** Le fichier bâti embarque `host-runtime` ; pris tel quel par un paquet qui importe
 aussi `host-runtime`, il en apportait un second exemplaire. Conséquences à connaître : le bundle de
 l'éditeur ne contient plus les octets du `dist/` de la bibliothèque mais une transpilation de ses
 sources, à la version du dépôt ; ses feuilles de style y sont injectées par le build de l'éditeur ;
 et les **types** que l'éditeur voit restent ceux du `.d.ts` de la bibliothèque — rien ne change pour
 un intégrateur qui consomme `field-renderer` seul.
 
-| Consommateur                         | Ce qu'il importe                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`editor`](../plugins/CDC_editor.md) | Le seul : le catalogue (`registerBuiltinComponents`), la modale responsive (`createResponsiveModal`, ré-exportée sous `createEditorFormModal`), les points d'injection des listes d'options et des images (`setOptionsResolver`, `setImageUploadStrategy`, `setImagePreviewResolver`) et le type `FieldConfig`. Le dialogue de confirmation et le piège de focus lui viennent de `@geoleaf/host-runtime`. ⚠️ Hérité d'`addpoi`, fusionné ici |
+| Consommateur                         | Ce qu'il importe                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`editor`](../plugins/CDC_editor.md) | Le catalogue (`registerBuiltinComponents`), la modale responsive (`createResponsiveModal`, ré-exportée sous `createEditorFormModal`), les points d'injection des listes d'options et des images (`setOptionsResolver`, `setImageUploadStrategy`, `setImagePreviewResolver`) et le type `FieldConfig`. Le dialogue de confirmation et le piège de focus lui viennent de `@geoleaf/host-runtime`. ⚠️ Hérité d'`addpoi`, fusionné ici                  |
+| [`studio`](../plugins/CDC_studio.md) | Six composants enregistrés par leur nom — `text`, `number`, `checkbox`, `dropdown`, `tags`, `color` —, ceux que son descripteur de paramètres peut demander, plus `ComponentRegistry` et `_getLabel` pour le message d'un refus. **Pas** `registerBuiltinComponents()` : les dix-huit autres pèseraient sur son morceau sans jamais s'afficher, et un test tient la liste égale aux widgets du descripteur. Ni la modale, ni les points d'injection |
 
 **`packages/core` n'en dépend PAS**, et ne doit pas commencer.
 

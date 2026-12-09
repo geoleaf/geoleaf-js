@@ -64,6 +64,7 @@ import {
     toMapLibreLngLat,
     fromMapLibreLngLat,
     toMapLibreBounds,
+    toMapLibreMaxBounds,
     fromMapLibreBounds,
     POSITION_MAP,
     applyLayerZoomRange,
@@ -78,6 +79,7 @@ import {
 import * as viewAccess from "./maplibre-view-access.js";
 import { buildMaplibreLocale } from "./maplibre-locale.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { isElement } from "../../utils/general/type-guards.js";
 import { Log } from "../../utils/log/index.js";
 import type {
     MaplibreMap,
@@ -190,7 +192,9 @@ export class MaplibreAdapter implements IMapAdapter {
                 ...(options.minZoom !== undefined && { minZoom: options.minZoom }),
                 ...(options.maxZoom !== undefined && { maxZoom: options.maxZoom }),
                 maxPitch: options.maxPitch ?? 80,
-                ...(maxBoundsRaw && { maxBounds: toMapLibreBounds(maxBoundsRaw) }),
+                // Through its OWN converter: a limit spanning a full turn of longitude makes the
+                // engine throw here, and the map is never created.
+                ...(maxBoundsRaw && { maxBounds: toMapLibreMaxBounds(maxBoundsRaw) }),
                 // 🛑 THE BASEMAP CREDIT IS SHOWN — `false` here, copied from the Leaflet-era
                 // adapter with no motive, left the credit a basemap sets on its source unseen,
                 // although providers require it. MapLibre's own control renders it and
@@ -933,7 +937,7 @@ export class MaplibreAdapter implements IMapAdapter {
     }
 
     private _resolveControl(control: unknown, _position: GeoLeafControlPosition): MaplibreControl {
-        if (control instanceof HTMLElement) {
+        if (isElement(control)) {
             // MapLibre's `removeControl()` only calls `onRemove()`: leaving the DOM is the
             // control's job. A no-op here left every removed GeoLeaf control on screen, for
             // each one that relied on `handle.remove()` (branding, theme-toggle, geolocation).

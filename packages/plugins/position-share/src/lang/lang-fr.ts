@@ -23,6 +23,7 @@ const langTemplateFr = {
     "position-share.error.modeOff": "Le partage de position est désactivé par le profil.",
     "position-share.error.noChannel":
         "Le canal temps réel n'est pas connecté : la position ne peut pas être partagée.",
+    "position-share.error.refused": "Le serveur a refusé la position : le partage est arrêté.",
 } satisfies Record<string, string>;
 
 export default langTemplateFr;

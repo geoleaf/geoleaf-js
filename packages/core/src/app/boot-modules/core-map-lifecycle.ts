@@ -427,8 +427,11 @@ export const CoreMapLifecycle = {
      *
      * @param adapter - The boot-created map adapter (DI, see {@link createMap}).
      * @param config - The merged runtime config.
+     * @returns `true` once the map is built and the state published; `false` when the boot
+     *   failed instead (no extent, or a map the adapter could not build) — already signalled
+     *   through `failBoot`, so the caller only has to stop what depends on the map.
      */
-    init(adapter: IMapAdapter, config: IGeoLeafConfig): void {
+    init(adapter: IMapAdapter, config: IGeoLeafConfig): boolean {
         // (Phase A posts this module's facades at import — `globals.core.ts`. What follows is
         // the real runtime: it needs the adapter and the merged config, so it belongs here.)
         const GeoLeaf = ensureGeoLeaf();
@@ -446,15 +449,16 @@ export const CoreMapLifecycle = {
         const cfgMap: MapConfig = cfg.map ?? {};
         const extent = resolveProfileExtent(cfgMap, AppLog);
         if (!extent) {
-            // Signalled, NOT thrown: a throw would skip every module after this one, and the
-            // boot golden master — which boots with no extent on purpose — pins the clean stop.
+            // Signalled here, and reported to the caller: `CoreMapModule` turns the `false` into
+            // a `SignalledBootFailure`, which makes the registry skip the modules that depend on
+            // the map — only those, the others still start.
             failBoot({
                 reason: "map",
                 phase: "map",
                 message:
                     "The active profile defines no valid map extent (map.bounds, or map.center with map.zoom).",
             });
-            return;
+            return false;
         }
 
         const boundsMargin =
@@ -505,7 +509,7 @@ export const CoreMapLifecycle = {
                         ? cause.message
                         : "GeoLeaf.init() did not return a valid map.",
             });
-            return;
+            return false;
         }
 
         // The map's container says the map's language, whatever `ui.syncDocumentLang` leaves
@@ -529,6 +533,7 @@ export const CoreMapLifecycle = {
             AppLog
         );
         storeCrossModuleState(app, map, start, permalinkCfg);
+        return true;
     },
 
     /**

@@ -20,7 +20,7 @@ vi.mock("../../src/adapters/maplibre/maplibre-event-subscriptions.js", async (im
     trackMapCleanup: vi.fn(),
 }));
 
-const { bindFeatureInteractionEvents } =
+const { bindFeatureInteractionEvents, resolveLineHitTolerance } =
     await import("../../src/kernel/geojson/feature-interaction.js");
 const { dispatchGeoLeafEvent } = await import("../../src/kernel/events/event-bus.js");
 const { trackMapCleanup } =
@@ -163,6 +163,10 @@ describe("sous-couches de survol — toutes celles qui dessinent des entités, e
         expect(hoveredIds(["a-casing", "a-line"])).toEqual([["a-line"]]);
     });
 
+    test("la bande de saisie d'une ligne est écoutée avec elle — par la même souscription", () => {
+        expect(hoveredIds(["a-casing", "a-hit", "a-line"])).toEqual([["a-hit", "a-line"]]);
+    });
+
     test("aucun suffixe reconnu : toutes les sous-couches", () => {
         expect(hoveredIds(["a-quelconque"])).toEqual([["a-quelconque"]]);
     });
@@ -237,5 +241,37 @@ describe("survol → curseur + geoleaf:feature:hover", () => {
         bindFeatureInteractionEvents("L", { zIndex: "haut" }, map, ["a-fill"]);
         map._h["mouseleave:a-fill"]();
         expect(dispatchGeoLeafEvent.mock.calls[0][1].zIndex).toBe(0);
+    });
+});
+
+describe("resolveLineHitTolerance — couche, puis profil, puis défaut", () => {
+    test("la couche l'emporte sur le profil", () => {
+        expect(resolveLineHitTolerance({ interaction: { lineHitTolerance: 10 } }, 4)).toBe(10);
+    });
+    test("à défaut de la couche, le profil", () => {
+        expect(resolveLineHitTolerance({}, 4)).toBe(4);
+    });
+    test("ni l'une ni l'autre : 6 px", () => {
+        expect(resolveLineHitTolerance({}, undefined)).toBe(6);
+    });
+    test("`0` et `false` coupent la bande, à la couche comme au profil", () => {
+        expect(resolveLineHitTolerance({ interaction: { lineHitTolerance: 0 } }, 8)).toBe(0);
+        expect(resolveLineHitTolerance({ interaction: { lineHitTolerance: false } }, 8)).toBe(0);
+        expect(resolveLineHitTolerance({}, false)).toBe(0);
+        // The layer may give back a band its profile turned off.
+        expect(resolveLineHitTolerance({ interaction: { lineHitTolerance: 3 } }, false)).toBe(3);
+    });
+    test("une couche non interactive n'a pas de bande, quoi qu'elle déclare", () => {
+        expect(
+            resolveLineHitTolerance(
+                { interactiveShape: false, interaction: { lineHitTolerance: 10 } },
+                6
+            )
+        ).toBe(0);
+    });
+    test("une valeur invalide est ignorée, pas prise pour 0", () => {
+        expect(resolveLineHitTolerance({ interaction: { lineHitTolerance: -2 } }, 5)).toBe(5);
+        expect(resolveLineHitTolerance({ interaction: { lineHitTolerance: "8" } }, "x")).toBe(6);
+        expect(resolveLineHitTolerance({}, Number.NaN)).toBe(6);
     });
 });

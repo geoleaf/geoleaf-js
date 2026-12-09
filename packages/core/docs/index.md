@@ -31,30 +31,28 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.23.0 <Badge type="tip" text="2026-12-06" />
+## Release v3.23.1 <Badge type="tip" text="2026-12-07" />
 
-A minor release of `@geoleaf/core`, published with fifteen packages, among them
-`@geoleaf/field-renderer` 1.4.7, `@geoleaf-plugins/editor` 1.6.8, `@geoleaf-plugins/table` 1.2.5,
-`@geoleaf-plugins/navigation` 1.1.0 and `@geoleaf-plugins/geocoding` 1.3.0. Its subject is
-accessibility: the map, the input on the map, the table and every dialog work from the keyboard
-alone and read right to a screen reader. Where GeoLeaf stands against RGAA 4.1.2 and WCAG 2.2 is in
-[the accessibility guide](./ACCESSIBILITY.md).
+A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` 1.1.4 and
+`@geoleaf-plugins/position-share` 1.0.6.
 
 **Highlights:**
 
-- **Added** — keyboard access to the map: the `map-access` capability, active by default, lists the
-  entities drawn in the view and opens them, and designates a position with a crosshair, the arrows,
-  typed coordinates or an address.
-- **Changed** — the table is an alternative to the map, on the keyboard and to a screen reader;
-  printing, editing and measuring work from the keyboard.
-- **Changed** — every control shows its focus with a real outline, states are drawn with a contour
-  and not only a tint, field borders reach 3:1 and placeholders 4.5:1.
-- **Fixed** — a profile can live on another server than the application.
-- **Fixed** — `navigation` 1.1.0: a stop or an arrival survives the screen going dark, and a refused
-  or silent GPS is said on screen.
-- **Fixed** — `geocoding` 1.3.0: an unknown `provider` is refused.
+- **Fixed** — offline sync: the retry delay climbs on a mute network too, 30 s → 2 min → 8 min,
+  instead of staying at 30 s while the server stays silent.
+- **Fixed** — cluster counts stay above every circle, whatever the order layers are added in.
+- **Fixed** — `routing` 1.1.4: a second feature opened as destination replaces the first, a
+  recompute that answers after the stops changed is dropped, and the « already on screen » check
+  reads the route line.
+- **Fixed** — `position-share` 1.0.6: the « sharing my position » badge comes down when nothing
+  leaves.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.23.0 (2026-12-06) — a minor release of `@geoleaf/core`, published with fifteen
+packages: keyboard access to the map, the table as an alternative to the map, visible focus and
+contrasts — where GeoLeaf stands against RGAA 4.1.2 and WCAG 2.2 is in
+[the accessibility guide](./ACCESSIBILITY.md).
 
 Release v3.22.1 (2026-12-01) — a security release of `@geoleaf/core`:
 `GeoLeaf.Security.sanitizeSvgContent()` keeps the elements and the addresses it knows, and drops

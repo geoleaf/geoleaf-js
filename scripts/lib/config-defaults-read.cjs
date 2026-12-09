@@ -260,6 +260,8 @@ function readInventory(inventoryPath) {
 
 module.exports = {
     DEFAULT_HEADER,
+    splitRow,
+    isSeparatorRow,
     readTables,
     hasUnit,
     parseStated,

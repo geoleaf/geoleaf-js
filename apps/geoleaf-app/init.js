@@ -11,9 +11,9 @@
 // PWA — the Service Worker is registered by GeoLeaf's `pwa` capability (gated on
 // modules.pwa.enabled), not here, so a core-only page honours the opt-in gate.
 
-// Lazy-load table / print / measure / isochrone / editor on first use. Bundles are NOT loaded at
-// boot; toolbar buttons appear immediately via registerLazyForAction. Icons are copied from each
-// plugin's entry.ts and are stable across minor versions.
+// Lazy-load table / print / measure / isochrone / editor / studio on first use. Bundles are NOT
+// loaded at boot; toolbar buttons appear immediately via registerLazyForAction. Icons are copied
+// from each plugin's entry.ts and are stable across minor versions.
 //
 // 🛑 EVERY SLOT BELOW DECLARES `modules.<id>.showButton` AS `profileKey`, WITH THE `ui.show*`
 // FLAG AS `legacyProfileKey` — NEVER THE LEGACY KEY ALONE. The pair mirrors what the owning
@@ -269,6 +269,35 @@
         },
     });
     // ─── GEOLEAF-DEPLOY:GATED-BLOCK editor ─── END ──────────────────────────────
+    // ─── GEOLEAF-DEPLOY:GATED-BLOCK studio ─── START ────────────────────────────
+    // 🛑 FUNCTIONAL MARKER — `build-deploy.cjs` strips this block on every variant but the
+    // workstation one (`includeStudio`, `WORKSTATION_ONLY_FLAGS`): the profile editor is a
+    // workstation tool, never part of a deliverable. Checked by APP-07.
+    // No `legacyProfileKey`: the plugin was born after the `ui.show*` flags. No
+    // `desktopTabButton`: the button stays in the left-hand pill at every width, as its
+    // `entry.ts` declares. The label is declared here because the plugin's dictionary loads
+    // with it, on the first click.
+    const _STUDIO_ICON =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"' +
+        ' stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2' +
+        ' 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L13 13.6l-3.6.8.8-3.6z"/></svg>';
+    gl.I18n.registerDict("studio", {
+        fr: { "studio.toolbar.button": "Studio" },
+        en: { "studio.toolbar.button": "Studio" },
+    });
+    gl.plugins.registerLazy("studio", () => import("./dist/geoleaf-studio.plugin.js"));
+    gl.plugins.registerLazyForAction("studio", "studio", {
+        // Hidden when the profile sets `modules.studio.enabled: false`, as its `entry.ts`
+        // withholds the slot on the same key.
+        gateOnModuleEnabled: true,
+        mobileIcon: {
+            icon: _STUDIO_ICON,
+            labelKey: "studio.toolbar.button",
+            profileKey: "modules.studio.showButton",
+            action: "studio",
+        },
+    });
+    // ─── GEOLEAF-DEPLOY:GATED-BLOCK studio ─── END ──────────────────────────────
 
     // 🛑 A LAZY PLUGIN EXECUTES NOTHING UNTIL IT IS LOADED — including its `addEventListener`.
     // `realtime-layer` subscribes to `geoleaf:app:ready` AT IMPORT TIME, so a bare

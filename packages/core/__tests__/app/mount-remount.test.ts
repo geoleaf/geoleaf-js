@@ -459,5 +459,40 @@ describe("GeoLeaf.mount() — the application, mounted again and again", () => {
 
     it("a target that is neither an element nor an id is refused at once", () => {
         expect(() => lifecycle.mount(42 as never)).toThrow(/map container/);
+        expect(() => lifecycle.mount({} as never)).toThrow(/map container/);
+        expect(() => lifecycle.mount(document.createTextNode("x") as never)).toThrow(
+            /map container/
+        );
+    });
+
+    /**
+     * An element created by another window — a page editor prepares its blocks in its own
+     * document, then inserts them — has that window's prototype: `instanceof HTMLElement`
+     * refuses it. happy-dom shares its classes between windows, so the prototype is hidden by
+     * a proxy; property reads still reach the element.
+     */
+    function foreignElement(el: HTMLElement): HTMLElement {
+        return new Proxy(el, { getPrototypeOf: () => Object.prototype });
+    }
+
+    it("an element of another window, inserted in this page, is the one the map is built in", async () => {
+        const inner = document.createElement("div");
+        document.body.appendChild(inner);
+        const el = foreignElement(inner);
+        expect(el instanceof HTMLElement).toBe(false);
+
+        const handle = lifecycle.mount(el, { watchdogMs: 0 });
+        await handle.ready;
+
+        expect(app._mountTarget).toEqual({ mapId: MAP_ID, element: el });
+        await handle.unmount();
+        expect(app._mountTarget).toBeNull();
+    });
+
+    it("an element left in another document is refused, and says so", () => {
+        const other = document.implementation.createHTMLDocument("other");
+        const el = other.createElement("div");
+        other.body.appendChild(el);
+        expect(() => lifecycle.mount(el)).toThrow(/another document/);
     });
 });

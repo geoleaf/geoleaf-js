@@ -61,4 +61,9 @@ export interface VectorTileLayerSpec {
     subLayerZoom?: { minZoom?: number; maxZoom?: number };
     /** Raw GeoLeaf style — normalised by the adapter. */
     style?: VectorTileStyleInput;
+    /**
+     * Pixels on each side of a line's axis that a click or a hover still lands on it: a
+     * transparent band `2 × lineHitTolerance` wide is drawn under the line. Absent or `0`: none.
+     */
+    lineHitTolerance?: number;
 }

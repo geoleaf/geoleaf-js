@@ -78,6 +78,7 @@ const ANY_HARDENED_PLUGIN_PACKAGES = [
     "@geoleaf-plugins/editor", // S2 — 15 any → 0 (EditorMap frontier; terra-draw generic adapter)
     "@geoleaf-plugins/flatgeobuf", // S3a — 4 any → 0 (namespace + FGB iterator header via structural casts)
     "@geoleaf/field-renderer", // S3a — 2 any → 0 (globalThis structural cast for I18n)
+    "@geoleaf-plugins/studio", // born at 0 any — locked from its first commit
     // Free lock (0 any, 8/8 files). Locks the utilities consolidated into
     // host-runtime at S1 (css-adopt/touch-drag/notify-seam/host). A lib in a
     // `*_PLUGIN_PACKAGES` list is already established — `@geoleaf/field-renderer` above is
@@ -1045,6 +1046,54 @@ export default [
             "@typescript-eslint/no-floating-promises": "error",
             "@typescript-eslint/no-misused-promises": "error",
             "@typescript-eslint/await-thenable": "error",
+        },
+    },
+
+    // ── 6ter quinquies. Studio — the domain imports nothing ─────────────────────
+    // The studio's `domain/` is the profile being edited, its commands and its history: pure
+    // functions over JSON, tested under Node. It reaches neither the window nor the page nor the
+    // store — the app wires those around it. An import of `ui/`, `adapters/`, `services/`,
+    // `app/`, of the core or of host-runtime, or a read of a browser global, would tie the
+    // domain to a runtime it must not need. Its sibling modules are the only imports it takes.
+    // Base rule (value AND type imports): a type of the window is already a coupling.
+    {
+        files: [pkgGlob("@geoleaf-plugins/studio", "src/domain/**/*.ts")],
+        ignores: [pkgGlob("@geoleaf-plugins/studio", "src/**/__tests__/**")],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["**/ui/**", "**/adapters/**", "**/services/**", "**/app/**"],
+                            message:
+                                "The studio's domain/ imports only its own modules — the app wires the window, the store and the services around it.",
+                        },
+                        {
+                            group: ["@geoleaf/*", "@geoleaf-plugins/*", "maplibre-gl"],
+                            message:
+                                "The studio's domain/ is pure: no core, no host-runtime, no engine. It runs under Node as it is.",
+                        },
+                    ],
+                },
+            ],
+            "no-restricted-globals": [
+                "error",
+                ...[
+                    "window",
+                    "document",
+                    "navigator",
+                    "localStorage",
+                    "sessionStorage",
+                    "indexedDB",
+                    "fetch",
+                    "location",
+                ].map((name) => ({
+                    name,
+                    message:
+                        "The studio's domain/ reads no browser global: it runs under Node as it is.",
+                })),
+            ],
         },
     },
 

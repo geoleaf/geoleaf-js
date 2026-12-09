@@ -1,0 +1,20 @@
+{
+    "_comment": "The studio's only hand-written settings input, read by scripts/gen-studio-descriptor.cjs. `live`: keys whose change the map applies without reloading the profile (a public setter exists); every other key is marked as applying at reload. `advanced`: tuning keys hidden behind the « advanced » filter. Patterns match `<file or modules/<id>>:<key>`, `*` matching any run; a pattern that matches no key fails the generator.",
+    "live": [
+        "layers/<id>/styles/<style>.json:*",
+        "layers/<id>/<id>_config.json:defaultVisible",
+        "config/core/ui.json:ui.theme",
+        "config/core/ui.json:ui.language",
+        "modules/theme-palette:default"
+    ],
+    "advanced": [
+        "*:*Ms",
+        "*:*Debounce",
+        "*:*.maxFeatures",
+        "modules/measure:storageKey",
+        "modules/measure:gps*",
+        "modules/navigation:*Fixes",
+        "modules/offline:cache.max*",
+        "profile.json:performance.*"
+    ]
+}

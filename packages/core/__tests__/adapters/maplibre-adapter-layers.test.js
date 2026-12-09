@@ -1289,3 +1289,89 @@ describe("MaplibreAdapter — _ensureSentinel already created", () => {
         expect(sentinelCalls).toHaveLength(1);
     });
 });
+
+// A line is only clicked where its stroke is drawn. `lineHitTolerance` gives it a transparent
+// band under it, `2 × tolerance` wide, that the interaction binder listens on too.
+describe("MaplibreAdapter — la bande de saisie des lignes (`lineHitTolerance`)", () => {
+    const fc = (...types) => ({
+        type: "FeatureCollection",
+        features: types.map((type) => ({ type: "Feature", geometry: { type } })),
+    });
+    /** The layer's sub-layers as the engine draws them, bottom first. */
+    const drawn = (id) =>
+        mockMapInstance.getLayersOrder().filter((layerId) => layerId.startsWith(`gl-${id}-`));
+    const specOf = (subId) =>
+        mockMapInstance.addLayer.mock.calls.map((c) => c[0]).find((s) => s.id === subId);
+
+    it("une ligne reçoit sa bande SOUS son trait, au-dessus de sa gaine", () => {
+        const adapter = createInitedAdapter();
+        adapter.addGeoJSONLayer("L", fc("LineString"), {
+            weight: 3,
+            casing: { enabled: true, color: "#fff" },
+            lineHitTolerance: 6,
+        });
+        expect(drawn("L")).toEqual(["gl-L-casing", "gl-L-hit", "gl-L-line"]);
+        expect(adapter.getLayerRegistry().getSubLayerIds("L")).toEqual([
+            "gl-L-casing",
+            "gl-L-hit",
+            "gl-L-line",
+        ]);
+    });
+
+    it("la bande est transparente, large de 2 × tolérance, aux bouts arrondis, et ne vise que les lignes", () => {
+        const adapter = createInitedAdapter();
+        adapter.addGeoJSONLayer("L", fc("LineString"), { weight: 3, lineHitTolerance: 6 });
+        const hit = specOf("gl-L-hit");
+        expect(hit.type).toBe("line");
+        expect(hit.source).toBe(specOf("gl-L-line").source);
+        expect(hit.paint).toEqual({ "line-color": "rgba(0, 0, 0, 0)", "line-width": 12 });
+        expect(hit.layout).toMatchObject({ "line-cap": "round", "line-join": "round" });
+        expect(hit.filter).toEqual([
+            "match",
+            ["geometry-type"],
+            ["LineString", "MultiLineString"],
+            true,
+            false,
+        ]);
+    });
+
+    it("sans tolérance, ou à 0, la couche est ce qu'elle était : aucune bande", () => {
+        const adapter = createInitedAdapter();
+        adapter.addGeoJSONLayer("A", fc("LineString"));
+        adapter.addGeoJSONLayer("Z", fc("LineString"), { lineHitTolerance: 0 });
+        expect(drawn("A")).toEqual(["gl-A-line"]);
+        expect(drawn("Z")).toEqual(["gl-Z-line"]);
+    });
+
+    it("un polygone seul n'a pas de bande : son intérieur se clique par son fond", () => {
+        const adapter = createInitedAdapter();
+        adapter.addGeoJSONLayer("P", fc("Polygon"), { lineHitTolerance: 6 });
+        expect(drawn("P")).toEqual(["gl-P-fill", "gl-P-line"]);
+    });
+
+    it("née de polygones et de points, elle reçoit une ligne : la bande est ajoutée sous le trait", () => {
+        const adapter = createInitedAdapter();
+        adapter.addGeoJSONLayer("L", fc("Polygon", "Point"), { lineHitTolerance: 6 });
+        expect(drawn("L")).toEqual(["gl-L-fill", "gl-L-line", "gl-L-circle"]);
+        adapter.updateLayerData("L", fc("Polygon", "Point", "LineString"));
+        expect(drawn("L")).toEqual(["gl-L-fill", "gl-L-hit", "gl-L-line", "gl-L-circle"]);
+    });
+
+    it("la bande suit sa couche : visibilité, filtre, retrait", () => {
+        const adapter = createInitedAdapter();
+        adapter.addGeoJSONLayer("L", fc("LineString"), { lineHitTolerance: 6 });
+
+        adapter.hideLayer("L");
+        expect(mockMapInstance.setLayoutProperty).toHaveBeenCalledWith(
+            "gl-L-hit",
+            "visibility",
+            "none"
+        );
+
+        adapter.setLayerFilter("L", ["==", ["get", "kind"], "cable"]);
+        expect(JSON.stringify(mockMapInstance.getFilter("gl-L-hit"))).toContain("cable");
+
+        adapter.removeLayer("L");
+        expect(mockMapInstance.getLayer("gl-L-hit")).toBeFalsy();
+    });
+});

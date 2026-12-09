@@ -336,6 +336,43 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   Color component — the value as text, a native picker beside it
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.gl-form-color__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gl-form-color__row .gl-form-input {
+    flex: 1;
+    min-width: 0;
+    font-family: ui-monospace, monospace;
+}
+
+.gl-form-color__swatch {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--gl-color-border-strong, rgba(15, 23, 42, 0.18));
+    border-radius: var(--gl-border-radius, 6px);
+    cursor: pointer;
+    padding: 2px;
+}
+
+.gl-form-color__swatch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Its background under the field wrapper, for the host-guard reason given at `.gl-form-input`
+   (`form-modal-base.css`): at a single class the colour input got the browser's grey face. */
+.gl-form-field .gl-form-color__swatch {
+    background: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    Gallery component
    ═══════════════════════════════════════════════════════════════════════════ */
 

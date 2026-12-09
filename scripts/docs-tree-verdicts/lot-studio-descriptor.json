@@ -1,0 +1,83 @@
+{
+    "schemaVersion": 2,
+    "lot": "studio-descriptor",
+    "scope": [
+        "scripts/gen-studio-descriptor.cjs",
+        "scripts/lib/config-inventory-read.cjs",
+        "scripts/lib/module-config-read.cjs",
+        "scripts/lib/studio-descriptor-build.cjs",
+        "scripts/lib/studio-descriptor-schema.cjs"
+    ],
+    "verdicts": {
+        "scripts/gen-studio-descriptor.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Générateur du descripteur de paramètres du studio, avec --check : inventaire, schémas, configSchema, défauts des plugins et table éditoriale fusionnés, contradiction refusée",
+            "confidence": "haute",
+            "rationale": "Le studio rend chaque paramètre d'un profil par des formulaires tirés d'UN descripteur ; écrit à la main, il dériverait des sources qui font foi. Sa fraîcheur est jugée par `check-config-coverage.cjs` (déjà dans `ci:local` et `ci.yml`), qui importe `render`. Place canonique : à côté des autres `gen-*.cjs`."
+        },
+        "scripts/lib/config-inventory-read.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Analyseur de l'inventaire de configuration en enregistrements plats, partagé par la référence HTML et le descripteur du studio",
+            "confidence": "haute",
+            "rationale": "Extrait de `gen-config-reference.cjs` quand un second générateur a dû lire les mêmes lignes : deux analyseurs d'un document dérivent. Référence HTML identique à l'octet après l'extraction (`gen:config-reference:check`)."
+        },
+        "scripts/lib/module-config-read.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Ce que le code déclare de chaque bloc modules.<id> : configSchema des capacités et tables de défauts des plugins, lus par l'AST",
+            "confidence": "haute",
+            "rationale": "Deux lecteurs : la garde de couverture, qui en dérive les clés B7 que l'inventaire doit lister (la liste tenue à la main passe de 221 clés à 15 résidus motivés), et le générateur du descripteur, qui en prend types et défauts. Aucune ligne du core n'est exécutée."
+        },
+        "scripts/lib/studio-descriptor-build.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Règles de construction du descripteur du studio : place de chaque ligne, widget, fusion type, défaut et bornes, table éditoriale, sérialisation",
+            "confidence": "haute",
+            "rationale": "Séparé du générateur pour être testé sur des sources simulées (`studio-descriptor.guard.test.ts`, vu rouge sur une mutation de la règle des défauts) et pour tenir sous la limite de taille."
+        },
+        "scripts/lib/studio-descriptor-schema.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Lecture d'un schéma JSON de profil à un chemin de clé : types, énumération, bornes, collection, $ref locaux et branches oneOf",
+            "confidence": "haute",
+            "rationale": "Le seul lecteur de schéma qui suit une clé pointée de l'inventaire (`[]` pour chaque élément) jusqu'à sa déclaration ; utilisé par le constructeur du descripteur."
+        }
+    }
+}

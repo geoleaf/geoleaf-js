@@ -1,0 +1,700 @@
+{
+  "format": 1,
+  "files": {
+    "profile.json": [
+      {"key":"id","type":"string","widget":"text","help":"Identité du profil actif","status":"used"},
+      {"key":"label","type":"string","widget":"text","help":"Nom affiché (toast de chargement)","status":"used","default":"Profile"},
+      {"key":"displayLabel","type":"string","widget":"text","help":"Libellé du profil dans le sélecteur (capacité `profile-switcher`)","status":"used"},
+      {"key":"icon","type":"string","widget":"text","help":"Emoji précédant le libellé dans le sélecteur","status":"used"},
+      {"key":"description","type":"string","widget":"text","help":"Métadonnée descriptive non lue au runtime","status":"orphan"},
+      {"key":"version","type":"string","widget":"text","help":"Détection du format modulaire (v1.2+)","status":"used"},
+      {"key":"map.bounds","type":"array","widget":"json","help":"Emprise initiale (fitBounds)","status":"used"},
+      {"key":"map.center","type":"array","widget":"json","help":"Centre en mode center+zoom","status":"used"},
+      {"key":"map.zoom","type":"number","widget":"number","help":"Zoom initial en mode center+zoom","status":"used"},
+      {"key":"map.minZoom","type":"number","widget":"number","help":"Zoom minimum (mapOptions)","status":"used","default":3},
+      {"key":"map.maxZoom","type":"number","widget":"number","help":"Zoom max","status":"used"},
+      {"key":"map.maxPitch","type":"number","widget":"number","help":"Inclinaison max de la carte","status":"used","default":60,"min":0,"max":85},
+      {"key":"map.initialMaxZoom","type":"number","widget":"number","help":"Plafond du zoom du cadrage INITIAL (emprise du profil ou vue du thème de départ), seulement quand la clé est déclarée","status":"used"},
+      {"key":"map.padding","type":"polymorphic","widget":"json","help":"Marge de fitBounds","status":"used","default":[50,50]},
+      {"key":"map.positionFixed","type":"boolean","widget":"checkbox","help":"Restreint le pan à l'emprise (maxBounds)","status":"used","default":false},
+      {"key":"map.boundsMargin","type":"number","widget":"number","help":"Marge autour de l'emprise quand positionFixed","status":"used","default":0.3},
+      {"key":"map.target","type":"string","widget":"text","help":"Désigne le conteneur de la carte par son id","status":"used","default":"geoleaf-map"},
+      {"key":"map.id","type":"string","widget":"text","help":"Alias de `map.target`, lu seulement quand `target` est absent","status":"used"},
+      {"key":"performance.themeBatchSize","type":"number","widget":"number","help":"Nombre de couches d'un thème révélées à la fois quand un thème est appliqué","status":"used","default":6,"min":1,"advanced":true},
+      {"key":"Files.themesFile","type":"string","widget":"text","help":"Pointe le fichier themes","status":"used"},
+      {"key":"Files.layersFile","type":"string","widget":"text","help":"Pointe le fichier layers","status":"used"},
+      {"key":"Files.basemapsFile","type":"string","widget":"text","help":"Pointe le fichier basemaps","status":"used"},
+      {"key":"Files.uiFile","type":"string","widget":"text","help":"Pointe le fichier ui","status":"used"},
+      {"key":"Files.featuresFile","type":"string","widget":"text","help":"Pointe le fichier features (spread au root mergé)","status":"used"},
+      {"key":"Files.mappingFile","type":"string","widget":"text","help":"Câblé (B.6) : pointe `mapping.json` (per-source)","status":"used"},
+      {"key":"Files.modules","type":"object","widget":"json","help":"Manifeste des fichiers config plugin","status":"used"},
+      {"key":"bundleFile","type":"string","widget":"text","help":"Nom du bundle de configuration agrégé déposé à côté du manifeste","status":"used"}
+    ],
+    "config/core/features.json": [
+      {"key":"mapOptions.preserveDrawingBuffer","type":"boolean","widget":"checkbox","help":"Conserve le buffer canvas WebGL (capture/print/screenshot).","status":"used","default":false}
+    ],
+    "config/core/ui.json": [
+      {"key":"ui.theme","type":"string","widget":"dropdown","help":"Thème visuel initial.","status":"used","default":"auto","enum":["light","dark","auto"],"live":true},
+      {"key":"ui.language","type":"string","widget":"text","help":"Langue des dictionnaires i18n (`Config.get(\"ui.language\",\"fr\")`).","status":"used","default":"fr","live":true},
+      {"key":"ui.syncDocumentLang","type":"boolean","widget":"checkbox","help":"Publie la langue résolue dans `<html lang>`.","status":"used","default":true},
+      {"key":"ui.showBaseLayerControls","type":"boolean","widget":"checkbox","help":"Affiche le sélecteur de fonds de carte.","status":"used","default":true},
+      {"key":"ui.showLayerManager","type":"boolean","widget":"checkbox","help":"Affiche le gestionnaire de couches.","status":"used","default":true},
+      {"key":"ui.showCacheButton","type":"boolean","widget":"checkbox","help":"Bouton cache offline.","status":"used","default":false},
+      {"key":"ui.showCredentialButton","type":"boolean","widget":"checkbox","help":"Bouton de saisie d'identifiants (connecteur).","status":"used","default":false},
+      {"key":"ui.showEditor","type":"boolean","widget":"checkbox","help":"Bouton Éditeur.","status":"used"},
+      {"key":"ui.showPrint","type":"boolean","widget":"checkbox","help":"Bouton d'impression.","status":"used"},
+      {"key":"ui.showMeasure","type":"boolean","widget":"checkbox","help":"Bouton de mesure.","status":"used"},
+      {"key":"ui.showGeocoding","type":"boolean","widget":"checkbox","help":"Bouton de recherche d'adresses.","status":"used"},
+      {"key":"ui.showPanelThemeToggle","type":"boolean","widget":"checkbox","help":"Affiche la bascule clair/sombre possédée par le panneau desktop","status":"used","default":true},
+      {"key":"layerManagerConfig.title","type":"string","widget":"text","help":"Titre du gestionnaire de couches.","status":"used"},
+      {"key":"layerManagerConfig.collapsedByDefault","type":"boolean","widget":"checkbox","help":"Panneau replié au chargement.","status":"used","default":false},
+      {"key":"layerManagerConfig.sections","type":"array","widget":"collection","help":"Sections/ordre des couches","status":"used","collection":"list"},
+      {"key":"ui.interactiveShapes","type":"boolean","widget":"checkbox","help":"","status":"used","default":false},
+      {"key":"ui.lineHitTolerance","type":"polymorphic","widget":"json","help":"Défaut, pour toutes les couches, de `interaction.lineHitTolerance` (B5) : bande transparente sous chaque ligne, large de 2 × la valeur","status":"used","default":6}
+    ],
+    "config/core/basemaps.json": [
+      {"key":"basemaps","type":"object","widget":"collection","collection":"map","help":"","status":"used"},
+      {"key":"basemaps[].id","type":"string","widget":"text","help":"Identité du fond (source/layer MapLibre)","status":"used"},
+      {"key":"basemaps[].label","type":"string","widget":"text","help":"Nom affiché dans le sélecteur de fonds","status":"used"},
+      {"key":"basemaps[].type","type":"string","widget":"dropdown","help":"Route le rendu (raster add-source vs vector setStyle vs extended) (valeurs obs. : tile/maplibre/wmts/hillshade/wms/image — `raster` ∉ données)","status":"used","enum":["tile","raster","maplibre","image","hillshade","wmts","wms"]},
+      {"key":"basemaps[].url","type":"string","widget":"url","help":"URL de tuiles raster (expansion sous-domaines)","status":"used"},
+      {"key":"basemaps[].tiles","type":"array","widget":"tags","help":"Tableau de tuiles explicite (override `url`+subdomains) donnée (câblé)","status":"used"},
+      {"key":"basemaps[].style","type":"string","widget":"text","help":"Style vectoriel (`map.setStyle`)","status":"used","default":"EMPTY_STYLE"},
+      {"key":"basemaps[].fallbackUrl","type":"string","widget":"url","help":"Orphelin : présent schéma + 1 profil, jamais lu (vestige fallback Leaflet/non-WebGL).","status":"orphan"},
+      {"key":"basemaps[].encoding","type":"string","widget":"text","help":"Orphelin (top-level) : lu uniquement imbriqué (`hillshade.demEncoding`/`terrain.demEncoding`, clés distinctes).","status":"orphan"},
+      {"key":"basemaps[].attribution","type":"string","widget":"text","help":"Mention d'attribution de la source","status":"used"},
+      {"key":"basemaps[].minZoom","type":"number","widget":"number","help":"`source.minzoom`","status":"used"},
+      {"key":"basemaps[].maxZoom","type":"number","widget":"number","help":"`source.maxzoom`","status":"used","default":"definition.options?.maxZoom"},
+      {"key":"basemaps[].subdomains","type":"polymorphic","widget":"json","help":"Expansion `{s}`","status":"used","default":"abc"},
+      {"key":"basemaps[].tileSize","type":"number","widget":"number","help":"Taille de tuile raster","status":"used","default":256},
+      {"key":"basemaps[].defaultBasemap","type":"boolean","widget":"checkbox","help":"Désigne le fond actif au boot","status":"used"},
+      {"key":"basemaps[].offline","type":"boolean","widget":"checkbox","help":"Éligibilité au cache offline.","status":"used"},
+      {"key":"basemaps[].offlineBounds","type":"object","widget":"json","help":"Emprise du cache offline.","status":"used"},
+      {"key":"basemaps[].cacheMinZoom","type":"number","widget":"number","help":"Zoom min de mise en cache.","status":"used","default":"minZoom"},
+      {"key":"basemaps[].cacheMaxZoom","type":"number","widget":"number","help":"Zoom max de mise en cache.","status":"used","default":"maxZoom"},
+      {"key":"basemaps[].wmts.getCapabilitiesUrl","type":"string","widget":"url","help":"Endpoint GetCapabilities (requis type wmts)","status":"used","default":""},
+      {"key":"basemaps[].wmts.layer","type":"string","widget":"text","help":"Sélection de la couche WMTS","status":"used"},
+      {"key":"basemaps[].wmts.tileMatrixSet","type":"string","widget":"text","help":"TileMatrixSet WMTS","status":"used"},
+      {"key":"basemaps[].wmts.format","type":"string","widget":"text","help":"Format de tuile WMTS (jpeg ×5, png ×4)","status":"used","default":"image/png"},
+      {"key":"basemaps[].wms.url","type":"string","widget":"url","help":"URL du service WMS (requis) (RI)","status":"used","default":""},
+      {"key":"basemaps[].wms.layers","type":"string","widget":"text","help":"Couches WMS demandées (RI)","status":"used","default":""},
+      {"key":"basemaps[].wms.format","type":"string","widget":"text","help":"Format de tuile WMS (RI)","status":"used","default":"image/png"},
+      {"key":"basemaps[].wms.version","type":"string","widget":"text","help":"Version du protocole WMS (RI)","status":"used","default":"1.3.0"},
+      {"key":"basemaps[].wms.transparent","type":"boolean","widget":"checkbox","help":"Fond transparent WMS (RI)","status":"used","default":true},
+      {"key":"basemaps[].imageSource.url","type":"string","widget":"url","help":"Image géoréférencée (requis type image) (RI)","status":"used"},
+      {"key":"basemaps[].imageSource.coordinates","type":"array","widget":"json","help":"Coins de l'image (RI)","status":"used"},
+      {"key":"basemaps[].imageSource.opacity","type":"number","widget":"number","help":"Opacité de l'overlay image (RI)","status":"used","default":1,"min":0,"max":1},
+      {"key":"basemaps[].hillshade.demUrl","type":"string","widget":"url","help":"URL des tuiles raster-dem (requis type hillshade) (RI)","status":"used"},
+      {"key":"basemaps[].hillshade.demEncoding","type":"string","widget":"dropdown","help":"Encodage d'élévation (RI = terrarium)","status":"used","default":"terrarium","enum":["terrarium","mapbox"]},
+      {"key":"basemaps[].hillshade.demMaxZoom","type":"number","widget":"number","help":"Zoom max des tuiles DEM (RI)","status":"used","default":15},
+      {"key":"basemaps[].hillshade.exaggeration","type":"number","widget":"number","help":"Intensité du relief (RI)","status":"used"},
+      {"key":"basemaps[].hillshade.illuminationDirection","type":"number","widget":"number","help":"Direction de la lumière","status":"used"},
+      {"key":"basemaps[].hillshade.highlightColor","type":"string","widget":"color","help":"Couleur des hautes lumières","status":"used"},
+      {"key":"basemaps[].hillshade.shadowColor","type":"string","widget":"color","help":"Couleur des ombres","status":"used"},
+      {"key":"basemaps[].hillshade.accentColor","type":"string","widget":"color","help":"Couleur d'accent, aux ruptures de pente","status":"used"},
+      {"key":"basemaps[].hillshade.illuminationAnchor","type":"string","widget":"dropdown","help":"Lumière attachée à la vue ou à la carte","status":"used","enum":["viewport","map"]},
+      {"key":"basemaps[].hillshade.overlay","type":"boolean","widget":"checkbox","help":"Ombrage EN SURCOUCHE d'un fond de tout autre type (ignorée sur `type: \"hillshade\"`)","status":"used","default":false},
+      {"key":"basemaps[].hillshade.beforeLayer","type":"string","widget":"text","help":"Fond vectoriel : couche du style avant laquelle insérer la surcouche","status":"used"},
+      {"key":"basemaps[].hillshade.onlyWithTerrain","type":"boolean","widget":"checkbox","help":"Surcouche montrée seulement quand un relief est posé","status":"used","default":false},
+      {"key":"basemaps[].terrain.enabled","type":"boolean","widget":"checkbox","help":"Active le terrain 3D (raster-dem + `setTerrain`) (TO,RE,RI)","status":"used"},
+      {"key":"basemaps[].terrain.demUrl","type":"string","widget":"url","help":"Source d'élévation 3D","status":"used"},
+      {"key":"basemaps[].terrain.demEncoding","type":"string","widget":"dropdown","help":"Encodage DEM 3D (terrarium)","status":"used","default":"terrarium","enum":["terrarium","mapbox"]},
+      {"key":"basemaps[].terrain.exaggeration","type":"number","widget":"number","help":"Exagération verticale","status":"used","default":1.5,"min":0.1,"max":10},
+      {"key":"basemaps[].terrain.default3D","type":"boolean","widget":"checkbox","help":"Pose le relief à la sélection du fond","status":"used","default":false},
+      {"key":"basemaps[].terrain.pitch","type":"number","widget":"number","help":"Inclinaison caméra à l'activation par sélection","status":"used","default":45,"min":0,"max":85},
+      {"key":"basemaps[].terrain.bearing","type":"number","widget":"number","help":"Cap caméra à l'activation par sélection","status":"used","default":0,"min":-180,"max":180},
+      {"key":"basemaps[].terrain.activation","type":"string","widget":"dropdown","help":"Ce qui pose le relief : la sélection du fond (`default3D`), ou l'inclinaison","status":"used","default":"basemap","enum":["basemap","pitch"]},
+      {"key":"basemaps[].terrain.activateFromPitch","type":"number","widget":"number","help":"`activation: \"pitch\"` : inclinaison à partir de laquelle le relief est posé","status":"used","default":12,"max":85},
+      {"key":"basemaps[].terrain.deactivateBelowPitch","type":"number","widget":"number","help":"`activation: \"pitch\"` : inclinaison sous laquelle le relief est retiré","status":"used","min":0,"max":85},
+      {"key":"basemaps[].apiKey","type":"string","widget":"text","help":"Hors schéma durci (`additionalProperties:false`) : substitution `{apikey}` lue par le code, mais toute donnée profil rejetée → inconfigurable.","status":"broken"},
+      {"key":"basemaps[].apiKeyRequired","type":"boolean","widget":"checkbox","help":"Hors schéma durci : désactive le fond si `{apikey}` requis sans clé","status":"broken"},
+      {"key":"basemaps[].demUrl","type":"string","widget":"url","help":"Alias top-level (fallback) de `hillshade.demUrl`","status":"alias"},
+      {"key":"basemaps[].demEncoding","type":"string","widget":"text","help":"Alias top-level de `hillshade.demEncoding`","status":"alias"},
+      {"key":"basemaps[].demMaxZoom","type":"number","widget":"number","help":"Alias top-level de `hillshade.demMaxZoom`","status":"alias"},
+      {"key":"basemaps[].terrain.demMaxZoom","type":"number","widget":"number","help":"Zoom maximal de la source d'altitude du relief","status":"used","default":15},
+      {"key":"basemaps[].wms.crs","type":"string","widget":"text","help":"Système de coordonnées demandé au serveur WMS","status":"used","default":"EPSG:3857"},
+      {"key":"basemaps[].wms.styles","type":"string","widget":"text","help":"Paramètre `STYLES` de la requête WMS","status":"used","default":""},
+      {"key":"basemaps[].wms.tileSize","type":"number","widget":"number","help":"Taille de tuile demandée au serveur WMS, en pixels","status":"used","default":256}
+    ],
+    "config/core/themes.json": [
+      {"key":"defaultTheme","type":"string","widget":"text","help":"Canonique : thème actif au démarrage","status":"used"},
+      {"key":"config.defautTheme","type":"string","widget":"text","help":"Typo légacy tolérée (schéma ) de `defaultTheme`","status":"legacy"},
+      {"key":"config.primaryThemes.enabled","type":"boolean","widget":"checkbox","help":"Affiche le contrôle des thèmes primaires","status":"used"},
+      {"key":"config.primaryThemes.position","type":"string","widget":"dropdown","help":"Orphelin : présent en données, jamais lu (position câblée ailleurs).","status":"orphan","enum":["top-map","top-layermanager"]},
+      {"key":"config.secondaryThemes.enabled","type":"boolean","widget":"checkbox","help":"Affiche le contrôle des thèmes secondaires","status":"used"},
+      {"key":"config.secondaryThemes.placeholder","type":"string","widget":"text","help":"Texte de l'option vide du sélecteur secondaire","status":"used"},
+      {"key":"config.secondaryThemes.showNavigationButtons","type":"boolean","widget":"checkbox","help":"Orphelin : boutons préc./suiv.","status":"orphan"},
+      {"key":"config.secondaryThemes.position","type":"string","widget":"dropdown","help":"Orphelin : jamais lu.","status":"orphan","enum":["top-map","top-layermanager"]},
+      {"key":"themes","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
+      {"key":"themes[].id","type":"string","widget":"text","help":"Identité du thème","status":"used"},
+      {"key":"themes[].label","type":"string","widget":"text","help":"Libellé du bouton de thème","status":"used","default":"theme.id"},
+      {"key":"themes[].type","type":"string","widget":"dropdown","help":"Répartit primaire (bouton) vs secondaire (select)","status":"used","default":"secondary","enum":["primary","secondary"]},
+      {"key":"themes[].description","type":"string","widget":"text","help":"Infobulle du bouton de thème.","status":"used"},
+      {"key":"themes[].icon","type":"string","widget":"text","help":"Icône du bouton de thème.","status":"used","default":""},
+      {"key":"themes[].layers","type":"array","widget":"collection","help":"Liste des couches pilotées par le thème","status":"used","collection":"list"},
+      {"key":"themes[].layers[].id","type":"string","widget":"text","help":"Couche ciblée (doit exister dans layers.json)","status":"used"},
+      {"key":"themes[].layers[].visible","type":"boolean","widget":"checkbox","help":"Visibilité de la couche dans ce thème","status":"used","default":true},
+      {"key":"themes[].layers[].style","type":"string","widget":"text","help":"Style appliqué à la couche dans ce thème","status":"used"},
+      {"key":"themes[].view.bounds","type":"array","widget":"json","help":"Emprise sur laquelle le thème cadre la carte : la carte y démarre quand c'est le thème de départ (sauf vue portée par l'adresse), et la caméra s'y place, sans animation, à chaque activation","status":"used"},
+      {"key":"themes[].view.center","type":"array","widget":"json","help":"Point sur lequel le thème place la carte, lu avec `zoom`","status":"used"},
+      {"key":"themes[].view.zoom","type":"number","widget":"number","help":"Niveau de zoom au `center`","status":"used"},
+      {"key":"config.primaryThemes.compactThreshold","type":"number","widget":"number","help":"Hors schéma durci : seuil de bascule en mode compact, lu par le code, rejeté par le schéma → inconfigurable.","status":"broken","default":"PRIMARY_COMPACT_THRESHOLD"}
+    ],
+    "config/core/layers.json": [
+      {"key":"layers","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
+      {"key":"layers[].id","type":"string","widget":"text","help":"Identité de la couche / clé d'instance","status":"used"},
+      {"key":"layers[].configFile","type":"string","widget":"text","help":"Fetch du `{id}_config.json`","status":"used"},
+      {"key":"layers[].layerManagerId","type":"string","widget":"text","help":"Section du Layer Manager","status":"used","default":"geojson-default"},
+      {"key":"layers[].label","type":"string","widget":"text","help":"Libellé : remplace celui de la config couche quand l'entrée a un `configFile`","status":"used"},
+      {"key":"layers[].order","type":"number","widget":"number","help":"Promettait un ordre dans la section, lu par aucun code : `layers.schema.json` la refuse désormais","status":"orphan"},
+      {"key":"layers[].defaultVisible","type":"boolean","widget":"checkbox","help":"Orphelin core, refusé désormais par `layers.schema.json`","status":"orphan"},
+      {"key":"layerTemplates","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
+      {"key":"layerTemplates[].templateId","type":"string","widget":"text","help":"Identifiant organisationnel non destructuré","status":"orphan"},
+      {"key":"layerTemplates[].layerManagerId","type":"string","widget":"text","help":"Section LM appliquée à toutes les instances","status":"used"},
+      {"key":"layerTemplates[].template","type":"object","widget":"json","help":"Config de base mergée à chaque instance","status":"used"},
+      {"key":"layerTemplates[].instances","type":"array","widget":"collection","help":"Une couche par entrée","status":"used","collection":"list"},
+      {"key":"layerTemplates[].instances[].id","type":"string","widget":"text","help":"Id de la couche instanciée","status":"used"},
+      {"key":"layerTemplates[].instances[].label","type":"string","widget":"text","help":"Libellé de l'instance","status":"used"},
+      {"key":"layerTemplates[].instances[].dataFile","type":"string","widget":"text","help":"→ `data.file` (sous `template.data.directory`)","status":"used"}
+    ],
+    "config/core/mapping.json": [
+      {"key":"source","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
+      {"key":"description","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
+      {"key":"mapping","type":"object","widget":"json","help":"Seule clé consommée : mappe les champs bruts → POI normalisé","status":"used"},
+      {"key":"gbif.source","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
+      {"key":"gbif.description","type":"string","widget":"text","help":"Orphelin","status":"orphan"},
+      {"key":"gbif.mapping","type":"object","widget":"json","help":"Cassé","status":"broken"}
+    ],
+    "layers/<id>/<id>_config.json": [
+      {"key":"id","type":"string","widget":"text","help":"Identifiant couche (maplibreLayerId)","status":"used"},
+      {"key":"label","type":"string","widget":"text","help":"Libellé dans le Layer Manager","status":"used"},
+      {"key":"zIndex","type":"number","widget":"number","help":"Ordre de rendu (z-order)","status":"used","default":0},
+      {"key":"geometry","type":"string","widget":"dropdown","help":"Type de géométrie → options adapter","status":"used","enum":["polygon","polyline","line","point","multipolygon","multiline","multipoint","fill-extrusion","mixed"]},
+      {"key":"geometryType","type":"string","widget":"dropdown","help":"Alias canonique côté code","status":"alias","enum":["polygon","polyline","line","point","multipolygon","multiline","multipoint","fill-extrusion","mixed"]},
+      {"key":"type","type":"string","widget":"text","help":"Type de couche pour l'application de thème","status":"used"},
+      {"key":"plugin","type":"string","widget":"text","help":"Tag non câblé côté core (intégrateur appelle l'API)","status":"orphan"},
+      {"key":"interactiveShape","type":"boolean","widget":"checkbox","help":"Clic/survol features","status":"used","default":true},
+      {"key":"interaction.lineHitTolerance","type":"polymorphic","widget":"json","help":"Pixels de part et d'autre de l'axe d'une ligne où un clic ou un survol l'atteint encore","status":"used","default":"ui.lineHitTolerance"},
+      {"key":"showIconsOnMap","type":"boolean","widget":"checkbox","help":"Injection des symboles d'icônes (couches points)","status":"used","default":false},
+      {"key":"showInLayerManager","type":"boolean","widget":"checkbox","help":"`false` : aucune ligne au gestionnaire de couches, sur les DEUX chemins d'inscription (couches chargées, et repeuplement à chaque changement de thème)","status":"used","default":true},
+      {"key":"themeable","type":"boolean","widget":"checkbox","help":"`false` : la couche échappe aux thèmes","status":"used","default":true},
+      {"key":"defaultVisible","type":"boolean","widget":"checkbox","help":"Couches `plugin: \"flatgeobuf\"` seulement","status":"used","default":true,"live":true},
+      {"key":"cluster","type":"boolean","widget":"checkbox","help":"Couches `plugin: \"flatgeobuf\"` seulement","status":"used","default":false},
+      {"key":"searchable.fields","type":"array","widget":"tags","help":"Rend la couche trouvable par `GeoLeaf.Layers.search` (et la barre de géocodage quand `provider` liste `\"layers\"`) sur l'identifiant et ces champs.","status":"used"},
+      {"key":"edition.create","type":"boolean","widget":"checkbox","help":"Droit de CRÉER une entité.","status":"used"},
+      {"key":"edition.update","type":"boolean","widget":"checkbox","help":"Droit de MODIFIER une entité existante.","status":"used"},
+      {"key":"edition.delete","type":"boolean","widget":"checkbox","help":"Droit de SUPPRIMER","status":"used"},
+      {"key":"edition.accuracyField","type":"string","widget":"text","help":"Propriété où écrire la précision GPS (mètres) d'une capture, et seulement quand la position vient de la géolocalisation","status":"used"},
+      {"key":"editableGeometryTypes","type":"array","widget":"tags","help":"Filtre des couches éditables par géométrie","status":"used"},
+      {"key":"offline.enabled","type":"boolean","widget":"checkbox","help":"Le chargeur lit les entités du store `features` au lieu de refetcher.","status":"used","default":false},
+      {"key":"offline.maxFeatures","type":"number","widget":"number","help":"Requis dès `offline.enabled`","status":"used","min":1,"advanced":true},
+      {"key":"offline.maxAgeMs","type":"number","widget":"number","help":"Seuil de péremption : au-delà, `getSyncReport()` rapporte `pulledStale`.","status":"used","min":1,"advanced":true},
+      {"key":"offline.source.url","type":"string","widget":"url","help":"Source de RAPATRIEMENT, distincte de `data.*` qui est la source d'AFFICHAGE (l'early-exit `data.ogcApi` court-circuiterait 4.3)","status":"used"},
+      {"key":"offline.source.collectionId","type":"string","widget":"text","help":"Collection à rapatrier","status":"used"},
+      {"key":"offline.source.versionProperty","type":"string","widget":"text","help":"Propriété portant le `VersionMarker` (kind `timestamp`) que le rejeu compare à l'envoi, pour détecter un conflit.","status":"used","default":"updated_at"},
+      {"key":"offline.source.delta.freshness","type":"string","widget":"dropdown","help":"Déclare, avec `deletedProperty`, que la source sert les CHANGEMENTS : après un rapatriement complet du même scope (source, `versionProperty`, emprise), le suivant n'envoie que `datetime=<marque>/..` (OGC API Features partie 1, intervalle fermé à son début).","status":"used","enum":["datetime"]},
+      {"key":"offline.source.delta.deletedProperty","type":"string","widget":"text","help":"Propriété qui marque une entité servie comme SUPPRIMÉE (pierre tombale) : posée","status":"used"},
+      {"key":"data.directory","type":"string","widget":"text","help":"Dossier des données locales (combiné à `file`)","status":"used","default":"data"},
+      {"key":"data.file","type":"string","widget":"text","help":"Fichier GeoJSON local","status":"used"},
+      {"key":"data.dataUrl","type":"string","widget":"url","help":"URL GeoJSON distante (WFS, opendata)","status":"used"},
+      {"key":"data.url","type":"string","widget":"url","help":"URL directe (GeoJSON / FlatGeobuf)","status":"used"},
+      {"key":"data.licence","type":"string","widget":"text","help":"Métadonnée non lue","status":"orphan"},
+      {"key":"data.format","type":"string","widget":"text","help":"Clé inerte","status":"orphan"},
+      {"key":"data.limit","type":"number","widget":"number","help":"Max features (FlatGeobuf)","status":"used","default":100000},
+      {"key":"data.autoRefresh","type":"polymorphic","widget":"json","help":"Re-fetch au déplacement de la carte","status":"used"},
+      {"key":"data.headers","type":"object","widget":"json","help":"En-têtes HTTP du fetch (négociation de contenu)","status":"used"},
+      {"key":"inlineData.type","type":"string","widget":"text","help":"Constante, imposée par le schéma","status":"used"},
+      {"key":"inlineData.features","type":"array","widget":"json","help":"Couche née vide : la collection fait exister la couche dès le démarrage sans requête, ses entités écrites par `Layers.setData`","status":"used"},
+      {"key":"data.mapping","type":"polymorphic","widget":"json","help":"Câblé (B.6) : normalise les données brutes via le bloc per-source → POI → Points","status":"used"},
+      {"key":"data.itemsPath","type":"string","widget":"text","help":"Câblé (B.6) : extrait le tableau d'une réponse imbriquée (GBIF `results`) avant mapping","status":"used"},
+      {"key":"data.mappingFile","type":"string","widget":"text","help":"Clé niveau-couche non lue","status":"orphan"},
+      {"key":"data.realtime","type":"object","widget":"json","help":"Bloc temps réel par couche","status":"used"},
+      {"key":"data.ogcApi.url","type":"string","widget":"url","help":"endpoint OGC API Features (requis)","status":"used"},
+      {"key":"data.ogcApi.collectionId","type":"string","widget":"text","help":"Collection appendée `/collections/{id}/items`","status":"used"},
+      {"key":"data.ogcApi.bbox","type":"array","widget":"json","help":"Filtre bbox WGS-84","status":"used"},
+      {"key":"data.ogcApi.maxFeatures","type":"number","widget":"number","help":"Garde anti-DoS (cumul pages)","status":"used","default":10000,"advanced":true},
+      {"key":"data.ogcApi.limit","type":"number","widget":"number","help":"Features par page (`limit`)","status":"used","default":1000},
+      {"key":"data.ogcApi.cursorPath","type":"string","widget":"text","help":"Curseur de page suivante dans l'enveloppe","status":"used"},
+      {"key":"data.ogcApi.autoRefresh","type":"boolean","widget":"checkbox","help":"Re-fetch sur `moveend` (bbox viewport)","status":"used","default":false},
+      {"key":"data.ogcApi.autoRefreshDebounce","type":"number","widget":"number","help":"Debounce des re-fetch","status":"used","default":300,"advanced":true},
+      {"key":"data.ogcApi.headers","type":"object","widget":"json","help":"En-têtes HTTP additionnels (ex. Authorization)","status":"used"},
+      {"key":"data.vectorTiles.enabled","type":"boolean","widget":"checkbox","help":"Active la source MVT (au lieu de GeoJSON)","status":"used","default":true},
+      {"key":"data.vectorTiles.tilesDirectory","type":"string","widget":"text","help":"Dossier de tuiles local","status":"used","default":"tiles"},
+      {"key":"data.vectorTiles.tilesUrl","type":"string","widget":"url","help":"URL des tuiles vectorielles","status":"used"},
+      {"key":"data.vectorTiles.layerName","type":"string","widget":"text","help":"`source-layer` MVT","status":"used"},
+      {"key":"data.vectorTiles.minZoom","type":"number","widget":"number","help":"Zoom min des tuiles","status":"used","default":0},
+      {"key":"data.vectorTiles.maxNativeZoom","type":"number","widget":"number","help":"Zoom natif max (overzoom au-delà)","status":"used","default":14},
+      {"key":"data.vectorTiles.maxZoom","type":"number","widget":"number","help":"Zoom max de la couche","status":"used"},
+      {"key":"data.vectorTiles.interactive","type":"boolean","widget":"checkbox","help":"Popup/tooltip sur features de tuiles","status":"used","default":true},
+      {"key":"data.vectorTiles.scheme","type":"string","widget":"dropdown","help":"","status":"used","default":"xyz","enum":["xyz","tms"]},
+      {"key":"styles.directory","type":"string","widget":"text","help":"Dossier des fichiers de style","status":"used","default":"styles"},
+      {"key":"styles.default","type":"string","widget":"text","help":"Style par défaut chargé au load","status":"used"},
+      {"key":"styles.available","type":"array","widget":"collection","help":"Styles alternatifs (sélecteur)","status":"used","collection":"list"},
+      {"key":"labels","type":"object","widget":"json","help":"Libellés déclarés SUR LA COUCHE","status":"used"},
+      {"key":"legends.directory","type":"string","widget":"text","help":"Dossier des légendes","status":"used","default":"legends"},
+      {"key":"legends.default","type":"string","widget":"text","help":"Légende par défaut","status":"used"},
+      {"key":"table.enabled","type":"boolean","widget":"checkbox","help":"Couche éligible au panneau tableau","status":"used"},
+      {"key":"table.columns","type":"array","widget":"collection","help":"Colonnes du tableau","status":"used","collection":"list"},
+      {"key":"table.searchFields","type":"array","widget":"tags","help":"Orphelin (mécanisme distinct du filtre)","status":"orphan"},
+      {"key":"table.defaultSort.field","type":"string","widget":"text","help":"Colonne de tri initiale","status":"used"},
+      {"key":"table.defaultSort.order","type":"string","widget":"dropdown","help":"Sens du tri initial","status":"used","enum":["asc","desc"]},
+      {"key":"clustering.enabled","type":"boolean","widget":"checkbox","help":"Active le clustering de la couche","status":"used"},
+      {"key":"clustering.maxClusterRadius","type":"number","widget":"number","help":"Rayon de cluster","status":"alias","min":0},
+      {"key":"clustering.disableClusteringAtZoom","type":"number","widget":"number","help":"Zoom de dissolution (override couche vs global)","status":"alias"},
+      {"key":"pointStyle","type":"object","widget":"json","help":"Style point légacy","status":"legacy"},
+      {"key":"realtimeLayer","type":"object","widget":"json","help":"Bloc temps réel par couche","status":"used"},
+      {"key":"write","type":"object","widget":"json","help":"Nœud parent de la cible d'écriture, listé pour la lecture au-dessus de ses feuilles","status":"used"},
+      {"key":"capabilities","type":"object","widget":"json","help":"Nœud parent, listé pour la lecture au-dessus de ses feuilles.","status":"used"},
+      {"key":"write.enabled","type":"boolean","widget":"checkbox","help":"Gate : seul `true` laisse le drain envoyer.","status":"used"},
+      {"key":"write.endpoint","type":"string","widget":"url","help":"URL de push des éditions de la couche","status":"used"},
+      {"key":"write.dialect","type":"string","widget":"dropdown","help":"Corps plat `{...properties, geom}`","status":"used","default":"collection","enum":["rest","collection"]},
+      {"key":"write.auth","type":"string","widget":"dropdown","help":"`none` : le connecteur ne pose aucun jeton sur les écritures de la couche, même sous son `baseUrl`.","status":"used","enum":["bearer","none"]},
+      {"key":"write.geometryProperty","type":"string","widget":"text","help":"Clé portant la géométrie dans un corps `collection`","status":"used","default":"geom"},
+      {"key":"write.properties","type":"array","widget":"tags","help":"Liste blanche des propriétés envoyées dans un corps `collection`","status":"used"},
+      {"key":"attributes.titleField","type":"string","widget":"text","help":"Nomme une entrée de `fields` : sa valeur titre la bulle et le panneau, pour chaque surface que le `display.surfaces` de ce champ liste","status":"used"},
+      {"key":"attributes.fields","type":"array","widget":"collection","help":"La liste unique des champs.","status":"used","collection":"list"}
+    ],
+    "layers/<id>/styles/<style>.json": [
+      {"key":"id","type":"string","widget":"text","help":"Identifiant du style.","status":"used","live":true},
+      {"key":"label","type":"polymorphic","widget":"json","help":"Dual : string = nom dans le sélecteur de style / titre de légende","status":"used","live":true},
+      {"key":"description","type":"string","widget":"text","help":"Description de la légende","status":"used","default":"","live":true},
+      {"key":"scaleConfig.minScale","type":"number","widget":"number","help":"Vue la plus large autorisée (dénominateur, donc le plus grand des deux)","status":"used","default":null,"live":true},
+      {"key":"scaleConfig.maxScale","type":"number","widget":"number","help":"Vue la plus rapprochée autorisée (le plus petit des deux)","status":"used","default":null,"live":true},
+      {"key":"labelScale.minScale","type":"number","widget":"number","help":"Borne basse de visibilité des labels (mécanisme distinct de `scaleConfig`)","status":"used","default":null,"live":true},
+      {"key":"labelScale.maxScale","type":"number","widget":"number","help":"Borne haute de visibilité des labels","status":"used","default":null,"live":true},
+      {"key":"legend.label","type":"string","widget":"text","help":"Libellé de l'entrée de légende (fallback sans styleRules)","status":"used","default":"Sans titre","live":true},
+      {"key":"layerScale","type":"object","widget":"json","help":"Alias légacy de la visibilité couche","status":"legacy","live":true},
+      {"key":"zoomConfig","type":"object","widget":"json","help":"Retiré en v3.1.0 → `scaleConfig`.","status":"legacy","live":true},
+      {"key":"style.fillColor","type":"string","widget":"color","help":"Couleur de remplissage (polygones) / couleur du point (cercles)","status":"used","live":true},
+      {"key":"style.fillOpacity","type":"number","widget":"number","help":"Opacité du remplissage / du point","status":"used","min":0,"max":1,"live":true},
+      {"key":"style.color","type":"string","widget":"color","help":"Couleur du trait (contour polygone / ligne / contour point)","status":"used","live":true},
+      {"key":"style.weight","type":"number","widget":"number","help":"Épaisseur du trait","status":"used","min":0,"live":true},
+      {"key":"style.opacity","type":"number","widget":"number","help":"Opacité du trait ligne","status":"used","min":0,"max":1,"live":true},
+      {"key":"style.lineColor","type":"string","widget":"color","help":"","status":"used","live":true},
+      {"key":"style.lineOpacity","type":"number","widget":"number","help":"","status":"used","live":true},
+      {"key":"style.lineWidth","type":"number","widget":"number","help":"","status":"used","live":true},
+      {"key":"style.dashArray","type":"string","widget":"text","help":"Pointillés de la ligne","status":"used","live":true},
+      {"key":"style.lineCap","type":"string","widget":"dropdown","help":"Terminaison de ligne (câblé ; peu/0 donnée profil)","status":"used","enum":["butt","round","square"],"live":true},
+      {"key":"style.lineJoin","type":"string","widget":"dropdown","help":"Jointure de ligne (câblé ; peu/0 donnée profil)","status":"used","enum":["bevel","miter","round"],"live":true},
+      {"key":"style.radius","type":"number","widget":"number","help":"Rayon du cercle (couches points)","status":"used","min":0,"live":true},
+      {"key":"style.shape","type":"string","widget":"dropdown","help":"arbitré comme feature à part entière, hors backlog.","status":"used","enum":["circle"],"live":true},
+      {"key":"style.type","type":"string","widget":"text","help":"Orphelin","status":"orphan","live":true},
+      {"key":"style.extends","type":"string","widget":"text","help":"Marqueur d'héritage syntaxique dans `styleRules[].style` (l'héritage vient du merge)","status":"used","live":true},
+      {"key":"style.paint","type":"object","widget":"json","help":"Cassé","status":"broken","live":true},
+      {"key":"style.expressionPaint","type":"object","widget":"json","help":"Câblé","status":"partial","live":true},
+      {"key":"style.sizePx","type":"number","widget":"number","help":"Alias légacy de `radius`","status":"legacy","live":true},
+      {"key":"style.hatch.enabled","type":"boolean","widget":"checkbox","help":"Active la trame (fill-pattern Canvas)","status":"used","live":true},
+      {"key":"style.hatch.type","type":"string","widget":"text","help":"Type de trame (6 valeurs ; schéma string libre, pas d'enum)","status":"used","live":true},
+      {"key":"style.hatch.spacingPx","type":"number","widget":"number","help":"Espacement de la trame","status":"used","default":10,"live":true},
+      {"key":"style.hatch.angleDeg","type":"number","widget":"number","help":"Angle de la trame diagonale (ignoré pour dot/cross/x)","status":"used","default":45,"live":true},
+      {"key":"style.hatch.renderMode","type":"string","widget":"dropdown","help":"Partiel","status":"partial","enum":["overlay","pattern_only"],"live":true},
+      {"key":"style.hatch.stroke.color","type":"string","widget":"color","help":"Couleur des traits de trame","status":"used","live":true},
+      {"key":"style.hatch.stroke.opacity","type":"number","widget":"number","help":"Opacité des traits de trame","status":"used","default":1,"min":0,"max":1,"live":true},
+      {"key":"style.hatch.stroke.widthPx","type":"number","widget":"number","help":"Épaisseur des traits de trame","status":"used","default":1,"min":0,"live":true},
+      {"key":"style.casing.enabled","type":"boolean","widget":"checkbox","help":"Active le liseré (ligne épaisse derrière le trait)","status":"used","default":false,"live":true},
+      {"key":"style.casing.color","type":"string","widget":"color","help":"Couleur du liseré","status":"used","default":"#000000","live":true},
+      {"key":"style.casing.opacity","type":"number","widget":"number","help":"Opacité du liseré","status":"used","default":1,"min":0,"max":1,"live":true},
+      {"key":"style.casing.widthPx","type":"number","widget":"number","help":"Largeur du liseré de chaque côté","status":"used","default":1,"min":0,"live":true},
+      {"key":"style.casing.dashArray","type":"string","widget":"text","help":"Configurable","status":"used","live":true},
+      {"key":"style.casing.lineCap","type":"string","widget":"dropdown","help":"Configurable","status":"used","enum":["butt","round","square"],"live":true},
+      {"key":"style.casing.lineJoin","type":"string","widget":"dropdown","help":"Configurable","status":"used","enum":["bevel","miter","round"],"live":true},
+      {"key":"style.fillExtrusionColor","type":"string","widget":"color","help":"Couleur des faces 3D","status":"used","live":true},
+      {"key":"style.fillExtrusionOpacity","type":"number","widget":"number","help":"Opacité globale 3D","status":"used","default":1,"min":0,"max":1,"live":true},
+      {"key":"style.fillExtrusionHeight","type":"polymorphic","widget":"json","help":"Hauteur d'extrusion","status":"used","default":0,"live":true},
+      {"key":"style.fillExtrusionBase","type":"polymorphic","widget":"json","help":"Base d'extrusion","status":"used","default":0,"live":true},
+      {"key":"label.enabled","type":"boolean","widget":"checkbox","help":"Active les labels du style","status":"used","live":true},
+      {"key":"label.visibleByDefault","type":"boolean","widget":"checkbox","help":"Labels affichés au chargement sans action","status":"used","default":false,"live":true},
+      {"key":"label.field","type":"string","widget":"text","help":"Champ GeoJSON affiché comme texte","status":"used","live":true},
+      {"key":"label.font.sizePt","type":"number","widget":"number","help":"Taille du texte","status":"used","min":1,"max":72,"live":true},
+      {"key":"label.color","type":"string","widget":"color","help":"Couleur du texte","status":"used","default":"#000000","live":true},
+      {"key":"label.opacity","type":"number","widget":"number","help":"Opacité du texte","status":"used","default":1,"min":0,"max":1,"live":true},
+      {"key":"label.buffer.enabled","type":"boolean","widget":"checkbox","help":"Active le halo (text-halo)","status":"used","default":false,"live":true},
+      {"key":"label.buffer.color","type":"string","widget":"color","help":"Couleur du halo","status":"used","default":"#ffffff","live":true},
+      {"key":"label.buffer.sizePx","type":"number","widget":"number","help":"Largeur du halo","status":"used","default":2,"min":0,"live":true},
+      {"key":"label.offset.placement","type":"string","widget":"dropdown","help":"Côté où se pose l'étiquette","status":"used","default":"center","enum":["center","top","bottom","left","right","top-left","top-right","bottom-left","bottom-right"],"live":true},
+      {"key":"label.offset.distancePx","type":"number","widget":"number","help":"Écart entre l'entité et le bord de la boîte de texte","status":"used","default":12,"min":0,"live":true},
+      {"key":"styleRules","type":"array","widget":"collection","collection":"list","help":"","status":"used"},
+      {"key":"styleRules[].when.field","type":"string","widget":"text","help":"Champ de la condition (rendu data-driven)","status":"used","live":true},
+      {"key":"styleRules[].when.operator","type":"string","widget":"dropdown","help":"Opérateur de comparaison (17 supportés, miroir converter ↔ resolver)","status":"used","enum":["==","===","eq","!=","!==","neq",">",">=","<","<=","contains","startsWith","endsWith","in","notIn","between"],"live":true},
+      {"key":"styleRules[].when.value","type":"unknown","widget":"json","help":"Valeur comparée","status":"used","live":true},
+      {"key":"styleRules[].when.all","type":"array","widget":"collection","help":"ET logique de conditions","status":"used","collection":"list","live":true},
+      {"key":"styleRules[].label","type":"string","widget":"text","help":"Libellé de règle (repli légende si `legend` absent)","status":"used","live":true},
+      {"key":"styleRules[].style","type":"object","widget":"json","help":"Style appliqué quand la règle matche (mergé sur `style` ; case-expression MapLibre)","status":"used","live":true},
+      {"key":"styleRules[].legend.label","type":"string","widget":"text","help":"Libellé de l'entrée de légende de la règle","status":"used","live":true},
+      {"key":"styleRules[].legend.order","type":"number","widget":"number","help":"Ordre de tri dans la légende","status":"used","default":999,"live":true},
+      {"key":"styleRules[].legend.description","type":"string","widget":"text","help":"Lu (item.description) mais hors schéma (bloc `styleRule.legend` durci) → inconfigurable","status":"broken","live":true}
+    ]
+  },
+  "modules": {
+    "cluster": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Gate de la capacité (opt-out) : `false` ⇒ aucune couche point n'est clusterisée.","status":"used","default":true},
+      {"key":"clustering","type":"boolean","widget":"checkbox","help":"Défaut global de clustering des couches points GeoJSON","status":"used","default":false},
+      {"key":"clusterRadius","type":"number","widget":"number","help":"Rayon de cluster par défaut des couches GeoJSON (override par couche : `clusterRadius`).","status":"used","default":80},
+      {"key":"disableClusteringAtZoom","type":"number","widget":"number","help":"`clusterMaxZoom` par défaut (clampé à `sourceMaxZoom-1`)","status":"used","default":14},
+      {"key":"clusterStrategy","type":"string","widget":"dropdown","help":"Rapport des couches GeoJSON au cluster POI partagé","status":"used","default":"unified","enum":["unified","by-layer","by-source","json-only"]},
+      {"key":"clusterStrategies","type":"object","widget":"json","help":"Options par stratégie","status":"used","default":{}},
+      {"key":"clusterStrategies[\"by-source\"].sources.geojson","type":"boolean","widget":"checkbox","help":"Sous `by-source`, regroupe les points des couches GeoJSON","status":"used","default":true},
+      {"key":"clusterStrategies[\"json-only\"].geojsonClustering","type":"boolean","widget":"checkbox","help":"Sous `json-only`, regroupe aussi les points des couches GeoJSON","status":"used","default":false}
+    ]
+    },
+    "coordinates": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Master gate du relevé de coordonnées (opt-out ; ex-`ui.showCoordinates`).","status":"used","default":true},
+      {"key":"position","type":"string","widget":"text","help":"Position du contrôle standalone (fallback).","status":"used","default":"bottomleft"},
+      {"key":"decimals","type":"number","widget":"number","help":"Nombre de décimales lat/lng.","status":"used","default":6}
+    ]
+    },
+    "editor": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin éditeur","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Bouton « Éditer »","status":"alias","default":true},
+      {"key":"showExport","type":"boolean","widget":"checkbox","help":"Affiche le bouton « exporter cette session »","status":"used","default":true},
+      {"key":"showAddPoi","type":"boolean","widget":"checkbox","help":"Affiche le bouton de capture de POI dans la barre pill mobile","status":"used","default":true},
+      {"key":"poiAddDefaultPosition","type":"string","widget":"text","help":"Position initiale du POI à l'ouverture du formulaire d'ajout : mode placement, ou position de l'utilisateur si elle est connue","status":"used","default":"placement-mode"},
+      {"key":"menuPosition","type":"polymorphic","widget":"json","help":"Ancre initiale du sous-menu flottant","status":"used","default":"top-right"},
+      {"key":"enabledTools","type":"array","widget":"json","help":"Sous-ensemble d'outils affichés","status":"used","default":["point","line","polyline","polygon","select","undo","redo","delete"]},
+      {"key":"snapPx","type":"number","widget":"number","help":"Tolérance d'accroche (fermeture polygone)","status":"used","default":12},
+      {"key":"poiSnapMeters","type":"number","widget":"number","help":"Garde-fou de doublon à la saisie d'un point","status":"used","default":50},
+      {"key":"vertexHandleSize","type":"number","widget":"number","help":"Diamètre des poignées de sommet","status":"used","default":8},
+      {"key":"midpointHandleSize","type":"number","widget":"number","help":"Diamètre des poignées de milieu","status":"used","default":5},
+      {"key":"minVerticesLineString","type":"number","widget":"number","help":"Nb min de sommets d'une LineString (suppression bloquée en deçà)","status":"used","default":2},
+      {"key":"minVerticesPolygon","type":"number","widget":"number","help":"Nb min de sommets d'un Polygon","status":"used","default":3},
+      {"key":"api.baseUrl","type":"string","widget":"url","help":"Base REST (`POST/PUT/DELETE /features`).","status":"used"},
+      {"key":"api.authHeader","type":"string","widget":"text","help":"Valeur de l'en-tête `Authorization`","status":"used","default":null},
+      {"key":"api.timeoutMs","type":"number","widget":"number","help":"Délai réseau avant repli sur la file offline","status":"used","default":8000,"advanced":true},
+      {"key":"api.geometryProperty","type":"string","widget":"text","help":"","status":"used","default":"geom"},
+      {"key":"persistence.mode","type":"string","widget":"text","help":"Mode d'adaptateur (détection en/hors-ligne)","status":"used","default":"auto"},
+      {"key":"persistence.dialect","type":"string","widget":"text","help":"","status":"used","default":"rest"},
+      {"key":"persistence.conflictResolution","type":"string","widget":"text","help":"Résolution de conflit sur HTTP 409","status":"used","default":"prompt"},
+      {"key":"undoStackSize","type":"number","widget":"number","help":"Profondeur max de la pile undo/redo","status":"used","default":100},
+      {"key":"modal.desktopBreakpointPx","type":"number","widget":"number","help":"Seuil largeur écran : modal centrée vs drawer plein écran","status":"used","default":768},
+      {"key":"modal.maxWidthPx","type":"number","widget":"number","help":"Largeur max de la modale desktop","status":"used","default":640},
+      {"key":"confirmDelete","type":"boolean","widget":"checkbox","help":"Demande confirmation avant suppression d'entité","status":"used","default":true},
+      {"key":"confirmCancelOnDirty","type":"boolean","widget":"checkbox","help":"Demande confirmation si fermeture d'un formulaire modifié","status":"used","default":true},
+      {"key":"defaultLayer","type":"string","widget":"text","help":"Couche pré-sélectionnée dans le menu cible (null = 1ʳᵉ compatible)","status":"used","default":null},
+      {"key":"eventNamespace","type":"string","widget":"text","help":"Préfixe des événements DOM publics du plugin","status":"used","default":"editor"}
+    ]
+    },
+    "feature-info": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active tooltip/popup/side-panel sur couches GeoJSON/VT.","status":"used","default":true},
+      {"key":"popup.closeButton","type":"boolean","widget":"checkbox","help":"Affiche la croix de fermeture de la bulle","status":"used","default":false}
+    ]
+    },
+    "filter": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le panneau de filtre (opt-out ; ex-`ui.showFilterPanel`).","status":"used","default":true},
+      {"key":"title","type":"string","widget":"text","help":"Titre du panneau (ex-`searchConfig.title`).","status":"used"},
+      {"key":"fields","type":"array","widget":"collection","help":"Champs filtrables (ex-`searchConfig.filters[]`, généralisés 6 kinds).","status":"used","collection":"list"},
+      {"key":"actions.applyLabel","type":"string","widget":"text","help":"Libellé bouton Appliquer (ex-`searchConfig.actions.applyLabel`).","status":"used"},
+      {"key":"actions.resetLabel","type":"string","widget":"text","help":"Libellé bouton Réinitialiser (ex-`searchConfig.actions.resetLabel`).","status":"used"}
+    ]
+    },
+    "geocoding": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Monte/masque le contrôle de recherche d'adresse.","status":"used","default":false},
+      {"key":"provider","type":"polymorphic","widget":"json","help":"Sélectionne le ou les services.","status":"used","default":"addok"},
+      {"key":"countrycodes","type":"string","widget":"text","help":"Filtre pays","status":"used"},
+      {"key":"bbox","type":"polymorphic","widget":"json","help":"Biais de proximité (addok) / filtre (nominatim/photon).","status":"used"},
+      {"key":"debounceMs","type":"number","widget":"number","help":"Délai anti-rebond avant requête.","status":"partial","default":300,"advanced":true},
+      {"key":"minChars","type":"number","widget":"number","help":"Longueur min.","status":"partial","default":3},
+      {"key":"resultLimit","type":"number","widget":"number","help":"Nombre de suggestions demandées au fournisseur et affichées","status":"used","default":5},
+      {"key":"position","type":"string","widget":"text","help":"Coin de la carte où se pose le contrôle","status":"used","default":"top-left"},
+      {"key":"placeholder","type":"string","widget":"text","help":"Texte du champ de recherche vide","status":"used"},
+      {"key":"flyToZoom","type":"number","widget":"number","help":"Zoom appliqué en centrant la carte sur le résultat choisi","status":"used","default":15}
+    ]
+    },
+    "geolocation": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Master gate du bouton GPS (opt-out ; ex-`ui.showGeolocation`).","status":"used","default":true},
+      {"key":"position","type":"string","widget":"text","help":"Position du bouton.","status":"used","default":"topleft"}
+    ]
+    },
+    "isochrone": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin.","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton de barre d'outils","status":"used","default":true},
+      {"key":"provider","type":"string","widget":"text","help":"Moteur interrogé.","status":"used","default":"valhalla"},
+      {"key":"endpoint","type":"string","widget":"url","help":"Adresse du moteur.","status":"used","default":""},
+      {"key":"timeoutMs","type":"number","widget":"number","help":"Délai accordé au moteur, par requête, remis au fournisseur.","status":"used","default":10000,"advanced":true},
+      {"key":"mode","type":"string","widget":"text","help":"Mode proposé d'abord.","status":"used","default":"car"},
+      {"key":"modes","type":"polymorphic","widget":"json","help":"Modes proposés.","status":"used","default":["car","foot","bike"]},
+      {"key":"durations","type":"polymorphic","widget":"json","help":"Durées proposées, en minutes, triées.","status":"used","default":[5,10,15]},
+      {"key":"maxLayers","type":"number","widget":"number","help":"Plafond de zones affichées.","status":"used","default":8},
+      {"key":"zIndex","type":"number","widget":"number","help":"Rang de base des zones parmi les couches du profil","status":"used","default":50},
+      {"key":"palette","type":"polymorphic","widget":"json","help":"Couleurs données aux zones.","status":"used","default":["#3987e5","#d95926","#199e70","#c98500","#d55181","#008300","#9085e9","#e66767"]},
+      {"key":"fillOpacity","type":"number","widget":"number","help":"Opacité initiale du fond d'une zone","status":"used","default":0.25}
+    ]
+    },
+    "labels": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active les étiquettes texte par couche (opt-out).","status":"used","default":true}
+    ]
+    },
+    "language-switcher": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche le bouton de langue","status":"used","default":false},
+      {"key":"display","type":"string","widget":"text","help":"Emoji régional, ou code de langue","status":"used","default":"flag"},
+      {"key":"languages","type":"array","widget":"json","help":"Restreint la liste offerte","status":"used","default":[]}
+    ]
+    },
+    "legend": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active la légende (opt-out ; ex-`ui.showLegend`).","status":"used","default":true},
+      {"key":"title","type":"string","widget":"text","help":"Titre du contrôle + panneaux (réveillé ; ex-`legendConfig.title`).","status":"used","default":"Légende"},
+      {"key":"position","type":"string","widget":"dropdown","help":"Placement du contrôle (réveillé ; ex-`legendConfig.position`).","status":"used","default":"bottomleft","enum":["bottomleft","bottomright","topleft","topright"]},
+      {"key":"collapsedByDefault","type":"boolean","widget":"checkbox","help":"Légende repliée au chargement (réveillé ; ex-`legendConfig.collapsedByDefault`).","status":"used","default":false}
+    ]
+    },
+    "map-access": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Action de barre « Entités de la carte » et `GeoLeaf.MapAccess` (opt-out ; l'éteindre retire l'accès clavier à la carte).","status":"used","default":true},
+      {"key":"maxListed","type":"number","widget":"number","help":"Nombre maximal d'entités listées","status":"used","default":200},
+      {"key":"panStepPx","type":"number","widget":"number","help":"Pas de déplacement du pointeur clavier par flèche, en pixels (×4 avec Maj).","status":"used","default":100}
+    ]
+    },
+    "measure": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin mesure","status":"orphan","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Bouton mesure","status":"orphan","default":true},
+      {"key":"position","type":"string","widget":"text","help":"Position du bouton","status":"orphan","default":"left"},
+      {"key":"menuPosition","type":"polymorphic","widget":"json","help":"Ancre du sous-menu","status":"orphan","default":"top-left"},
+      {"key":"defaultDistanceUnit","type":"string","widget":"text","help":"Unité de distance par défaut","status":"orphan","default":"auto"},
+      {"key":"defaultAreaUnit","type":"string","widget":"text","help":"Unité de surface par défaut","status":"orphan","default":"auto"},
+      {"key":"snapPx","type":"number","widget":"number","help":"Tolérance d'accroche","status":"orphan","default":12},
+      {"key":"circleSteps","type":"number","widget":"number","help":"Segments d'approximation du cercle","status":"orphan","default":64},
+      {"key":"enabledTools","type":"array","widget":"json","help":"Outils de mesure","status":"orphan","default":["distance","rect","circle","polygon","gps","annotation-tooltip"]},
+      {"key":"tooltipDefaultSize.width","type":"number","widget":"number","help":"Largeur initiale d'une annotation-bulle","status":"orphan","default":160},
+      {"key":"tooltipDefaultSize.height","type":"number","widget":"number","help":"Hauteur initiale d'une annotation-bulle","status":"orphan","default":80},
+      {"key":"labelMaxChars","type":"number","widget":"number","help":"Longueur max d'un libellé d'annotation","status":"orphan","default":120},
+      {"key":"persist","type":"boolean","widget":"checkbox","help":"Persistance des mesures (localStorage)","status":"orphan","default":true},
+      {"key":"storageKey","type":"string","widget":"text","help":"Clé localStorage des mesures","status":"orphan","default":"geoleaf.measure.fc","advanced":true},
+      {"key":"maxFeatures","type":"number","widget":"number","help":"Nb max de mesures conservées","status":"orphan","default":500},
+      {"key":"gpsCloseThresholdM","type":"number","widget":"number","help":"Seuil de fermeture du tracé GPS","status":"orphan","default":15,"advanced":true},
+      {"key":"gpsMaxJumpMps","type":"number","widget":"number","help":"Saut GPS max accepté (anti-aberration)","status":"orphan","default":25,"advanced":true},
+      {"key":"decimals.distance","type":"number","widget":"number","help":"Décimales affichées (distance)","status":"orphan","default":0},
+      {"key":"decimals.area","type":"number","widget":"number","help":"Décimales affichées (surface)","status":"orphan","default":0},
+      {"key":"exportFileName","type":"string","widget":"text","help":"Nom du fichier d'export GeoJSON","status":"orphan","default":"mesures.geojson"}
+    ]
+    },
+    "navigation": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin","status":"used","default":true},
+      {"key":"arrivalRadiusMetres","type":"number","widget":"number","help":"Distance sous laquelle une étape compte comme atteinte.","status":"used","default":30},
+      {"key":"offRouteThresholdMetres","type":"number","widget":"number","help":"Distance au tracé au-delà de laquelle un relevé compte comme hors tracé","status":"used","default":40},
+      {"key":"confirmExit","type":"number","widget":"number","help":"Relevés consécutifs hors tracé avant de confirmer une sortie.","status":"used","default":3},
+      {"key":"confirmReturn","type":"number","widget":"number","help":"Relevés consécutifs sur tracé avant de confirmer un retour.","status":"used","default":2},
+      {"key":"retryAfterFixes","type":"number","widget":"number","help":"Relevés d'attente avant la première nouvelle tentative de recalcul","status":"used","default":2,"advanced":true},
+      {"key":"maxRetryFixes","type":"number","widget":"number","help":"Plafond de l'attente, qui double à chaque échec.","status":"used","default":8,"advanced":true},
+      {"key":"voiceEnabled","type":"boolean","widget":"checkbox","help":"État de DÉPART des annonces.","status":"used","default":true},
+      {"key":"voiceAnnounceAtMetres","type":"number","widget":"number","help":"Distance à laquelle une manœuvre est annoncée une première fois","status":"used","default":200},
+      {"key":"keepScreenAwake","type":"boolean","widget":"checkbox","help":"Maintient l'écran allumé pendant le guidage.","status":"used","default":true},
+      {"key":"followZoom","type":"number","widget":"number","help":"Zoom tenu pendant le suivi.","status":"used","default":17.5},
+      {"key":"followPitch","type":"number","widget":"number","help":"Inclinaison tenue pendant le suivi.","status":"used","default":60},
+      {"key":"cameraMaxTransitionMs","type":"number","widget":"number","help":"Plafond d'une transition de caméra, en ms.","status":"used","default":1000,"advanced":true}
+    ]
+    },
+    "offline": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Porte maîtresse : charge le moteur hors ligne (import dynamique) et ouvre téléchargement et synchronisation","status":"used","default":false},
+      {"key":"banner.enabled","type":"boolean","widget":"checkbox","help":"Monte le bandeau permanent de synchronisation","status":"used","default":true},
+      {"key":"drain.pollIntervalMs","type":"number","widget":"number","help":"Période du tic qui relance l'envoi des écritures en file","status":"used","default":60000,"advanced":true},
+      {"key":"dataOrigins","type":"array","widget":"json","help":"Origines que le profil DÉCLARE, avec leurs rôles et leur cachabilité.","status":"unknown","default":[]},
+      {"key":"cache.enableProfileCache","type":"boolean","widget":"checkbox","help":"Cache offline des données de profil (couches GeoJSON du profil)","status":"unknown","default":true},
+      {"key":"cache.enableTileCache","type":"boolean","widget":"checkbox","help":"Téléchargement des tuiles des fonds et des couches tuilées lors de la préparation hors-ligne.","status":"unknown","default":true},
+      {"key":"cache.maxCacheBytes","type":"number","widget":"number","help":"Budget d'éviction LRU du cache IndexedDB après téléchargement (`geoleaf:cache:evicted`)","status":"used","default":262144000,"min":0,"advanced":true},
+      {"key":"cache.maxTileCacheEntries","type":"number","widget":"number","help":"Budget, en nombre d'entrées, du cache de tuiles opportuniste du Service Worker (Cache API, `geoleaf-data-tiles`)","status":"used","default":2000,"min":0,"advanced":true}
+    ]
+    },
+    "permalink": {
+      "origin": "capability",
+      "params": [
+      {"key":"share.enabled","type":"boolean","widget":"checkbox","help":"Active le bouton Partager + le modal (opt-out ; ex-`ui.showShareButton`, ex-`modules.share`).","status":"used","default":true},
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active la synchronisation état ↔ URL (opt-out ; ex-`ui.permalink.enabled`).","status":"used","default":true},
+      {"key":"mode","type":"string","widget":"text","help":"Format d'encodage de l'URL (ex-`ui.permalink.mode`).","status":"used","default":"hash"},
+      {"key":"fields","type":"array","widget":"tags","help":"Champs d'état sérialisés dans l'URL.","status":"used","default":["layers","shownLayers","filter","categories","tags","rating","theme"]}
+    ]
+    },
+    "position-share": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Opt-in dur.","status":"used","default":false},
+      {"key":"mode","type":"string","widget":"text","help":"`auto` émet dès le boot, `manual` sur clic, `off` jamais","status":"used","default":"off"},
+      {"key":"transport","type":"string","widget":"text","help":"Choisit le transport.","status":"used","default":"http"},
+      {"key":"endpoint","type":"string","widget":"url","help":"URL du POST.","status":"used"},
+      {"key":"channel","type":"string","widget":"text","help":"Canal WebSocket.","status":"used"},
+      {"key":"intervalMs","type":"number","widget":"number","help":"Cadence d'émission","status":"used","default":30000,"advanced":true},
+      {"key":"minDistanceM","type":"number","widget":"number","help":"Sous ce déplacement, le point n'est pas émis.","status":"used","default":10},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche la pastille de barre d'outils","status":"used","default":true},
+      {"key":"receive.enabled","type":"boolean","widget":"checkbox","help":"Affiche les autres utilisateurs au boot (délégué à `realtime-layer`)","status":"used","default":false},
+      {"key":"receive.layerId","type":"string","widget":"text","help":"Couche cible de la réception.","status":"used"},
+      {"key":"longitudeField","type":"string","widget":"text","help":"Nom de la longitude dans ce que les transports intégrés envoient, jamais les deux","status":"used","default":"lng"},
+      {"key":"sendClientId","type":"boolean","widget":"checkbox","help":"`false` : la position part sans `clientId`","status":"used","default":true},
+      {"key":"resendAfterMs","type":"number","widget":"number","help":"Renvoie une position immobile passé ce délai, horodatée à l'envoi","status":"used","advanced":true},
+      {"key":"stopOnRefusal","type":"array","widget":"json","help":"Un `403` de l'un de ces codes arrête l'émetteur et émet `geoleaf:position-share:refused`","status":"used"}
+    ]
+    },
+    "print": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin impression","status":"orphan","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Bouton impression dans la barre","status":"orphan","default":true},
+      {"key":"position","type":"string","widget":"text","help":"Position du bouton","status":"orphan","default":"left"},
+      {"key":"defaultFormat","type":"string","widget":"text","help":"Format de page par défaut","status":"orphan","default":"A4"},
+      {"key":"availableFormats","type":"polymorphic","widget":"json","help":"Formats proposés","status":"orphan","default":["A4","A3"]},
+      {"key":"dpi","type":"number","widget":"number","help":"Résolution d'export","status":"orphan","default":300},
+      {"key":"availableDpi","type":"polymorphic","widget":"json","help":"DPI proposés","status":"orphan","default":[300]},
+      {"key":"margins.top","type":"number","widget":"number","help":"Marge haute","status":"orphan","default":10},
+      {"key":"margins.right","type":"number","widget":"number","help":"Marge droite","status":"orphan","default":10},
+      {"key":"margins.bottom","type":"number","widget":"number","help":"Marge basse","status":"orphan","default":10},
+      {"key":"margins.left","type":"number","widget":"number","help":"Marge gauche","status":"orphan","default":10},
+      {"key":"includeLegend","type":"boolean","widget":"checkbox","help":"Inclure la légende","status":"orphan","default":false},
+      {"key":"includeScale","type":"boolean","widget":"checkbox","help":"Inclure l'échelle","status":"orphan","default":true},
+      {"key":"includeNorthArrow","type":"boolean","widget":"checkbox","help":"Inclure la flèche nord","status":"orphan","default":true},
+      {"key":"includeAnnotations","type":"boolean","widget":"checkbox","help":"Inclure les annotations measure","status":"orphan","default":true},
+      {"key":"title","type":"string","widget":"text","help":"Titre du document","status":"orphan","default":""},
+      {"key":"exportFormats","type":"polymorphic","widget":"json","help":"Formats d'export","status":"orphan","default":["pdf","jpg"]},
+      {"key":"jpgQuality","type":"number","widget":"number","help":"Qualité JPG","status":"orphan","default":0.92},
+      {"key":"serverEndpoint","type":"string","widget":"url","help":"Endpoint de rendu serveur","status":"orphan"},
+      {"key":"serverHeaders","type":"object","widget":"json","help":"En-têtes du rendu serveur","status":"orphan","default":{}},
+      {"key":"forceServer","type":"boolean","widget":"checkbox","help":"Forcer le rendu serveur","status":"orphan","default":false},
+      {"key":"maxCanvasPxMobile","type":"number","widget":"number","help":"Plafond canvas mobile","status":"orphan","default":16000000}
+    ]
+    },
+    "profile-switcher": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche le sélecteur de profil","status":"used","default":false}
+    ]
+    },
+    "route": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le décorateur d'endpoints (opt-in ; sinon couches lignes rendues sans marqueurs).","status":"used","default":false},
+      {"key":"layers","type":"object","widget":"json","help":"Bindings par couche : marqueurs départ/arrivée stylés dérivés.","status":"used","default":{}},
+      {"key":"layers[].start","type":"object","widget":"json","help":"Style du marqueur de départ, fusionné sur le style intégré","status":"used"},
+      {"key":"layers[].end","type":"object","widget":"json","help":"Style du marqueur d'arrivée, fusionné sur le style intégré","status":"used"},
+      {"key":"layers[].showStart","type":"boolean","widget":"checkbox","help":"Affiche le marqueur de départ de chaque ligne de la couche","status":"used","default":true},
+      {"key":"layers[].showEnd","type":"boolean","widget":"checkbox","help":"Affiche le marqueur d'arrivée de chaque ligne de la couche","status":"used","default":true}
+    ]
+    },
+    "routing": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le point d'entrée dans la barre d'outils.","status":"used","default":false},
+      {"key":"provider","type":"string","widget":"text","help":"Moteur interrogé.","status":"used","default":"valhalla"},
+      {"key":"endpoint","type":"string","widget":"url","help":"Base URL du moteur.","status":"used","default":""},
+      {"key":"timeoutMs","type":"number","widget":"number","help":"Délai avant abandon de la requête (`AbortController`).","status":"used","default":10000,"advanced":true},
+      {"key":"profile","type":"string","widget":"text","help":"Mode de déplacement demandé au moteur.","status":"used","default":"car"},
+      {"key":"maxWaypoints","type":"number","widget":"number","help":"Plafond d'étapes.","status":"used","default":10},
+      {"key":"layerId","type":"string","widget":"text","help":"Couche où la géométrie est publiée.","status":"used","default":"routing-route"},
+      {"key":"labelField","type":"polymorphic","widget":"json","help":"Propriété(s) portant le libellé du POI, par ordre de préférence.","status":"used","default":"name"}
+    ]
+    },
+    "scale": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Master gate de l'échelle (opt-out ; ex-`ui.showScale`).","status":"used","default":true},
+      {"key":"scaleGraphic","type":"boolean","widget":"checkbox","help":"Échelle graphique (ex-`scaleConfig.scaleGraphic`).","status":"used","default":true},
+      {"key":"scaleNumeric","type":"boolean","widget":"checkbox","help":"Échelle numérique 1:n (ex-`scaleConfig.scaleNumeric`).","status":"used","default":true},
+      {"key":"scaleNumericEditable","type":"boolean","widget":"checkbox","help":"Échelle numérique éditable (ex-`scaleConfig.scaleNumericEditable`).","status":"used","default":true},
+      {"key":"scaleNivel","type":"boolean","widget":"checkbox","help":"Badge niveau de zoom (ex-`scaleConfig.scaleNivel`).","status":"used","default":true},
+      {"key":"position","type":"string","widget":"text","help":"Position du contrôle (ex-`scaleConfig.position`).","status":"used","default":"bottomleft"}
+    ]
+    },
+    "studio": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le plugin.","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton de barre d'outils","status":"used","default":true}
+    ]
+    },
+    "table": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active/monte le module Tableau.","status":"used","default":true},
+      {"key":"showButton","type":"boolean","widget":"checkbox","help":"Affiche le bouton/onglet tableau (ex-`ui.showTable`).","status":"used","default":true},
+      {"key":"defaultVisible","type":"boolean","widget":"checkbox","help":"Tableau ouvert au démarrage.","status":"used","default":false},
+      {"key":"pageSize","type":"number","widget":"number","help":"Orphelin : pagination non câblée, champ `@deprecated`.","status":"orphan"},
+      {"key":"maxRowsPerLayer","type":"number","widget":"number","help":"Plafond de lignes par couche, et la coupe le DIT (une fois par couche et par session)","status":"used","default":30000},
+      {"key":"enableExportButton","type":"boolean","widget":"checkbox","help":"Bouton d'export CSV.","status":"used","default":true},
+      {"key":"exportFormats","type":"array","widget":"json","help":"Formats offerts par le menu d'export, dans cet ordre.","status":"used","default":["geojson","csv","kml","gpx","excel"]},
+      {"key":"csvSeparator","type":"string","widget":"text","help":"Séparateur de colonnes de l'export CSV.","status":"used","default":","},
+      {"key":"csvIncludeGeometry","type":"boolean","widget":"checkbox","help":"Ajoute une colonne `__geometry` à l'export CSV.","status":"used","default":false},
+      {"key":"virtualScrolling","type":"boolean","widget":"checkbox","help":"la virtualisation se décide sur un SEUIL de lignes, jamais sur cette clé.","status":"unknown"},
+      {"key":"defaultHeight","type":"string","widget":"text","help":"Hauteur initiale du panneau.","status":"used","default":"40%"},
+      {"key":"minHeight","type":"string","widget":"text","help":"Hauteur min.","status":"used","default":"20%"},
+      {"key":"maxHeight","type":"string","widget":"text","help":"Hauteur max.","status":"used","default":"60%"},
+      {"key":"resizable","type":"boolean","widget":"checkbox","help":"Active la barre de redimensionnement.","status":"used","default":true}
+    ]
+    },
+    "taxonomy": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Opt-out.","status":"used","default":true},
+      {"key":"icons.spriteUrl","type":"string","widget":"url","help":"Sprite SVG injecté dans le DOM, puis rasterisé vers l'atlas MapLibre.","status":"used"},
+      {"key":"icons.symbolPrefix","type":"string","widget":"text","help":"Préfixe → id du `<symbol>`.","status":"used","default":""},
+      {"key":"icons.defaultIcon","type":"string","widget":"text","help":"Icône de repli quand la catégorie n'en résout aucune.","status":"used"},
+      {"key":"icons.iconSize","type":"number","widget":"number","help":"`icon-size` de la sous-couche symbol.","status":"used","default":0.5},
+      {"key":"icons.showOnMap","type":"boolean","widget":"checkbox","help":"Porte d'affichage des icônes de catégorie en légende","status":"used","default":true},
+      {"key":"taxonomies","type":"object","widget":"json","help":"Tables `valeur → symbole`.","status":"used"},
+      {"key":"layers","type":"object","widget":"json","help":"Bindings : quelles couches utilisent quelle taxonomie.","status":"used"},
+      {"key":"render.popup.showIconCategory","type":"boolean","widget":"checkbox","help":"Glyphe de catégorie devant le titre du popup.","status":"used","default":false},
+      {"key":"render.popup.showIconSubcategory","type":"boolean","widget":"checkbox","help":"Idem, glyphe de sous-catégorie (popup).","status":"used","default":false},
+      {"key":"render.popup.colorBadges","type":"boolean","widget":"checkbox","help":"Colore les pills cat/sous-cat du popup aux couleurs du `marker` de la catégorie.","status":"used","default":false},
+      {"key":"render.tooltip.showIconCategory","type":"boolean","widget":"checkbox","help":"Idem, surface tooltip (catégorie).","status":"used","default":false},
+      {"key":"render.tooltip.showIconSubcategory","type":"boolean","widget":"checkbox","help":"Idem, surface tooltip (sous-catégorie).","status":"used","default":false},
+      {"key":"render.tooltip.colorBadges","type":"boolean","widget":"checkbox","help":"Symétrie du schéma : le tooltip ne rend pas de pills aujourd'hui, la clé est prête.","status":"used","default":false},
+      {"key":"render.sidepanel.showIconCategory","type":"boolean","widget":"checkbox","help":"Idem, surface sidepanel (catégorie).","status":"used","default":false},
+      {"key":"render.sidepanel.showIconSubcategory","type":"boolean","widget":"checkbox","help":"Idem, surface sidepanel (sous-catégorie).","status":"used","default":false},
+      {"key":"render.sidepanel.colorBadges","type":"boolean","widget":"checkbox","help":"Colore les pills cat/sous-cat du sidepanel.","status":"used","default":false}
+    ]
+    },
+    "theme-palette": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche le bouton de palette","status":"used","default":false},
+      {"key":"default","type":"string","widget":"text","help":"Palette appliquée sans choix mémorisé, et palette fixe quand `enabled` vaut `false`","status":"used","default":"default","live":true},
+      {"key":"palettes","type":"array","widget":"json","help":"Palettes offertes","status":"used","default":[]}
+    ]
+    },
+    "theme-selector": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche la barre de sélection de thème (opt-in ; ex-`ui.showThemeSelector`).","status":"used","default":false}
+    ]
+    },
+    "theme-toggle": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Affiche le bouton bascule clair/sombre (opt-in ; ex-`ui.showThemeToggle`).","status":"used","default":false},
+      {"key":"position","type":"string","widget":"text","help":"Position du bouton.","status":"used","default":"topleft"}
+    ]
+    },
+    "toast-renderer": {
+      "origin": "capability",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"Active le renderer de toasts (opt-out ; sinon `GeoLeaf.notify`→`console.*`).","status":"used","default":true},
+      {"key":"showThemeApplied","type":"boolean","widget":"checkbox","help":"`false` : la notification « thème chargé » n'est pas affichée.","status":"used","default":true}
+    ]
+    }
+  },
+  "outside": ["geoleaf.config.json:debug","geoleaf.config.json:data.activeProfile","geoleaf.config.json:data.profilesBasePath","geoleaf.config.json:data.profileVersion","geoleaf.config.json:data.profileBundle","geoleaf.config.json:data.availableProfiles","geoleaf.config.json:data.enableProfilePoiMapping","geoleaf.config.json:data.useProfilePoiMapping","geoleaf.config.json:data.useMapping","geoleaf.config.json:logging.level","geoleaf.config.json:modules.*","geoleaf.config.json:modules.pwa.enabled","geoleaf.config.json:modules.pwa.name","geoleaf.config.json:modules.pwa.short_name","geoleaf.config.json:modules.pwa.description","geoleaf.config.json:modules.pwa.theme_color","geoleaf.config.json:modules.pwa.background_color","geoleaf.config.json:modules.pwa.installPrompt.enabled","geoleaf.config.json:modules.pwa.offlineDetector.enabled","geoleaf.config.json:modules.pwa.offlineDetector.badgePosition","geoleaf.config.json:modules.branding.enabled","geoleaf.config.json:modules.branding.text","geoleaf.config.json:modules.branding.position"]
+}

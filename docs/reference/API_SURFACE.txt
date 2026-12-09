@@ -980,12 +980,12 @@ CallSignature | @geoleaf-plugins/offline-ui.utils/size-format.formatSize.formatS
 CallSignature | @geoleaf-plugins/position-share.client-id.clearClientId.clearClientId | doc:3d71f424311c
 CallSignature | @geoleaf-plugins/position-share.client-id.getClientId.getClientId | doc:66b2e4d68a88
 CallSignature | @geoleaf-plugins/position-share.config.getPluginConfig.getPluginConfig | doc:59fe513c856c
-CallSignature | @geoleaf-plugins/position-share.config.validateConfig.validateConfig | doc:7f97cec77326
+CallSignature | @geoleaf-plugins/position-share.config.validateConfig.validateConfig | doc:3951a5bc2989
 CallSignature | @geoleaf-plugins/position-share.distance.distanceMetres.distanceMetres | doc:8b623fbcd674
 CallSignature | @geoleaf-plugins/position-share.distance.hasMovedEnough.hasMovedEnough | doc:a1550281860d
 CallSignature | @geoleaf-plugins/position-share.emitter.isEmitting.isEmitting | doc:d01bd854aedb
 CallSignature | @geoleaf-plugins/position-share.emitter.startEmission.startEmission | doc:ea5905adf779
-CallSignature | @geoleaf-plugins/position-share.emitter.stopEmission.stopEmission | doc:2c79b5834769
+CallSignature | @geoleaf-plugins/position-share.emitter.stopEmission.stopEmission | doc:3a6b81e2b227
 CallSignature | @geoleaf-plugins/position-share.emitter.toggleEmission.toggleEmission | doc:112069fc44ba
 CallSignature | @geoleaf-plugins/position-share.gps-watch.ensureWatch.ensureWatch | doc:0a4a448fe9af
 CallSignature | @geoleaf-plugins/position-share.gps-watch.isWatchActive.isWatchActive | doc:916934cfc158
@@ -1011,12 +1011,15 @@ CallSignature | @geoleaf-plugins/position-share.receive.stopReceive.stopReceive 
 CallSignature | @geoleaf-plugins/position-share.transports/builtins.registerBuiltinTransports.registerBuiltinTransports | doc:1f4417ac58d7
 CallSignature | @geoleaf-plugins/position-share.transports/contract.IPositionTransport.close.close | doc:51c4da42ad48
 CallSignature | @geoleaf-plugins/position-share.transports/contract.IPositionTransport.send.send | doc:16c355c8cd87
-CallSignature | @geoleaf-plugins/position-share.transports/http-transport.createHttpTransport.createHttpTransport | doc:ccb260b63d0e
+CallSignature | @geoleaf-plugins/position-share.transports/http-transport.createHttpTransport.createHttpTransport | doc:7ea48f7a6873
+CallSignature | @geoleaf-plugins/position-share.transports/refusal.positionRefused.positionRefused | doc:49878b831458
+CallSignature | @geoleaf-plugins/position-share.transports/refusal.refusalCodeOf.refusalCodeOf | doc:4e6be38e5a0f
 CallSignature | @geoleaf-plugins/position-share.transports/registry.PositionTransportFactory.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/position-share.transports/registry.registerTransport.registerTransport | doc:5255ee12f198
 CallSignature | @geoleaf-plugins/position-share.transports/registry.registeredTransports.registeredTransports | doc:b06c16a3d57f
 CallSignature | @geoleaf-plugins/position-share.transports/registry.resolveTransport.resolveTransport | doc:cf44659b1aeb
-CallSignature | @geoleaf-plugins/position-share.transports/ws-transport.createWsTransport.createWsTransport | doc:9976b8c6e56b
+CallSignature | @geoleaf-plugins/position-share.transports/wire.toWire.toWire | doc:9231e2218c33
+CallSignature | @geoleaf-plugins/position-share.transports/ws-transport.createWsTransport.createWsTransport | doc:8bdbf98b68e8
 CallSignature | @geoleaf-plugins/print.basemap-credit.readBasemapCredit.readBasemapCredit | doc:b00b2541a553
 CallSignature | @geoleaf-plugins/print.config.getPrintConfig.getPrintConfig | doc:48871884d719
 CallSignature | @geoleaf-plugins/print.emprise-result.buildEmpriseResult.buildEmpriseResult | doc:489ce3f8f1a1
@@ -1246,6 +1249,174 @@ CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers
 CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onPickOnMap.onPickOnMap | doc:f8f872b1d9e7
 CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels.refusal.refusal | doc:e76470d5c191
 CallSignature | @geoleaf-plugins/routing.ui/waypoint-input.createWaypointInput.createWaypointInput | doc:05934d1d12bb
+CallSignature | @geoleaf-plugins/studio.adapters/files.canConvert.canConvert | doc:d107daa730ad
+CallSignature | @geoleaf-plugins/studio.adapters/files.digestHex.digestHex | doc:382f210bff3c
+CallSignature | @geoleaf-plugins/studio.adapters/files.fileImportConverter.fileImportConverter | doc:9cc805c5196e
+CallSignature | @geoleaf-plugins/studio.adapters/files.sanitizeSvg.sanitizeSvg | doc:effddbf7ce23
+CallSignature | @geoleaf-plugins/studio.adapters/files.toDroppedFile.toDroppedFile | doc:aae59b3b4cd1
+CallSignature | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch.__type.__type | doc:3daf762bb23b
+CallSignature | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch.__type.__type | doc:3daf762bb23b
+CallSignature | @geoleaf-plugins/studio.adapters/http-probe.fetchCapabilities.fetchCapabilities | doc:c8a75258b306
+CallSignature | @geoleaf-plugins/studio.adapters/http-probe.probeSource.probeSource | doc:b13a908b2a47
+CallSignature | @geoleaf-plugins/studio.adapters/indexeddb-store.createIndexedDbAssetStore.createIndexedDbAssetStore | doc:d93aefaadb9f
+CallSignature | @geoleaf-plugins/studio.adapters/indexeddb-store.createIndexedDbStore.createIndexedDbStore | doc:5ce2c0cd1202
+CallSignature | @geoleaf-plugins/studio.app/controller.Controller.hasHistory.hasHistory | doc:a676a204352c
+CallSignature | @geoleaf-plugins/studio.app/controller.Controller.load.load | doc:41daf44e94f3
+CallSignature | @geoleaf-plugins/studio.app/controller.Controller.redo.redo | doc:-
+CallSignature | @geoleaf-plugins/studio.app/controller.Controller.undo.undo | doc:-
+CallSignature | @geoleaf-plugins/studio.app/controller.createController.createController | doc:f6de90d3f755
+CallSignature | @geoleaf-plugins/studio.app/data-actions.DataActions.basemap.basemap | doc:26c35c5cd9c8
+CallSignature | @geoleaf-plugins/studio.app/data-actions.DataActions.basemapService.basemapService | doc:af65a2346735
+CallSignature | @geoleaf-plugins/studio.app/data-actions.DataActions.importLayerFile.importLayerFile | doc:9eadda318083
+CallSignature | @geoleaf-plugins/studio.app/data-actions.DataActions.importSprite.importSprite | doc:c8e5bf3d198e
+CallSignature | @geoleaf-plugins/studio.app/data-actions.DataActions.source.source | doc:3cfe8a9d5caa
+CallSignature | @geoleaf-plugins/studio.app/data-actions.createDataActions.createDataActions | doc:a67a6e78b0e7
+CallSignature | @geoleaf-plugins/studio.app/studio-app.closeStudio.closeStudio | doc:8d3eb8a6451e
+CallSignature | @geoleaf-plugins/studio.app/studio-app.openStudio.openStudio | doc:b28916a18deb
+CallSignature | @geoleaf-plugins/studio.config.getPluginConfig.getPluginConfig | doc:4bad02e38b71
+CallSignature | @geoleaf-plugins/studio.domain/assets.assetFileName.assetFileName | doc:0806b646c16a
+CallSignature | @geoleaf-plugins/studio.domain/assets.layerDataDir.layerDataDir | doc:74c291c5c621
+CallSignature | @geoleaf-plugins/studio.domain/assets.readAsset.readAsset | doc:e837c08104cc
+CallSignature | @geoleaf-plugins/studio.domain/assets.totalAssetBytes.totalAssetBytes | doc:aeb287db2aec
+CallSignature | @geoleaf-plugins/studio.domain/assets.totalAssetBytes.totalAssetBytes.replaced.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.domain/basemap.basemapEntry.basemapEntry | doc:620835a3c656
+CallSignature | @geoleaf-plugins/studio.domain/basemap.basemapId.basemapId | doc:f4be5ea6e377
+CallSignature | @geoleaf-plugins/studio.domain/commands/command.Command.apply.apply | doc:2e99a5fdfc63
+CallSignature | @geoleaf-plugins/studio.domain/commands/command.withAssets.withAssets | doc:633a221b7f0a
+CallSignature | @geoleaf-plugins/studio.domain/commands/command.withFiles.withFiles | doc:2ed7f29b4bba
+CallSignature | @geoleaf-plugins/studio.domain/commands/override.fileWithValue.fileWithValue | doc:8da43134f155
+CallSignature | @geoleaf-plugins/studio.domain/commands/override.fileWithout.fileWithout | doc:77bf279ec300
+CallSignature | @geoleaf-plugins/studio.domain/commands/override.setValue.setValue | doc:e3c7a8d32ced
+CallSignature | @geoleaf-plugins/studio.domain/commands/override.switchOff.switchOff | doc:5db5620079f4
+CallSignature | @geoleaf-plugins/studio.domain/commands/source.declareSource.declareSource | doc:abd3ca444365
+CallSignature | @geoleaf-plugins/studio.domain/commands/source.layerAssets.layerAssets | doc:437b652f2ee7
+CallSignature | @geoleaf-plugins/studio.domain/commands/source.putAsset.putAsset | doc:dac226521dfc
+CallSignature | @geoleaf-plugins/studio.domain/commands/source.removeAsset.removeAsset | doc:5a45d2774af5
+CallSignature | @geoleaf-plugins/studio.domain/commands/source.setRealtime.setRealtime | doc:ca0641484f4b
+CallSignature | @geoleaf-plugins/studio.domain/commands/structure.addLayer.addLayer | doc:cf2c2b6525f5
+CallSignature | @geoleaf-plugins/studio.domain/commands/structure.addModule.addModule | doc:bdd7cd0e65bf
+CallSignature | @geoleaf-plugins/studio.domain/commands/structure.checkNewLayerId.checkNewLayerId | doc:596d40db4ca8
+CallSignature | @geoleaf-plugins/studio.domain/commands/structure.checkNewModuleId.checkNewModuleId | doc:ad34b11e0ac7
+CallSignature | @geoleaf-plugins/studio.domain/commands/structure.removeLayer.removeLayer | doc:ecae306d2db7
+CallSignature | @geoleaf-plugins/studio.domain/commands/structure.removeModule.removeModule | doc:eac841a3525e
+CallSignature | @geoleaf-plugins/studio.domain/draft.coreFileNames.coreFileNames | doc:fa1b81dd0e89
+CallSignature | @geoleaf-plugins/studio.domain/draft.createEmptyDraft.createEmptyDraft | doc:c8c84b4ed12e
+CallSignature | @geoleaf-plugins/studio.domain/draft.createFile.createFile | doc:aa5a40daa6be
+CallSignature | @geoleaf-plugins/studio.domain/draft.layerIds.layerIds | doc:f7af25477376
+CallSignature | @geoleaf-plugins/studio.domain/draft.moduleIds.moduleIds | doc:c47c66597a56
+CallSignature | @geoleaf-plugins/studio.domain/inspect.readSummary.readSummary | doc:34712387817e
+CallSignature | @geoleaf-plugins/studio.domain/inspect.summarize.summarize | doc:96d53a3de2b3
+CallSignature | @geoleaf-plugins/studio.domain/json-pointer.formatPointer.formatPointer | doc:b2368032b7b6
+CallSignature | @geoleaf-plugins/studio.domain/json-pointer.getAt.getAt | doc:ee5fd4a8b8a3
+CallSignature | @geoleaf-plugins/studio.domain/json-pointer.isKeyPointer.isKeyPointer | doc:193c6db676c9
+CallSignature | @geoleaf-plugins/studio.domain/json-pointer.parsePointer.parsePointer | doc:b56a885d7e48
+CallSignature | @geoleaf-plugins/studio.domain/json-pointer.removeAt.removeAt | doc:ddd74a0ee2de
+CallSignature | @geoleaf-plugins/studio.domain/json-pointer.setAt.setAt | doc:188655573549
+CallSignature | @geoleaf-plugins/studio.domain/json.isJsonObject.isJsonObject | doc:7f644371a0bf
+CallSignature | @geoleaf-plugins/studio.domain/json.isUnsafeKey.isUnsafeKey | doc:40b6223e050f
+CallSignature | @geoleaf-plugins/studio.domain/json.sameJson.sameJson | doc:184e97b64887
+CallSignature | @geoleaf-plugins/studio.domain/json.sanitizeJson.sanitizeJson | doc:d98cb47d0dfd
+CallSignature | @geoleaf-plugins/studio.domain/materialize.DefaultLookup.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.domain/materialize.keyState.keyState | doc:a43a9899ae91
+CallSignature | @geoleaf-plugins/studio.domain/materialize.materialize.materialize | doc:8e71bc6237ab
+CallSignature | @geoleaf-plugins/studio.domain/paths.isIdentifier.isIdentifier | doc:89b451d80284
+CallSignature | @geoleaf-plugins/studio.domain/paths.isSafeProfilePath.isSafeProfilePath | doc:2e70413e9130
+CallSignature | @geoleaf-plugins/studio.domain/paths.layerConfigPath.layerConfigPath | doc:97ad0a6131d4
+CallSignature | @geoleaf-plugins/studio.domain/paths.moduleFilePath.moduleFilePath | doc:556afc46b9cb
+CallSignature | @geoleaf-plugins/studio.domain/session.execute.execute | doc:dcc64149a4a4
+CallSignature | @geoleaf-plugins/studio.domain/session.modifiedPaths.modifiedPaths | doc:a1e89496527d
+CallSignature | @geoleaf-plugins/studio.domain/session.redo.redo | doc:762cfd78b50f
+CallSignature | @geoleaf-plugins/studio.domain/session.startSession.startSession | doc:09c7eaa5ed0a
+CallSignature | @geoleaf-plugins/studio.domain/session.undo.undo | doc:56412cc9e899
+CallSignature | @geoleaf-plugins/studio.domain/snapshot.fromSnapshot.fromSnapshot | doc:b762469cfbf6
+CallSignature | @geoleaf-plugins/studio.domain/snapshot.toSnapshot.toSnapshot | doc:13d61e5bb552
+CallSignature | @geoleaf-plugins/studio.domain/source.pluginsRequiredBy.pluginsRequiredBy | doc:6733ac9c29d6
+CallSignature | @geoleaf-plugins/studio.domain/source.readsGeoJson.readsGeoJson | doc:3688a8bd72ee
+CallSignature | @geoleaf-plugins/studio.domain/source.sourceEntries.sourceEntries | doc:bd5fe0153e12
+CallSignature | @geoleaf-plugins/studio.domain/source.sourceKindOf.sourceKindOf | doc:2e98c7f837be
+CallSignature | @geoleaf-plugins/studio.domain/tree.childrenOf.childrenOf | doc:20dafde2d0f0
+CallSignature | @geoleaf-plugins/studio.domain/tree.normalizeRoute.normalizeRoute | doc:8c01e3295916
+CallSignature | @geoleaf-plugins/studio.domain/url-policy.checkUrl.checkUrl | doc:56a1c14f9fa3
+CallSignature | @geoleaf-plugins/studio.domain/url-policy.maskUrl.maskUrl | doc:f2ade3dde50c
+CallSignature | @geoleaf-plugins/studio.public-api.buildPublicApi.buildPublicApi | doc:dd4302290620
+CallSignature | @geoleaf-plugins/studio.public-api.buildPublicApi.buildPublicApi.__type.close.close | doc:d5505f6f7645
+CallSignature | @geoleaf-plugins/studio.public-api.buildPublicApi.buildPublicApi.__type.open.open | doc:a0ad009788ad
+CallSignature | @geoleaf-plugins/studio.services/capabilities.readCapabilities.readCapabilities | doc:b579e862a3b7
+CallSignature | @geoleaf-plugins/studio.services/descriptor.defaultsOf.defaultsOf | doc:3b9312781f04
+CallSignature | @geoleaf-plugins/studio.services/descriptor.entryFor.entryFor | doc:a4d6ae6019e0
+CallSignature | @geoleaf-plugins/studio.services/descriptor.loadDescriptor.loadDescriptor | doc:08f71ae475a1
+CallSignature | @geoleaf-plugins/studio.services/descriptor.pointerOf.pointerOf | doc:e52faad5902a
+CallSignature | @geoleaf-plugins/studio.services/import.DroppedFile.read.read | doc:12c519e58359
+CallSignature | @geoleaf-plugins/studio.services/import.ImportDeps.convert.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.services/import.ImportDeps.sanitizeSvg.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.services/import.importFile.importFile | doc:21083d485514
+CallSignature | @geoleaf-plugins/studio.services/persistence.AssetStore.get.get | doc:a28609daaa3a
+CallSignature | @geoleaf-plugins/studio.services/persistence.AssetStore.prune.prune | doc:951570e74c18
+CallSignature | @geoleaf-plugins/studio.services/persistence.AssetStore.put.put | doc:7e786baec7c6
+CallSignature | @geoleaf-plugins/studio.services/persistence.Autosave.flush.flush | doc:ca20aab98722
+CallSignature | @geoleaf-plugins/studio.services/persistence.Autosave.forget.forget | doc:e4b7b7dec02b
+CallSignature | @geoleaf-plugins/studio.services/persistence.Autosave.schedule.schedule | doc:02a796025d49
+CallSignature | @geoleaf-plugins/studio.services/persistence.DraftStore.clear.clear | doc:2427fe3d7948
+CallSignature | @geoleaf-plugins/studio.services/persistence.DraftStore.read.read | doc:c641c75fcf27
+CallSignature | @geoleaf-plugins/studio.services/persistence.DraftStore.write.write | doc:75046046cf8d
+CallSignature | @geoleaf-plugins/studio.services/persistence.createAutosave.createAutosave | doc:86249cb48746
+CallSignature | @geoleaf-plugins/studio.services/persistence.createAutosave.createAutosave.onError.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.services/persistence.createMemoryAssetStore.createMemoryAssetStore | doc:632c8b79e2b3
+CallSignature | @geoleaf-plugins/studio.services/persistence.restoreDraft.restoreDraft | doc:0c3176606d7d
+CallSignature | @geoleaf-plugins/studio.studio-api.closeStudio.closeStudio | doc:b1848399ab17
+CallSignature | @geoleaf-plugins/studio.studio-api.openStudio.openStudio | doc:5042e306eb83
+CallSignature | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard.renderBasemapWizard | doc:25b3295a2d6d
+CallSignature | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard.renderBasemapWizard.act.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab | doc:9a5bc3982a0e
+CallSignature | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onFile.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onSource.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab.renderIconsTab | doc:875743806f8e
+CallSignature | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab.renderIconsTab.onFile.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/dom.actionButton.actionButton | doc:d2a20eedd217
+CallSignature | @geoleaf-plugins/studio.ui/dom.actionButton.actionButton.onClick.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/dom.labelWith.labelWith | doc:632e397118b3
+CallSignature | @geoleaf-plugins/studio.ui/dom.textEl.textEl | doc:6ee9975da998
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.button.button | doc:cc6dbc6c53fa
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.button.button.onClick.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.field.field | doc:4c0140c0acf6
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.keepTyped.keepTyped | doc:3bd4949a8e9a
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.keepTyped.keepTyped.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.keyWarnings.keyWarnings | doc:fd1443171f1a
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.outcomeList.outcomeList | doc:772dcb3cd4db
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.select.select | doc:a3d5adc61f50
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.tieTo.tieTo | doc:08a21a76a89a
+CallSignature | @geoleaf-plugins/studio.ui/form-parts.translated.translated | doc:954ee37f809c
+CallSignature | @geoleaf-plugins/studio.ui/inspector.renderInspector.renderInspector | doc:e8deeb1c166f
+CallSignature | @geoleaf-plugins/studio.ui/param-array.renderCollection.renderCollection | doc:ef01bae3090b
+CallSignature | @geoleaf-plugins/studio.ui/param-field.isDeprecated.isDeprecated | doc:d57aee50f6a2
+CallSignature | @geoleaf-plugins/studio.ui/param-field.registerFormComponents.registerFormComponents | doc:a3571b951e02
+CallSignature | @geoleaf-plugins/studio.ui/param-field.renderParam.renderParam | doc:e15b552a53a1
+CallSignature | @geoleaf-plugins/studio.ui/param-filters.initialFilters.initialFilters | doc:c2b20063e78a
+CallSignature | @geoleaf-plugins/studio.ui/param-filters.matches.matches | doc:a02865645eab
+CallSignature | @geoleaf-plugins/studio.ui/param-filters.renderFilterBar.renderFilterBar | doc:11eae2eeab68
+CallSignature | @geoleaf-plugins/studio.ui/param-filters.renderFilterBar.renderFilterBar.onChange.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/param-form.renderFileForm.renderFileForm | doc:4093f9b94735
+CallSignature | @geoleaf-plugins/studio.ui/param-json.renderJsonField.renderJsonField | doc:72dfd785f77d
+CallSignature | @geoleaf-plugins/studio.ui/shell.buildShell.buildShell | doc:23b966012ecf
+CallSignature | @geoleaf-plugins/studio.ui/shell.showResumeBanner.showResumeBanner | doc:a826b200275e
+CallSignature | @geoleaf-plugins/studio.ui/shell.showResumeBanner.showResumeBanner.choose.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/source-form.renderSourceForm.renderSourceForm | doc:f47dec069188
+CallSignature | @geoleaf-plugins/studio.ui/source-form.renderSourceForm.renderSourceForm.act.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addLayer.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addModule.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.basemap.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.check.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importLayerFile.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importSprite.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeLayer.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeModule.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.setValue.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.source.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.switchOff.__type.__type | doc:-
+CallSignature | @geoleaf-plugins/studio.ui/tab-content.renderPanel.renderPanel | doc:93b0710bbb9e
+CallSignature | @geoleaf-plugins/studio.ui/tabs.labelText.labelText | doc:833c37d28d42
+CallSignature | @geoleaf-plugins/studio.ui/tabs.renderTabBars.renderTabBars | doc:5f8e00c2b791
+CallSignature | @geoleaf-plugins/studio.ui/tabs.tabElementId.tabElementId | doc:647fc6bd589f
 CallSignature | @geoleaf-plugins/table.config.getPluginConfig.getPluginConfig | doc:82e3f3a54c29
 CallSignature | @geoleaf-plugins/table.export-menu.createExportDropdown.createExportDropdown | doc:e68743f7801a
 CallSignature | @geoleaf-plugins/table.export-menu.createExportDropdown.createExportDropdown.onFormat.__type.__type | doc:-
@@ -1667,6 +1838,7 @@ CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.setLayout
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.setPaintAt.setPaintAt | doc:d0a143905ad7
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreBounds.toMapLibreBounds | doc:c0ca0455546f
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreLngLat.toMapLibreLngLat | doc:9e21fd2231bc
+CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreMaxBounds.toMapLibreMaxBounds | doc:af8f3e707125
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.withGeometryGuard.withGeometryGuard | doc:1a9d24feb3b4
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-selection-paint.applyCircleSelectionPaint.applyCircleSelectionPaint | doc:47e177be0a01
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-selection-paint.applyLineSelectionPaint.applyLineSelectionPaint | doc:17d516e5fdaf
@@ -1685,6 +1857,7 @@ CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCi
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint | doc:db4810b0b670
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillExtrusionPaint.toFillExtrusionPaint | doc:226276bda80d
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint.toFillPaint | doc:e9009ec163b2
+CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toHitPaint.toHitPaint | doc:5739ae9e76a8
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toLineLayout.toLineLayout | doc:ee8b786b5d8a
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toLinePaint.toLinePaint | doc:9319ea03429b
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.StyleTransform.__type.__type | doc:-
@@ -1751,9 +1924,9 @@ CallSignature | GeoLeaf Core API.app/boot-install.installBoot.installBoot | doc:
 CallSignature | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule.destroy.destroy | doc:8b1a6d18f102
 CallSignature | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule.init.init | doc:f2a22d72c888
 CallSignature | GeoLeaf Core API.app/boot-modules/core-map-lifecycle.CoreMapLifecycle.__type._reset._reset | doc:29070a5ccc0c
-CallSignature | GeoLeaf Core API.app/boot-modules/core-map-lifecycle.CoreMapLifecycle.__type.init.init | doc:0061f5209e71
+CallSignature | GeoLeaf Core API.app/boot-modules/core-map-lifecycle.CoreMapLifecycle.__type.init.init | doc:f9988b2c6d85
 CallSignature | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.destroy.destroy | doc:8b1a6d18f102
-CallSignature | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.init.init | doc:f2a22d72c888
+CallSignature | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.init.init | doc:9aa074b8847d
 CallSignature | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.destroy.destroy | doc:8b1a6d18f102
 CallSignature | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.init.init | doc:f2a22d72c888
 CallSignature | GeoLeaf Core API.app/boot-modules/shared.module.SharedModule.destroy.destroy | doc:8b1a6d18f102
@@ -3456,6 +3629,7 @@ CallSignature | GeoLeaf Core API.kernel/geojson/declared-fields.kernelDeclaredFi
 CallSignature | GeoLeaf Core API.kernel/geojson/declared-fields.sampleFeatures.sampleFeatures | doc:f7594062f233
 CallSignature | GeoLeaf Core API.kernel/geojson/feature-interaction.bindFeatureInteractionEvents.bindFeatureInteractionEvents | doc:fa0daaffd099
 CallSignature | GeoLeaf Core API.kernel/geojson/feature-interaction.rebindFeatureInteractionEvents.rebindFeatureInteractionEvents | doc:46513a9dfc16
+CallSignature | GeoLeaf Core API.kernel/geojson/feature-interaction.resolveLineHitTolerance.resolveLineHitTolerance | doc:1a23ebddb694
 CallSignature | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateFeature.validateFeature | doc:-
 CallSignature | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateFeatureCollection.validateFeatureCollection | doc:-
 CallSignature | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateGeometry.validateGeometry | doc:-
@@ -4029,6 +4203,7 @@ CallSignature | GeoLeaf Core API.utils/general/timer-manager.TimerManager.setTim
 CallSignature | GeoLeaf Core API.utils/general/timer-manager.TimerManager.setTimeout.setTimeout.callback.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.utils/general/type-guards.asArray.asArray | doc:27370ef0e809
 CallSignature | GeoLeaf Core API.utils/general/type-guards.asObject.asObject | doc:86fbca283815
+CallSignature | GeoLeaf Core API.utils/general/type-guards.isElement.isElement | doc:46a18a9fef90
 CallSignature | GeoLeaf Core API.utils/general/utils-base.Utils.__type.compareByOrder.__type.__type | doc:219919da0e9b
 CallSignature | GeoLeaf Core API.utils/general/utils-base.Utils.__type.debounce.__type.__type | doc:2b0ab06c5098
 CallSignature | GeoLeaf Core API.utils/general/utils-base.Utils.__type.debounce.__type.__type.__type.__type | doc:-
@@ -4208,6 +4383,7 @@ Class | @geoleaf-plugins/websocket.send-queue.SendQueue | doc:27057436ab16
 Class | @geoleaf-plugins/websocket.transports/native-ws.transport.NativeWsTransport | doc:dff85e5fc2bf
 Class | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter | doc:20580ac921a6
 Class | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry | doc:e93748a6838c
+Class | GeoLeaf Core API.app/boot-failure.SignalledBootFailure | doc:71c93b019f34
 Class | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule | doc:868250c9bfed
 Class | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule | doc:aee69d89464b
 Class | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule | doc:72f638f74d8a
@@ -4283,6 +4459,7 @@ Constructor | @geoleaf-plugins/websocket.send-queue.SendQueue.constructor | doc:
 Constructor | @geoleaf-plugins/websocket.transports/native-ws.transport.NativeWsTransport.constructor | doc:-
 Constructor | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.constructor | doc:-
 Constructor | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.constructor | doc:-
+Constructor | GeoLeaf Core API.app/boot-failure.SignalledBootFailure.constructor | doc:-
 Constructor | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule.constructor | doc:-
 Constructor | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.constructor | doc:-
 Constructor | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.constructor | doc:-
@@ -4361,6 +4538,8 @@ ConstructorSignature | @geoleaf-plugins/websocket.send-queue.SendQueue.construct
 ConstructorSignature | @geoleaf-plugins/websocket.transports/native-ws.transport.NativeWsTransport.constructor.NativeWsTransport | doc:-
 ConstructorSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.constructor.MaplibreAdapter | doc:-
 ConstructorSignature | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.MaplibreLayerRegistry.constructor.MaplibreLayerRegistry | doc:-
+ConstructorSignature | GeoLeaf Core API.app/boot-failure.SignalledBootFailure.constructor.SignalledBootFailure | doc:-
+ConstructorSignature | GeoLeaf Core API.app/boot-failure.SignalledBootFailure.constructor.SignalledBootFailure | doc:-
 ConstructorSignature | GeoLeaf Core API.app/boot-modules/config.module.ConfigModule.constructor.ConfigModule | doc:-
 ConstructorSignature | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.constructor.CoreMapModule | doc:-
 ConstructorSignature | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.constructor.GeoJSONModule | doc:-
@@ -4932,9 +5111,12 @@ Function | @geoleaf-plugins/position-share.receive.showOthers | doc:-
 Function | @geoleaf-plugins/position-share.receive.stopReceive | doc:-
 Function | @geoleaf-plugins/position-share.transports/builtins.registerBuiltinTransports | doc:-
 Function | @geoleaf-plugins/position-share.transports/http-transport.createHttpTransport | doc:-
+Function | @geoleaf-plugins/position-share.transports/refusal.positionRefused | doc:-
+Function | @geoleaf-plugins/position-share.transports/refusal.refusalCodeOf | doc:-
 Function | @geoleaf-plugins/position-share.transports/registry.registerTransport | doc:-
 Function | @geoleaf-plugins/position-share.transports/registry.registeredTransports | doc:-
 Function | @geoleaf-plugins/position-share.transports/registry.resolveTransport | doc:-
+Function | @geoleaf-plugins/position-share.transports/wire.toWire | doc:-
 Function | @geoleaf-plugins/position-share.transports/ws-transport.createWsTransport | doc:-
 Function | @geoleaf-plugins/print.basemap-credit.readBasemapCredit | doc:-
 Function | @geoleaf-plugins/print.config.getPrintConfig | doc:-
@@ -5068,6 +5250,124 @@ Function | @geoleaf-plugins/routing.ui/attribution.showRouteAttribution | doc:-
 Function | @geoleaf-plugins/routing.ui/itinerary-panel.openItineraryPanel | doc:-
 Function | @geoleaf-plugins/routing.ui/step-list.createStepList | doc:-
 Function | @geoleaf-plugins/routing.ui/waypoint-input.createWaypointInput | doc:-
+Function | @geoleaf-plugins/studio.adapters/files.canConvert | doc:-
+Function | @geoleaf-plugins/studio.adapters/files.digestHex | doc:-
+Function | @geoleaf-plugins/studio.adapters/files.fileImportConverter | doc:-
+Function | @geoleaf-plugins/studio.adapters/files.sanitizeSvg | doc:-
+Function | @geoleaf-plugins/studio.adapters/files.toDroppedFile | doc:-
+Function | @geoleaf-plugins/studio.adapters/http-probe.fetchCapabilities | doc:-
+Function | @geoleaf-plugins/studio.adapters/http-probe.probeSource | doc:-
+Function | @geoleaf-plugins/studio.adapters/indexeddb-store.createIndexedDbAssetStore | doc:-
+Function | @geoleaf-plugins/studio.adapters/indexeddb-store.createIndexedDbStore | doc:-
+Function | @geoleaf-plugins/studio.app/controller.createController | doc:-
+Function | @geoleaf-plugins/studio.app/data-actions.createDataActions | doc:-
+Function | @geoleaf-plugins/studio.app/studio-app.closeStudio | doc:-
+Function | @geoleaf-plugins/studio.app/studio-app.openStudio | doc:-
+Function | @geoleaf-plugins/studio.config.getPluginConfig | doc:-
+Function | @geoleaf-plugins/studio.domain/assets.assetFileName | doc:-
+Function | @geoleaf-plugins/studio.domain/assets.layerDataDir | doc:-
+Function | @geoleaf-plugins/studio.domain/assets.readAsset | doc:-
+Function | @geoleaf-plugins/studio.domain/assets.totalAssetBytes | doc:-
+Function | @geoleaf-plugins/studio.domain/basemap.basemapEntry | doc:-
+Function | @geoleaf-plugins/studio.domain/basemap.basemapId | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/command.withAssets | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/command.withFiles | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/override.fileWithValue | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/override.fileWithout | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/override.setValue | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/override.switchOff | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/source.declareSource | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/source.layerAssets | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/source.putAsset | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/source.removeAsset | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/source.setRealtime | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/structure.addLayer | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/structure.addModule | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/structure.checkNewLayerId | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/structure.checkNewModuleId | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/structure.removeLayer | doc:-
+Function | @geoleaf-plugins/studio.domain/commands/structure.removeModule | doc:-
+Function | @geoleaf-plugins/studio.domain/draft.coreFileNames | doc:-
+Function | @geoleaf-plugins/studio.domain/draft.createEmptyDraft | doc:-
+Function | @geoleaf-plugins/studio.domain/draft.createFile | doc:-
+Function | @geoleaf-plugins/studio.domain/draft.layerIds | doc:-
+Function | @geoleaf-plugins/studio.domain/draft.moduleIds | doc:-
+Function | @geoleaf-plugins/studio.domain/inspect.readSummary | doc:-
+Function | @geoleaf-plugins/studio.domain/inspect.summarize | doc:-
+Function | @geoleaf-plugins/studio.domain/json-pointer.formatPointer | doc:-
+Function | @geoleaf-plugins/studio.domain/json-pointer.getAt | doc:-
+Function | @geoleaf-plugins/studio.domain/json-pointer.isKeyPointer | doc:-
+Function | @geoleaf-plugins/studio.domain/json-pointer.parsePointer | doc:-
+Function | @geoleaf-plugins/studio.domain/json-pointer.removeAt | doc:-
+Function | @geoleaf-plugins/studio.domain/json-pointer.setAt | doc:-
+Function | @geoleaf-plugins/studio.domain/json.isJsonObject | doc:-
+Function | @geoleaf-plugins/studio.domain/json.isUnsafeKey | doc:-
+Function | @geoleaf-plugins/studio.domain/json.sameJson | doc:-
+Function | @geoleaf-plugins/studio.domain/json.sanitizeJson | doc:-
+Function | @geoleaf-plugins/studio.domain/materialize.keyState | doc:-
+Function | @geoleaf-plugins/studio.domain/materialize.materialize | doc:-
+Function | @geoleaf-plugins/studio.domain/paths.isIdentifier | doc:-
+Function | @geoleaf-plugins/studio.domain/paths.isSafeProfilePath | doc:-
+Function | @geoleaf-plugins/studio.domain/paths.layerConfigPath | doc:-
+Function | @geoleaf-plugins/studio.domain/paths.moduleFilePath | doc:-
+Function | @geoleaf-plugins/studio.domain/session.execute | doc:-
+Function | @geoleaf-plugins/studio.domain/session.modifiedPaths | doc:-
+Function | @geoleaf-plugins/studio.domain/session.redo | doc:-
+Function | @geoleaf-plugins/studio.domain/session.startSession | doc:-
+Function | @geoleaf-plugins/studio.domain/session.undo | doc:-
+Function | @geoleaf-plugins/studio.domain/snapshot.fromSnapshot | doc:-
+Function | @geoleaf-plugins/studio.domain/snapshot.toSnapshot | doc:-
+Function | @geoleaf-plugins/studio.domain/source.pluginsRequiredBy | doc:-
+Function | @geoleaf-plugins/studio.domain/source.readsGeoJson | doc:-
+Function | @geoleaf-plugins/studio.domain/source.sourceEntries | doc:-
+Function | @geoleaf-plugins/studio.domain/source.sourceKindOf | doc:-
+Function | @geoleaf-plugins/studio.domain/tree.childrenOf | doc:-
+Function | @geoleaf-plugins/studio.domain/tree.normalizeRoute | doc:-
+Function | @geoleaf-plugins/studio.domain/url-policy.checkUrl | doc:-
+Function | @geoleaf-plugins/studio.domain/url-policy.maskUrl | doc:-
+Function | @geoleaf-plugins/studio.public-api.buildPublicApi | doc:-
+Function | @geoleaf-plugins/studio.services/capabilities.readCapabilities | doc:-
+Function | @geoleaf-plugins/studio.services/descriptor.defaultsOf | doc:-
+Function | @geoleaf-plugins/studio.services/descriptor.entryFor | doc:-
+Function | @geoleaf-plugins/studio.services/descriptor.loadDescriptor | doc:-
+Function | @geoleaf-plugins/studio.services/descriptor.pointerOf | doc:-
+Function | @geoleaf-plugins/studio.services/import.importFile | doc:-
+Function | @geoleaf-plugins/studio.services/persistence.createAutosave | doc:-
+Function | @geoleaf-plugins/studio.services/persistence.createMemoryAssetStore | doc:-
+Function | @geoleaf-plugins/studio.services/persistence.restoreDraft | doc:-
+Function | @geoleaf-plugins/studio.studio-api.closeStudio | doc:-
+Function | @geoleaf-plugins/studio.studio-api.openStudio | doc:-
+Function | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard | doc:-
+Function | @geoleaf-plugins/studio.ui/data-tab.renderDataTab | doc:-
+Function | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab | doc:-
+Function | @geoleaf-plugins/studio.ui/dom.actionButton | doc:-
+Function | @geoleaf-plugins/studio.ui/dom.labelWith | doc:-
+Function | @geoleaf-plugins/studio.ui/dom.textEl | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.button | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.field | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.keepTyped | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.keyWarnings | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.outcomeList | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.select | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.tieTo | doc:-
+Function | @geoleaf-plugins/studio.ui/form-parts.translated | doc:-
+Function | @geoleaf-plugins/studio.ui/inspector.renderInspector | doc:-
+Function | @geoleaf-plugins/studio.ui/param-array.renderCollection | doc:-
+Function | @geoleaf-plugins/studio.ui/param-field.isDeprecated | doc:-
+Function | @geoleaf-plugins/studio.ui/param-field.registerFormComponents | doc:-
+Function | @geoleaf-plugins/studio.ui/param-field.renderParam | doc:-
+Function | @geoleaf-plugins/studio.ui/param-filters.initialFilters | doc:-
+Function | @geoleaf-plugins/studio.ui/param-filters.matches | doc:-
+Function | @geoleaf-plugins/studio.ui/param-filters.renderFilterBar | doc:-
+Function | @geoleaf-plugins/studio.ui/param-form.renderFileForm | doc:-
+Function | @geoleaf-plugins/studio.ui/param-json.renderJsonField | doc:-
+Function | @geoleaf-plugins/studio.ui/shell.buildShell | doc:-
+Function | @geoleaf-plugins/studio.ui/shell.showResumeBanner | doc:-
+Function | @geoleaf-plugins/studio.ui/source-form.renderSourceForm | doc:-
+Function | @geoleaf-plugins/studio.ui/tab-content.renderPanel | doc:-
+Function | @geoleaf-plugins/studio.ui/tabs.labelText | doc:-
+Function | @geoleaf-plugins/studio.ui/tabs.renderTabBars | doc:-
+Function | @geoleaf-plugins/studio.ui/tabs.tabElementId | doc:-
 Function | @geoleaf-plugins/table.config.getPluginConfig | doc:-
 Function | @geoleaf-plugins/table.export-menu.createExportDropdown | doc:-
 Function | @geoleaf-plugins/table.export-menu.unbindExportDocListener | doc:-
@@ -5270,6 +5570,7 @@ Function | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.setLayoutAt | 
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.setPaintAt | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreBounds | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreLngLat | doc:-
+Function | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreMaxBounds | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.withGeometryGuard | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-selection-paint.applyCircleSelectionPaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-selection-paint.applyLineSelectionPaint | doc:-
@@ -5288,6 +5589,7 @@ Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCircleP
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillExtrusionPaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint | doc:-
+Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toHitPaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toLineLayout | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toLinePaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.buildGeoLeafStyleTransform | doc:-
@@ -5760,6 +6062,7 @@ Function | GeoLeaf Core API.kernel/geojson/declared-fields.kernelDeclaredFields 
 Function | GeoLeaf Core API.kernel/geojson/declared-fields.sampleFeatures | doc:-
 Function | GeoLeaf Core API.kernel/geojson/feature-interaction.bindFeatureInteractionEvents | doc:-
 Function | GeoLeaf Core API.kernel/geojson/feature-interaction.rebindFeatureInteractionEvents | doc:-
+Function | GeoLeaf Core API.kernel/geojson/feature-interaction.resolveLineHitTolerance | doc:-
 Function | GeoLeaf Core API.kernel/geojson/field-reconciliation.reconcileLayerFields | doc:-
 Function | GeoLeaf Core API.kernel/geojson/field-reconciliation.reconcileStyleFields | doc:-
 Function | GeoLeaf Core API.kernel/geojson/geojson-filter.canIdentifyFeatures | doc:-
@@ -5975,6 +6278,7 @@ Function | GeoLeaf Core API.utils/general/style-ready.whenStyleReady | doc:-
 Function | GeoLeaf Core API.utils/general/style-rule-field.styleRuleFieldKey | doc:-
 Function | GeoLeaf Core API.utils/general/type-guards.asArray | doc:-
 Function | GeoLeaf Core API.utils/general/type-guards.asObject | doc:-
+Function | GeoLeaf Core API.utils/general/type-guards.isElement | doc:-
 Function | GeoLeaf Core API.utils/general/utils-base.compareByOrder | doc:-
 Function | GeoLeaf Core API.utils/general/utils-base.debounce | doc:-
 Function | GeoLeaf Core API.utils/general/utils-base.deepMerge | doc:-
@@ -6095,6 +6399,8 @@ IndexSignature | @geoleaf-plugins/offline-ui.cache/layer-selector/layer-selector
 IndexSignature | @geoleaf-plugins/offline-ui.ui/cache-button/button-control.ButtonControl.__type.init.init._cfg.__type.__index | doc:-
 IndexSignature | @geoleaf-plugins/position-share.config.PluginConfig.__index | doc:-
 IndexSignature | @geoleaf-plugins/routing.config.PluginConfig.__index | doc:-
+IndexSignature | @geoleaf-plugins/studio.config.PluginConfig.__index | doc:-
+IndexSignature | @geoleaf-plugins/studio.domain/json.JsonObject.__index | doc:-
 IndexSignature | @geoleaf-plugins/table.types.TableBounds.__index | doc:-
 IndexSignature | @geoleaf-plugins/table.types.TableColumnDef.__index | doc:-
 IndexSignature | @geoleaf-plugins/table.types.TableConfig.__index | doc:-
@@ -6441,6 +6747,42 @@ Interface | @geoleaf-plugins/routing.ui/step-list.StepListLabels | doc:2bb8eb6f2
 Interface | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInput | doc:195dc5b1c966
 Interface | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers | doc:8c3f36256da7
 Interface | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels | doc:d006df9e4596
+Interface | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv | doc:d3a950d2e171
+Interface | @geoleaf-plugins/studio.app/controller.Controller | doc:ed5ed69f85c3
+Interface | @geoleaf-plugins/studio.app/data-actions.DataActions | doc:e106c3280601
+Interface | @geoleaf-plugins/studio.config.PluginConfig | doc:38bf79914473
+Interface | @geoleaf-plugins/studio.domain/assets.DataAsset | doc:f34557ce99dc
+Interface | @geoleaf-plugins/studio.domain/basemap.BasemapLabels | doc:8aebcd0bc33b
+Interface | @geoleaf-plugins/studio.domain/commands/command.Command | doc:140a325e76bc
+Interface | @geoleaf-plugins/studio.domain/commands/source.RealtimeDecl | doc:7a16047c9793
+Interface | @geoleaf-plugins/studio.domain/draft.DraftFile | doc:c992e999d39b
+Interface | @geoleaf-plugins/studio.domain/draft.ProfileDraft | doc:1a284b879e79
+Interface | @geoleaf-plugins/studio.domain/inspect.FieldSummary | doc:8d829c0dc39e
+Interface | @geoleaf-plugins/studio.domain/json.JsonObject | doc:17a5ead0b4f4
+Interface | @geoleaf-plugins/studio.domain/session.Session | doc:45c4bb2bfea3
+Interface | @geoleaf-plugins/studio.domain/snapshot.DraftSnapshot | doc:79926ff24de4
+Interface | @geoleaf-plugins/studio.domain/tree.TabNode | doc:318c139a566d
+Interface | @geoleaf-plugins/studio.services/descriptor.Descriptor | doc:24279ca44f11
+Interface | @geoleaf-plugins/studio.services/descriptor.FileEntry | doc:81fb1a4c8c77
+Interface | @geoleaf-plugins/studio.services/descriptor.Param | doc:75f382c022cd
+Interface | @geoleaf-plugins/studio.services/import.DroppedFile | doc:42630e275beb
+Interface | @geoleaf-plugins/studio.services/import.ImportDeps | doc:409f147c2e95
+Interface | @geoleaf-plugins/studio.services/import.Notice | doc:f29d6744700d
+Interface | @geoleaf-plugins/studio.services/persistence.AssetStore | doc:824e38156cf8
+Interface | @geoleaf-plugins/studio.services/persistence.Autosave | doc:8118196de011
+Interface | @geoleaf-plugins/studio.services/persistence.DraftStore | doc:561b7ac92b4b
+Interface | @geoleaf-plugins/studio.ui/basemap-wizard.BasemapWizardView | doc:509d7cbe547a
+Interface | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService | doc:0270dfb2e48c
+Interface | @geoleaf-plugins/studio.ui/data-tab.DataTabView | doc:0f752d7834e5
+Interface | @geoleaf-plugins/studio.ui/data-tab.IconsTabView | doc:34a70efe401d
+Interface | @geoleaf-plugins/studio.ui/data-tab.ImportReport | doc:440324e6ecb9
+Interface | @geoleaf-plugins/studio.ui/form-parts.Field | doc:554c12329865
+Interface | @geoleaf-plugins/studio.ui/param-field.ParamState | doc:9561a5b6fb43
+Interface | @geoleaf-plugins/studio.ui/param-filters.FilterState | doc:263e91d957b0
+Interface | @geoleaf-plugins/studio.ui/shell.ShellParts | doc:7debbf7a60e4
+Interface | @geoleaf-plugins/studio.ui/tab-content.PanelIntents | doc:b79b9700aa09
+Interface | @geoleaf-plugins/studio.ui/tab-content.PanelView | doc:524810fbe15a
+Interface | @geoleaf-plugins/studio.ui/tabs.TabLevel | doc:940c9651d83c
 Interface | @geoleaf-plugins/table.export.ExportOptions | doc:daee7267b88e
 Interface | @geoleaf-plugins/table.sort.SortState | doc:7a3ac0cb76aa
 Interface | @geoleaf-plugins/table.types.TableAvailableLayer | doc:9a1802a864f9
@@ -7349,6 +7691,28 @@ Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInput.setPicking | d
 Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onAdd | doc:-
 Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onPickOnMap | doc:-
 Method | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels.refusal | doc:-
+Method | @geoleaf-plugins/studio.app/controller.Controller.hasHistory | doc:-
+Method | @geoleaf-plugins/studio.app/controller.Controller.load | doc:-
+Method | @geoleaf-plugins/studio.app/controller.Controller.redo | doc:-
+Method | @geoleaf-plugins/studio.app/controller.Controller.undo | doc:-
+Method | @geoleaf-plugins/studio.app/data-actions.DataActions.basemap | doc:-
+Method | @geoleaf-plugins/studio.app/data-actions.DataActions.basemapService | doc:-
+Method | @geoleaf-plugins/studio.app/data-actions.DataActions.importLayerFile | doc:-
+Method | @geoleaf-plugins/studio.app/data-actions.DataActions.importSprite | doc:-
+Method | @geoleaf-plugins/studio.app/data-actions.DataActions.source | doc:-
+Method | @geoleaf-plugins/studio.domain/commands/command.Command.apply | doc:-
+Method | @geoleaf-plugins/studio.public-api.buildPublicApi.buildPublicApi.__type.close | doc:-
+Method | @geoleaf-plugins/studio.public-api.buildPublicApi.buildPublicApi.__type.open | doc:-
+Method | @geoleaf-plugins/studio.services/import.DroppedFile.read | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.AssetStore.get | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.AssetStore.prune | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.AssetStore.put | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.Autosave.flush | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.Autosave.forget | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.Autosave.schedule | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.DraftStore.clear | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.DraftStore.read | doc:-
+Method | @geoleaf-plugins/studio.services/persistence.DraftStore.write | doc:-
 Method | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.destroy | doc:-
 Method | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type.init | doc:-
 Method | @geoleaf-plugins/table.table-api.Table.__type.destroy | doc:-
@@ -8937,7 +9301,9 @@ Module | @geoleaf-plugins/position-share.receive | doc:-
 Module | @geoleaf-plugins/position-share.transports/builtins | doc:-
 Module | @geoleaf-plugins/position-share.transports/contract | doc:-
 Module | @geoleaf-plugins/position-share.transports/http-transport | doc:-
+Module | @geoleaf-plugins/position-share.transports/refusal | doc:-
 Module | @geoleaf-plugins/position-share.transports/registry | doc:-
+Module | @geoleaf-plugins/position-share.transports/wire | doc:-
 Module | @geoleaf-plugins/position-share.transports/ws-transport | doc:-
 Module | @geoleaf-plugins/print | doc:-
 Module | @geoleaf-plugins/print.basemap-credit | doc:-
@@ -9038,6 +9404,56 @@ Module | @geoleaf-plugins/routing.ui/attribution | doc:-
 Module | @geoleaf-plugins/routing.ui/itinerary-panel | doc:-
 Module | @geoleaf-plugins/routing.ui/step-list | doc:-
 Module | @geoleaf-plugins/routing.ui/waypoint-input | doc:-
+Module | @geoleaf-plugins/studio | doc:-
+Module | @geoleaf-plugins/studio.adapters/files | doc:-
+Module | @geoleaf-plugins/studio.adapters/http-probe | doc:-
+Module | @geoleaf-plugins/studio.adapters/indexeddb-store | doc:-
+Module | @geoleaf-plugins/studio.app/controller | doc:-
+Module | @geoleaf-plugins/studio.app/data-actions | doc:-
+Module | @geoleaf-plugins/studio.app/studio-app | doc:-
+Module | @geoleaf-plugins/studio.config | doc:-
+Module | @geoleaf-plugins/studio.css | doc:-
+Module | @geoleaf-plugins/studio.domain/assets | doc:-
+Module | @geoleaf-plugins/studio.domain/basemap | doc:-
+Module | @geoleaf-plugins/studio.domain/commands/command | doc:-
+Module | @geoleaf-plugins/studio.domain/commands/override | doc:-
+Module | @geoleaf-plugins/studio.domain/commands/source | doc:-
+Module | @geoleaf-plugins/studio.domain/commands/structure | doc:-
+Module | @geoleaf-plugins/studio.domain/draft | doc:-
+Module | @geoleaf-plugins/studio.domain/inspect | doc:-
+Module | @geoleaf-plugins/studio.domain/json | doc:-
+Module | @geoleaf-plugins/studio.domain/json-pointer | doc:-
+Module | @geoleaf-plugins/studio.domain/materialize | doc:-
+Module | @geoleaf-plugins/studio.domain/paths | doc:-
+Module | @geoleaf-plugins/studio.domain/session | doc:-
+Module | @geoleaf-plugins/studio.domain/snapshot | doc:-
+Module | @geoleaf-plugins/studio.domain/source | doc:-
+Module | @geoleaf-plugins/studio.domain/tree | doc:-
+Module | @geoleaf-plugins/studio.domain/url-policy | doc:-
+Module | @geoleaf-plugins/studio.entry | doc:-
+Module | @geoleaf-plugins/studio.lang/lang-en | doc:-
+Module | @geoleaf-plugins/studio.lang/lang-fr | doc:-
+Module | @geoleaf-plugins/studio.providers/providers | doc:-
+Module | @geoleaf-plugins/studio.public-api | doc:-
+Module | @geoleaf-plugins/studio.services/capabilities | doc:-
+Module | @geoleaf-plugins/studio.services/descriptor | doc:-
+Module | @geoleaf-plugins/studio.services/import | doc:-
+Module | @geoleaf-plugins/studio.services/persistence | doc:-
+Module | @geoleaf-plugins/studio.studio-api | doc:-
+Module | @geoleaf-plugins/studio.ui/basemap-wizard | doc:-
+Module | @geoleaf-plugins/studio.ui/data-tab | doc:-
+Module | @geoleaf-plugins/studio.ui/dom | doc:-
+Module | @geoleaf-plugins/studio.ui/form-parts | doc:-
+Module | @geoleaf-plugins/studio.ui/inspector | doc:-
+Module | @geoleaf-plugins/studio.ui/param-array | doc:-
+Module | @geoleaf-plugins/studio.ui/param-field | doc:-
+Module | @geoleaf-plugins/studio.ui/param-filters | doc:-
+Module | @geoleaf-plugins/studio.ui/param-form | doc:-
+Module | @geoleaf-plugins/studio.ui/param-json | doc:-
+Module | @geoleaf-plugins/studio.ui/shell | doc:-
+Module | @geoleaf-plugins/studio.ui/source-form | doc:-
+Module | @geoleaf-plugins/studio.ui/tab-content | doc:-
+Module | @geoleaf-plugins/studio.ui/tabs | doc:-
 Module | @geoleaf-plugins/table | doc:-
 Module | @geoleaf-plugins/table.config | doc:-
 Module | @geoleaf-plugins/table.css | doc:-
@@ -9107,6 +9523,7 @@ Module | @geoleaf/field-renderer.registry | doc:-
 Module | @geoleaf/field-renderer.sanitize | doc:-
 Module | @geoleaf/field-renderer.types/badge | doc:-
 Module | @geoleaf/field-renderer.types/checkbox | doc:-
+Module | @geoleaf/field-renderer.types/color | doc:-
 Module | @geoleaf/field-renderer.types/coordinates | doc:-
 Module | @geoleaf/field-renderer.types/date | doc:-
 Module | @geoleaf/field-renderer.types/dropdown | doc:-
@@ -10835,10 +11252,16 @@ Parameter | @geoleaf-plugins/position-share.public-api.PositionSharePublicApi.sh
 Parameter | @geoleaf-plugins/position-share.receive.showOthers.showOthers.visible | doc:07a79f6eafbe
 Parameter | @geoleaf-plugins/position-share.transports/contract.IPositionTransport.send.send.payload | doc:-
 Parameter | @geoleaf-plugins/position-share.transports/http-transport.createHttpTransport.createHttpTransport.cfg | doc:41154fc16391
+Parameter | @geoleaf-plugins/position-share.transports/refusal.positionRefused.positionRefused.code | doc:68309e1ecde4
+Parameter | @geoleaf-plugins/position-share.transports/refusal.positionRefused.positionRefused.status | doc:010c1e80d9c3
+Parameter | @geoleaf-plugins/position-share.transports/refusal.positionRefused.positionRefused.statusText | doc:9f0cbc6c7ed1
+Parameter | @geoleaf-plugins/position-share.transports/refusal.refusalCodeOf.refusalCodeOf.res | doc:961290386e2b
 Parameter | @geoleaf-plugins/position-share.transports/registry.PositionTransportFactory.__type.__type.cfg | doc:-
 Parameter | @geoleaf-plugins/position-share.transports/registry.registerTransport.registerTransport.factory | doc:9199fe316983
 Parameter | @geoleaf-plugins/position-share.transports/registry.registerTransport.registerTransport.key | doc:2ded28c9ec4e
 Parameter | @geoleaf-plugins/position-share.transports/registry.resolveTransport.resolveTransport.cfg | doc:97d8377befdd
+Parameter | @geoleaf-plugins/position-share.transports/wire.toWire.toWire.cfg | doc:9d5031684574
+Parameter | @geoleaf-plugins/position-share.transports/wire.toWire.toWire.payload | doc:9b6540e62670
 Parameter | @geoleaf-plugins/position-share.transports/ws-transport.createWsTransport.createWsTransport.cfg | doc:530504747187
 Parameter | @geoleaf-plugins/print.emprise-result.buildEmpriseResult.buildEmpriseResult.bbox | doc:96ac1eacc16d
 Parameter | @geoleaf-plugins/print.emprise-result.buildEmpriseResult.buildEmpriseResult.center | doc:9b89b6544205
@@ -11158,6 +11581,248 @@ Parameter | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputHandlers.onA
 Parameter | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels.refusal.refusal.reason | doc:-
 Parameter | @geoleaf-plugins/routing.ui/waypoint-input.createWaypointInput.createWaypointInput.handlers | doc:2842e28f6704
 Parameter | @geoleaf-plugins/routing.ui/waypoint-input.createWaypointInput.createWaypointInput.labels | doc:f3d8a86892a6
+Parameter | @geoleaf-plugins/studio.adapters/files.digestHex.digestHex.bytes | doc:7c01465b098c
+Parameter | @geoleaf-plugins/studio.adapters/files.sanitizeSvg.sanitizeSvg.text | doc:d0d2da37f650
+Parameter | @geoleaf-plugins/studio.adapters/files.toDroppedFile.toDroppedFile.file | doc:769a73373d06
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch.__type.__type.init | doc:-
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch.__type.__type.init | doc:-
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch.__type.__type.input | doc:-
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch.__type.__type.input | doc:-
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.fetchCapabilities.fetchCapabilities.env | doc:7d261b0838d5
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.fetchCapabilities.fetchCapabilities.maxChars | doc:16b720a250e6
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.fetchCapabilities.fetchCapabilities.service | doc:11ace645b0e2
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.fetchCapabilities.fetchCapabilities.url | doc:cf2b5a4275f1
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.probeSource.probeSource.decl | doc:eebf92459d11
+Parameter | @geoleaf-plugins/studio.adapters/http-probe.probeSource.probeSource.env | doc:7d261b0838d5
+Parameter | @geoleaf-plugins/studio.adapters/indexeddb-store.createIndexedDbAssetStore.createIndexedDbAssetStore.factory | doc:666f8e923807
+Parameter | @geoleaf-plugins/studio.adapters/indexeddb-store.createIndexedDbStore.createIndexedDbStore.factory | doc:666f8e923807
+Parameter | @geoleaf-plugins/studio.app/controller.Controller.load.load.draft | doc:-
+Parameter | @geoleaf-plugins/studio.app/controller.createController.createController.autosave | doc:4f582fd4ff94
+Parameter | @geoleaf-plugins/studio.app/controller.createController.createController.bytes | doc:24d403ada38c
+Parameter | @geoleaf-plugins/studio.app/controller.createController.createController.initial | doc:e887de35b944
+Parameter | @geoleaf-plugins/studio.app/controller.createController.createController.parts | doc:88bdc95c9fca
+Parameter | @geoleaf-plugins/studio.app/data-actions.DataActions.basemap.basemap.action | doc:-
+Parameter | @geoleaf-plugins/studio.app/data-actions.DataActions.importLayerFile.importLayerFile.file | doc:-
+Parameter | @geoleaf-plugins/studio.app/data-actions.DataActions.importLayerFile.importLayerFile.layerId | doc:-
+Parameter | @geoleaf-plugins/studio.app/data-actions.DataActions.importSprite.importSprite.file | doc:-
+Parameter | @geoleaf-plugins/studio.app/data-actions.DataActions.source.source.action | doc:-
+Parameter | @geoleaf-plugins/studio.app/data-actions.DataActions.source.source.layerId | doc:-
+Parameter | @geoleaf-plugins/studio.app/data-actions.createDataActions.createDataActions.host | doc:def3734247aa
+Parameter | @geoleaf-plugins/studio.config.PluginConfig.__index.key | doc:-
+Parameter | @geoleaf-plugins/studio.domain/assets.assetFileName.assetFileName.extension | doc:1b8d5de7e688
+Parameter | @geoleaf-plugins/studio.domain/assets.assetFileName.assetFileName.original | doc:736b97b24f7f
+Parameter | @geoleaf-plugins/studio.domain/assets.layerDataDir.layerDataDir.layerId | doc:9a2b7cec7531
+Parameter | @geoleaf-plugins/studio.domain/assets.readAsset.readAsset.value | doc:c7959964aac0
+Parameter | @geoleaf-plugins/studio.domain/assets.totalAssetBytes.totalAssetBytes.assets | doc:04b933734c30
+Parameter | @geoleaf-plugins/studio.domain/assets.totalAssetBytes.totalAssetBytes.replaced | doc:dc77ac0ebb4e
+Parameter | @geoleaf-plugins/studio.domain/assets.totalAssetBytes.totalAssetBytes.replaced.__type.__type.path | doc:-
+Parameter | @geoleaf-plugins/studio.domain/basemap.basemapEntry.basemapEntry.choice | doc:acd0418485e3
+Parameter | @geoleaf-plugins/studio.domain/basemap.basemapEntry.basemapEntry.id | doc:ce301fd35d0c
+Parameter | @geoleaf-plugins/studio.domain/basemap.basemapEntry.basemapEntry.labels | doc:c219e2ac760b
+Parameter | @geoleaf-plugins/studio.domain/basemap.basemapId.basemapId.label | doc:cbce421d67f2
+Parameter | @geoleaf-plugins/studio.domain/basemap.basemapId.basemapId.taken | doc:88199a223940
+Parameter | @geoleaf-plugins/studio.domain/commands/command.Command.apply.apply.draft | doc:82f61543e8fb
+Parameter | @geoleaf-plugins/studio.domain/commands/command.withAssets.withAssets.draft | doc:bdb1fb607fcb
+Parameter | @geoleaf-plugins/studio.domain/commands/command.withAssets.withAssets.remove | doc:2188445a720d
+Parameter | @geoleaf-plugins/studio.domain/commands/command.withAssets.withAssets.set | doc:20cd5089f8d8
+Parameter | @geoleaf-plugins/studio.domain/commands/command.withFiles.withFiles.draft | doc:bdb1fb607fcb
+Parameter | @geoleaf-plugins/studio.domain/commands/command.withFiles.withFiles.remove | doc:2188445a720d
+Parameter | @geoleaf-plugins/studio.domain/commands/command.withFiles.withFiles.set | doc:8f4159924637
+Parameter | @geoleaf-plugins/studio.domain/commands/override.fileWithValue.fileWithValue.file | doc:a539c3ce7c93
+Parameter | @geoleaf-plugins/studio.domain/commands/override.fileWithValue.fileWithValue.pointer | doc:4f03f631bafc
+Parameter | @geoleaf-plugins/studio.domain/commands/override.fileWithValue.fileWithValue.value | doc:70efc1b4b38d
+Parameter | @geoleaf-plugins/studio.domain/commands/override.fileWithout.fileWithout.file | doc:a539c3ce7c93
+Parameter | @geoleaf-plugins/studio.domain/commands/override.fileWithout.fileWithout.pointer | doc:4f03f631bafc
+Parameter | @geoleaf-plugins/studio.domain/commands/override.setValue.setValue.path | doc:2245d8b74687
+Parameter | @geoleaf-plugins/studio.domain/commands/override.setValue.setValue.pointer | doc:8408016ba8ad
+Parameter | @geoleaf-plugins/studio.domain/commands/override.setValue.setValue.value | doc:1cc754f3fd57
+Parameter | @geoleaf-plugins/studio.domain/commands/override.switchOff.switchOff.path | doc:2245d8b74687
+Parameter | @geoleaf-plugins/studio.domain/commands/override.switchOff.switchOff.pointer | doc:76e6176ba167
+Parameter | @geoleaf-plugins/studio.domain/commands/source.declareSource.declareSource.asset | doc:34cf69731d0a
+Parameter | @geoleaf-plugins/studio.domain/commands/source.declareSource.declareSource.decl | doc:dbeb448afa61
+Parameter | @geoleaf-plugins/studio.domain/commands/source.declareSource.declareSource.layerId | doc:19e3e48493c9
+Parameter | @geoleaf-plugins/studio.domain/commands/source.layerAssets.layerAssets.draft | doc:-
+Parameter | @geoleaf-plugins/studio.domain/commands/source.layerAssets.layerAssets.layerId | doc:-
+Parameter | @geoleaf-plugins/studio.domain/commands/source.putAsset.putAsset.asset | doc:d5619d74346c
+Parameter | @geoleaf-plugins/studio.domain/commands/source.putAsset.putAsset.replacing | doc:8d308c2b565f
+Parameter | @geoleaf-plugins/studio.domain/commands/source.removeAsset.removeAsset.path | doc:21d297943d27
+Parameter | @geoleaf-plugins/studio.domain/commands/source.setRealtime.setRealtime.layerId | doc:19e3e48493c9
+Parameter | @geoleaf-plugins/studio.domain/commands/source.setRealtime.setRealtime.realtime | doc:90ef8fb77efb
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.addLayer.addLayer.id | doc:1bdf18b4a23e
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.addModule.addModule.id | doc:7ddd2c2fa69f
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.checkNewLayerId.checkNewLayerId.draft | doc:04f79231bbfe
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.checkNewLayerId.checkNewLayerId.id | doc:1f19812e467c
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.checkNewModuleId.checkNewModuleId.draft | doc:04f79231bbfe
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.checkNewModuleId.checkNewModuleId.id | doc:1f19812e467c
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.removeLayer.removeLayer.id | doc:5f1f8251c647
+Parameter | @geoleaf-plugins/studio.domain/commands/structure.removeModule.removeModule.id | doc:351ed54afb61
+Parameter | @geoleaf-plugins/studio.domain/draft.coreFileNames.coreFileNames.draft | doc:3bed3768b0c1
+Parameter | @geoleaf-plugins/studio.domain/draft.createEmptyDraft.createEmptyDraft.id | doc:47eace3afd22
+Parameter | @geoleaf-plugins/studio.domain/draft.createFile.createFile.base | doc:f9263f7f43b1
+Parameter | @geoleaf-plugins/studio.domain/draft.createFile.createFile.path | doc:e7aaa5126b10
+Parameter | @geoleaf-plugins/studio.domain/draft.layerIds.layerIds.draft | doc:3bed3768b0c1
+Parameter | @geoleaf-plugins/studio.domain/draft.moduleIds.moduleIds.draft | doc:3bed3768b0c1
+Parameter | @geoleaf-plugins/studio.domain/inspect.readSummary.readSummary.value | doc:fed267273949
+Parameter | @geoleaf-plugins/studio.domain/inspect.summarize.summarize.collection | doc:9e6f308abd7b
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.formatPointer.formatPointer.keys | doc:236294c6cf54
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.getAt.getAt.keys | doc:5f7a119ee332
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.getAt.getAt.root | doc:96ff3c93cd53
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.isKeyPointer.isKeyPointer.value | doc:05d6bdb79a20
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.parsePointer.parsePointer.pointer | doc:8f4d7ed47375
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.removeAt.removeAt.keys | doc:f7a401c38b85
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.removeAt.removeAt.root | doc:01c459f9161b
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.setAt.setAt.keys | doc:f7a401c38b85
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.setAt.setAt.root | doc:01c459f9161b
+Parameter | @geoleaf-plugins/studio.domain/json-pointer.setAt.setAt.value | doc:f44288e9d4bd
+Parameter | @geoleaf-plugins/studio.domain/json.JsonObject.__index.key | doc:-
+Parameter | @geoleaf-plugins/studio.domain/json.isJsonObject.isJsonObject.value | doc:511760e8166b
+Parameter | @geoleaf-plugins/studio.domain/json.isUnsafeKey.isUnsafeKey.key | doc:93a6cbcab23d
+Parameter | @geoleaf-plugins/studio.domain/json.sameJson.sameJson.a | doc:96ff3c93cd53
+Parameter | @geoleaf-plugins/studio.domain/json.sameJson.sameJson.b | doc:e7906db13dca
+Parameter | @geoleaf-plugins/studio.domain/json.sanitizeJson.sanitizeJson.value | doc:450347c38ef7
+Parameter | @geoleaf-plugins/studio.domain/materialize.DefaultLookup.__type.__type.pointer | doc:-
+Parameter | @geoleaf-plugins/studio.domain/materialize.keyState.keyState.file | doc:ba3db9c0b9ac
+Parameter | @geoleaf-plugins/studio.domain/materialize.keyState.keyState.pointer | doc:76e6176ba167
+Parameter | @geoleaf-plugins/studio.domain/materialize.materialize.materialize.defaultAt | doc:3ba3a1315a96
+Parameter | @geoleaf-plugins/studio.domain/materialize.materialize.materialize.file | doc:ba3db9c0b9ac
+Parameter | @geoleaf-plugins/studio.domain/paths.isIdentifier.isIdentifier.value | doc:9d404527e738
+Parameter | @geoleaf-plugins/studio.domain/paths.isSafeProfilePath.isSafeProfilePath.path | doc:51d017b04e9d
+Parameter | @geoleaf-plugins/studio.domain/paths.layerConfigPath.layerConfigPath.layerId | doc:de8632bd2e09
+Parameter | @geoleaf-plugins/studio.domain/paths.moduleFilePath.moduleFilePath.moduleId | doc:de8632bd2e09
+Parameter | @geoleaf-plugins/studio.domain/session.execute.execute.command | doc:d812c1dd0a6e
+Parameter | @geoleaf-plugins/studio.domain/session.execute.execute.session | doc:f33ef1d6389f
+Parameter | @geoleaf-plugins/studio.domain/session.modifiedPaths.modifiedPaths.session | doc:f33ef1d6389f
+Parameter | @geoleaf-plugins/studio.domain/session.redo.redo.session | doc:f33ef1d6389f
+Parameter | @geoleaf-plugins/studio.domain/session.startSession.startSession.draft | doc:549fe803725b
+Parameter | @geoleaf-plugins/studio.domain/session.undo.undo.session | doc:f33ef1d6389f
+Parameter | @geoleaf-plugins/studio.domain/snapshot.fromSnapshot.fromSnapshot.value | doc:431f54c898da
+Parameter | @geoleaf-plugins/studio.domain/snapshot.toSnapshot.toSnapshot.draft | doc:3bed3768b0c1
+Parameter | @geoleaf-plugins/studio.domain/source.pluginsRequiredBy.pluginsRequiredBy.config | doc:f8f40b849b48
+Parameter | @geoleaf-plugins/studio.domain/source.readsGeoJson.readsGeoJson.kind | doc:1a96b9559373
+Parameter | @geoleaf-plugins/studio.domain/source.sourceEntries.sourceEntries.decl | doc:dbeb448afa61
+Parameter | @geoleaf-plugins/studio.domain/source.sourceEntries.sourceEntries.layerId | doc:39a73a5939f0
+Parameter | @geoleaf-plugins/studio.domain/source.sourceKindOf.sourceKindOf.config | doc:f8f40b849b48
+Parameter | @geoleaf-plugins/studio.domain/tree.childrenOf.childrenOf.draft | doc:3bed3768b0c1
+Parameter | @geoleaf-plugins/studio.domain/tree.childrenOf.childrenOf.prefix | doc:ad8161d7d445
+Parameter | @geoleaf-plugins/studio.domain/tree.normalizeRoute.normalizeRoute.draft | doc:3bed3768b0c1
+Parameter | @geoleaf-plugins/studio.domain/tree.normalizeRoute.normalizeRoute.route | doc:cd1c00490cca
+Parameter | @geoleaf-plugins/studio.domain/url-policy.checkUrl.checkUrl.raw | doc:64ba0e324ffa
+Parameter | @geoleaf-plugins/studio.domain/url-policy.checkUrl.checkUrl.use | doc:1603fce2887c
+Parameter | @geoleaf-plugins/studio.domain/url-policy.maskUrl.maskUrl.url | doc:b0b470a99bcd
+Parameter | @geoleaf-plugins/studio.services/capabilities.readCapabilities.readCapabilities.text | doc:d2842b4fa94c
+Parameter | @geoleaf-plugins/studio.services/descriptor.defaultsOf.defaultsOf.params | doc:559617c8bcc4
+Parameter | @geoleaf-plugins/studio.services/descriptor.entryFor.entryFor.descriptor | doc:630796989f91
+Parameter | @geoleaf-plugins/studio.services/descriptor.entryFor.entryFor.path | doc:2245d8b74687
+Parameter | @geoleaf-plugins/studio.services/descriptor.pointerOf.pointerOf.key | doc:0cf5bb3e792d
+Parameter | @geoleaf-plugins/studio.services/import.ImportDeps.convert.__type.__type.file | doc:-
+Parameter | @geoleaf-plugins/studio.services/import.ImportDeps.sanitizeSvg.__type.__type.text | doc:-
+Parameter | @geoleaf-plugins/studio.services/import.importFile.importFile.budget | doc:073442c77af6
+Parameter | @geoleaf-plugins/studio.services/import.importFile.importFile.deps | doc:0d13648e3679
+Parameter | @geoleaf-plugins/studio.services/import.importFile.importFile.file | doc:a539c3ce7c93
+Parameter | @geoleaf-plugins/studio.services/import.importFile.importFile.target | doc:58f7695c8fb6
+Parameter | @geoleaf-plugins/studio.services/persistence.AssetStore.get.get.key | doc:-
+Parameter | @geoleaf-plugins/studio.services/persistence.AssetStore.prune.prune.keep | doc:-
+Parameter | @geoleaf-plugins/studio.services/persistence.AssetStore.put.put.bytes | doc:-
+Parameter | @geoleaf-plugins/studio.services/persistence.AssetStore.put.put.key | doc:-
+Parameter | @geoleaf-plugins/studio.services/persistence.Autosave.schedule.schedule.draft | doc:-
+Parameter | @geoleaf-plugins/studio.services/persistence.DraftStore.write.write.snapshot | doc:-
+Parameter | @geoleaf-plugins/studio.services/persistence.createAutosave.createAutosave.delayMs | doc:50f9854cf6fa
+Parameter | @geoleaf-plugins/studio.services/persistence.createAutosave.createAutosave.onError | doc:cb8c289f39d2
+Parameter | @geoleaf-plugins/studio.services/persistence.createAutosave.createAutosave.onError.__type.__type.error | doc:-
+Parameter | @geoleaf-plugins/studio.services/persistence.createAutosave.createAutosave.store | doc:905e34b7a18a
+Parameter | @geoleaf-plugins/studio.services/persistence.restoreDraft.restoreDraft.store | doc:740bac32a26c
+Parameter | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard.renderBasemapWizard.act | doc:e9099f1f0adf
+Parameter | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard.renderBasemapWizard.act.__type.__type.action | doc:-
+Parameter | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard.renderBasemapWizard.panel | doc:f2772b69a547
+Parameter | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard.renderBasemapWizard.view | doc:905ad28b203f
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onFile | doc:22a24ef677d5
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onFile.__type.__type.file | doc:-
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onSource | doc:8029123024f5
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onSource.__type.__type.action | doc:-
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.panel | doc:1005f253f412
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.view | doc:905ad28b203f
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab.renderIconsTab.onFile | doc:0f27173f4909
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab.renderIconsTab.onFile.__type.__type.file | doc:-
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab.renderIconsTab.panel | doc:1005f253f412
+Parameter | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab.renderIconsTab.view | doc:905ad28b203f
+Parameter | @geoleaf-plugins/studio.ui/dom.actionButton.actionButton.className | doc:fd0d527c067f
+Parameter | @geoleaf-plugins/studio.ui/dom.actionButton.actionButton.key | doc:272c8a70745f
+Parameter | @geoleaf-plugins/studio.ui/dom.actionButton.actionButton.onClick | doc:fe3c839b39e8
+Parameter | @geoleaf-plugins/studio.ui/dom.labelWith.labelWith.key | doc:6ef89aaf69c0
+Parameter | @geoleaf-plugins/studio.ui/dom.labelWith.labelWith.params | doc:7c4569328499
+Parameter | @geoleaf-plugins/studio.ui/dom.textEl.textEl.className | doc:107e1670e26c
+Parameter | @geoleaf-plugins/studio.ui/dom.textEl.textEl.content | doc:29c8bde987dd
+Parameter | @geoleaf-plugins/studio.ui/dom.textEl.textEl.tag | doc:5e9962f18e7a
+Parameter | @geoleaf-plugins/studio.ui/form-parts.button.button.disabled | doc:8a257555cb73
+Parameter | @geoleaf-plugins/studio.ui/form-parts.button.button.labelKey | doc:272c8a70745f
+Parameter | @geoleaf-plugins/studio.ui/form-parts.button.button.onClick | doc:f56e446aa9b2
+Parameter | @geoleaf-plugins/studio.ui/form-parts.button.button.type | doc:62310e63ceed
+Parameter | @geoleaf-plugins/studio.ui/form-parts.field.field.id | doc:5308c3950dc0
+Parameter | @geoleaf-plugins/studio.ui/form-parts.field.field.labelKey | doc:3da4e7cf597b
+Parameter | @geoleaf-plugins/studio.ui/form-parts.field.field.type | doc:9d1784457fe4
+Parameter | @geoleaf-plugins/studio.ui/form-parts.keepTyped.keepTyped.panel | doc:fe3f3ce20d54
+Parameter | @geoleaf-plugins/studio.ui/form-parts.keyWarnings.keyWarnings.address | doc:13a61e2fe813
+Parameter | @geoleaf-plugins/studio.ui/form-parts.outcomeList.outcomeList.id | doc:20e6ed007de8
+Parameter | @geoleaf-plugins/studio.ui/form-parts.outcomeList.outcomeList.report | doc:75d93b1055a4
+Parameter | @geoleaf-plugins/studio.ui/form-parts.select.select.id | doc:46bc7221dad3
+Parameter | @geoleaf-plugins/studio.ui/form-parts.select.select.labelKey | doc:3da4e7cf597b
+Parameter | @geoleaf-plugins/studio.ui/form-parts.select.select.options | doc:def39ddc6828
+Parameter | @geoleaf-plugins/studio.ui/form-parts.tieTo.tieTo.input | doc:4f398fb71130
+Parameter | @geoleaf-plugins/studio.ui/form-parts.tieTo.tieTo.outcome | doc:491d06f45508
+Parameter | @geoleaf-plugins/studio.ui/form-parts.tieTo.tieTo.report | doc:75d93b1055a4
+Parameter | @geoleaf-plugins/studio.ui/form-parts.translated.translated.prefix | doc:3e43641574dd
+Parameter | @geoleaf-plugins/studio.ui/form-parts.translated.translated.values | doc:9d001da736e7
+Parameter | @geoleaf-plugins/studio.ui/inspector.renderInspector.renderInspector.stored | doc:0511fdbb503f
+Parameter | @geoleaf-plugins/studio.ui/param-array.renderCollection.renderCollection.options | doc:1749e07fa0f6
+Parameter | @geoleaf-plugins/studio.ui/param-field.isDeprecated.isDeprecated.param | doc:661dcfe4ac2e
+Parameter | @geoleaf-plugins/studio.ui/param-field.renderParam.renderParam.intents | doc:6c6f5a412bc7
+Parameter | @geoleaf-plugins/studio.ui/param-field.renderParam.renderParam.options | doc:4aa74e31c8fc
+Parameter | @geoleaf-plugins/studio.ui/param-field.renderParam.renderParam.param | doc:661dcfe4ac2e
+Parameter | @geoleaf-plugins/studio.ui/param-field.renderParam.renderParam.state | doc:50f0f976156a
+Parameter | @geoleaf-plugins/studio.ui/param-filters.matches.matches.filters | doc:b080ffbdb9e6
+Parameter | @geoleaf-plugins/studio.ui/param-filters.matches.matches.param | doc:661dcfe4ac2e
+Parameter | @geoleaf-plugins/studio.ui/param-filters.matches.matches.touched | doc:8f525a818458
+Parameter | @geoleaf-plugins/studio.ui/param-filters.renderFilterBar.renderFilterBar.filters | doc:ffcd20f88171
+Parameter | @geoleaf-plugins/studio.ui/param-filters.renderFilterBar.renderFilterBar.onChange | doc:573e6954740d
+Parameter | @geoleaf-plugins/studio.ui/param-form.renderFileForm.renderFileForm.intents | doc:314107b4fb69
+Parameter | @geoleaf-plugins/studio.ui/param-form.renderFileForm.renderFileForm.view | doc:84b6c3854035
+Parameter | @geoleaf-plugins/studio.ui/param-json.renderJsonField.renderJsonField.options | doc:4f398fb71130
+Parameter | @geoleaf-plugins/studio.ui/shell.buildShell.buildShell.actions | doc:2df2fb73566e
+Parameter | @geoleaf-plugins/studio.ui/shell.buildShell.buildShell.host | doc:b636cb52662e
+Parameter | @geoleaf-plugins/studio.ui/shell.showResumeBanner.showResumeBanner.banner | doc:4b12a9605d49
+Parameter | @geoleaf-plugins/studio.ui/shell.showResumeBanner.showResumeBanner.choose | doc:80409ffcaaa4
+Parameter | @geoleaf-plugins/studio.ui/shell.showResumeBanner.showResumeBanner.choose.__type.__type.resume | doc:-
+Parameter | @geoleaf-plugins/studio.ui/shell.showResumeBanner.showResumeBanner.profileId | doc:a619d41fd772
+Parameter | @geoleaf-plugins/studio.ui/source-form.renderSourceForm.renderSourceForm.act | doc:e53374b16d21
+Parameter | @geoleaf-plugins/studio.ui/source-form.renderSourceForm.renderSourceForm.act.__type.__type.action | doc:-
+Parameter | @geoleaf-plugins/studio.ui/source-form.renderSourceForm.renderSourceForm.panel | doc:55372704d6d4
+Parameter | @geoleaf-plugins/studio.ui/source-form.renderSourceForm.renderSourceForm.view | doc:905ad28b203f
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addLayer.__type.__type.id | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addModule.__type.__type.id | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.basemap.__type.__type.action | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.check.__type.__type.id | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.check.__type.__type.kind | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importLayerFile.__type.__type.file | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importLayerFile.__type.__type.layerId | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importSprite.__type.__type.file | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeLayer.__type.__type.id | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeModule.__type.__type.id | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.setValue.__type.__type.focusId | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.setValue.__type.__type.path | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.setValue.__type.__type.pointer | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.setValue.__type.__type.value | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.source.__type.__type.action | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.source.__type.__type.layerId | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.switchOff.__type.__type.focusId | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.switchOff.__type.__type.path | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.switchOff.__type.__type.pointer | doc:-
+Parameter | @geoleaf-plugins/studio.ui/tab-content.renderPanel.renderPanel.intents | doc:b7a9a898cc40
+Parameter | @geoleaf-plugins/studio.ui/tab-content.renderPanel.renderPanel.panel | doc:e832d4ba713b
+Parameter | @geoleaf-plugins/studio.ui/tab-content.renderPanel.renderPanel.view | doc:a7857e35d90f
+Parameter | @geoleaf-plugins/studio.ui/tabs.labelText.labelText.label | doc:17b5c17009b6
+Parameter | @geoleaf-plugins/studio.ui/tabs.renderTabBars.renderTabBars.container | doc:fdb46265a07d
+Parameter | @geoleaf-plugins/studio.ui/tabs.renderTabBars.renderTabBars.options | doc:b77f87c71456
+Parameter | @geoleaf-plugins/studio.ui/tabs.tabElementId.tabElementId.route | doc:6b47e9785217
 Parameter | @geoleaf-plugins/table.export-menu.createExportDropdown.createExportDropdown.cleanups | doc:e1a9fdb50de0
 Parameter | @geoleaf-plugins/table.export-menu.createExportDropdown.createExportDropdown.dataAttr | doc:ab7fa7920da8
 Parameter | @geoleaf-plugins/table.export-menu.createExportDropdown.createExportDropdown.formats | doc:41b974ec0f44
@@ -11714,6 +12379,7 @@ Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.setPaintAt.se
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.setPaintAt.setPaintAt.value | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreBounds.toMapLibreBounds.b | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreLngLat.toMapLibreLngLat.ll | doc:-
+Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.toMapLibreMaxBounds.toMapLibreMaxBounds.b | doc:ab7ad5dd0f5f
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.withGeometryGuard.withGeometryGuard.filter | doc:f4b67e0ab79e
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.withGeometryGuard.withGeometryGuard.type | doc:0e09daee40ca
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-selection-paint.applyCircleSelectionPaint.applyCircleSelectionPaint.paint | doc:d9990a16bfee
@@ -11749,6 +12415,7 @@ Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCluste
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillExtrusionPaint.toFillExtrusionPaint.style | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint.toFillPaint.layerId | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint.toFillPaint.style | doc:-
+Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toHitPaint.toHitPaint.tolerance | doc:ba2081e9c117
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toLineLayout.toLineLayout.style | doc:df7817308f13
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toLinePaint.toLinePaint.style | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.StyleSpecLike.__index.key | doc:-
@@ -11822,6 +12489,9 @@ Parameter | GeoLeaf Core API.app/boot-failure-screen.bootFailureMessage.bootFail
 Parameter | GeoLeaf Core API.app/boot-failure-screen.moduleWarningMessage.moduleWarningMessage.module | doc:c9ff24db55fc
 Parameter | GeoLeaf Core API.app/boot-failure-screen.renderBootFailureScreen.renderBootFailureScreen.actions | doc:b0bee4ec0581
 Parameter | GeoLeaf Core API.app/boot-failure-screen.renderBootFailureScreen.renderBootFailureScreen.model | doc:09aa66e928fc
+Parameter | GeoLeaf Core API.app/boot-failure.SignalledBootFailure.constructor.SignalledBootFailure.message | doc:-
+Parameter | GeoLeaf Core API.app/boot-failure.SignalledBootFailure.constructor.SignalledBootFailure.message | doc:-
+Parameter | GeoLeaf Core API.app/boot-failure.SignalledBootFailure.constructor.SignalledBootFailure.options | doc:-
 Parameter | GeoLeaf Core API.app/boot-failure.beginBoot.beginBoot.options | doc:83cb75375a88
 Parameter | GeoLeaf Core API.app/boot-failure.beginBoot.beginBoot.version | doc:4b2a0dbddf39
 Parameter | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input | doc:d1536e68dcb7
@@ -11833,8 +12503,8 @@ Parameter | GeoLeaf Core API.app/boot-failure.setBootPhase.setBootPhase.phase | 
 Parameter | GeoLeaf Core API.app/boot-install.installBoot.installBoot.preset | doc:c20622a6d60d
 Parameter | GeoLeaf Core API.app/boot-modules/core-map-lifecycle.CoreMapLifecycle.__type.init.init.adapter | doc:9af6405ff344
 Parameter | GeoLeaf Core API.app/boot-modules/core-map-lifecycle.CoreMapLifecycle.__type.init.init.config | doc:2ef9aac267f0
-Parameter | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.init.init.adapter | doc:d739fd5fbd0d
-Parameter | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.init.init.config | doc:97a86e29838b
+Parameter | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.init.init.adapter | doc:58aa533c608c
+Parameter | GeoLeaf Core API.app/boot-modules/core-map.module.CoreMapModule.init.init.config | doc:2ef9aac267f0
 Parameter | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.init.init._config | doc:97a86e29838b
 Parameter | GeoLeaf Core API.app/boot-modules/geojson.module.GeoJSONModule.init.init.adapter | doc:d739fd5fbd0d
 Parameter | GeoLeaf Core API.app/boot-modules/shared.module.SharedModule.constructor.SharedModule.installers | doc:6d5aad998808
@@ -13892,6 +14562,8 @@ Parameter | GeoLeaf Core API.kernel/geojson/feature-interaction.bindFeatureInter
 Parameter | GeoLeaf Core API.kernel/geojson/feature-interaction.bindFeatureInteractionEvents.bindFeatureInteractionEvents.subLayerIds | doc:ea158c939327
 Parameter | GeoLeaf Core API.kernel/geojson/feature-interaction.rebindFeatureInteractionEvents.rebindFeatureInteractionEvents.layerId | doc:139fd52c490b
 Parameter | GeoLeaf Core API.kernel/geojson/feature-interaction.rebindFeatureInteractionEvents.rebindFeatureInteractionEvents.subLayerIds | doc:20a739da918b
+Parameter | GeoLeaf Core API.kernel/geojson/feature-interaction.resolveLineHitTolerance.resolveLineHitTolerance.def | doc:5bff8af15b4c
+Parameter | GeoLeaf Core API.kernel/geojson/feature-interaction.resolveLineHitTolerance.resolveLineHitTolerance.profileDefault | doc:e1cea3b52831
 Parameter | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateFeature.validateFeature.feature | doc:-
 Parameter | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateFeature.validateFeature.index | doc:-
 Parameter | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateFeatureCollection.validateFeatureCollection.collection | doc:-
@@ -14613,6 +15285,7 @@ Parameter | GeoLeaf Core API.utils/general/timer-manager.TimerManager.setTimeout
 Parameter | GeoLeaf Core API.utils/general/timer-manager.TimerManager.setTimeout.setTimeout.label | doc:-
 Parameter | GeoLeaf Core API.utils/general/type-guards.asArray.asArray.value | doc:-
 Parameter | GeoLeaf Core API.utils/general/type-guards.asObject.asObject.value | doc:-
+Parameter | GeoLeaf Core API.utils/general/type-guards.isElement.isElement.value | doc:6ea238dfa07e
 Parameter | GeoLeaf Core API.utils/general/utils-base.Utils.__type.compareByOrder.__type.__type.a | doc:c1f439a2325a
 Parameter | GeoLeaf Core API.utils/general/utils-base.Utils.__type.compareByOrder.__type.__type.b | doc:547459ef41fb
 Parameter | GeoLeaf Core API.utils/general/utils-base.Utils.__type.compareByOrder.__type.__type.fallback | doc:ec5b1a9c2e57
@@ -16813,10 +17486,14 @@ Property | @geoleaf-plugins/position-share.config.PluginConfig.channel | doc:-
 Property | @geoleaf-plugins/position-share.config.PluginConfig.enabled | doc:-
 Property | @geoleaf-plugins/position-share.config.PluginConfig.endpoint | doc:-
 Property | @geoleaf-plugins/position-share.config.PluginConfig.intervalMs | doc:-
+Property | @geoleaf-plugins/position-share.config.PluginConfig.longitudeField | doc:69ca3c7caab6
 Property | @geoleaf-plugins/position-share.config.PluginConfig.minDistanceM | doc:-
 Property | @geoleaf-plugins/position-share.config.PluginConfig.mode | doc:-
 Property | @geoleaf-plugins/position-share.config.PluginConfig.receive | doc:-
+Property | @geoleaf-plugins/position-share.config.PluginConfig.resendAfterMs | doc:05f94fc4da1d
+Property | @geoleaf-plugins/position-share.config.PluginConfig.sendClientId | doc:1fa4618d11bf
 Property | @geoleaf-plugins/position-share.config.PluginConfig.showButton | doc:-
+Property | @geoleaf-plugins/position-share.config.PluginConfig.stopOnRefusal | doc:a6ed7e7c4285
 Property | @geoleaf-plugins/position-share.config.PluginConfig.transport | doc:-
 Property | @geoleaf-plugins/position-share.config.ReceiveConfig.enabled | doc:-
 Property | @geoleaf-plugins/position-share.config.ReceiveConfig.layerId | doc:-
@@ -16826,36 +17503,42 @@ Property | @geoleaf-plugins/position-share.emitter.startEmission.startEmission.o
 Property | @geoleaf-plugins/position-share.lang/lang-de.default.__type.position-share.error.modeOff | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-de.default.__type.position-share.error.noChannel | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-de.default.__type.position-share.error.noGeolocation | doc:-
+Property | @geoleaf-plugins/position-share.lang/lang-de.default.__type.position-share.error.refused | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-de.default.__type.position-share.status.emitting | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-de.default.__type.position-share.status.stopped | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-de.default.__type.position-share.toolbar.button | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-en.default.__type.position-share.error.modeOff | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-en.default.__type.position-share.error.noChannel | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-en.default.__type.position-share.error.noGeolocation | doc:-
+Property | @geoleaf-plugins/position-share.lang/lang-en.default.__type.position-share.error.refused | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-en.default.__type.position-share.status.emitting | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-en.default.__type.position-share.status.stopped | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-en.default.__type.position-share.toolbar.button | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-es.default.__type.position-share.error.modeOff | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-es.default.__type.position-share.error.noChannel | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-es.default.__type.position-share.error.noGeolocation | doc:-
+Property | @geoleaf-plugins/position-share.lang/lang-es.default.__type.position-share.error.refused | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-es.default.__type.position-share.status.emitting | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-es.default.__type.position-share.status.stopped | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-es.default.__type.position-share.toolbar.button | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-fr.default.__type.position-share.error.modeOff | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-fr.default.__type.position-share.error.noChannel | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-fr.default.__type.position-share.error.noGeolocation | doc:-
+Property | @geoleaf-plugins/position-share.lang/lang-fr.default.__type.position-share.error.refused | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-fr.default.__type.position-share.status.emitting | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-fr.default.__type.position-share.status.stopped | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-fr.default.__type.position-share.toolbar.button | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-it.default.__type.position-share.error.modeOff | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-it.default.__type.position-share.error.noChannel | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-it.default.__type.position-share.error.noGeolocation | doc:-
+Property | @geoleaf-plugins/position-share.lang/lang-it.default.__type.position-share.error.refused | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-it.default.__type.position-share.status.emitting | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-it.default.__type.position-share.status.stopped | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-it.default.__type.position-share.toolbar.button | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-pt.default.__type.position-share.error.modeOff | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-pt.default.__type.position-share.error.noChannel | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-pt.default.__type.position-share.error.noGeolocation | doc:-
+Property | @geoleaf-plugins/position-share.lang/lang-pt.default.__type.position-share.error.refused | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-pt.default.__type.position-share.status.emitting | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-pt.default.__type.position-share.status.stopped | doc:-
 Property | @geoleaf-plugins/position-share.lang/lang-pt.default.__type.position-share.toolbar.button | doc:-
@@ -17609,6 +18292,579 @@ Property | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels.add | 
 Property | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels.field | doc:9447212a94ea
 Property | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels.pickOnMap | doc:e954461586a2
 Property | @geoleaf-plugins/routing.ui/waypoint-input.WaypointInputLabels.picking | doc:8119a307c825
+Property | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.events | doc:fae664383d28
+Property | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch | doc:-
+Property | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.timeoutMs | doc:-
+Property | @geoleaf-plugins/studio.config.PluginConfig.enabled | doc:a7f5f0b59556
+Property | @geoleaf-plugins/studio.config.PluginConfig.showButton | doc:-
+Property | @geoleaf-plugins/studio.domain/assets.DataAsset.convertedFrom | doc:af58eede4e4f
+Property | @geoleaf-plugins/studio.domain/assets.DataAsset.key | doc:0ea07626a4fe
+Property | @geoleaf-plugins/studio.domain/assets.DataAsset.mediaType | doc:d91f5aa87904
+Property | @geoleaf-plugins/studio.domain/assets.DataAsset.path | doc:f8124a16971f
+Property | @geoleaf-plugins/studio.domain/assets.DataAsset.size | doc:c77fb2e65054
+Property | @geoleaf-plugins/studio.domain/assets.DataAsset.summary | doc:cafb8e7e2ad2
+Property | @geoleaf-plugins/studio.domain/basemap.BasemapLabels.attribution | doc:-
+Property | @geoleaf-plugins/studio.domain/basemap.BasemapLabels.label | doc:-
+Property | @geoleaf-plugins/studio.domain/commands/command.Command.labelKey | doc:3b1c900d901d
+Property | @geoleaf-plugins/studio.domain/commands/command.Command.labelParams | doc:3b3591af709a
+Property | @geoleaf-plugins/studio.domain/commands/command.Command.target | doc:f24e727f53c1
+Property | @geoleaf-plugins/studio.domain/commands/source.RealtimeDecl.intervalMs | doc:b40f506890f4
+Property | @geoleaf-plugins/studio.domain/commands/source.RealtimeDecl.source | doc:-
+Property | @geoleaf-plugins/studio.domain/commands/source.RealtimeDecl.url | doc:-
+Property | @geoleaf-plugins/studio.domain/draft.DraftFile.base | doc:53c4eb6a53e6
+Property | @geoleaf-plugins/studio.domain/draft.DraftFile.overrides | doc:9b46a7bb30e5
+Property | @geoleaf-plugins/studio.domain/draft.DraftFile.path | doc:080d764f0235
+Property | @geoleaf-plugins/studio.domain/draft.DraftFile.removed | doc:6a12d6d8b4a2
+Property | @geoleaf-plugins/studio.domain/draft.ProfileDraft.assets | doc:acd7f7b12325
+Property | @geoleaf-plugins/studio.domain/draft.ProfileDraft.files | doc:f9b0364f4a96
+Property | @geoleaf-plugins/studio.domain/draft.ProfileDraft.id | doc:c496b38df261
+Property | @geoleaf-plugins/studio.domain/inspect.FieldSummary.distinct | doc:b0fd2bfccbb6
+Property | @geoleaf-plugins/studio.domain/inspect.FieldSummary.distinctCapped | doc:0d53ece203b3
+Property | @geoleaf-plugins/studio.domain/inspect.FieldSummary.name | doc:-
+Property | @geoleaf-plugins/studio.domain/inspect.FieldSummary.present | doc:ef509737e11f
+Property | @geoleaf-plugins/studio.domain/inspect.FieldSummary.type | doc:-
+Property | @geoleaf-plugins/studio.domain/inspect.FieldSummary.values | doc:383e6556993f
+Property | @geoleaf-plugins/studio.domain/session.Session.draft | doc:04f79231bbfe
+Property | @geoleaf-plugins/studio.domain/session.Session.future | doc:ed076fea4dd6
+Property | @geoleaf-plugins/studio.domain/session.Session.origin | doc:50fef558d3fe
+Property | @geoleaf-plugins/studio.domain/session.Session.past | doc:5d74365722d3
+Property | @geoleaf-plugins/studio.domain/snapshot.DraftSnapshot.assets | doc:d0e3344b67e8
+Property | @geoleaf-plugins/studio.domain/snapshot.DraftSnapshot.files | doc:-
+Property | @geoleaf-plugins/studio.domain/snapshot.DraftSnapshot.id | doc:-
+Property | @geoleaf-plugins/studio.domain/snapshot.DraftSnapshot.version | doc:-
+Property | @geoleaf-plugins/studio.domain/tree.TabNode.add | doc:f3ba61f65e15
+Property | @geoleaf-plugins/studio.domain/tree.TabNode.id | doc:251d317939a5
+Property | @geoleaf-plugins/studio.domain/tree.TabNode.label | doc:864b33c208fb
+Property | @geoleaf-plugins/studio.domain/tree.TabNode.path | doc:b22fdbde355e
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.action.close | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.action.new | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.action.redo | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.action.removeLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.action.removeModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.action.undo | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.actions | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.add | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.addPreset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.added | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.attribution | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.format | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.kind | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.kind.pmtiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.kind.style | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.kind.wms | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.kind.wmts | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.kind.xyz | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.label | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.layer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.licence | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.matrixSet | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.preset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.read | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.readFirst | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.terms | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.basemap.url | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.badXml | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.doctype | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.exception | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.otherService | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.read | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.tooLarge | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.truncated | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.addLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.addModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.declareSource | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.putAsset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.removeAsset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.removeLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.removeModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.removeRealtime | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.setRealtime | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.setValue | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.cmd.switchOff | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.data.current | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.data.formats | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.data.formatsNative | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.data.import | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.data.noSource | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.data.requires | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.filter.advanced | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.filter.count | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.filter.deprecated | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.filter.modified | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.filter.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.filter.search | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.form.add | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.form.idHelp | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.form.layerId | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.form.moduleId | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.icons.current | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.icons.declare | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.icons.formats | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.icons.import | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.icons.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.id.invalid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.id.taken | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.badFeature | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.badGeoJson | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.badJson | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.badSvg | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.busy | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.convertFailed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.converterSaid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.done | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.failed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.needsFileImport | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.needsMapping | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.notFlatGeobuf | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.profileFull | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.refused.archive | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.refused.geopackage | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.refused.notSvg | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.refused.pmtiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.refused.raster | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.refused.shapefile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.refused.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.requiresPlugin | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.svgCleaned | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.tooLarge | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.import.unsafeKeys | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.bbox | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.col.name | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.col.present | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.col.type | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.col.values | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.count | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.fields | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.geometries | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.omitted | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.type.boolean | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.type.mixed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.type.null | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.type.number | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.type.object | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.inspect.type.string | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.mark.modified | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.new.cancel | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.new.confirm | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.new.confirmText | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.new.confirmTitle | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.panel.file | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.panel.loading | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.panel.noForm | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.panel.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.panel.requires | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.addElement | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.advanced | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.default | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.deprecated | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.element | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.empty | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.help | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.jsonInvalid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.keyInvalid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.live | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.moveDown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.moveUp | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.newKey | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.noDefault | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.reload | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.reloadNotice | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.removeElement | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.param.switch | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.alias | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.broken | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.dead | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.legacy | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.orphan | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.partial | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.ref | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.paramStatus.used | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.cors | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.csp | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.notJson | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.ok | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.status | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.timeout | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.tooLarge | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.probe.untestable | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.profile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.apply | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.every | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.feed.polling | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.feed.sse | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.feed.websocket | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.remove | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.removed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.set | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.source | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.realtime.url | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.redo.done | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.resume.forget | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.resume.region | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.resume.take | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.resume.text | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.collectionId | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.declare | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.declared | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.itemsPath | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind.dataUrl | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind.file | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind.flatgeobuf | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind.httpsFile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind.inline | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind.ogcApi | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.kind.vectorTiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.layerName | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.mapping | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.option.dataUrl | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.option.flatgeobuf | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.option.httpsFile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.option.inline | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.option.ogcApi | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.option.vectorTiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.test | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.source.url | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.status.clean | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.status.modified | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.addLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.addModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.allLayers | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.allStyles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.layerConfig | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.layerData | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.layerStyles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tab.profile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tabs.level | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.tabs.root | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.toolbar.button | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.undo.done | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.url.apiKey | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.url.chars | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.url.credentials | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.url.empty | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.url.relative | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.url.scheme | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.url.wss | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.action.close | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.action.new | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.action.redo | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.action.removeLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.action.removeModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.action.undo | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.actions | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.add | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.addPreset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.added | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.attribution | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.format | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.kind | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.kind.pmtiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.kind.style | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.kind.wms | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.kind.wmts | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.kind.xyz | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.label | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.layer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.licence | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.matrixSet | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.preset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.read | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.readFirst | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.terms | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.basemap.url | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.badXml | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.doctype | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.exception | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.otherService | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.read | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.tooLarge | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.truncated | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.addLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.addModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.declareSource | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.putAsset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.removeAsset | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.removeLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.removeModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.removeRealtime | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.setRealtime | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.setValue | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.cmd.switchOff | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.data.current | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.data.formats | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.data.formatsNative | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.data.import | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.data.noSource | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.data.requires | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.filter.advanced | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.filter.count | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.filter.deprecated | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.filter.modified | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.filter.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.filter.search | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.form.add | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.form.idHelp | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.form.layerId | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.form.moduleId | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.icons.current | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.icons.declare | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.icons.formats | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.icons.import | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.icons.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.id.invalid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.id.taken | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.badFeature | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.badGeoJson | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.badJson | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.badSvg | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.busy | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.convertFailed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.converterSaid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.done | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.failed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.needsFileImport | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.needsMapping | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.notFlatGeobuf | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.profileFull | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.refused.archive | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.refused.geopackage | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.refused.notSvg | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.refused.pmtiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.refused.raster | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.refused.shapefile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.refused.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.requiresPlugin | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.svgCleaned | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.tooLarge | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.import.unsafeKeys | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.bbox | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.col.name | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.col.present | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.col.type | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.col.values | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.count | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.fields | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.geometries | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.omitted | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.type.boolean | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.type.mixed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.type.null | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.type.number | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.type.object | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.inspect.type.string | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.mark.modified | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.new.cancel | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.new.confirm | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.new.confirmText | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.new.confirmTitle | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.panel.file | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.panel.loading | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.panel.noForm | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.panel.none | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.panel.requires | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.addElement | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.advanced | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.default | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.deprecated | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.element | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.empty | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.help | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.jsonInvalid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.keyInvalid | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.live | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.moveDown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.moveUp | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.newKey | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.noDefault | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.reload | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.reloadNotice | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.removeElement | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.param.switch | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.alias | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.broken | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.dead | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.legacy | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.orphan | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.partial | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.ref | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.paramStatus.used | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.cors | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.csp | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.notJson | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.ok | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.status | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.timeout | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.tooLarge | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.probe.untestable | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.profile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.apply | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.every | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.feed.polling | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.feed.sse | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.feed.websocket | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.remove | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.removed | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.set | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.source | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.realtime.url | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.redo.done | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.resume.forget | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.resume.region | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.resume.take | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.resume.text | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.collectionId | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.declare | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.declared | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.itemsPath | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind.dataUrl | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind.file | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind.flatgeobuf | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind.httpsFile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind.inline | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind.ogcApi | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.kind.vectorTiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.layerName | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.mapping | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.option.dataUrl | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.option.flatgeobuf | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.option.httpsFile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.option.inline | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.option.ogcApi | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.option.vectorTiles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.test | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.source.url | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.status.clean | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.status.modified | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.addLayer | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.addModule | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.allLayers | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.allStyles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.layerConfig | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.layerData | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.layerStyles | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tab.profile | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tabs.level | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.tabs.root | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.title | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.toolbar.button | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.undo.done | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.url.apiKey | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.url.chars | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.url.credentials | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.url.empty | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.url.relative | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.url.scheme | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.url.wss | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Descriptor.files | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Descriptor.format | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Descriptor.modules | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Descriptor.outside | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.FileEntry.origin | doc:78a0f7728989
+Property | @geoleaf-plugins/studio.services/descriptor.FileEntry.params | doc:23f030bba42b
+Property | @geoleaf-plugins/studio.services/descriptor.Param.advanced | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Param.collection | doc:6cd20332c113
+Property | @geoleaf-plugins/studio.services/descriptor.Param.default | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Param.enum | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Param.help | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Param.key | doc:700d4c7c57c0
+Property | @geoleaf-plugins/studio.services/descriptor.Param.live | doc:69ce0d67468d
+Property | @geoleaf-plugins/studio.services/descriptor.Param.max | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Param.min | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Param.status | doc:8512062c0a68
+Property | @geoleaf-plugins/studio.services/descriptor.Param.type | doc:-
+Property | @geoleaf-plugins/studio.services/descriptor.Param.widget | doc:9d5689824920
+Property | @geoleaf-plugins/studio.services/import.DroppedFile.name | doc:-
+Property | @geoleaf-plugins/studio.services/import.DroppedFile.size | doc:51adc5317701
+Property | @geoleaf-plugins/studio.services/import.ImportDeps.convert | doc:208a120bcd35
+Property | @geoleaf-plugins/studio.services/import.ImportDeps.sanitizeSvg | doc:9a80bd9fb004
+Property | @geoleaf-plugins/studio.services/import.Notice.key | doc:-
+Property | @geoleaf-plugins/studio.services/import.Notice.params | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.BasemapWizardView.busy | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.BasemapWizardView.report | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.BasemapWizardView.service | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.capabilitiesUrl | doc:8426a889ec8d
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.kind | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.read | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.read.__type.formats | doc:8fc525d7ea82
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.read.__type.layers | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.read.__type.ok | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.read.__type.service | doc:-
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.read.__type.truncated | doc:1c6574339150
+Property | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.url | doc:c46e5c7b1b4b
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.assets | doc:48f2d3bfc6e2
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.busy | doc:44cd9caecdd5
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.canConvert | doc:b502b6c4fcc3
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.config | doc:f8f40b849b48
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.layerId | doc:-
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.report | doc:2f7112ec3997
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.sourceBusy | doc:83a03b853c2c
+Property | @geoleaf-plugins/studio.ui/data-tab.DataTabView.sourceReport | doc:6b470f2e4d78
+Property | @geoleaf-plugins/studio.ui/data-tab.IconsTabView.busy | doc:-
+Property | @geoleaf-plugins/studio.ui/data-tab.IconsTabView.report | doc:-
+Property | @geoleaf-plugins/studio.ui/data-tab.IconsTabView.sprite | doc:-
+Property | @geoleaf-plugins/studio.ui/data-tab.ImportReport.failed | doc:-
+Property | @geoleaf-plugins/studio.ui/data-tab.ImportReport.notices | doc:-
+Property | @geoleaf-plugins/studio.ui/form-parts.Field.input | doc:-
+Property | @geoleaf-plugins/studio.ui/form-parts.Field.row | doc:-
+Property | @geoleaf-plugins/studio.ui/form-parts.select.select.__type.input | doc:-
+Property | @geoleaf-plugins/studio.ui/form-parts.select.select.__type.row | doc:-
+Property | @geoleaf-plugins/studio.ui/param-field.ParamState.on | doc:-
+Property | @geoleaf-plugins/studio.ui/param-field.ParamState.touched | doc:-
+Property | @geoleaf-plugins/studio.ui/param-field.ParamState.value | doc:-
+Property | @geoleaf-plugins/studio.ui/param-filters.FilterState.advanced | doc:-
+Property | @geoleaf-plugins/studio.ui/param-filters.FilterState.deprecated | doc:-
+Property | @geoleaf-plugins/studio.ui/param-filters.FilterState.modifiedOnly | doc:-
+Property | @geoleaf-plugins/studio.ui/param-filters.FilterState.query | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.panel | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.profile | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.redo | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.resume | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.root | doc:365b3dffa3e2
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.status | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.statusLine | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.tabs | doc:-
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.title | doc:1cc78f48b8cd
+Property | @geoleaf-plugins/studio.ui/shell.ShellParts.undo | doc:-
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addLayer | doc:-
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addModule | doc:-
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.basemap | doc:0936c40aec3e
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.check | doc:eb3e071f6e3e
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importLayerFile | doc:3ac3011f1569
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importSprite | doc:c8e5bf3d198e
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeLayer | doc:-
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeModule | doc:-
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.setValue | doc:a22b19d49250
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.source | doc:1916c6b1f36a
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.switchOff | doc:47bf616d30ae
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.basemaps | doc:8adfad4a6ff8
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.data | doc:681eb8e80caf
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.descriptor | doc:70a843c4ede8
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.file | doc:8d9c761883b4
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.filters | doc:41aa8016f9ad
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.icons | doc:864557b2a780
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.route | doc:58311c0111e4
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.siblings | doc:a912e64523b4
+Property | @geoleaf-plugins/studio.ui/tab-content.PanelView.tab | doc:5e4c708e7c86
+Property | @geoleaf-plugins/studio.ui/tabs.TabLevel.parent | doc:cfa71ad0b7d6
+Property | @geoleaf-plugins/studio.ui/tabs.TabLevel.selected | doc:0236c969ae2b
+Property | @geoleaf-plugins/studio.ui/tabs.TabLevel.tabs | doc:5475c8a3edd6
 Property | @geoleaf-plugins/table.export.ExportOptions.csvIncludeGeometry | doc:2e0b08ccfa48
 Property | @geoleaf-plugins/table.export.ExportOptions.csvSeparator | doc:6cb401201d39
 Property | @geoleaf-plugins/table.export.buildGeoJSONCollection.buildGeoJSONCollection.__type.features | doc:-
@@ -17964,6 +19220,7 @@ Property | GeoLeaf Core API.app/boot-failure-screen.BootFailureScreenModel.resou
 Property | GeoLeaf Core API.app/boot-failure-screen.BootFailureScreenModel.status | doc:97da7741e0ba
 Property | GeoLeaf Core API.app/boot-failure-screen.bootFailureMessage.bootFailureMessage.context.__type.offline | doc:-
 Property | GeoLeaf Core API.app/boot-failure-screen.bootFailureMessage.bootFailureMessage.context.__type.status | doc:-
+Property | GeoLeaf Core API.app/boot-failure.SignalledBootFailure.name | doc:-
 Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.message | doc:-
 Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.module | doc:-
 Property | GeoLeaf Core API.app/boot-failure.failBoot.failBoot.input.__type.phase | doc:-
@@ -19067,6 +20324,7 @@ Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:poi:click | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:poi:panel:close | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:poi:panel:open | doc:-
+Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:position-share:refused | doc:8cb888ca2144
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:print:preview:ready | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:print:render:end | doc:-
 Property | GeoLeaf Core API.contracts/event-bus.contract.GeoLeafEventMap.geoleaf:print:render:start | doc:-
@@ -19428,6 +20686,7 @@ Property | GeoLeaf Core API.contracts/ui-controls.contract.UserPositionState.lat
 Property | GeoLeaf Core API.contracts/ui-controls.contract.UserPositionState.lng | doc:2c7c03359c9c
 Property | GeoLeaf Core API.contracts/ui-controls.contract.UserPositionState.timestamp | doc:70f88cb37649
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.geometryType | doc:6129c47682e1
+Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.lineHitTolerance | doc:b710cbdbe25b
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.source | doc:f231db64e9b6
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.source.__type.bounds | doc:-
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.source.__type.maxNativeZoom | doc:-
@@ -19619,6 +20878,7 @@ Property | GeoLeaf Core API.global.GeoLeafGlobal.Storage.__type.wireModules.__ty
 Property | GeoLeaf Core API.global.GeoLeafGlobal.Storage.__type.wireModules.__type.__type.modules.__type.pull | doc:-
 Property | GeoLeaf Core API.global.GeoLeafGlobal.Storage.__type.wireModules.__type.__type.modules.__type.report | doc:-
 Property | GeoLeaf Core API.global.GeoLeafGlobal.Storage.__type.wireModules.__type.__type.modules.__type.ui | doc:-
+Property | GeoLeaf Core API.global.GeoLeafGlobal.Studio | doc:a9805fb63782
 Property | GeoLeaf Core API.global.GeoLeafGlobal.Sync | doc:2ca1d69dda6e
 Property | GeoLeaf Core API.global.GeoLeafGlobal.Table | doc:d28282a78d99
 Property | GeoLeaf Core API.global.GeoLeafGlobal.Taxonomy | doc:28c4b1a33c01
@@ -20303,6 +21563,8 @@ Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.def
 Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.defaultStyle | doc:-
 Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.fitBoundsOnLoad | doc:-
 Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.id | doc:-
+Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.interaction | doc:c1bf1b15bd2e
+Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.interaction.__type.lineHitTolerance | doc:-
 Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.interactiveShape | doc:-
 Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.label | doc:-
 Property | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.maxZoomOnFit | doc:-
@@ -20373,6 +21635,8 @@ Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.disableCl
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.fitBoundsOnLoad | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.geometry | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.geometryType | doc:-
+Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.interaction | doc:c1bf1b15bd2e
+Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.interaction.__type.lineHitTolerance | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.interactiveShape | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.labels | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.labels.__type.enabled | doc:-
@@ -21263,6 +22527,7 @@ Reference | @geoleaf/field-renderer.index._getLabel | doc:-
 Reference | @geoleaf/field-renderer.index.badgeComponent | doc:-
 Reference | @geoleaf/field-renderer.index.builtinComponentIds | doc:-
 Reference | @geoleaf/field-renderer.index.checkboxComponent | doc:-
+Reference | @geoleaf/field-renderer.index.colorComponent | doc:-
 Reference | @geoleaf/field-renderer.index.coordinatesComponent | doc:-
 Reference | @geoleaf/field-renderer.index.createFieldRendererBridge | doc:-
 Reference | @geoleaf/field-renderer.index.createResponsiveModal | doc:-
@@ -21514,6 +22779,7 @@ Reference | GeoLeaf Core API.kernel/geojson.fetchOgcApiFeatures | doc:8f2f437828
 Reference | GeoLeaf Core API.kernel/geojson.rereadOfflineLayer | doc:6af04fa1f941
 Reference | GeoLeaf Core API.kernel/geojson.resetTruncationNotices | doc:c30423dafa91
 Reference | GeoLeaf Core API.kernel/geojson.resolveLayerLabelConfig | doc:ef8e78765245
+Reference | GeoLeaf Core API.kernel/geojson.resolveLineHitTolerance | doc:-
 Reference | GeoLeaf Core API.kernel/geojson.streamOgcApiFeatures | doc:8f2f43782843
 Reference | GeoLeaf Core API.kernel/security.ALLOWED_DATA_URL_TYPES | doc:-
 Reference | GeoLeaf Core API.kernel/security.DOMSecurity | doc:-
@@ -21623,6 +22889,7 @@ TypeAlias | @geoleaf-plugins/offline-ui.lang/lang-fr.StorageLangDict | doc:f23c8
 TypeAlias | @geoleaf-plugins/offline-ui.sync/corridor-tiles.Position | doc:e7521e0ba534
 TypeAlias | @geoleaf-plugins/position-share.config.PositionShareMode | doc:10daf0597edf
 TypeAlias | @geoleaf-plugins/position-share.entry.PositionShareApi | doc:268ed865a481
+TypeAlias | @geoleaf-plugins/position-share.transports/refusal.PositionRefusal | doc:192ca08c682e
 TypeAlias | @geoleaf-plugins/position-share.transports/registry.PositionTransportFactory | doc:a22549fde0c2
 TypeAlias | @geoleaf-plugins/print.entry.PrintApi | doc:cb1c0e4f81f6
 TypeAlias | @geoleaf-plugins/print.lang/lang-fr.PrintLangDict | doc:05aa21494de2
@@ -21649,6 +22916,18 @@ TypeAlias | @geoleaf-plugins/routing.providers/http.FetchOutcome | doc:96fb82a89
 TypeAlias | @geoleaf-plugins/routing.publish.PublishOutcome | doc:e79b422ebc3a
 TypeAlias | @geoleaf-plugins/routing.ui/itinerary-panel.PanelRefusal | doc:a53e70499d93
 TypeAlias | @geoleaf-plugins/routing.ui/waypoint-input.InputRefusal | doc:d3f7217c76d4
+TypeAlias | @geoleaf-plugins/studio.domain/basemap.BasemapChoice | doc:1f17c5bfc90c
+TypeAlias | @geoleaf-plugins/studio.domain/commands/structure.IdentifierProblem | doc:313d4314d40b
+TypeAlias | @geoleaf-plugins/studio.domain/json.JsonValue | doc:05d6bdb79a20
+TypeAlias | @geoleaf-plugins/studio.domain/materialize.DefaultLookup | doc:e30b9b8b5506
+TypeAlias | @geoleaf-plugins/studio.domain/source.SourceDecl | doc:b144d1dc1e28
+TypeAlias | @geoleaf-plugins/studio.domain/tree.TabLabel | doc:dbc0ae3ccbd9
+TypeAlias | @geoleaf-plugins/studio.entry.StudioApi | doc:adbb07f7408a
+TypeAlias | @geoleaf-plugins/studio.services/capabilities.CapabilitiesRead | doc:d6a9ed96c667
+TypeAlias | @geoleaf-plugins/studio.services/import.ImportResult | doc:59cf0b3fa25f
+TypeAlias | @geoleaf-plugins/studio.services/import.ImportTarget | doc:31d40c3e03e9
+TypeAlias | @geoleaf-plugins/studio.ui/basemap-wizard.BasemapAction | doc:c63d50737457
+TypeAlias | @geoleaf-plugins/studio.ui/source-form.SourceAction | doc:27fec15f0ab9
 TypeAlias | @geoleaf-plugins/table.entry.TableApi | doc:9fc7bbe92c7f
 TypeAlias | @geoleaf-plugins/table.event-cleanups.EventCleanup | doc:b57316a1f37b
 TypeAlias | @geoleaf-plugins/table.export.ExportFormat | doc:47b44c582450
@@ -22056,6 +23335,38 @@ TypeLiteral | @geoleaf-plugins/routing.model.RouteProviderFactory.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.pick-on-map.pickWaypointOnMap.pickWaypointOnMap.onPick.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.providers/http.fetchRouteJson.fetchRouteJson.classify.__type | doc:-
 TypeLiteral | @geoleaf-plugins/routing.ui-seam.registerPane.registerPane.pane.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.adapters/http-probe.ProbeEnv.fetch.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.domain/assets.totalAssetBytes.totalAssetBytes.replaced.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.domain/materialize.DefaultLookup.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.lang/lang-en.default.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.lang/lang-fr.default.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.public-api.buildPublicApi.buildPublicApi.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.services/import.ImportDeps.convert.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.services/import.ImportDeps.sanitizeSvg.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.services/persistence.createAutosave.createAutosave.onError.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/basemap-wizard.ReadService.read.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/basemap-wizard.renderBasemapWizard.renderBasemapWizard.act.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onFile.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/data-tab.renderDataTab.renderDataTab.onSource.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/data-tab.renderIconsTab.renderIconsTab.onFile.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/dom.actionButton.actionButton.onClick.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/form-parts.button.button.onClick.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/form-parts.keepTyped.keepTyped.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/form-parts.select.select.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/param-filters.renderFilterBar.renderFilterBar.onChange.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/shell.showResumeBanner.showResumeBanner.choose.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/source-form.renderSourceForm.renderSourceForm.act.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addLayer.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.addModule.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.basemap.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.check.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importLayerFile.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.importSprite.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeLayer.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.removeModule.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.setValue.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.source.__type | doc:-
+TypeLiteral | @geoleaf-plugins/studio.ui/tab-content.PanelIntents.switchOff.__type | doc:-
 TypeLiteral | @geoleaf-plugins/table.export-menu.createExportDropdown.createExportDropdown.onFormat.__type | doc:-
 TypeLiteral | @geoleaf-plugins/table.export.buildGeoJSONCollection.buildGeoJSONCollection.__type | doc:-
 TypeLiteral | @geoleaf-plugins/table.lifecycle.TableLifecycle.__type | doc:-
@@ -22866,6 +24177,7 @@ TypeLiteral | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator
 TypeLiteral | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateFeatureCollection.validateFeatureCollection.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateGeometry.validateGeometry.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/feature-validator.FeatureValidator.__type.validateProperties.validateProperties.__type | doc:-
+TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.interaction.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.onEachFeature.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.pointToLayer.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONStyle.hatch.__type | doc:-
@@ -22881,6 +24193,7 @@ TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.ConfigModule.g
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.ConfigModule.getActiveProfile.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.ConfigModule.getActiveProfileMapping.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.DataConverterLike.autoConvert.autoConvert.__type | doc:-
+TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.interaction.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.labels.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.styles.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/loader-types.LayerStyleEntry.config.__type | doc:-
@@ -23173,6 +24486,7 @@ TypeParameter | @geoleaf-plugins/measure.internal._el._el.K | doc:-
 TypeParameter | @geoleaf-plugins/measure.tools/tool-shared.createDragTool.createDragTool.S | doc:-
 TypeParameter | @geoleaf-plugins/offline-ui.utils/dom-helpers.createElement.createElement.K | doc:-
 TypeParameter | @geoleaf-plugins/realtime-layer.feature-index.findFeatureIndex.findFeatureIndex.T | doc:-
+TypeParameter | @geoleaf-plugins/studio.ui/dom.textEl.textEl.K | doc:-
 TypeParameter | @geoleaf-plugins/table.table-state.fireEvent.fireEvent.K | doc:-
 TypeParameter | @geoleaf/field-renderer.contract.ComponentDefinition.TValue | doc:-
 TypeParameter | @geoleaf/field-renderer.helpers._el._el.K | doc:-
@@ -23344,6 +24658,22 @@ Variable | @geoleaf-plugins/routing.lang/lang-pt.default | doc:6086d0f3a2a6
 Variable | @geoleaf-plugins/routing.providers/http.DEFAULT_TIMEOUT_MS | doc:c563ff38c106
 Variable | @geoleaf-plugins/routing.providers/http.OSM_ATTRIBUTION | doc:87471b00aeac
 Variable | @geoleaf-plugins/routing.publish.DEFAULT_LAYER_ID | doc:da451e52a38f
+Variable | @geoleaf-plugins/studio.app/data-actions.BASEMAP_ROUTE | doc:3489e9e8f369
+Variable | @geoleaf-plugins/studio.domain/assets.ICONS_DIR | doc:c58df8a903d9
+Variable | @geoleaf-plugins/studio.domain/assets.MAX_FILE_BYTES | doc:177de75bcf8b
+Variable | @geoleaf-plugins/studio.domain/assets.MAX_PROFILE_BYTES | doc:b04b961ac0bb
+Variable | @geoleaf-plugins/studio.domain/paths.CORE_DIR | doc:15ce8ea4c065
+Variable | @geoleaf-plugins/studio.domain/paths.LAYERS_DIR | doc:20f94fb24ae3
+Variable | @geoleaf-plugins/studio.domain/paths.PLUGINS_DIR | doc:6234e8eb5b49
+Variable | @geoleaf-plugins/studio.domain/paths.PROFILE_FILE | doc:b61dede2653d
+Variable | @geoleaf-plugins/studio.domain/source.SOURCE_POINTERS | doc:6bf5e764f8a3
+Variable | @geoleaf-plugins/studio.domain/tree.ADD_TAB | doc:374b89d8f4d9
+Variable | @geoleaf-plugins/studio.domain/tree.OVERVIEW_TAB | doc:14690f761902
+Variable | @geoleaf-plugins/studio.lang/lang-en.default | doc:d7eb9ea18a03
+Variable | @geoleaf-plugins/studio.lang/lang-fr.default | doc:fbc9b3367bcb
+Variable | @geoleaf-plugins/studio.providers/providers.PRESETS | doc:c019d049e914
+Variable | @geoleaf-plugins/studio.services/capabilities.MAX_CAPABILITIES_CHARS | doc:64e8b69feab3
+Variable | @geoleaf-plugins/studio.ui/param-field.FORM_COMPONENT_IDS | doc:b143773b7945
 Variable | @geoleaf-plugins/table.config.DEFAULTS | doc:dd37dee2b6f3
 Variable | @geoleaf-plugins/table.event-cleanups._eventCleanups | doc:8424ffce4d80
 Variable | @geoleaf-plugins/table.lang/lang-de.default | doc:-
@@ -23370,6 +24700,7 @@ Variable | @geoleaf/field-renderer.lang/lang-pt.default | doc:022f8a17362e
 Variable | @geoleaf/field-renderer.registry.ComponentRegistry | doc:db4c14c9b3ee
 Variable | @geoleaf/field-renderer.types/badge.badgeComponent | doc:53cee6e938f9
 Variable | @geoleaf/field-renderer.types/checkbox.checkboxComponent | doc:597e9f3e9336
+Variable | @geoleaf/field-renderer.types/color.colorComponent | doc:0d0dd6a9382d
 Variable | @geoleaf/field-renderer.types/coordinates.coordinatesComponent | doc:eae83bdb1842
 Variable | @geoleaf/field-renderer.types/date.dateComponent | doc:5e1171117ec3
 Variable | @geoleaf/field-renderer.types/dropdown.dropdownComponent | doc:ce1890b04684
@@ -23404,6 +24735,7 @@ Variable | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.SOURCE_PRE
 Variable | GeoLeaf Core API.adapters/maplibre/maplibre-locale.MAPLIBRE_LOCALE_KEYS | doc:c6ae7cca6055
 Variable | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.POSITION_MAP | doc:ba7984a15da1
 Variable | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.SVG_ALLOWED_TAGS | doc:3c5212fc8835
+Variable | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.HIT_LAYOUT | doc:64becfc50ebb
 Variable | GeoLeaf Core API.api/geoleaf.branding.Branding | doc:f8754a4ec315
 Variable | GeoLeaf Core API.api/geoleaf.cluster.Cluster | doc:b0f1c51f9773
 Variable | GeoLeaf Core API.api/geoleaf.coordinates.Coordinates | doc:89bd56fa884f

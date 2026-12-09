@@ -223,6 +223,35 @@ describe("MaplibreAdapter", () => {
             expect(mockMapInstance.fitBounds.mock.calls.at(-1)[1]).not.toHaveProperty("maxZoom");
         });
 
+        // Regression — MapLibre 6 throws in its constructor on a limit spanning exactly 360° of
+        // longitude, and the boot then fails with no map: a near-world `map.bounds` under
+        // `positionFixed` is padded, then clamped to ±180°, which is that very box.
+        it("init never hands the engine a navigation limit spanning a full turn of longitude", () => {
+            const adapter = createAdapter();
+            adapter.init({
+                container: "map",
+                maxBounds: { south: -85.051129, west: -180, north: 85.051129, east: 180 },
+            });
+            const [[west, south], [east, north]] =
+                globalThis.maplibregl.Map.mock.calls[0][0].maxBounds;
+            expect(east - west).toBeLessThan(360);
+            expect(west).toBe(-180);
+            expect(east).toBeGreaterThan(179.99999);
+            expect([south, north]).toEqual([-85.051129, 85.051129]);
+        });
+
+        it("init hands a regional navigation limit over unchanged", () => {
+            const adapter = createAdapter();
+            adapter.init({
+                container: "map",
+                maxBounds: { south: -55, west: -73.5, north: -21.78, east: -53.5 },
+            });
+            expect(globalThis.maplibregl.Map.mock.calls[0][0].maxBounds).toEqual([
+                [-73.5, -55],
+                [-53.5, -21.78],
+            ]);
+        });
+
         it("init with bounds calls fitBounds on map", () => {
             const adapter = createAdapter();
             adapter.init({

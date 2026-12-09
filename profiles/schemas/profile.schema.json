@@ -253,6 +253,11 @@
                     "additionalProperties": true,
                     "description": "Read by @geoleaf-plugins/routing, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. ⚠️ `labelField` names a feature property that must ALSO appear in the `payloadFields` of the `action` widget declaring the entry-point button: the two are a cross-file rule no schema expresses, and a profile valid on both sides can still render a panel with no destination name."
                 },
+                "studio": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Read by @geoleaf-plugins/studio, the in-app profile editor, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored."
+                },
                 "table": {
                     "type": "object",
                     "additionalProperties": true,

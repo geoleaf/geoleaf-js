@@ -7,6 +7,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { CONSTANTS } from "../../utils/constants/constants.js";
+import { isElement } from "../../utils/general/type-guards.js";
 import { resolveMapContainer, applyThemeSafe } from "./map-container.js";
 import { setTheme, getTheme } from "./theme.js";
 import { runLifecycleTeardowns } from "../shared/lifecycle.js";
@@ -150,10 +151,9 @@ export function wasDestroyed(adapter: IMapAdapter): boolean {
 
 /** Creates and registers a new adapter for `id`. Theme binds to the first map only. */
 function _createInstance(id: string, options: NormalizedInitOptions): IMapAdapter {
-    const container =
-        typeof HTMLElement !== "undefined" && options._container instanceof HTMLElement
-            ? options._container
-            : resolveMapContainer(id);
+    // `isElement`: an element created by another window and inserted in this page reaches the
+    // adapter as given — never looked up again by id, which may name another node or none.
+    const container = isElement(options._container) ? options._container : resolveMapContainer(id);
     // Reuse the adapter injected by the boot sequence via options._adapter, if any;
     // otherwise create a fresh one (direct GeoLeaf.init() calls).
     const adapter = options._adapter ?? new MaplibreAdapter();

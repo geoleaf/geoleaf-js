@@ -23,6 +23,7 @@ const langTemplateEn = {
     "position-share.error.modeOff": "Position sharing is switched off by the profile.",
     "position-share.error.noChannel":
         "The real-time channel is not connected: the position cannot be shared.",
+    "position-share.error.refused": "The server refused the position: sharing has stopped.",
 } satisfies Record<string, string>;
 
 export default langTemplateEn;

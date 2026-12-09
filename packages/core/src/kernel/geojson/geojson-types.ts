@@ -105,6 +105,12 @@ export interface GeoJSONLayerOptions {
     pointToLayer?: (feature: GeoJSONFeature, latlng: unknown) => unknown;
     onEachFeature?: (feature: GeoJSONFeature, layer: unknown) => void;
     interactiveShape?: boolean;
+    /**
+     * How a gesture lands on the layer. `lineHitTolerance`: pixels on each side of a line's axis
+     * that still land on it (`0` or `false`: the drawn stroke only); absent, the profile's
+     * `ui.lineHitTolerance`, else 6.
+     */
+    interaction?: { lineHitTolerance?: number | false };
     fitBoundsOnLoad?: boolean;
     maxZoomOnFit?: number;
     [key: string]: unknown;

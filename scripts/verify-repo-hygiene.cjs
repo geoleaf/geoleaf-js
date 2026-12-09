@@ -240,6 +240,10 @@ const SCRIPTS_ALLOWLIST = new Set([
     // release:check; declared in the commit that creates it.
     "gen-third-party-licenses.cjs",
     "gen-config-reference.cjs",
+    // The studio's settings descriptor, built from the inventory, the profile schemas, the
+    // capabilities' `configSchema` and the plugins' defaults tables. Its freshness is judged by
+    // `check-config-coverage.cjs`, which `ci:local` and `ci.yml` already run.
+    "gen-studio-descriptor.cjs",
     // Composes an entry from a capability list, DERIVING the five things a
     // hand-written entry copies (installer const, `FULL` order, import
     // paths, re-exportable facades, dependencies). Not wired in `ci:local`:
@@ -799,6 +803,16 @@ const SCRIPTS_ALLOWLIST = new Set([
     // instrument — the capability guard of the core — had to read the same `Défaut`
     // column: two readers of one column must share one grammar.
     "config-defaults-read.cjs",
+    // lib/ — the inventory parser, extracted from `gen-config-reference.cjs` when the studio's
+    // descriptor generator had to read the same rows: two parsers of one document drift.
+    "config-inventory-read.cjs",
+    // lib/ — what the code states about each `modules.<id>` block (capability `configSchema`,
+    // plugin defaults tables), read by the coverage gate AND the descriptor generator.
+    "module-config-read.cjs",
+    // lib/ — the descriptor's build rules and its schema walker, split from the generator to
+    // keep each under the size limit and testable on simulated sources.
+    "studio-descriptor-build.cjs",
+    "studio-descriptor-schema.cjs",
     // Decreasing ratchet on the typing of `scripts/`, `e2e/` and the root
     // configs. These three corpora were covered by NO tsconfig;
     // `tsconfig.tooling.json` covers them in `checkJs`, and the first run
@@ -933,6 +947,11 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "docs/recette/accessibilite-sprint-06/scripts/g5-navigation.mjs",
     "docs/recette/accessibilite-sprint-06/scripts/g6-partage-temps-reel.mjs",
     "docs/recette/accessibilite-sprint-06/scripts/recette.mjs",
+    "docs/recette/jointure-sprint-05/scripts/_commun.mjs",
+    "docs/recette/jointure-sprint-05/scripts/g1-nominal.mjs",
+    "docs/recette/jointure-sprint-05/scripts/g2-pieges.mjs",
+    "docs/recette/jointure-sprint-05/scripts/g3-rendu.mjs",
+    "docs/recette/jointure-sprint-05/scripts/recette.mjs",
     "docs/recette/outils/cellules.mjs",
     "docs/recette/outils/couplages.mjs",
     "docs/recette/outils/geste.mjs",

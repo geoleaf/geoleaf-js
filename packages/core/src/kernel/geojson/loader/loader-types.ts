@@ -205,6 +205,12 @@ export interface DefLike extends Record<string, unknown> {
     style?: Record<string, unknown>;
     styleRules?: unknown[];
     interactiveShape?: boolean;
+    /**
+     * How a gesture lands on the layer. `lineHitTolerance`: pixels on each side of a line's axis
+     * that still land on it (`0` or `false`: the drawn stroke only); absent, the profile's
+     * `ui.lineHitTolerance`, else 6.
+     */
+    interaction?: { lineHitTolerance?: number | false };
     geometry?: string;
     geometryType?: string;
     legends?: unknown;

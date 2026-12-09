@@ -37,6 +37,29 @@ export interface PluginConfig {
     minDistanceM: number;
     showButton: boolean;
     receive: ReceiveConfig;
+    /**
+     * The name of the longitude in what the built-in transports send: `"lng"` (default) or
+     * `"lon"`, for a server that reads that name. Never both.
+     */
+    longitudeField?: "lng" | "lon";
+    /**
+     * Whether the built-in transports send `clientId`. Default `true`; `false` for a server that
+     * refuses a member it does not know, or identifies the sender by its session.
+     */
+    sendClientId?: boolean;
+    /**
+     * Resends the last position after this many milliseconds without a move past `minDistanceM`,
+     * stamped with the time of sending — for a server that forgets a position after a few
+     * minutes. Absent: a position that does not move is sent once. Checked at each cycle, so a
+     * resend comes within one `intervalMs` after the delay.
+     */
+    resendAfterMs?: number;
+    /**
+     * Refusal codes that stop the emitter: a `403` whose body declares one of them (its `code`, or
+     * its `error`) stops it, emits `geoleaf:position-share:refused`, and no new attempt follows
+     * until someone starts it again. Absent: a refusal drops the sample, as any other failure.
+     */
+    stopOnRefusal?: string[];
     [key: string]: unknown;
 }
 
@@ -56,6 +79,10 @@ const DEFAULTS: PluginConfig = {
     showButton: true,
 
     receive: { enabled: false },
+
+    // The wire of the built-in transports, as it always was: `lng`, and the client id sent.
+    longitudeField: "lng",
+    sendClientId: true,
 };
 
 /** Reported by {@link validateConfig} when the profile cannot produce a working transport. */
@@ -66,7 +93,9 @@ export interface ConfigProblem {
 
 /**
  * Checks the cross-field requirements that a JSON schema cannot express: each built-in
- * transport needs one companion key, and which one depends on `transport`.
+ * transport needs one companion key, and which one depends on `transport`. It also checks the
+ * shape of `longitudeField`, `sendClientId`, `resendAfterMs` and `stopOnRefusal`: the profile
+ * block is open, and a malformed value would otherwise be ignored in silence.
  *
  * An UNKNOWN `transport` is NOT a problem here. A third-party transport registers itself
  * at runtime, possibly after the profile is read, so availability is a question of *moment*,
@@ -94,6 +123,35 @@ export function validateConfig(cfg: PluginConfig): ConfigProblem[] {
             key: "channel",
             message: 'modules.position-share.channel is required when transport is "websocket"',
         });
+    }
+    problems.push(..._payloadProblems(cfg));
+    return problems;
+}
+
+/** The checks of the 1.1.0 keys — each one optional, each one refused when malformed. */
+function _payloadProblems(cfg: PluginConfig): ConfigProblem[] {
+    const problems: ConfigProblem[] = [];
+    const say = (key: string, rule: string): void => {
+        problems.push({ key, message: `modules.position-share.${key} ${rule}` });
+    };
+    if (cfg.longitudeField !== undefined && !["lng", "lon"].includes(cfg.longitudeField)) {
+        say("longitudeField", 'must be "lng" or "lon"');
+    }
+    if (cfg.sendClientId !== undefined && typeof cfg.sendClientId !== "boolean") {
+        say("sendClientId", "must be a boolean");
+    }
+    const resend = cfg.resendAfterMs;
+    if (
+        resend !== undefined &&
+        !(typeof resend === "number" && Number.isFinite(resend) && resend > 0)
+    ) {
+        say("resendAfterMs", "must be a number of milliseconds above 0");
+    }
+    const codes = cfg.stopOnRefusal;
+    const isCodes =
+        Array.isArray(codes) && codes.every((c) => typeof c === "string" && c.trim() !== "");
+    if (codes !== undefined && !isCodes) {
+        say("stopOnRefusal", "must be a list of non-empty refusal codes");
     }
     return problems;
 }

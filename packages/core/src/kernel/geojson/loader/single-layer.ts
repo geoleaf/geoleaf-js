@@ -34,7 +34,7 @@ import type { GeoJSONNativeMap } from "../core-types.js";
 import { applyDataMapping } from "./data-mapping.js";
 import { injectSymbolIds } from "./symbol-injector.js";
 import { buildSingleLayerAdapterOptions } from "./adapter-options.js";
-import { bindFeatureInteractionEvents } from "../feature-interaction.js";
+import { bindFeatureInteractionEvents, resolveLineHitTolerance } from "../feature-interaction.js";
 import { notifyPrimitive } from "../../../utils/notify/notify.primitive.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
 import { announceTruncation } from "./truncation-notice.js";
@@ -629,6 +629,11 @@ async function _doLoadSingleLayerMapLibre(
         Log,
         cluster?.applyGeoJSONClusterOptions,
         _resolveReferenceLat(state)
+    );
+    // The band under each line that a click still lands on — layer, else profile, else 6 px.
+    adapterOptions.lineHitTolerance = resolveLineHitTolerance(
+        def,
+        _deps?.getConfig()?.get("ui.lineHitTolerance")
     );
 
     // Resolved once: the creation below may need it, and the interactions bound after it do.

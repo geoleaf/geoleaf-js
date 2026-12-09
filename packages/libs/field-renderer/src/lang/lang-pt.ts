@@ -15,6 +15,7 @@
  */
 const lang_pt: Record<string, string> = {
     "form.aria.badgeColor": "Cor do emblema",
+    "form.aria.colorPicker": "Escolher uma cor",
     "form.aria.coordsCapture": "Capturar a posição a partir do mapa",
     "form.aria.coordsCaptureUnavailable": "Capturar a posição a partir do mapa (indisponível)",
     "form.aria.coordsCopy": "Copiar as coordenadas",
@@ -37,6 +38,7 @@ const lang_pt: Record<string, string> = {
     "form.label.galleryAdd": "Adicionar fotos",
     "form.label.noChoice": "— Nenhuma opção —",
     "form.label.required": "obrigatório",
+    "form.error.color": "Cor inválida (esperado #rrggbb, rgb(), hsl() ou um nome de cor).",
     "form.error.date": "Data inválida (formato AAAA-MM-DD esperado).",
     "form.error.email": "Endereço de e-mail inválido.",
     "form.error.fetchFailed": "Não foi possível carregar as opções.",

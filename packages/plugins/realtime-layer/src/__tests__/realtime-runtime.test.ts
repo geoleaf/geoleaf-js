@@ -212,6 +212,11 @@ describe("stale tracking with mapping.targetLayerId", () => {
         // check finds F1 and evicts it. Before the fix it looked under "source-layer",
         // found nothing, and staleCount stayed 0.
         expect(getStatus("source-layer").staleCount).toBeGreaterThan(0);
+
+        // The eviction says so through a chunk loaded on first use. Under load that
+        // import outlived the file and Vitest failed the run on the module loaded after
+        // its environment was torn down, every test green: wait for it here.
+        await vi.dynamicImportSettled();
     });
 });
 

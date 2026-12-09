@@ -241,6 +241,18 @@ export function resumeWatchdog(): void {
 }
 
 /**
+ * Thrown by a boot module that has already failed the boot itself ({@link failBoot}): the
+ * failure is signalled, the module only tells the registry it did not start.
+ *
+ * The registry then skips every module that depends on the thrower, and the boot signals
+ * nothing more. Returning instead let the dependents run on what the module never built — a
+ * map that could not be created still had every data file of the profile requested, twice.
+ */
+export class SignalledBootFailure extends Error {
+    override name = "SignalledBootFailure";
+}
+
+/**
  * Reports a failure the boot cannot recover from. The first terminal failure wins: later
  * calls are ignored, and a screen already drawn — a timeout, or failed resources or modules —
  * is replaced.

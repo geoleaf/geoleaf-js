@@ -932,6 +932,19 @@ interface GeoLeafConnectorLinkRequestDetail {
     url: string;
 }
 
+/**
+ * Detail payload for `geoleaf:position-share:refused` (position-share 1.1.0) — the server
+ * refused a position with a refusal code listed in `modules.position-share.stopOnRefusal`.
+ *
+ * It carries no position, no client id and nothing of the server's body but its code.
+ */
+interface GeoLeafPositionShareRefusedDetail {
+    /** HTTP status of the refusal — `403`. */
+    status: number;
+    /** The refusal code read in the body, one of `stopOnRefusal`. */
+    code: string;
+}
+
 // ── Event map ────────────────────────────────────────────────────────────────
 
 /**
@@ -1228,6 +1241,12 @@ export interface GeoLeafEventMap {
     "geoleaf:connector:signup-requested": GeoLeafConnectorLinkRequestDetail;
     /** ⚠️ **Cancelable** — `preventDefault()` prevents the navigation to `url`. */
     "geoleaf:connector:forgot-password-requested": GeoLeafConnectorLinkRequestDetail;
+    /**
+     * The position-share emitter stopped on a refusal the profile names
+     * (`modules.position-share.stopOnRefusal`) — the user turned sharing off on the server's
+     * side, typically. No new attempt follows until someone starts it again.
+     */
+    "geoleaf:position-share:refused": GeoLeafPositionShareRefusedDetail;
 }
 
 // ── Raw event map (DOM-carrying seams) ───────────────────────────────────────

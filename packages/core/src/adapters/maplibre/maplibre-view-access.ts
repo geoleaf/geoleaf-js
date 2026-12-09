@@ -30,8 +30,11 @@ interface RenderedHit {
     layer?: { id?: string };
 }
 
-/** Sub-layers that only decorate an entity drawn by a sibling (no entity of their own). */
-const DECORATION_SUFFIXES = ["-cluster-count", "-casing"];
+/**
+ * Sub-layers that only decorate an entity drawn by a sibling (no entity of their own). `-hit`,
+ * a line's transparent hit band, reports the line's features: what is rendered is what is SEEN.
+ */
+const DECORATION_SUFFIXES = ["-cluster-count", "-casing", "-hit"];
 
 /** `true` when the user asks the system for reduced motion. */
 function prefersReducedMotion(): boolean {

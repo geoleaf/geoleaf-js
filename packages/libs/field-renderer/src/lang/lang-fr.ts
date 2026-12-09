@@ -15,6 +15,7 @@
  */
 const lang_fr: Record<string, string> = {
     "form.aria.badgeColor": "Couleur du badge",
+    "form.aria.colorPicker": "Choisir une couleur",
     "form.aria.coordsCapture": "Capturer la position depuis la carte",
     "form.aria.coordsCaptureUnavailable": "Capturer la position depuis la carte (indisponible)",
     "form.aria.coordsCopy": "Copier les coordonnées",
@@ -37,6 +38,7 @@ const lang_fr: Record<string, string> = {
     "form.label.galleryAdd": "Ajouter des photos",
     "form.label.noChoice": "— Aucun choix —",
     "form.label.required": "obligatoire",
+    "form.error.color": "Couleur invalide (#rrggbb, rgb(), hsl() ou nom de couleur attendu).",
     "form.error.date": "Date invalide (format AAAA-MM-JJ attendu).",
     "form.error.email": "Adresse e-mail invalide.",
     "form.error.fetchFailed": "Échec du chargement des options.",

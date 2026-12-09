@@ -269,8 +269,12 @@ export function installBoot(preset: PresetManifest): BootInstallation {
      * again after a remount.
      *
      * @param el - The map container: an element, or its id. The page's shell (`.gl-main`,
-     *   `#gl-loader`) is found as `boot()` finds it. Checked at once: neither an element nor a
-     *   non-empty id, the call throws a `GeoLeafError` — a programming error, not a boot failure.
+     *   `#gl-loader`) is found as `boot()` finds it. An element created by another window — a
+     *   same-origin iframe, a page editor that prepares its blocks in its own document — is
+     *   accepted once inserted in this page; left in another document, it is refused, the shell
+     *   being looked up through this one. Checked at once: neither an element nor a non-empty
+     *   id, or an element of another document, the call throws a `GeoLeafError` — a programming
+     *   error, not a boot failure.
      * @param options - The options of `GeoLeaf.boot()`: `config` / `configUrl`, `beforeBoot`,
      *   `onPerformanceMetrics`, `watchdogMs`, and `maplibregl` — the engine, which MapLibre 6 no
      *   longer puts on `globalThis`.

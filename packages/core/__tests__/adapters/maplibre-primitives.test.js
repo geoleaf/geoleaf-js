@@ -35,6 +35,7 @@ import {
     toMapLibreLngLat,
     fromMapLibreLngLat,
     toMapLibreBounds,
+    toMapLibreMaxBounds,
     fromMapLibreBounds,
     POSITION_MAP,
     SVG_ALLOWED_TAGS,
@@ -86,6 +87,34 @@ describe("fromMapLibreLngLat", () => {
 });
 
 // ─── Bounds conversion ──────────────────────────────────────────────────────
+
+// A full turn less 1e-6°: the widest span the adapter hands the engine as a limit.
+const WHOLE_WORLD_EAST = -180 + (360 - 1e-6);
+
+describe("toMapLibreMaxBounds", () => {
+    it("hands a limit narrower than a full turn over as toMapLibreBounds does", () => {
+        const b = { south: -55, west: -170, north: 75, east: 175 };
+        expect(toMapLibreMaxBounds(b)).toEqual(toMapLibreBounds(b));
+    });
+
+    it("narrows a limit spanning exactly 360° of longitude, latitudes kept", () => {
+        expect(toMapLibreMaxBounds({ south: -60, west: -180, north: 60, east: 180 })).toEqual([
+            [-180, -60],
+            [WHOLE_WORLD_EAST, 60],
+        ]);
+    });
+
+    it("narrows a limit spanning more than 360° to the same whole-world box", () => {
+        const [[west], [east]] = toMapLibreMaxBounds({
+            south: -10,
+            west: -190,
+            north: 10,
+            east: 190,
+        });
+        expect([west, east]).toEqual([-180, WHOLE_WORLD_EAST]);
+        expect(east - west).toBeLessThan(360);
+    });
+});
 
 describe("toMapLibreBounds", () => {
     it("converts GeoLeafBounds to [[west, south], [east, north]]", () => {

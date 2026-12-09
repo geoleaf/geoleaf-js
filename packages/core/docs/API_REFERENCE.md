@@ -260,7 +260,14 @@ The top-level GeoLeaf API. Available as `GeoLeaf` (CDN/global) or `GeoLeafAPI` (
 
 `GeoLeaf.boot(options)` starts the application of the page: configuration, profile, map, every
 module. `GeoLeaf.mount(el, options)` (since **v3.13.0**) starts the same application in the map
-container `el` — an element or its id — and returns a handle that takes it down again:
+container `el` — an element or its id — and returns a handle that takes it down again.
+
+The element may come from another window (core ≥ 3.24.0): a page editor that builds its blocks in
+its own document, often an iframe, then inserts them in the page, hands over an element that fails
+`instanceof HTMLElement` here; it is mounted as it is, once INSERTED in the page. An element left
+in another document is refused, with an error that says so: the application's shell — panels,
+toolbar, fullscreen, keyboard and outside-click listeners — is looked up and listened to through
+the page's `document`.
 
 | Member               | Signature                        | Description                                                                                                                                                                                                                                                                                                                                |
 | -------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -163,6 +163,10 @@ const ORACLE_EXEMPT = new Map([
     ],
     ["RealtimeLayer", "monté par @geoleaf-plugins/realtime-layer"],
     [
+        "Studio",
+        "monté par @geoleaf-plugins/studio — paresseux (`registerLazy`) et embarqué par la seule variante de poste, donc absent d'un boot core seul",
+    ],
+    [
         "Routing",
         "monté par @geoleaf-plugins/routing — chargé EAGER par sa balise `<script>` d'index.html, mais l'oracle mesure un boot CORE SEUL, où aucune balise de plugin n'est jouée : l'exemption tient donc pour la même raison que les paresseux, et non parce qu'il le serait",
     ],

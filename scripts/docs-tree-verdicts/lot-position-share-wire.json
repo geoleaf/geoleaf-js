@@ -1,0 +1,38 @@
+{
+    "schemaVersion": 2,
+    "lot": "position-share-wire",
+    "scope": [
+        "packages/plugins/position-share/src/transports/wire.ts",
+        "packages/plugins/position-share/src/transports/refusal.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/position-share/src/transports/wire.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Forme du fil des transports intégrés : longitude sous lng ou lon, clientId envoyé ou non, sans toucher la charge canonique",
+            "confidence": "haute",
+            "rationale": "Une seule fonction pour les deux transports intégrés ; la charge canonique reste le contrat des transports tiers, qui façonnent eux-mêmes"
+        },
+        "packages/plugins/position-share/src/transports/refusal.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Refus d'un échantillon par le serveur : PositionRefusedError (statut et code de refus, toujours un HttpFetchError réseau) et lecture bornée du code dans un corps JSON ou problem details",
+            "confidence": "haute",
+            "rationale": "Lecteur local au greffon, sans dépendre du connector : quelques lignes bornées en taille et en temps ; lu par l'émetteur pour l'arrêt sur refus"
+        }
+    }
+}

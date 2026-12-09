@@ -28,4 +28,33 @@ describe("utils/general/type-guards", () => {
             expect(G.asArray("ab")).toBeNull();
         });
     });
+
+    describe("isElement", () => {
+        /**
+         * An element as another window hands it over: its prototype is not this window's
+         * `HTMLElement`, so `instanceof` fails, while it IS an element node. happy-dom shares
+         * one set of classes between its windows, so the prototype is hidden by a proxy.
+         */
+        function foreignElement() {
+            const el = document.createElement("div");
+            return new Proxy(el, { getPrototypeOf: () => Object.prototype });
+        }
+
+        it("accepts an element of this window", () => {
+            expect(G.isElement(document.createElement("div"))).toBe(true);
+        });
+        it("accepts an element of another window, which instanceof refuses", () => {
+            const el = foreignElement();
+            expect(el instanceof HTMLElement).toBe(false);
+            expect(G.isElement(el)).toBe(true);
+        });
+        it("refuses what is not an element", () => {
+            expect(G.isElement(document.createTextNode("x"))).toBe(false);
+            expect(G.isElement({})).toBe(false);
+            expect(G.isElement({ nodeType: 1 })).toBe(false);
+            expect(G.isElement(42)).toBe(false);
+            expect(G.isElement(null)).toBe(false);
+            expect(G.isElement(undefined)).toBe(false);
+        });
+    });
 });

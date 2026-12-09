@@ -9,10 +9,12 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { fetchWithTimeout, jsonHeaders, HttpFetchError } from "@geoleaf/host-runtime";
+import { fetchWithTimeout, jsonHeaders } from "@geoleaf/host-runtime";
 
 import type { PluginConfig } from "../config.js";
 import type { IPositionTransport, PositionPayload } from "./contract.js";
+import { positionRefused, refusalCodeOf } from "./refusal.js";
+import { toWire } from "./wire.js";
 
 /** Wall-clock budget for one POST. Beyond it the sample is stale anyway. */
 const TIMEOUT_MS = 10000;
@@ -26,8 +28,11 @@ const TIMEOUT_MS = 10000;
  * leaves unauthenticated, silently. Setting a header here would not fix that; it would give a
  * second, competing source of truth for the token.
  *
+ * The sample is sent under the names `cfg` declares (`longitudeField`, `sendClientId`).
+ *
  * @param cfg - The merged plugin configuration; `cfg.endpoint` must be set.
- * @returns A transport whose `send` rejects on any non-2xx or transport failure.
+ * @returns A transport whose `send` rejects on any non-2xx — with an error named `PositionRefusedError`
+ *   carrying the status and the refusal code the body declared — or transport failure.
  */
 export function createHttpTransport(cfg: PluginConfig): IPositionTransport {
     return {
@@ -48,16 +53,13 @@ export function createHttpTransport(cfg: PluginConfig): IPositionTransport {
                 {
                     method: "POST",
                     headers: jsonHeaders(),
-                    body: JSON.stringify(payload),
+                    body: JSON.stringify(toWire(payload, cfg)),
                 },
                 TIMEOUT_MS
             );
 
             if (!res.ok) {
-                throw new HttpFetchError(
-                    "network",
-                    `position-share: endpoint answered ${res.status} ${res.statusText}`
-                );
+                throw positionRefused(res.status, res.statusText, await refusalCodeOf(res));
             }
         },
     };

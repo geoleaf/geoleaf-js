@@ -1,0 +1,501 @@
+/*!
+ * @geoleaf-plugins/studio — the studio window
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/* ----------------------------------------------------------------------------
+   The studio has no theme of its own: every colour is a core token, so the
+   window follows the light or dark theme the host application sets.
+
+   Every class is `gl-studio-*`, and that prefix is load-bearing: the core's
+   accessibility floor (visible focus, forced colours, reduced motion) targets
+   the `gl-` classes. No rule here writes `outline: none`.
+
+   Field borders take the muted text colour, still a core token: the core's
+   strong border stays under the 3:1 a control's outline needs.
+   ---------------------------------------------------------------------------- */
+
+.gl-form-modal-overlay:has(> .gl-studio-dialog) {
+    justify-content: flex-start;
+    align-items: stretch;
+}
+
+.gl-form-modal-panel.gl-studio-dialog {
+    width: min(760px, 100vw);
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+}
+
+.gl-studio {
+    --gl-studio-field-border: var(--gl-color-text-muted);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: auto;
+    font-family: var(--gl-font-family);
+    font-size: 15px;
+    line-height: 1.45;
+    background: var(--gl-color-bg-page);
+    color: var(--gl-color-text-main);
+}
+
+.gl-studio-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--gl-color-bg-surface);
+    border-bottom: 1px solid var(--gl-studio-field-border);
+}
+
+.gl-studio-title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.25;
+}
+
+.gl-studio-summary {
+    margin: 0;
+    color: var(--gl-color-text-muted);
+}
+
+.gl-studio-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+/* Buttons and fields share their frame. Not their colours: on a field the core's host guard
+   would revert them at this specificity (see `.gl-studio .gl-studio-input` below). */
+.gl-studio-btn,
+.gl-studio-input {
+    min-height: 32px;
+    border: 1px solid var(--gl-studio-field-border);
+    border-radius: 6px;
+    font: inherit;
+}
+
+.gl-studio-btn {
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    min-width: 32px;
+    padding: 0.3rem 0.8rem;
+    cursor: pointer;
+}
+
+.gl-studio-btn:hover {
+    background: var(--gl-color-bg-surface-muted);
+}
+
+.gl-studio-btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.gl-studio-btn--danger {
+    background: var(--gl-color-danger);
+    border-color: var(--gl-color-danger);
+    color: var(--gl-color-danger-contrast);
+}
+
+/* The field's colours again, at (0,2,0). This sheet is injected outside the cascade layers, and
+   the core's host guard (`geoleaf-host-guard.css`, unlayered too) writes `color` and
+   `background: revert-layer` on every `gl-*` input and select at (0,1,1): at a single class the
+   guard won, and the browser's light field came back in the dark theme too. */
+.gl-studio .gl-studio-input {
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+}
+
+.gl-studio-input {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0.3rem 0.5rem;
+}
+
+.gl-studio-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 1rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--gl-studio-field-border);
+    border-left: 6px solid var(--gl-color-text-muted);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface);
+}
+
+/* The banner is shown and hidden by its `hidden` attribute, which `display: flex` above would
+   otherwise override: an empty, bordered box would then sit under the header at every opening. */
+.gl-studio-banner[hidden] {
+    display: none;
+}
+
+.gl-studio-banner p {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+.gl-studio-tabs {
+    padding: 0.75rem 1rem 0;
+}
+
+.gl-studio-tabbar {
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid var(--gl-color-border-strong);
+}
+
+.gl-studio-tablist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.gl-studio-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 32px;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid transparent;
+    border-bottom: 3px solid transparent;
+    border-radius: 6px 6px 0 0;
+    background: transparent;
+    color: var(--gl-color-text-main);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.gl-studio-tab:hover {
+    background: var(--gl-color-bg-surface-muted);
+}
+
+.gl-studio-tab[aria-selected="true"] {
+    background: var(--gl-color-bg-surface);
+    border-color: var(--gl-color-border-strong);
+    border-bottom: 3px solid var(--gl-color-accent-text);
+    font-weight: 700;
+}
+
+/* Every level below the first is a little smaller. */
+.gl-studio-tabbar + .gl-studio-tabbar .gl-studio-tab {
+    font-size: 0.92rem;
+}
+
+.gl-studio-tab--add {
+    justify-content: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.gl-studio-mark {
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--gl-color-accent-text);
+}
+
+.gl-studio-tabselect {
+    display: none;
+}
+
+.gl-studio-panel {
+    flex: 1 0 auto;
+    padding: 0.5rem 1rem 1rem;
+}
+
+.gl-studio-panel__title {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+}
+
+.gl-studio-path {
+    margin: 0 0 0.75rem;
+    color: var(--gl-color-text-muted);
+}
+
+.gl-studio-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    max-width: 28rem;
+}
+
+.gl-studio-form label {
+    font-weight: 600;
+}
+
+.gl-studio-form .gl-studio-input {
+    width: 100%;
+}
+
+.gl-studio-help {
+    margin: 0.2rem 0;
+    color: var(--gl-color-text-muted);
+    font-size: 0.9rem;
+}
+
+.gl-studio-error {
+    margin: 0;
+    color: var(--gl-color-danger);
+    font-weight: 600;
+}
+
+.gl-studio-error:empty {
+    display: none;
+}
+
+.gl-studio-list {
+    margin: 0.5rem 0;
+    padding-left: 1.25rem;
+}
+
+.gl-studio-statusline {
+    margin: 0;
+    padding: 0.4rem 1rem;
+    border-top: 1px solid var(--gl-color-border-strong);
+    color: var(--gl-color-text-muted);
+    font-size: 0.9rem;
+}
+
+.gl-studio-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---- Parameter forms ------------------------------------------------------
+   One row per key: the switch, the field (drawn by field-renderer, whose own sheet colours it
+   under `.gl-form-field`), then a line of badges and the help on demand. */
+
+.gl-studio-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    margin: 0 0 0.5rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--gl-color-border-strong);
+}
+
+.gl-studio-filters__label {
+    font-weight: 600;
+}
+
+.gl-studio-filters__search {
+    flex: 1 1 14rem;
+}
+
+.gl-studio-filters__flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+}
+
+.gl-studio-notice {
+    margin: 0 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--gl-studio-field-border);
+    border-left: 6px solid var(--gl-color-accent-text);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface);
+}
+
+.gl-studio-params {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.gl-studio-param {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.6rem;
+    align-items: start;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--gl-color-border-strong);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface);
+}
+
+.gl-studio-param--touched {
+    border-left: 4px solid var(--gl-color-accent-text);
+}
+
+.gl-studio-param__switch {
+    width: 20px;
+    height: 20px;
+    margin: 0.2rem 0 0;
+}
+
+.gl-studio-param .gl-form-field {
+    margin: 0;
+}
+
+.gl-studio-param .gl-form-label {
+    font-family: ui-monospace, monospace;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+/* A boolean renders its box BEFORE its label, in a stretched column: the box landed mid-row and
+   the key under it. In a row of the studio, the key comes first and the box sits at the start,
+   as every other field does. */
+.gl-studio-param--checkbox .gl-form-field {
+    align-items: flex-start;
+}
+
+.gl-studio-param--checkbox .gl-form-label {
+    order: -1;
+}
+
+.gl-studio-param__meta,
+.gl-studio-param__help {
+    grid-column: 2;
+}
+
+.gl-studio-param__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.3rem;
+}
+
+.gl-studio-param__help p {
+    margin: 0.3rem 0 0;
+}
+
+.gl-studio-param__facts {
+    color: var(--gl-color-text-muted);
+    font-size: 0.9rem;
+}
+
+.gl-studio-badge {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--gl-studio-field-border);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    color: var(--gl-color-text-main);
+}
+
+.gl-studio-badge--live {
+    border-color: var(--gl-color-accent-text);
+    color: var(--gl-color-accent-text);
+    font-weight: 600;
+}
+
+.gl-studio-badge--warn {
+    border-color: var(--gl-color-danger);
+    color: var(--gl-color-danger);
+    font-weight: 600;
+}
+
+.gl-studio-link {
+    padding: 0.1rem 0.3rem;
+    border: 0;
+    background: transparent;
+    color: var(--gl-color-accent-text);
+    font: inherit;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.gl-studio-json__text {
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+    resize: vertical;
+}
+
+.gl-studio-collection,
+.gl-studio-element {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--gl-color-border-strong);
+    border-radius: 6px;
+    min-width: 0;
+}
+
+.gl-studio-collection {
+    background: var(--gl-color-bg-surface);
+}
+
+.gl-studio-collection__title,
+.gl-studio-element__title {
+    padding: 0 0.3rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.gl-studio-collection__title {
+    font-family: ui-monospace, monospace;
+}
+
+.gl-studio-element {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    background: var(--gl-color-bg-page);
+}
+
+.gl-studio-element__actions,
+.gl-studio-element__add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+}
+
+.gl-studio-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .gl-studio-tablist {
+        display: none;
+    }
+
+    .gl-studio-tabselect {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        padding: 0.3rem 0;
+    }
+
+    .gl-studio-tabselect label {
+        font-size: 0.85rem;
+        color: var(--gl-color-text-muted);
+    }
+
+    .gl-studio-tabselect select {
+        width: 100%;
+    }
+
+    .gl-studio-banner {
+        margin: 0.5rem;
+    }
+
+    .gl-studio-panel {
+        padding: 0.5rem;
+    }
+
+    .gl-studio-param {
+        padding: 0.4rem;
+    }
+}

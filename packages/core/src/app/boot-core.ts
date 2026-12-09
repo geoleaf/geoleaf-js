@@ -65,6 +65,7 @@ import {
     pauseWatchdog,
     resumeWatchdog,
     setBootPhase,
+    SignalledBootFailure,
 } from "./boot-failure.js";
 import { hideBootVeil, releaseThemelessReveal, showBootVeil } from "./init-reveal.js";
 import { events } from "../utils/general/event-listener-manager.js";
@@ -327,6 +328,9 @@ function _abortDestroyedBoot(AppLog: AppNamespace["AppLog"]): void {
  * fails and names the module. Any other module is isolated: the registry skips the modules that
  * depend on it, and the rest of the application starts without them. Before either: when the
  * host destroyed the boot's map, the boot is aborted rather than failed, whatever the module.
+ * First of all: a module that has failed the boot itself (`SignalledBootFailure`, the map that
+ * could not be built) is isolated with nothing more signalled — the modules that depend on it
+ * are skipped, the others still start.
  *
  * @param failure - The module that failed, as the registry reports it.
  * @param AppLog - The boot logger: the raw error, stack included, goes to the console.
@@ -334,7 +338,7 @@ function _abortDestroyedBoot(AppLog: AppNamespace["AppLog"]): void {
  * @param cancelled - Whether the caller has ended this boot (`BootRun`): nothing more is then
  *   signalled, whatever failed.
  * @returns `"abort"` for the interface chain, a destroyed map or an ended boot, `"continue"`
- *   otherwise.
+ *   otherwise — a boot failure the module has already signalled included.
  */
 function _onModuleError(
     failure: ModuleInitFailure,
@@ -342,6 +346,12 @@ function _onModuleError(
     adapter: IMapAdapter,
     cancelled: () => boolean
 ): "continue" | "abort" {
+    if (failure.error instanceof SignalledBootFailure) {
+        AppLog.info(
+            `[Registry] '${failure.id}' failed the boot — not started: ${failure.skipped.join(", ")}`
+        );
+        return cancelled() ? "abort" : "continue";
+    }
     AppLog.warn(`[Registry] module '${failure.id}' failed in init():`, failure.error);
     // The caller ended this boot: whatever failed, nothing more is signalled.
     if (cancelled()) return "abort";

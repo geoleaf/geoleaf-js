@@ -17,7 +17,11 @@
  * engine imports.
  */
 
-import { bindFeatureInteractionEvents, GeoJSONShared } from "../../kernel/geojson/index.js";
+import {
+    bindFeatureInteractionEvents,
+    GeoJSONShared,
+    resolveLineHitTolerance,
+} from "../../kernel/geojson/index.js";
 import { getLog } from "../../utils/general/di-accessors.js";
 import { buildVtLayerData } from "./vector-tiles-layer-data.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
@@ -80,6 +84,16 @@ function _resolveVtAdapter(): GeoJSONAdapter {
     return adapter;
 }
 
+/**
+ * The hit band of the layer's lines: none when its tiles are not interactive — the band only
+ * serves a gesture — else the layer's tolerance, the profile's, or the default.
+ */
+function _vtLineHitTolerance(def: VtLayerDef, vtConfig: VtConfig): number {
+    if (vtConfig.interactive === false) return 0;
+    const Config = getGeoLeaf()?.Config;
+    return resolveLineHitTolerance(def, Config?.get?.("ui.lineHitTolerance"));
+}
+
 /** Builds the engine-agnostic layer spec passed to the adapter. */
 function _buildVtSpec(
     def: VtLayerDef,
@@ -95,6 +109,7 @@ function _buildVtSpec(
         // Voir `vector-tiles-layer-data.ts` : même consolidation, même repli.
         geometryType: layerGeometry(def, "polygon"),
         zIndex: typeof def.zIndex === "number" ? def.zIndex : 0,
+        lineHitTolerance: _vtLineHitTolerance(def, vtConfig),
         source: {
             ...(vtConfig.minZoom !== undefined && { minZoom: vtConfig.minZoom }),
             ...(vtConfig.maxNativeZoom !== undefined && {

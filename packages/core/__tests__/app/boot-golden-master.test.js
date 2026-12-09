@@ -17,9 +17,9 @@
  *
  * The reforge's principle: **the stub goes UNDER the object under test, never ABOVE.** MapLibre
  * is mocked globally (`__tests__/setup.js`), so `registry.init()` runs FOR REAL and the
- * real `XModule.init()`s call their setup. Without a real map, the modules
- * set their facades then stop cleanly ("Map not available — skipping UI init"):
- * exactly what a SURFACE master must observe.
+ * real `XModule.init()`s call their setup. This boot declares no map extent, so `core-map`
+ * fails the boot and the registry skips every module that depends on the map: the surface
+ * observed is the one phase A posts at import — exactly what a SURFACE master must observe.
  *
  * What it now catches: any module that stops setting its facades (the surface drops).
  * What it does NOT catch, by construction — and belongs to the other tiers:
@@ -113,8 +113,8 @@ describe("boot — golden master (oracle 0-régression S1→S4)", () => {
             // `geoleaf:boot:*` only — CALIBRATED, not assumed. 16 marks exist in the codebase,
             // but the 10 `geoleaf:init:*` ones are emitted from INSIDE the module init()s that
             // need a real map (`core-map.module.ts`, `ui.module.ts/134`,
-            // `init-deferred-ui.ts`). Under a mocked MapLibre the map is never created,
-            // UIModule logs "Map not available — skipping UI init", and those marks never fire.
+            // `init-deferred-ui.ts`). Here the map is never created, `core-map` fails the boot,
+            // the modules that depend on it are skipped, and those marks never fire.
             // Freezing them here would freeze a fiction. The browser probe (FILET 4) is what
             // asserts their real order.
             marks: marks.filter((m) => String(m).startsWith("geoleaf:boot:")),

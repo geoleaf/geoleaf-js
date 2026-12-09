@@ -44,6 +44,14 @@
                 "interactiveShapes": {
                     "type": "boolean",
                     "description": "Make GeoJSON shapes / accuracy circle interactive (clickable). Default false. Read by the GeoJSON style resolver, geolocation accuracy layer and route layers."
+                },
+                "lineHitTolerance": {
+                    "oneOf": [
+                        { "type": "number", "minimum": 0 },
+                        { "type": "boolean", "const": false }
+                    ],
+                    "default": 6,
+                    "description": "Default, for every layer, of `interaction.lineHitTolerance`: pixels on each side of a line's axis that a click or a hover still lands on the line, through a transparent band drawn under it. `0` or `false`: the drawn stroke only. A layer's own value wins."
                 }
             }
         },

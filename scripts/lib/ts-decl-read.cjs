@@ -273,6 +273,17 @@ function evaluate(node, ctx, hops) {
     if (n.kind === ts.SyntaxKind.TrueKeyword) return { kind: "lit", value: true };
     if (n.kind === ts.SyntaxKind.FalseKeyword) return { kind: "lit", value: false };
     if (n.kind === ts.SyntaxKind.NullKeyword) return { kind: "lit", value: null };
+    // A long description is written `"…" + "…"`, a byte budget `250 * 1024 * 1024`: the
+    // value is the computed literal.
+    if (ts.isBinaryExpression(n)) return combine(n, ctx, hops, opaque);
+    // `DEFAULTS.enabled`: a member of a constant the reader can follow.
+    if (ts.isPropertyAccessExpression(n)) {
+        const base = evaluate(n.expression, ctx, hops);
+        const obj = base.kind === "lit" ? base.value : null;
+        return obj && typeof obj === "object" && !Array.isArray(obj) && n.name.text in obj
+            ? { kind: "lit", value: /** @type {Record<string, unknown>} */ (obj)[n.name.text] }
+            : opaque();
+    }
 
     if (ts.isArrayLiteralExpression(n)) {
         /** @type {unknown[]} */
@@ -316,6 +327,40 @@ function evaluate(node, ctx, hops) {
         );
         const there = rootConsts(sf, (name) => name === away.name)[0];
         return there ? evaluate(there.init, { file: away.file, sf }, hops + 1) : opaque();
+    }
+    return opaque();
+}
+
+/** Arithmetic the reader folds; anything else stays opaque. */
+const FOLDS = new Map([
+    [ts.SyntaxKind.PlusToken, (/** @type {any} */ a, /** @type {any} */ b) => a + b],
+    [ts.SyntaxKind.MinusToken, (/** @type {number} */ a, /** @type {number} */ b) => a - b],
+    [ts.SyntaxKind.AsteriskToken, (/** @type {number} */ a, /** @type {number} */ b) => a * b],
+    [ts.SyntaxKind.SlashToken, (/** @type {number} */ a, /** @type {number} */ b) => a / b],
+]);
+
+/**
+ * Folds a binary expression whose two sides are literals of the same primitive type: two
+ * strings joined by `+`, or two numbers under `+ - * /`.
+ *
+ * @param {import("typescript").BinaryExpression} n
+ * @param {ReadContext} ctx
+ * @param {number} hops
+ * @param {() => ConstLeaf} opaque
+ * @returns {ConstLeaf}
+ */
+function combine(n, ctx, hops, opaque) {
+    const fold = FOLDS.get(n.operatorToken.kind);
+    const left = evaluate(n.left, ctx, hops);
+    const right = evaluate(n.right, ctx, hops);
+    if (!fold || left.kind !== "lit" || right.kind !== "lit") return opaque();
+    const kind = typeof left.value;
+    if (kind !== typeof right.value) return opaque();
+    if (
+        kind === "number" ||
+        (kind === "string" && n.operatorToken.kind === ts.SyntaxKind.PlusToken)
+    ) {
+        return { kind: "lit", value: fold(left.value, right.value) };
     }
     return opaque();
 }
@@ -447,6 +492,65 @@ function readConstLiteral(file, name, opts = {}) {
 }
 
 /**
+ * Reads the value of the ONE property named `property` inside a root-level `const` object
+ * literal — a capability declaration's `configSchema`, say — reduced to a literal.
+ *
+ * Refuses, as the table reader does, rather than return half a value: no such property, two
+ * of them, or a member the reader cannot name (spread, shorthand, computed key). A LEAF value
+ * it cannot reduce — a default computed by a call — comes back as `{ $opaque: <source> }`, by
+ * name, for the caller to judge: the shape is read whole, an unreadable value is said.
+ *
+ * @param {string} file - Absolute path of the module.
+ * @param {string} property - Name of the property, written (not computed) in the source.
+ * @param {{ tag?: string, throws?: boolean }} [opts]
+ * @returns {unknown} The literal the property states.
+ */
+function readPropertyLiteral(file, property, opts = {}) {
+    const fail = failWith(opts);
+    const ctx = contextOf(file, fail);
+    const rel = path.relative(ROOT, file);
+    /** @type {import("typescript").PropertyAssignment[]} */
+    const hits = [];
+    for (const { init } of rootConsts(ctx.sf, () => true)) {
+        const obj = unwrapValue(init);
+        if (!ts.isObjectLiteralExpression(obj)) continue;
+        for (const prop of obj.properties) {
+            if (ts.isPropertyAssignment(prop) && staticName(prop.name) === property) {
+                hits.push(prop);
+            }
+        }
+    }
+    if (hits.length !== 1) {
+        fail(
+            `${hits.length} propriété(s) \`${property}\` dans ${rel} — il en faut exactement une.`
+        );
+    }
+    /** @param {import("typescript").Expression} node @returns {unknown} */
+    const reduce = (node) => {
+        const n = unwrapValue(node);
+        if (!ts.isObjectLiteralExpression(n)) {
+            const leaf = evaluate(n, ctx, 0);
+            if (leaf.kind === "lit") return leaf.value;
+            return { $opaque: leaf.kind === "opaque" ? leaf.text : "undefined" };
+        }
+        /** @type {Record<string, unknown>} */
+        const out = {};
+        for (const prop of n.properties) {
+            const key = ts.isPropertyAssignment(prop) ? staticName(prop.name) : null;
+            if (key === null || !ts.isPropertyAssignment(prop)) {
+                fail(
+                    `\`${property}\` de ${rel} porte un membre que le lecteur ne sait pas nommer.`
+                );
+                continue;
+            }
+            out[key] = reduce(prop.initializer);
+        }
+        return out;
+    };
+    return reduce(hits[0].initializer);
+}
+
+/**
  * The string literals passed FIRST to every call of a function, anywhere in a module.
  * Serves to learn which configuration namespace a module reads, from the read itself.
  *
@@ -481,6 +585,7 @@ module.exports = {
     readExportedStringArray,
     readConstObjectLeaves,
     readConstLiteral,
+    readPropertyLiteral,
     readCallFirstStringArgs,
     ROOT,
 };

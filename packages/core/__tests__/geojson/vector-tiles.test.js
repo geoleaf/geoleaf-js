@@ -291,6 +291,56 @@ describe("geojson/vector-tiles — branches T18", () => {
             );
         });
 
+        // The hit band of the layer's lines: the layer's tolerance, else the profile's, else 6 —
+        // none when the tiles are not interactive, since the band only serves a gesture.
+        it("hands the adapter the line hit tolerance — layer, profile, default, none", async () => {
+            const def = (over) => ({
+                id: "roads",
+                _profileId: "p1",
+                _layerDirectory: "dir-r",
+                geometry: "line",
+                ...over,
+            });
+            const spec = () => adapterMock.addVectorTileLayer.mock.calls.at(-1)[1];
+            const config = (value) => ({
+                get: (key) => (key === "ui.lineHitTolerance" ? value : undefined),
+            });
+
+            _g.GeoLeaf.Config = config(undefined);
+            await VectorTiles.loadVectorTileLayer(
+                "roads",
+                "R",
+                def({ vectorTiles: { enabled: true } }),
+                {}
+            );
+            expect(spec().lineHitTolerance).toBe(6);
+
+            _g.GeoLeaf.Config = config(9);
+            await VectorTiles.loadVectorTileLayer(
+                "roads",
+                "R",
+                def({ vectorTiles: { enabled: true } }),
+                {}
+            );
+            expect(spec().lineHitTolerance).toBe(9);
+
+            await VectorTiles.loadVectorTileLayer(
+                "roads",
+                "R",
+                def({ vectorTiles: { enabled: true }, interaction: { lineHitTolerance: 3 } }),
+                {}
+            );
+            expect(spec().lineHitTolerance).toBe(3);
+
+            await VectorTiles.loadVectorTileLayer(
+                "roads",
+                "R",
+                def({ vectorTiles: { enabled: true, interactive: false } }),
+                {}
+            );
+            expect(spec().lineHitTolerance).toBe(0);
+        });
+
         // The GeoJSON loader arms a layer's labels as it loads it; the vector-tile branch did not,
         // so a VT layer that no theme re-styles — one created through `Layers.create()` — never
         // armed the labels it declared.

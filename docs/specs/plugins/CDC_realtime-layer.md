@@ -4,14 +4,16 @@ title: realtime-layer — les couches qui se mettent à jour toutes seules
 plugin_id: realtime-layer
 package: "@geoleaf-plugins/realtime-layer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 077155e76
-date: 05 décembre 2026
+verifie_contre: 6066248ed
+date: 09 décembre 2026
 ---
 
 # realtime-layer — les couches qui se mettent à jour toutes seules
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/realtime-layer` ·
 **Code :** `packages/plugins/realtime-layer/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 09/12/2026 couvre** — realtime-layer 1.0.11. `6066248ed` ne touche qu'un test : `realtime-runtime.test.ts` attend l'import différé de l'annonce des entités périmées (`vi.dynamicImportSettled()`), qui survivait au fichier sous charge. Aucun source ni comportement changé ; relu et inchangé : tout le reste.
 
 > ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — realtime-layer 1.0.10 au `package.json`, sans bump. `0a7677c50` : les entités devenues périmées sont dites par la région polie de la page (RT-25), premier dossier `lang/` du paquet ; `6e1d080e3` : la fenêtre d'une minute tenue par le module ; `d123ac0f1` : host-runtime dans un chunk haché ; `_stale` documenté comme une propriété lisible (RT-17). Relu et inchangé : le reste. `077155e76` : égalité des clés des six dictionnaires gardée par `lang-parity.test.ts` ; aucun source touché.
 

@@ -64,6 +64,21 @@
             "type": "boolean",
             "description": "Whether features are clickable/hoverable."
         },
+        "interaction": {
+            "type": "object",
+            "description": "How a click or a hover lands on the layer's features.",
+            "additionalProperties": false,
+            "patternProperties": { "^_comment": {} },
+            "properties": {
+                "lineHitTolerance": {
+                    "oneOf": [
+                        { "type": "number", "minimum": 0 },
+                        { "type": "boolean", "const": false }
+                    ],
+                    "description": "Pixels on each side of a line's axis that a click or a hover still lands on the line: a transparent band, twice as wide, is drawn under it. Lines only — a polygon is clicked through its fill. `0` or `false`: the drawn stroke only. Absent: `ui.lineHitTolerance`, else 6. Ignored when `interactiveShape` is false."
+                }
+            }
+        },
         "showIconsOnMap": {
             "type": "boolean",
             "description": "Show custom icons on the map (requires taxonomy icon config)."

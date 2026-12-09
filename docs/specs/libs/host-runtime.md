@@ -4,7 +4,7 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ed1ea0100
+verifie_contre: 24bf14400
 date: 06 décembre 2026
 ---
 
@@ -195,6 +195,11 @@ ligne de console en plus. Les greffons gardent leur pair `^3.0.0`.
 
 `mount` se lit par la traîne de `GeoLeafHost`, délibérément : le nommer aurait rouvert l'épingle de
 `verify-seam-drift.cjs` sur `host.ts` pour un membre dont seule la PRÉSENCE est testée.
+
+`plugins.load`, `plugins.isLazyAvailable` et `Security.sanitizeSvgContent` existent à l'exécution
+mais ne sont **pas** nommés ici : le type publié du core ne les déclare pas, et `GeoLeafHost` ne
+nomme que ce que le core déclare (HOST-03, `typecheck:consumer`). Un plugin qui les appelle les lit
+par la traîne et les type localement, pour son seul fichier (`routing`, `studio`).
 
 📌 **`HostMapAdapter` nomme ce qu'un plugin APPELLE sur l'adaptateur, et rien de plus** : la carte
 native (`getNativeMap`), la déclaration des couches posées hors de lui (`declareOwnedStyleIds`,

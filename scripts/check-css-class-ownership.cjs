@@ -54,6 +54,8 @@ const ASSUMED = {
     // form system's classes is using the library it embeds.
     "gl-form-field :: editor": "field-renderer form system — editor bundles it",
     "gl-form-input :: editor": "field-renderer form system — editor bundles it",
+    "gl-form-input :: studio":
+        "field-renderer form system — studio bundles it; its JSON field looks like the others",
     "gl-form-label :: editor": "field-renderer form system — editor bundles it",
     "gl-form-modal__btn :: editor":
         "modal system of host-runtime, extended by field-renderer — editor bundles both",

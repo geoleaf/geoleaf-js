@@ -4,8 +4,8 @@ title: editor — le plugin d'édition UNIQUE : géométries, capture de POI, pe
 plugin_id: editor
 package: "@geoleaf-plugins/editor"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 94cb4b51c
-date: 06 décembre 2026
+verifie_contre: 38de90fd5
+date: 08 décembre 2026
 ---
 
 # editor — le plugin d'édition UNIQUE
@@ -17,6 +17,8 @@ date: 06 décembre 2026
 >
 > ⚠️ **L'estampille du 30/11/2026 est collatérale, à un texte près.** `13bfe26b1` met en anglais les messages d'erreur et de journal de deux modules d'envoi (editor 1.6.7). Un seul se voit : la raison d'un envoi impossible, affichée telle quelle, passe par le libellé `editor.sync.unavailable` (six langues). Relu : le reste est inchangé.
 
+> ⚠️ **Ce que l'estampille du 08/12/2026 couvre** — editor 1.7.0, un commit. `38de90fd5` ne touche du paquet que sa version : il embarque `@geoleaf/field-renderer` 1.5.0, qui ajoute le composant `color`. L'éditeur enregistre tout le catalogue, mais le schéma des couches n'admet pas `color` pour `edit.widget` : aucun profil valide ne le lui demande, et son comportement ne change pas. Le reste n'a pas été re-mesuré.
+>
 > ⚠️ **Ce que l'estampille du 05/12/2026 couvre** — editor 1.6.8, dix commits. `22f02aebd` : l'outil actif porte un contour intérieur au jeton d'état, en plus du voile (1,15:1 avant). `377abb3ee` : le module et les trois créneaux quittent `entry.ts` pour `toolbar-slots.ts`, sans changement de comportement (§Les étapes). `fe46d480f`, `71dbb834e`, `9138c56c0` et `2bfd69c7a` : tracer, placer et déplacer au clavier (ED-28 à ED-30, ED-19, `cancelDrawing` ; ED-05c relu et inchangé, `activate()` restant au tap). `1b58471eb`, `344a19a5a` et `594138778` : le menu d'outils (ED-31). `9414fa530` : la fenêtre des saisies en attente et la liste « Couche » (ED-32). Le reste n'a pas été re-mesuré. `1f2fbb7b2` : le panneau de géométrie typé par les géométries du moteur, sans comportement changé. `d1ff6843f` : dans une fenêtre basse, le menu se borne à la hauteur qui reste et ses outils défilent (§Accessibilité).
 
 > ⚠️ **Ce que l'estampille du 04/10/2026 couvrait** — editor 1.6.0, quatre commits. `2fc17ded7` :

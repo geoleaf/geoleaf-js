@@ -20,6 +20,7 @@ import { ComponentRegistry } from "./registry.js";
 
 import { badgeComponent } from "./types/badge.js";
 import { checkboxComponent } from "./types/checkbox.js";
+import { colorComponent } from "./types/color.js";
 import { coordinatesComponent } from "./types/coordinates.js";
 import { dateComponent } from "./types/date.js";
 import { dropdownComponent } from "./types/dropdown.js";
@@ -43,7 +44,7 @@ import { textComponent } from "./types/text.js";
 import { urlComponent } from "./types/url.js";
 
 /**
- * The 23 built-in field components, in `index.ts` export order.
+ * The 24 built-in field components, in `index.ts` export order.
  *
  * Typed `ComponentDefinition<unknown>[]` — the same type the registry stores internally,
  * and the annotation is what makes the list compile at all. PLUGINS S4 tried a `forEach`
@@ -65,6 +66,7 @@ import { urlComponent } from "./types/url.js";
 const BUILTIN_COMPONENTS: ComponentDefinition<unknown>[] = [
     badgeComponent,
     checkboxComponent,
+    colorComponent,
     coordinatesComponent,
     dateComponent,
     dropdownComponent,
