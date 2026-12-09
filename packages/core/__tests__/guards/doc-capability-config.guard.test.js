@@ -183,6 +183,10 @@ const NO_CAPABILITY_CONFIG = {
         /** String the sheet MUST contain — its real source of truth. */
         source: "layer-config.schema.json",
     },
+    join: {
+        motif: "config PAR COUCHE (`join`) et PAR STYLE (`classes`), pas app-globale : aucun bloc `modules.*`, donc ni `gate` ni `configSchema`",
+        source: "layer-config.schema.json",
+    },
 };
 
 /** Sentinel: the sheet explicitly declares "no default" (`—` cell). */

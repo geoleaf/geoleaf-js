@@ -14,7 +14,10 @@
  *   2. the collection goes the way a first load takes — symbol ids included;
  *   3. a layer that is not loaded, or does not read offline → nothing is read;
  *   4. a store that answers nothing (no pull ever concluded) → what is drawn stays;
- *   5. a layer removed while the store was being read → nothing is written.
+ *   5. a layer removed while the store was being read → nothing is written;
+ *   6. a layer that declares a `join` is enriched before the source sees the collection — the
+ *      third of the three paths (`loader-join-paths.test.ts` holds the other two) — and a layer
+ *      removed during the enrichment is not written either.
  *
  * ⚠️ The store is reached through `StorageContract.DB`, as the loader does: the CONTRACT is what
  * is mocked, not IndexedDB.
@@ -26,7 +29,7 @@ import {
     setupSingleLayerDeps,
 } from "../../src/kernel/geojson/loader/single-layer.js";
 import { GeoJSONShared } from "../../src/kernel/geojson/shared.js";
-import { StorageContract } from "../../src/kernel/shared/index.js";
+import { provideLayerDataEnricher, StorageContract } from "../../src/kernel/shared/index.js";
 
 const LAYER = "sites";
 
@@ -248,5 +251,46 @@ describe("la relecture d'une couche affichée après un rapatriement", () => {
 
         expect(updateLayerData).not.toHaveBeenCalled();
         expect(announced).not.toHaveBeenCalled();
+    });
+
+    describe("une couche jointe", () => {
+        afterEach(() => provideLayerDataEnricher(null));
+
+        it("🛑 est enrichie AVANT que la source ne reçoive la collection relue", async () => {
+            const enrich = vi.fn(
+                async (data: { features?: unknown[] }, _d: unknown, _i: string, reason: string) => {
+                    for (const f of (data.features ?? []) as {
+                        properties: Record<string, unknown>;
+                    }[]) {
+                        f.properties["joinedBy"] = reason;
+                    }
+                }
+            );
+            provideLayerDataEnricher({ enrich });
+            loadLayer({ offline: { enabled: true }, join: {} });
+            mountStorage(vi.fn<Reader>().mockResolvedValue(structuredClone(STORED)));
+
+            expect(await rereadOfflineLayer(LAYER)).toBe(true);
+
+            expect(enrich.mock.calls[0]?.[3]).toBe("reread");
+            const pushed = updateLayerData.mock.calls[0]?.[1] as typeof STORED;
+            expect((pushed.features[0]?.properties as Record<string, unknown>)["joinedBy"]).toBe(
+                "reread"
+            );
+        });
+
+        it("n'écrit rien si la couche a été retirée pendant l'enrichissement", async () => {
+            provideLayerDataEnricher({
+                enrich: async () => {
+                    GeoJSONShared.state.layers.delete(LAYER);
+                },
+            });
+            loadLayer({ offline: { enabled: true }, join: {} });
+            mountStorage(vi.fn<Reader>().mockResolvedValue(structuredClone(STORED)));
+
+            expect(await rereadOfflineLayer(LAYER)).toBe(false);
+
+            expect(updateLayerData).not.toHaveBeenCalled();
+        });
     });
 });

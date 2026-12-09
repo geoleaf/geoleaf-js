@@ -45,6 +45,7 @@ export const IN_CORE_CAPABILITY_IDS: readonly string[] = [
     "feature-info",
     "filter",
     "geolocation",
+    "join",
     "labels",
     "language-switcher",
     "legend",

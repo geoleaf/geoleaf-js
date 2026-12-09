@@ -221,7 +221,7 @@ describe("geojson/geojson-filter", () => {
                     "l1",
                     stats
                 );
-                expect(stats, geometryType).toEqual({ total: 2, visible: 0, filtered: 2 });
+                expect(stats, geometryType).toMatchObject({ total: 2, visible: 0, filtered: 2 });
             }
         });
 
@@ -361,7 +361,7 @@ describe("geojson/geojson-filter", () => {
                 false,
             ]);
             expect(adapter.updateLayerData).not.toHaveBeenCalled();
-            expect(stats).toEqual({ total: 3, visible: 2, filtered: 1 });
+            expect(stats).toMatchObject({ total: 3, visible: 2, filtered: 1 });
         });
 
         it("clears the filter (null) when all features are visible", () => {

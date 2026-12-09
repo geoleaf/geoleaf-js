@@ -79,6 +79,16 @@ const EXPECTED_SINK_FILES = [
     // names of a URL — or the keys of a decoded compact payload — and the map built from
     // them is kept on the permalink state and handed back by `Permalink.getState()`.
     "capabilities/permalink/permalink-field-filters.ts",
+    // A join table read over the network: the dot path `itemsPath` of the profile walks a JSON
+    // document served by a third party, and the column names of a CSV header come from it too.
+    "capabilities/join/table-parse.ts",
+    // The field names of a join declaration (profile JSON) are written onto every feature's
+    // `properties`: an unsafe name is refused, never written.
+    "capabilities/join/join-engine.ts",
+    // The field a graduated style classifies comes from a style document (profile JSON) and is
+    // read off every feature's `properties`: an unsafe name is refused, and an inherited
+    // property is never read as the field's value.
+    "capabilities/join/classes-entry.ts",
 ];
 
 function walkTs(dir, out = []) {

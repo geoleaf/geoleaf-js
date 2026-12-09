@@ -327,6 +327,13 @@ const lang_fr: LangDict = {
     // ── UI texts / Filter panel ──────────────────────────────────────────────
     "ui.filter_panel.title": "Filtres",
     "ui.legend.title": "L\u00e9gende",
+    "legend.classes.quantile": "Quantiles, {0} classes",
+    "legend.classes.jenks": "Seuils naturels, {0} classes",
+    "legend.classes.equal": "Intervalles égaux, {0} classes",
+    "legend.classes.quantile_one": "Quantiles, 1 classe",
+    "legend.classes.jenks_one": "Seuils naturels, 1 classe",
+    "legend.classes.equal_one": "Intervalles égaux, 1 classe",
+    "legend.classes.no_data": "Sans donnée",
     "ui.filter_panel.close": "Fermer",
     "ui.filter_panel.apply": "Appliquer",
     "ui.filter_panel.reset": "R\u00e9initialiser",

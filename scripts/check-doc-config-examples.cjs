@@ -221,6 +221,14 @@ function closedContainers() {
                 )) {
                     visit(sub, child);
                 }
+            } else if (key === "additionalProperties") {
+                // 🛑 The schema under `additionalProperties` describes the VALUE of a key the
+                // schema does not name — a dictionary entry. Propagating the parent's name
+                // indexed that value's shape AS the dictionary: a layer's `join.fields`
+                // (field name → `{ column, type, kind }`) was judged closed at
+                // `column|type|kind`, and the right example `fields.taux_chomage` came out
+                // red. The entry has no name the gate could judge it by.
+                visit(value, null);
             } else {
                 visit(value, name);
             }

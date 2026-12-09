@@ -70,6 +70,7 @@ import { renderGallery, renderImage } from "./media.js";
 import { resolveTitleField } from "../convert.js";
 import { buildNormalizedModel, resolvePath } from "../resolve.js";
 import { applyActionVariant } from "./action-variant.js";
+import { textOfNumber, withFieldLabel } from "./field-label.js";
 
 export type { RenderSurface } from "./dom.js";
 
@@ -248,7 +249,8 @@ function textOfStringList(value: unknown): string {
 
 /**
  * Widget → text formatter. A widget absent from this table stringifies plainly,
- * which is the right answer for `text`, `longtext`, `number` and their kin.
+ * which is the right answer for `text`, `longtext` and their kin. `number` is written in
+ * the active language, as the legend and the attribute table write it.
  *
  * ⚠️ A table rather than a `switch`, for the same reason the renderers are one:
  * a `switch` over 24 widgets is a single function with a cyclomatic complexity the
@@ -265,6 +267,7 @@ const TEXT_FORMATTERS: Record<string, (value: unknown, field: RenderField) => st
     table: noTextProjection,
     reviews: noTextProjection,
     price: (value) => formatPrice(value),
+    number: (value) => textOfNumber(value),
     coordinates: (value) => formatCoords(value),
     date: (value, field) => formatDate(value, field["locale"]),
     metric: textOfMetric,
@@ -674,14 +677,37 @@ export function renderFieldNode(
         warnUnknownWidget(widget, field.field, ctx.layerId);
         return null;
     }
+    const emptyText = isEmptyFieldValue(value) ? emptyTextOf(field) : null;
+    if (emptyText !== null) {
+        // Plain text whatever the widget: a link, an image or a badge built from « no data »
+        // would promise something the value cannot serve.
+        const p = el("p", "gl-poi-sidepanel__desc gl-poi-field--empty");
+        p.textContent = emptyText;
+        return withFieldLabel(field, p);
+    }
     if (field.mode === "raw") {
         const text = formatFieldText(field, value);
         if (!text) return null;
         const p = el("p", "gl-poi-sidepanel__desc");
         p.textContent = text;
-        return p;
+        return withFieldLabel(field, p);
     }
-    return renderer(field, value, ctx, surface, rawProperties);
+    return withFieldLabel(field, renderer(field, value, ctx, surface, rawProperties));
+}
+
+/**
+ * The text a field shows in place of an empty value — its `display.emptyText` — or `null` when it
+ * declares none, or when it is the title (an untitled surface is handled by each surface).
+ *
+ * @param field - Field descriptor.
+ * @returns The text, or `null`.
+ * @example
+ * emptyTextOf({ field: "rate", type: "number", emptyText: "Sans donnée" }); // → "Sans donnée"
+ */
+export function emptyTextOf(field: RenderField): string | null {
+    const text = field["emptyText"];
+    if (typeof text !== "string" || text.length === 0 || isTitleField(field)) return null;
+    return text;
 }
 
 /** Widgets already reported, so a per-feature render loop warns once, not per click. */

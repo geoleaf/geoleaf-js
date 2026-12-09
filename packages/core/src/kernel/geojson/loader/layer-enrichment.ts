@@ -1,0 +1,85 @@
+/*!
+ * GeoLeaf Core
+ * © 2026 Mattieu Pottier
+ * Released under the MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * The loader's call to the layer-data enricher slot (`kernel/shared/layer-data-enricher-slot.ts`).
+ *
+ * Called by the three ways data reaches a layer — first load, re-read from the offline store, OGC
+ * refresh — right after the data is prepared and before it is handed to the map source. Kept out
+ * of `single-layer.ts`, which is past the file-size ceiling: each path adds one line.
+ *
+ * A layer without a `join` costs one property read. A layer with one, in a bundle that embarks no
+ * join capability, is drawn without the joined values — and a warning says why, since the profile
+ * asked for something the bundle cannot do.
+ */
+
+import { getLog } from "../../../utils/general/di-accessors.js";
+import {
+    layerDataEnricher,
+    type EnrichableLayerData,
+    type LayerDataReason,
+} from "../../shared/layer-data-enricher-slot.js";
+
+/**
+ * Enriches a layer's prepared data in place, when its definition asks for it.
+ *
+ * @param data - The prepared collection, about to reach the map source.
+ * @param def - The layer's definition.
+ * @param layerId - The layer's id.
+ * @param reason - Which of the three ways the data came.
+ * @returns Once the enrichment is done; never rejects.
+ * @example
+ * const prepared = _prepareLayerData(raw, def, layerId, Log);
+ * await enrichLayerData(prepared, def, layerId, "load");
+ */
+export async function enrichLayerData(
+    data: EnrichableLayerData,
+    def: Record<string, unknown>,
+    layerId: string,
+    reason: LayerDataReason
+): Promise<void> {
+    if (!def.join) return;
+    const enricher = layerDataEnricher();
+    if (!enricher) {
+        getLog().warn(
+            `[GeoLeaf.GeoJSON] Layer "${layerId}" declares a join, but this bundle embarks no ` +
+                "join capability: the layer is drawn without the joined values."
+        );
+        return;
+    }
+    try {
+        await enricher.enrich(data, def, layerId, reason);
+    } catch (err) {
+        getLog().warn(
+            `[GeoLeaf.GeoJSON] Join of layer "${layerId}" failed:`,
+            (err as Error).message
+        );
+    }
+}
+
+/**
+ * Says that a layer's `join` is not applied, on a path that holds no features in memory — a
+ * plugin-backed or a vector-tile layer. The schema refuses the pair; a definition that reaches
+ * the loader unvalidated is told here, instead of losing its joined fields without a word.
+ *
+ * @param def - The layer's definition.
+ * @param layerId - The layer's id.
+ * @param path - The path taken, for the message.
+ * @example
+ * warnJoinNotApplied(def, layerId, "vector tiles");
+ */
+export function warnJoinNotApplied(
+    def: Record<string, unknown>,
+    layerId: string,
+    path: "plugin" | "vector tiles"
+): void {
+    if (!def.join) return;
+    getLog().warn(
+        `[GeoLeaf.GeoJSON] Layer "${layerId}" declares a join, but a ${path} layer holds no ` +
+            "features to join: the join is ignored."
+    );
+}

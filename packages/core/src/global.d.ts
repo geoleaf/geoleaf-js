@@ -909,6 +909,8 @@ declare global {
         Permalink?: typeof import("./capabilities/permalink/public-api.js").Permalink;
         /** Scale bar control — `GeoLeaf.Scale`. */
         Scale?: import("./capabilities/scale/public-api.js").ScalePublicApi;
+        /** Attribute join — reports, and class bounds for graduated styles — `GeoLeaf.Join`. */
+        Join?: import("./capabilities/join/public-api.js").JoinPublicApi;
 
         /** Data-profile selector — `GeoLeaf.ProfileSwitcher`. */
         ProfileSwitcher?: import("./capabilities/profile-switcher/public-api.js").ProfileSwitcherPublicApi;

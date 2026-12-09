@@ -6,6 +6,10 @@
     "type": "object",
     "additionalProperties": false,
     "patternProperties": { "^_comment": {} },
+    "not": {
+        "required": ["classes", "styleRules"],
+        "properties": { "classes": true, "styleRules": true }
+    },
     "properties": {
         "$schema": { "type": "string" },
         "id": {
@@ -148,6 +152,48 @@
             "description": "Data-driven style rules applied in order. First matching rule wins.",
             "items": {
                 "$ref": "#/definitions/styleRule"
+            }
+        },
+        "classes": {
+            "type": "object",
+            "description": "Graduated (choropleth) style: class bounds computed on the loaded values of a numeric field — joined or not — and drawn as style rules (a 'no data' rule, then one 'between' rule per class). Exclusive of `styleRules`. Needs the join capability.",
+            "required": ["field", "method", "count", "colors"],
+            "additionalProperties": false,
+            "patternProperties": { "^_comment": {} },
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Numeric field classified."
+                },
+                "method": {
+                    "type": "string",
+                    "enum": ["quantile", "jenks", "equal"],
+                    "description": "quantile: about the same number of features per class; jenks: natural breaks; equal: equal intervals."
+                },
+                "count": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 9,
+                    "description": "Classes asked for. Fewer are drawn when the values have fewer distinct values."
+                },
+                "colors": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
+                    "description": "Hex colours painting `fillColor`: one per class, or stops interpolated into as many as needed."
+                },
+                "noDataColor": {
+                    "type": "string",
+                    "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                    "description": "Fill of the features without a value. Default: #cccccc."
+                },
+                "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 6,
+                    "description": "Decimals in the legend labels. Default: 0 for whole bounds, else 2."
+                }
             }
         },
         "legend": {

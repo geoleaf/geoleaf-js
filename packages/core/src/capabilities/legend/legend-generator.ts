@@ -543,7 +543,7 @@ function generateLegendFromStyle(
 
     if (items.length > 0) {
         legendData.sections.push({
-            title: "",
+            title: styleData.legendSectionTitle ?? "",
             items,
         });
     }

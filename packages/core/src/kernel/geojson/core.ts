@@ -544,18 +544,25 @@ const GeoJSONModule = {
      *
      * @param {Function} filterFn - Fonction (feature, layerId) => boolean
      * @param {Object} [options] - Additional options
-     * @returns {Object} - { filtered: number, total: number, visible: number }
+     * @returns {Object} - `{ filtered, total, visible, shownTotal, shownVisible }` — the last two
+     *   count only the layers currently shown (a hidden layer is filtered all the same).
      */
     filterFeatures(
         filterFn: (feature: GeoJSONFeature, layerId: string) => boolean,
         options: { layerIds?: string | string[]; geometryType?: string } = {}
-    ): { filtered: number; total: number; visible: number } {
+    ): {
+        filtered: number;
+        total: number;
+        visible: number;
+        shownTotal: number;
+        shownVisible: number;
+    } {
         const state = getState();
         if (typeof filterFn !== "function") {
             Log.warn("[GeoLeaf.GeoJSON] filterFeatures: filterFn must be a function");
-            return { filtered: 0, total: 0, visible: 0 };
+            return { filtered: 0, total: 0, visible: 0, shownTotal: 0, shownVisible: 0 };
         }
-        const stats = { filtered: 0, total: 0, visible: 0 };
+        const stats = { filtered: 0, total: 0, visible: 0, shownTotal: 0, shownVisible: 0 };
         const layerIds = _resolveGeometryFilteredIds(state, options);
         layerIds.forEach((layerId) => {
             const layerData = state.layers.get(layerId);

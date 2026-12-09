@@ -383,4 +383,21 @@ describe("legend-api — branch coverage", () => {
         };
         expect(() => Legend.init({})).not.toThrow();
     });
+
+    // A profile that declares no taxonomy block, in a bundle that embeds the taxonomy
+    // capability (the full bundle): `Config.get("modules.taxonomy")` is undefined. The legend
+    // read `.icons` on it, threw during init, and stayed empty for every layer of the profile.
+    it("_loadTaxonomy tolerates a profile without a `modules.taxonomy` block", () => {
+        _g.GeoLeaf.Taxonomy = {
+            getCategories: vi.fn(() => ({})),
+            getFieldMappings: vi.fn(() => ({})),
+        };
+        _g.GeoLeaf.Config = {
+            get: vi.fn(() => undefined),
+            getAll: vi.fn(() => ({})),
+            getActiveProfile: vi.fn(() => ({ id: "p", layers: [{ id: "joined" }] })),
+        };
+        expect(Legend.init({})).toBe(true);
+        expect(Legend.getAllLayers().has("joined")).toBe(true);
+    });
 });

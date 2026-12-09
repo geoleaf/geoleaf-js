@@ -108,6 +108,35 @@ const ALLOWLIST = new Map([
             "the parsed URL: the untrusted `fields` param is only READ (`fields.includes(key)`), " +
             "never iterated, so it cannot introduce a key of its own",
     ],
+    [
+        "packages/core/src/capabilities/join/class-breaks.ts|_jenksLowerLimits|width + j",
+        "arithmetic index (row * width + column) into an Int32Array / Float64Array built by " +
+            "the function itself: a number is never `__proto__`, and a typed array has no " +
+            "settable prototype key — natural breaks (Fisher-Jenks) fill their matrices",
+    ],
+    [
+        "packages/core/src/capabilities/join/class-breaks.ts|_jenksLowerLimits|i * width + j",
+        "arithmetic index (row * width + column) into an Int32Array / Float64Array built by " +
+            "the function itself: a number is never `__proto__`, and a typed array has no " +
+            "settable prototype key — natural breaks (Fisher-Jenks) fill their matrices",
+    ],
+    [
+        "packages/core/src/capabilities/join/class-breaks.ts|_jenksLowerLimits|l * width + j",
+        "arithmetic index (row * width + column) into an Int32Array / Float64Array built by " +
+            "the function itself: a number is never `__proto__`, and a typed array has no " +
+            "settable prototype key — natural breaks (Fisher-Jenks) fill their matrices",
+    ],
+    [
+        "packages/core/src/capabilities/join/class-breaks.ts|_jenksBreaks|count",
+        "`count` is a class count checked to be an integer from 2 to 9 before the call, " +
+            "indexing a number array the function created",
+    ],
+    [
+        "packages/core/src/capabilities/join/table-parse.ts|_parseCsv|column",
+        "the target `row` is created by Object.create(null) two lines above: it has no " +
+            "prototype, so no key — `__proto__` included — can reach one; the write only ever " +
+            "creates an own property. The column names come from the profile's join declaration",
+    ],
 ]);
 
 /**

@@ -49,7 +49,7 @@
  * so the proximity filter cannot use a position the device already granted — it asks for a
  * click on the map, which its instruction says.
  *
- * **Left out:** `branding`, `coordinates`, `geolocation`, `language-switcher`, `permalink`,
+ * **Left out:** `branding`, `coordinates`, `geolocation`, `join`, `language-switcher`, `permalink`,
  * `map-access`, `profile-switcher`, `route`, `scale`, `theme-palette`, `theme-toggle`,
  * `vector-tiles`. Not one line
  * of them reaches the bundle — that is what the gate checks. `route` is the honest

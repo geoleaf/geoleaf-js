@@ -650,6 +650,96 @@ sens que le `label` d'un style.
 > lu par personne : une couche sans style n'affichait rien, et son bouton de libellés restait
 > grisé. L'échelle des libellés (`labelScale`, §8.3) reste une clé de style.
 
+### 7.11 Section `join` — jointure attributaire
+
+> **Prérequis :** capacité in-core `join`, embarquée par le bundle complet. Sans elle, la couche se
+> dessine sans les valeurs jointes et la console dit pourquoi.
+
+Joint une **table sans géométrie** (CSV ou JSON) aux entités de la couche par un code partagé —
+code de commune, de région, de pays. La table est lue au chargement de la couche ; les champs
+joints se lisent ensuite comme des propriétés natives. Le bloc est **fermé** : une clé inconnue est
+une erreur de schéma, jamais une option ignorée.
+
+```json
+{
+    "id": "chomage-departements",
+    "data": { "dataUrl": "https://exemple.tld/departements.geojson" },
+    "join": {
+        "table": { "url": "https://exemple.tld/chomage.csv", "format": "csv", "delimiter": ";" },
+        "on": { "feature": "code_insee", "table": "GEO" },
+        "where": { "MESURE": "TAUX", "PERIODE": "2024" },
+        "keys": { "table": { "stripPrefix": ["2025-DEP-"] } },
+        "fields": {
+            "taux_chomage": { "column": "VALEUR", "type": "number", "kind": "rate" }
+        }
+    }
+}
+```
+
+| Paramètre     | Rôle                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `join.table`  | **Où et comment lire** : `url` (`https:`, ou chemin relatif sur l'origine de la page ; lue sans identifiants), `format` (`csv` ou `json`), `delimiter`, `itemsPath`, `decimal`, plafonds `limits` |
+| `join.on`     | **Quoi relier** : la propriété des entités (`feature`) et la colonne de la table (`table`) qui portent le code                                                                                    |
+| `join.where`  | **Quelles lignes garder**, par égalité sur des colonnes de dimension, avant la jointure. Indispensable pour une table longue (une ligne par territoire, mesure et période)                        |
+| `join.keys`   | **Comment rapprocher les formes de code**, par côté : `stripPrefix`, `padStart`, `case`, `unwrap`, `ignore`. Seuls les espaces en tête et en fin sont retirés sans déclaration                    |
+| `join.fields` | **Quoi ajouter** : nom du champ (celui du profil, jamais l'en-tête de la source) → `column`, `type` (`number` ou `string`), `kind` (`rate` ou `count`)                                            |
+
+Chaque clé, son type et son défaut : inventaire des paramètres (`join.*`).
+
+**Le rapport de jointure.** Chaque jointure émet `geoleaf:join:report` et l'écrit dans la console ;
+`GeoLeaf.Join.getReport(id)` rend le dernier. Il dit les entités jointes, les entités sans ligne,
+les lignes sans entité, les clés en double et les cellules illisibles, avec un statut `complete`,
+`partial`, `empty` ou `table-unavailable`. Il ne se désactive pas.
+
+> ⚠️ **Une clé reste une chaîne.** `01001` ne devient jamais `1001` ; un code dont un tableur a
+> retiré le zéro de tête ne se joint pas tant que `keys.table.padStart` ne le restaure pas — le
+> rapport le dit `empty` et cite des clés des deux côtés.
+>
+> ⚠️ **Une clé en double est refusée, jamais choisie.** Plusieurs lignes retenues pour un même
+> code : aucune n'est jointe, et le rapport liste la clé. Une table longue se sélectionne par
+> `where`.
+>
+> ⚠️ **Une table illisible ne bloque pas la couche** : les contours se dessinent, chaque champ joint
+> vaut `null`, et le rapport nomme la cause (`url`, `network`, `http-status`, `format`,
+> `missing-columns`, `limit`). Une source sans en-tête CORS se lit comme une panne réseau : le
+> navigateur ne permet pas de les distinguer.
+
+#### Première carte jointe, pas à pas
+
+Le profil de démonstration `profiles/statistiques/` fait ce parcours deux fois (pays et
+départements) ; ses fichiers servent de modèle. Ses sources et leurs licences :
+`profiles/statistiques/LICENSE-DATA.md`.
+
+1. **Les contours.** Une couche de polygones ordinaire (§7.2), qui porte le code de territoire
+   dans une propriété : `code_insee`, `ADM0_A3`… Vérifier le nom exact de la propriété dans le
+   fichier, et la **forme** de ses valeurs (`"01"` ou `"1"`, `"2A"`).
+2. **La table.** Un CSV ou un JSON (tableau d'objets plats) qui porte le même code dans une
+   colonne. Ouvrir le fichier, noter le séparateur (`;` pour la plupart des exports français) et
+   les colonnes : celle du code, celles des dimensions (mesure, année), celle de la valeur.
+3. **`join.table`.** `url`, `format`, `delimiter`. ⚠️ Un chemin relatif se lit **depuis la page**,
+   pas depuis le dossier de la couche comme `data.directory` : une table rangée dans le profil
+   s'écrit `profiles/<profil>/layers/<couche>/data/<fichier>.csv`.
+4. **`join.on`.** `feature` = la propriété des contours, `table` = la colonne de la table.
+5. **`join.where`.** Une table statistique est presque toujours **longue** : une ligne par
+   territoire, mais aussi par mesure et par année. Retenir une valeur par colonne de dimension
+   (`{ "year": "2023" }`), sinon chaque code est un doublon, refusé.
+6. **`join.keys`**, seulement si les deux formes de code diffèrent : préfixe (`stripPrefix`), zéro
+   de tête perdu (`padStart`), casse, valeur en tableau (`unwrap`), sentinelle (`ignore`).
+7. **`join.fields`.** Nommer le champ ajouté (le nom que le style et les fiches liront), sa
+   colonne, `type: "number"`, et `kind` : `rate` pour un taux, `count` pour un effectif.
+8. **Le style.** Un bloc `classes` sur ce champ (§8.11), puis un champ d'attribut pour la fiche,
+   avec `display.emptyText` pour dire « pas de donnée » plutôt que rien (§9), et
+   `display.presentation.label: true` pour que la fiche dise ce que mesure la valeur.
+9. **Lire le rapport**, dans la console ou par `GeoLeaf.Join.getReport("<couche>")`. `partial` est
+   normal quand la table ou les contours couvrent plus que l'autre (agrégats, outre-mer) : lire
+   les échantillons des deux côtés. `empty` veut presque toujours dire deux formes de code
+   différentes : comparer `featuresWithoutRow.sample` et `rowsWithoutFeature.sample`.
+
+> ⚠️ **Lire une source en direct** (`"url": "https://…"`) suppose qu'elle envoie l'en-tête CORS
+> `Access-Control-Allow-Origin` : sans lui, le navigateur refuse la lecture et le rapport dit
+> `network`. Une vitrine qui part chez un tiers gagne à ranger un **instantané daté** de la table
+> dans son profil, comme le fait `profiles/statistiques/`.
+
 ---
 
 ## 8. Configuration d'un style
@@ -787,6 +877,54 @@ sens que le `label` d'un style.
 | #   | Paramètre      | Type   | Description             | Description longue                                                                                                                                                                                                                                                                           |
 | --- | -------------- | ------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 160 | `legend.label` | string | Label de légende global | Texte affiché comme titre de cette couche dans la légende quand elle ne contient qu'une seule entrée (pas de styleRules). Par exemple `"Départements"`, `"Routes principales"`. Si des styleRules sont définies, chaque règle génère sa propre entrée dans la légende avec son propre label. |
+
+### 8.11 Classes calculées (`classes`) — style gradué
+
+> **Prérequis :** capacité in-core `join`, embarquée par le bundle complet. Sans elle, la couche se
+> dessine avec le style de base du document et la console dit pourquoi.
+
+Une **choroplèthe** sans écrire les bornes à la main : le bloc `classes` découpe les valeurs
+**chargées** d'un champ numérique — joint (§7.11) ou natif — en classes, et les dessine comme des
+`styleRules` ordinaires : une règle « sans donnée », puis une règle par classe. Le bloc est
+**exclusif** de `styleRules` et **fermé** (une clé inconnue est une erreur de schéma).
+
+```json
+{
+    "id": "quantiles",
+    "label": "Quantiles",
+    "style": { "fillOpacity": 0.8, "color": "#ffffff", "weight": 0.5 },
+    "classes": {
+        "field": "taux_pauvrete",
+        "method": "quantile",
+        "count": 4,
+        "colors": ["#fdd49e", "#fc8d59", "#d7301f", "#7f0000"],
+        "decimals": 1
+    }
+}
+```
+
+| Paramètre             | Rôle                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `classes.field`       | Le champ numérique classé : le nom de la propriété, sans préfixe `properties.`                                                  |
+| `classes.method`      | `quantile` (à peu près autant d'entités par classe), `jenks` (seuils naturels), `equal` (intervalles égaux)                     |
+| `classes.count`       | Le nombre de classes demandé, de 2 à 9. Moins sont dessinées quand les valeurs ont moins de valeurs distinctes                  |
+| `classes.colors`      | Couleurs hexadécimales du remplissage : une par classe, ou deux arrêts ou plus, interpolés en autant de couleurs que de classes |
+| `classes.noDataColor` | Remplissage des entités sans valeur. Défaut : `#cccccc`                                                                         |
+| `classes.decimals`    | Décimales des libellés de la légende, de 0 à 6. Absent : 0 si toutes les bornes sont entières, sinon 2                          |
+
+Les bornes sont calculées sur les valeurs de la couche à chaque chargement, changement de style
+ou de thème ; un rafraîchissement des données ne les déplace pas. La légende affiche une entrée par classe et une entrée « sans donnée », titrées par la
+méthode : **la méthode change le message de la carte**, elle se dit. `GeoLeaf.Join.classify(values,
+{ method, count })` rend les mêmes bornes à qui veut les proposer avant d'écrire un style.
+
+> ⚠️ **Classer un effectif brut trompe.** Sur des surfaces, une population ou un nombre d'emplois
+> fait paraître importants les grands territoires parce qu'ils sont grands. Un champ joint déclaré
+> `kind: "count"` reçoit donc un **avertissement de représentation** (console et rapport de
+> jointure), et un champ joint sans `kind` aussi, puisque rien ne dit s'il est un taux. Jamais
+> bloquant : classer un taux ou une densité dit la même chose sans tromper.
+>
+> ⚠️ **La première couleur ne doit pas ressembler au gris « sans donnée »**, surtout en thème
+> sombre : une rampe qui part du crème se confond avec lui.
 
 ---
 

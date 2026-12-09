@@ -24,6 +24,8 @@ export interface RenderField {
     type?: string;
     /** Human label shown as a section heading or link text. */
     label?: string;
+    /** Shows {@link label} beside the value on every reading surface (`display.presentation.label`). */
+    showLabel?: boolean;
     /** Presentation style (`title`, `multiline`, …). */
     style?: string;
     /** Renderer variant (`hero`, `short`, `disc`, …). */

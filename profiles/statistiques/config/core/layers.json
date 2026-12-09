@@ -1,0 +1,14 @@
+{
+    "layers": [
+        {
+            "id": "pays_esperance_vie",
+            "configFile": "layers/pays_esperance_vie/pays_esperance_vie_config.json",
+            "layerManagerId": "data-monde"
+        },
+        {
+            "id": "departements_pauvrete",
+            "configFile": "layers/departements_pauvrete/departements_pauvrete_config.json",
+            "layerManagerId": "data-france"
+        }
+    ]
+}

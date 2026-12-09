@@ -1,0 +1,39 @@
+{
+    "enabled": true,
+    "title": "Filtrer",
+    "fields": [
+        {
+            "id": "searchText",
+            "kind": "text",
+            "label": "Recherche",
+            "placeholder": "Pays, département…",
+            "searchFields": ["properties.NAME_FR", "properties.nom_officiel"]
+        },
+        {
+            "id": "esperanceVie",
+            "kind": "range",
+            "label": "Espérance de vie (ans)",
+            "field": "properties.esperance_vie",
+            "min": 50,
+            "max": 90,
+            "step": 1,
+            "bounds": "both",
+            "layers": ["pays_esperance_vie"]
+        },
+        {
+            "id": "tauxPauvrete",
+            "kind": "range",
+            "label": "Taux de pauvreté (%)",
+            "field": "properties.taux_pauvrete",
+            "min": 5,
+            "max": 40,
+            "step": 1,
+            "bounds": "both",
+            "layers": ["departements_pauvrete"]
+        }
+    ],
+    "actions": {
+        "applyLabel": "Appliquer",
+        "resetLabel": "Réinitialiser"
+    }
+}

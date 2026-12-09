@@ -128,6 +128,23 @@ const CSS_WARN_GZ_KB = 21; // SOFT
 // dist/chunks/. Clean-rebuild (`rm -rf packages/core/dist`) before trusting a high number.
 const SOURCEMAP_WARN_GZ_KB = 900; // SOFT — warning only, never fails
 
+// ── Lazy capability chunks (gzip, KB) — core 3.25.0 ────────────────────
+// A capability loaded by `import()` costs nothing at boot, so the boot budget above cannot see
+// it grow. What a page pays the first time it needs one is the chunk PLUS whatever its static
+// closure adds to the boot closure — measured by `measureLazyChunk()`, never the chunk alone,
+// so a shared module moving out of the boot chunks into the lazy one is still counted.
+// Keyed by the chunk's name, as Rollup writes it before the hash (`geoleaf-<key>-<hash>.js`).
+// A key whose chunk is missing from a build FAILS: a renamed chunk must not leave a mute guard.
+//   - `join-engine-entry` — the attribute join (reader, papaparse, normalization, report).
+//     Measured at 11.0 KB gz on 08/12/2026, of which papaparse 6.9; budget decided the same day.
+//   - `classes-entry` — class breaks for graduated styles (quantiles, natural breaks, equal
+//     intervals) and their rules; never loads the join engine. Measured at 2.6 KB gz on
+//     08/12/2026; budget decided the same day.
+const LAZY_CHUNK_BUDGETS_GZ_KB = {
+    "join-engine-entry": { warn: 12, fail: 14 },
+    "classes-entry": { warn: 3, fail: 4 },
+};
+
 const ROOT = path.resolve(__dirname, "..");
 // The core through the registry, like the plugins below (:144). The two halves of this
 // gate read the same repo through two different means, and only the plugins' half
@@ -599,7 +616,7 @@ function listEagerSources(entryFile, distDir) {
 /**
  * The default full-bundle eager boot payload — the hard-gated CDN metric.
  * Thin wrapper over {@link measureEagerBootAt} with the fixed full entry/dist.
- * @returns {{ gz: number, raw: number, chunks: number } | null} null if entry missing
+ * @returns {{ gz: number, raw: number, chunks: number, chunkFiles: string[] } | null} null if entry missing
  */
 function measureEagerBoot() {
     return measureEagerBootAt(BUNDLE_FILE, DIST);
@@ -650,6 +667,69 @@ function measureStaticClosure(entryFile, rootDir) {
         raw += rawKB(c) || 0;
     }
     return { gz, raw, modules: modules.size };
+}
+
+/**
+ * What loading one lazy chunk costs on top of the boot: the chunk, plus every chunk of its
+ * static closure that the boot closure does not already hold.
+ *
+ * @param {string} key - The chunk's name before its hash (`join-engine-entry`).
+ * @param {{ chunkFiles: string[] }} boot - The boot closure, from {@link measureEagerBoot}.
+ * @returns {{ gz: number, files: string[] } | { missing: true } | { ambiguous: string[] }}
+ */
+function measureLazyChunk(key, boot) {
+    const re = new RegExp(`^geoleaf-${key}-[A-Za-z0-9_-]+\\.js$`);
+    const found = fs.existsSync(CHUNKS_DIR)
+        ? fs.readdirSync(CHUNKS_DIR).filter((f) => re.test(f))
+        : [];
+    if (found.length === 0) return { missing: true };
+    if (found.length > 1) return { ambiguous: found };
+    const chunk = path.join(CHUNKS_DIR, found[0]);
+    const closure = measureEagerBootAt(chunk, DIST);
+    const atBoot = new Set([
+        path.resolve(BUNDLE_FILE),
+        ...boot.chunkFiles.map((f) => path.resolve(f)),
+    ]);
+    const extra = [chunk, ...closure.chunkFiles].filter((f) => !atBoot.has(path.resolve(f)));
+    const gz = extra.reduce((sum, f) => sum + (gzipKB(f) || 0), 0);
+    return { gz, files: extra.map((f) => path.basename(f)) };
+}
+
+/**
+ * Checks every lazy chunk budget; logs one line per chunk.
+ *
+ * @param {{ chunkFiles: string[] }} boot - The boot closure.
+ * @param {typeof defaultLog} log - The logger.
+ * @returns {boolean} False when a chunk is over its hard budget, missing, or ambiguous.
+ */
+function checkLazyChunks(boot, log) {
+    let ok = true;
+    for (const [key, budget] of Object.entries(LAZY_CHUNK_BUDGETS_GZ_KB)) {
+        const m = measureLazyChunk(key, boot);
+        if ("missing" in m) {
+            log.err(
+                `Lazy chunk "${key}": no geoleaf-${key}-*.js in dist/chunks — renamed? Update LAZY_CHUNK_BUDGETS_GZ_KB.`
+            );
+            ok = false;
+        } else if ("ambiguous" in m) {
+            log.err(
+                `Lazy chunk "${key}": ${m.ambiguous.length} candidates (${m.ambiguous.join(", ")}) — stale build output; clean-rebuild the core.`
+            );
+            ok = false;
+        } else if (m.gz > budget.fail) {
+            log.err(
+                `Lazy chunk "${key}": ${m.gz.toFixed(1)} KB gz > ${budget.fail} KB gz on first load (${m.files.join(", ")}).`
+            );
+            ok = false;
+        } else if (m.gz > budget.warn) {
+            log.warn(
+                `Lazy chunk "${key}": ${m.gz.toFixed(1)} KB gz > ${budget.warn} KB gz (warn) — review recent additions.`
+            );
+        } else {
+            log.ok(`Lazy chunk "${key}": ${m.gz.toFixed(1)} / ${budget.fail} KB gz on first load.`);
+        }
+    }
+    return ok;
 }
 
 /**
@@ -727,6 +807,7 @@ function checkBundleSize(opts = {}) {
     } else {
         log.ok(`Boot payload within budget (${boot.gz.toFixed(1)} / ${BOOT_FAIL_GZ_KB} KB gz).`);
     }
+    if (!checkLazyChunks(boot, log)) ok = false;
     // Sourcemaps — tracked, soft-warn only. EMITTED, not shipped: see the file header.
     const maps = measureSourcemaps();
     if (maps == null) {
@@ -1124,6 +1205,7 @@ module.exports = {
     // removes it. Not meant for consumption otherwise; the getter functions above
     // are the real API.
     PLUGIN_BUDGETS_GZ_KB,
+    LAZY_CHUNK_BUDGETS_GZ_KB,
     measureEagerBoot,
     measureEagerBootAt,
     measureStaticClosure,

@@ -1,0 +1,64 @@
+{
+    "defaultTheme": "monde",
+    "config": {
+        "primaryThemes": {
+            "enabled": true,
+            "position": "top-map"
+        },
+        "secondaryThemes": {
+            "enabled": false
+        }
+    },
+    "themes": [
+        {
+            "id": "monde",
+            "label": "Monde",
+            "type": "primary",
+            "description": "Espérance de vie à la naissance par pays",
+            "icon": "🌍",
+            "layers": [
+                {
+                    "id": "pays_esperance_vie",
+                    "visible": true,
+                    "style": "quantiles"
+                },
+                {
+                    "id": "departements_pauvrete",
+                    "visible": false,
+                    "style": "quantiles"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [-55, -170],
+                    [75, 175]
+                ]
+            }
+        },
+        {
+            "id": "france",
+            "label": "France",
+            "type": "primary",
+            "description": "Taux de pauvreté par département",
+            "icon": "🇫🇷",
+            "layers": [
+                {
+                    "id": "pays_esperance_vie",
+                    "visible": false,
+                    "style": "quantiles"
+                },
+                {
+                    "id": "departements_pauvrete",
+                    "visible": true,
+                    "style": "quantiles"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [41.2, -5.3],
+                    [51.2, 9.7]
+                ]
+            }
+        }
+    ]
+}

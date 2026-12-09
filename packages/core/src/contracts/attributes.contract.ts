@@ -215,6 +215,13 @@ export interface AttributeDisplayPresentation {
      * the field flow instead of heading it.
      */
     readonly hero?: boolean;
+    /**
+     * Shows the field's label beside its value, on the popup, the side panel and the tooltip.
+     *
+     * A bare value reads well when the title says what it is; a measure does not — « 16,8 »
+     * alone says neither what nor in which unit. Opt-in, so no existing surface changes.
+     */
+    readonly label?: boolean;
 }
 
 /** The reading projection of a field. */
@@ -225,6 +232,12 @@ export interface AttributeDisplay {
     readonly surfaces: readonly AttributeSurface[];
     /** Surface-level presentation modifiers. See {@link AttributeDisplayPresentation}. */
     readonly presentation?: AttributeDisplayPresentation;
+    /**
+     * Text shown in place of an empty value (« Sans donnée »). Omitted, an empty field is left
+     * out of the surface. Meant for a field whose absence is information — a joined field of a
+     * feature without a table row. Never applied to the title.
+     */
+    readonly emptyText?: string;
 }
 
 /**

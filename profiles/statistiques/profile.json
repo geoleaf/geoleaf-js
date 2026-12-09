@@ -1,0 +1,31 @@
+{
+    "id": "statistiques",
+    "label": "Statistiques publiques",
+    "displayLabel": "Statistiques",
+    "icon": "📊",
+    "description": "Profil de démonstration de la jointure attributaire : des tables statistiques sans géométrie (CSV) jointes à des contours par un code de territoire, puis classées. Sources et licences : LICENSE-DATA.md.",
+    "version": "1.0.0",
+    "map": {
+        "bounds": [
+            [-55, -170],
+            [75, 175]
+        ],
+        "initialMaxZoom": 5,
+        "padding": [40, 40],
+        "positionFixed": false
+    },
+    "Files": {
+        "themesFile": "config/core/themes.json",
+        "layersFile": "config/core/layers.json",
+        "basemapsFile": "config/core/basemaps.json",
+        "uiFile": "config/core/ui.json",
+        "featuresFile": "config/core/features.json",
+        "modules": {
+            "table": "config/plugins/table.json",
+            "theme-selector": "config/plugins/theme-selector.json",
+            "legend": "config/plugins/legend.json",
+            "feature-info": "config/plugins/feature-info.json",
+            "filter": "config/plugins/filter.json"
+        }
+    }
+}

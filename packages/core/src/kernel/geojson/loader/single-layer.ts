@@ -39,6 +39,8 @@ import { notifyPrimitive } from "../../../utils/notify/notify.primitive.js";
 import { getLabel } from "../../../utils/i18n/i18n.js";
 import { announceTruncation } from "./truncation-notice.js";
 import { reconcileLayerFields } from "../field-reconciliation.js";
+import { enrichLayerData, warnJoinNotApplied } from "./layer-enrichment.js";
+import { applyLoadedStyleClasses } from "./style-classes.js";
 import { whenStyleReady, type StyleReadyMap } from "../../../utils/general/style-ready.js";
 import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
 
@@ -594,6 +596,7 @@ async function _doLoadSingleLayerMapLibre(
     const _mark = () => (_perf ? performance.now() : 0);
     const _tConvert = _mark();
     const geojsonData = _prepareLayerData(rawData, def, layerId, Log);
+    await enrichLayerData(geojsonData, def, layerId, "load");
 
     const features = Array.isArray(geojsonData.features) ? geojsonData.features : [];
     const _convertMs = _perf ? performance.now() - _tConvert : 0;
@@ -606,8 +609,12 @@ async function _doLoadSingleLayerMapLibre(
     // await is what is LEFT of a fetch that overlapped the data, not the fetch itself.
     // `stylePromise` is absent only for callers that resolve their data before reaching here.
     const _tStyle = _mark();
-    const preloadedStyleData =
-        (await (stylePromise ?? _preloadStyle(def, layerId, layerLabel, Log))) ?? null;
+    const preloadedStyleData = await applyLoadedStyleClasses(
+        def,
+        (await (stylePromise ?? _preloadStyle(def, layerId, layerLabel, Log))) ?? null,
+        features,
+        layerId
+    );
     const _styleMs = _perf ? performance.now() - _tStyle : 0;
 
     // Resolve adapter and add source+layers via IMapAdapter
@@ -811,6 +818,8 @@ export async function rereadOfflineLayer(layerId: string): Promise<boolean> {
     // The read is asynchronous: the layer may have left the map, or been loaded again, since.
     if (GeoJSONShared.getLayerById(layerId) !== entry) return false;
     const prepared = _prepareLayerData(local, entry.config as DefLike, layerId, getLog());
+    await enrichLayerData(prepared, entry.config as DefLike, layerId, "reread");
+    if (GeoJSONShared.getLayerById(layerId) !== entry) return false;
     _carrySyncBadges(entry.features, prepared);
     applyOgcRefreshedData(getState() as GeoJSONState, layerId, prepared);
     return true;
@@ -890,17 +899,16 @@ async function _loadFromOgcApi(
                 ogcConfig,
                 (bbox) => {
                     fetchOgcApiFeatures(ogcConfig, undefined, bbox)
-                        .then((fc) => {
+                        .then(async (fc) => {
                             Log.debug(
                                 `[OgcApiLoader] autoRefresh: ${fc.features.length} features for layer "${layerId}"`
                             );
                             // The way a first load takes: fed raw, a layer drawing icons
-                            // lost them at the first map move, and a mapped one its attributes.
-                            applyOgcRefreshedData(
-                                state,
-                                layerId,
-                                _prepareLayerData(fc, def, layerId, Log)
-                            );
+                            // lost them at the first map move, a mapped one its attributes,
+                            // and a joined one its joined fields.
+                            const prepared = _prepareLayerData(fc, def, layerId, Log);
+                            await enrichLayerData(prepared, def, layerId, "refresh");
+                            applyOgcRefreshedData(state, layerId, prepared);
                         })
                         .catch((err: Error) =>
                             Log.warn(
@@ -970,6 +978,7 @@ Loader._loadSingleLayer = function (
     // loads. The core stays plugin-agnostic (lookup by id, never by name).
     const pluginId = (def as Record<string, unknown>).plugin;
     if (typeof pluginId === "string" && pluginId) {
+        warnJoinNotApplied(def as Record<string, unknown>, layerId, "plugin");
         return _dispatchPluginLayer(pluginId, def, layerId, layerLabel);
     }
 
@@ -977,6 +986,7 @@ Loader._loadSingleLayer = function (
     const VT = getVectorTiles();
     if (VT && VT.shouldUseVectorTiles(def)) {
         Log.info(`[GeoLeaf.GeoJSON] Layer "${layerId}" → vector tiles`);
+        warnJoinNotApplied(def as Record<string, unknown>, layerId, "vector tiles");
         return VT.loadVectorTileLayer(layerId, layerLabel, def, baseOptions);
     }
 

@@ -188,6 +188,23 @@
         color: var(--gl-color-text-muted);
     }
 
+    /* A field that shows its label (`display.presentation.label`): label above, value under it.
+       Shared by the popup and the side panel, which both render through the same dispatch. */
+    .gl-poi-field--labelled {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 8px;
+    }
+    .gl-poi-field--labelled > .gl-poi-sidepanel__desc {
+        margin-top: 0;
+    }
+    .gl-poi-field__label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--gl-color-text-main);
+    }
+
     /* Badge container — spaces out the category / sub-category badges. */
     .gl-poi-badge-container {
         display: inline-block;

@@ -15,6 +15,7 @@ import { StyleLoader } from "../../utils/loaders/style-loader.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { availableLegend } from "../shared/legend-slot.js";
 import { reconcileStyleFields } from "../geojson/field-reconciliation.js";
+import { withLoadedResultClasses } from "../geojson/loader/style-classes.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { Log } from "../../utils/log/index.js";
 
@@ -230,12 +231,16 @@ const _LayerManagerStyleSelector = {
 
             if (!profileId || !layerDirectory) return;
 
-            const result = await StyleLoader.loadAndValidateStyle(
-                profileId,
+            // A graduated style is resolved on the features the layer holds now.
+            const result = await withLoadedResultClasses(
                 layerId,
-                styleId,
-                styleConfig.file ?? "",
-                layerDirectory
+                await StyleLoader.loadAndValidateStyle(
+                    profileId,
+                    layerId,
+                    styleId,
+                    styleConfig.file ?? "",
+                    layerDirectory
+                )
             );
 
             _applyStyleResult(

@@ -44,9 +44,10 @@ title: "GeoLeaf-JS — API Reference"
 28. [PWA — install prompt](#pwa--install-prompt)
 29. [Labels — layer labels](#labels--layer-labels)
 30. [MapAccess — keyboard access to the map](#mapaccess--keyboard-access-to-the-map)
-31. [Composing a lighter bundle](#composing-a-lighter-bundle)
-32. [Global namespace (window.GeoLeaf.\*)](#global-namespace-windowgeoleaf)
-33. [TypeScript types](#typescript-types)
+31. [Join — the report of an attribute join](#join--the-report-of-an-attribute-join)
+32. [Composing a lighter bundle](#composing-a-lighter-bundle)
+33. [Global namespace (window.GeoLeaf.\*)](#global-namespace-windowgeoleaf)
+34. [TypeScript types](#typescript-types)
 
 ---
 
@@ -1444,6 +1445,43 @@ Without a map, `pickPoint` and `pickExtent` resolve `null`.
 reader is published as `@geoleaf/core/capabilities/map-access/coordinate-parser.js`
 (`parseCoordinates(text)` → `{ ok: true, lngLat }` or `{ ok: false, reason }`).
 
+## Join — the report of an attribute join
+
+```js
+GeoLeaf.Events.on("geoleaf:join:report", (e) => {
+    if (e.detail.status !== "complete") console.warn(e.detail.featuresWithoutRow);
+});
+const report = GeoLeaf.Join?.getReport("unemployment");
+```
+
+A layer whose definition carries a `join` block receives, on each feature, the fields of the
+matching row of a table without geometry — the block is documented in the integrator guide. Each
+join produces a report: emitted as `geoleaf:join:report`, logged (warn level unless `complete`),
+and kept per layer. The join itself runs in a capability loaded the first time a layer declares a
+`join`; the facade is mounted by the full bundle, with no gate.
+
+| Method      | Signature                                                     | Description                                                                                                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getReport` | `(layerId) => JoinReport \| null`                             | A copy of the layer's last report; `null` when the layer has not been joined (yet).                                                                                                                                                                                                                            |
+| `classify`  | `(values, { method, count }) => Promise<ClassBreaks \| null>` | Class bounds of a list of values, as a style's `classes` block computes them: `quantile`, `jenks` (natural breaks) or `equal`, 2 to 9 classes. `null` when no value is a number; rejects a `RangeError` on an unknown method or a count out of range. Loads the graduated-styles chunk, never the join engine. |
+
+`JoinReport.status` is `complete`, `partial`, `empty` (no feature joined — usually keys of another
+form or vintage) or `table-unavailable`, with a `cause`: `url`, `network`, `http-status`, `format`,
+`missing-columns` or `limit`. The counts cover both sides — features without a row, rows without
+a feature, duplicate keys refused, cells that could not be converted —, with up to 20 sample keys
+per list; the counts themselves are exact.
+
+A style may declare `classes` (field, method, count, colors) instead of `styleRules`: the bounds
+are computed on the layer's loaded features, then drawn and shown in the legend as ordinary rules,
+with a "no data" class first in the drawing and last in the legend. `ClassBreaks.breaks` holds
+one bound more than there are classes; `merged` is `true` when the values had fewer distinct
+numbers than the classes asked for — one class per value then.
+
+```js
+const result = await GeoLeaf.Join?.classify([1, 2, 3, 10, 11, 12], { method: "jenks", count: 2 });
+result?.breaks; // → [1, 3, 12]
+```
+
 ## Composing a lighter bundle
 
 > **REMOVED in v3** — `GeoLeaf._loadModule()` and `GeoLeaf._loadAllSecondaryModules()` no
@@ -1506,6 +1544,7 @@ Most are opt-out (active unless set to `false`); check the individual section.
 | `GeoLeaf.PWA`           | `modules.pwa`             | PWA install prompt                                                   |
 | `GeoLeaf.Labels`        | `modules.labels`          | [Layer labels](#labels--layer-labels)                                |
 | `GeoLeaf.MapAccess`     | `modules.map-access`      | [Keyboard access to the map](#mapaccess--keyboard-access-to-the-map) |
+| `GeoLeaf.Join`          | — (none)                  | [Join reports](#join--the-report-of-an-attribute-join)               |
 
 **3. Plugin namespaces — after their script has loaded**
 

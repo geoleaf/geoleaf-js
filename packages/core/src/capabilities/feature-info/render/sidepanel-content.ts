@@ -17,7 +17,7 @@
 
 import { isTitleField, type RenderContext, type RenderField } from "./dom.js";
 import { buildNormalizedModel, resolvePath } from "../resolve.js";
-import { isEmptyFieldValue, renderFieldNode } from "./widget-dispatch.js";
+import { emptyTextOf, isEmptyFieldValue, renderFieldNode } from "./widget-dispatch.js";
 import { attachGalleryEvents, attachSingleAccordionBehavior, lightbox } from "./lightbox.js";
 
 /**
@@ -98,7 +98,7 @@ export function buildSidePanelBody(
         // reads no data at all — the popup always kept it, the panel dropped it.
         const isRequiredField =
             isTitleField(field) || field.type === "badge" || field.type === "action";
-        if (isEmptyFieldValue(value) && !isRequiredField) continue;
+        if (isEmptyFieldValue(value) && !isRequiredField && emptyTextOf(field) === null) continue;
 
         const content = renderFieldNode(field, value, ctx, "sidepanel", rawProperties);
         if (!content) continue;

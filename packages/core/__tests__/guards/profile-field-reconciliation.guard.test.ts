@@ -222,6 +222,23 @@ function skipReason(config: Json, dataFile: string | null, abs: string | null): 
     return null;
 }
 
+/**
+ * The sample as the loader holds it: a layer's `join` writes every declared field on every
+ * feature — `null` for a feature without a table row, and for all of them when the table cannot
+ * be read. The data FILE does not carry them, so reading it raw would call a joined field absent.
+ */
+function withJoinedFields(sample: DeclaredFieldFeature[], config: Json): DeclaredFieldFeature[] {
+    const join = isRecord(config["join"]) ? config["join"] : null;
+    const fields = join && isRecord(join["fields"]) ? Object.keys(join["fields"]) : [];
+    if (fields.length === 0) return sample;
+    return sample.map((f) => {
+        const raw = (f as { properties?: unknown }).properties;
+        const properties: Json = { ...(isRecord(raw) ? raw : {}) };
+        for (const name of fields) if (!(name in properties)) properties[name] = null;
+        return { ...f, properties } as DeclaredFieldFeature;
+    });
+}
+
 /** Every style document a layer offers — the default one and every alternative. */
 function layerStyles(profileDir: string, layerDir: string, config: Json): Json[] {
     const styles = isRecord(config["styles"]) ? config["styles"] : {};
@@ -324,7 +341,10 @@ function judgeRepository(): Report {
                 unread.set(layer.id, "empty collection");
                 continue;
             }
-            const sample = sampleFeatures(features).filter(isRecord) as DeclaredFieldFeature[];
+            const sample = withJoinedFields(
+                sampleFeatures(features).filter(isRecord) as DeclaredFieldFeature[],
+                layer.config
+            );
             samples.set(layer.id, sample);
             report.judged.push({ profile: name, layer: layer.id, sampled: sample.length });
 

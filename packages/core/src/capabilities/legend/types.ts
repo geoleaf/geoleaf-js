@@ -71,6 +71,11 @@ export interface StyleData {
     style?: Record<string, unknown>;
     legend?: StyleLegendMeta;
     styleRules?: StyleRule[];
+    /**
+     * Title of the legend section — set by the legend itself for a graduated style, to name its
+     * method (« Quantiles, 5 classes »); never read from a style file.
+     */
+    legendSectionTitle?: string;
     [key: string]: unknown;
 }
 

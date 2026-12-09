@@ -28,6 +28,88 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.25.0] - 2026-12-09
+
+### Added
+
+- **A layer can join a table without geometry onto its features (3.25.0).** A `join` block in a
+  layer definition names a CSV or JSON table (`https:` or same-origin), the key column on each
+  side, the rows to keep (`where`) and the fields to add, typed `number` or `string`. Keys are
+  compared as text after an explicit, literal normalization (`join.keys`: prefixes, left padding,
+  case, one-element arrays, sentinel values); a key carried by several kept rows is refused, never
+  guessed. Size limits are enforced on the declared length AND on the stream; the request carries
+  no credentials. The block is closed in the profile schema: a misspelt key is a schema error.
+  The join runs in a capability loaded on demand: a profile without `join` pays nothing at boot.
+- **Every join says what it joined (3.25.0).** A report — status `complete`, `partial`, `empty`
+  or `table-unavailable` with its cause, counts on both sides, refused duplicates, cells that
+  could not be converted, replaced properties — is emitted as `geoleaf:join:report`, logged
+  (warn level unless complete) and kept per layer for `GeoLeaf.Join.getReport(layerId)`. It
+  cannot be switched off: a join that loses territories silently draws a credible, wrong map.
+- **`papaparse` is a dependency of the core (3.25.0)**, imported by the join's table reader only,
+  inside its lazy chunk.
+- **A style can declare classes instead of rules (3.25.0).** A `classes` block in a style document
+  — `field`, `method` (`quantile`, `jenks` for natural breaks, `equal`), `count` (2 to 9),
+  `colors` (a ramp, interpolated), optional `noDataColor` and `decimals` — is computed on the
+  layer's loaded features and drawn as ordinary `styleRules`: a « no data » rule first (a range
+  test on a missing value would fail the MapLibre expression), then one inclusive range per class.
+  Fewer distinct values than classes gives one class per value, said in the console. The bounds
+  are fixed at load: a refresh does not move them. Any numeric field qualifies, joined or not;
+  the computation lives in its own lazy chunk, loaded by the first style that declares classes.
+  The legend shows the method in the section title (« Quantiles, 5 classes »), one entry per
+  class with bounds formatted in the active language, and « No data » last.
+- **`GeoLeaf.Join.classify(values, { method, count })` (3.25.0)** returns the bounds a `classes`
+  block would compute, for a tool that proposes bounds before a style is written. Asynchronous:
+  it loads the classes chunk, never the join engine.
+- **Classes on a doubtful field are flagged (3.25.0).** Classes on a joined field declared
+  `kind: "count"` — a raw count, where a large territory looks important because it is large —,
+  or on a joined field that declares no `kind`, are logged and added to the layer's join report as
+  `representationWarning`; the report is emitted again. Never blocking, never shown to the end
+  user.
+- **A field can say it is empty (3.25.0).** `display.emptyText` on an attribute field renders that
+  text, in the popup, side panel and tooltip, when the value is missing — MapLibre drops `null`
+  properties, so a joined field without a row used to vanish from the card. Without it, an empty
+  field is still left out: no shipped profile changes.
+- **A joined layer's table follows its offline regime (3.25.0).** Pulling a layer that declares a
+  `join` keeps the table's text on the device (`preferences` store, no schema change), after the
+  same limits and column checks as a network read; a layer read from the offline store
+  (`offline.enabled`) reads that table first, so its joined fields come from the same snapshot as
+  its features, off the network included. The kept text is checked against the limits again on
+  every read. A failed pull keeps the previous table.
+- **A field can show its label beside its value (3.25.0).** `display.presentation.label: true`
+  on an attribute field prints its label above the value in the popup and the side panel, and as
+  « label : value » in the tooltip, empty text included. A bare measure (« 16,8 ») said neither
+  what it measured nor its unit. Opt-in: no existing popup changes.
+
+### Fixed
+
+- **`@geoleaf-plugins/table` 1.2.6 — empty cells sort last in both directions.** `null`,
+  a missing value and a blank string are none, not the largest value: a descending sort opened on
+  a block of « — » rows, frequent on a joined field (a feature without a table row). The header
+  of a `number` column is right-aligned, like its cells.
+- **A single class reads « 1 classe » (3.25.0)**, in the legend title of a graduated style and in
+  its console line, and a style's console lines are written once per resolution: replayed at the
+  first load and again when the theme applied it, every warning read twice.
+- **The filter panel counts the shown layers only (3.25.0).** A layer hidden by the user or the
+  theme is still filtered — it reappears filtered — but its features no longer enter « N of M
+  features match »: a France theme announced 188 of 278, counting a hidden world layer.
+  `filterFeatures` returns `shownTotal` and `shownVisible` beside its three counts, unchanged.
+- **A number in the popup, the side panel and the tooltip is written in the active language
+  (3.25.0)** — « 16,8 » on a French page, as the legend and the table write it; a string value is
+  left as declared.
+- **A range filter no longer keeps a feature without a value (3.25.0).** `null`, a missing
+  property and a blank string are refused before the numeric conversion: `Number(null)` is 0, so
+  such a feature passed every range that contained 0. Native and joined fields alike.
+- **`join` on a plugin or vector-tile layer is refused (3.25.0).** Those layers hold no features
+  the join can enrich: the profile schema now refuses the combination, and the loader says so in
+  the console for a definition that reaches it unvalidated, where it used to ignore the block
+  without a word.
+- **The legend no longer stays empty in a profile without a taxonomy (3.25.0).** With the
+  taxonomy capability embedded (the full bundle) and no `modules.taxonomy` block in the profile,
+  the legend read the missing block during its initialisation, threw, and drew no layer at all.
+  An absent block now reads as an empty one.
+
+---
+
 ## [3.24.0] - 2026-12-09
 
 ### Added

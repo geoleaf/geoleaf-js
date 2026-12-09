@@ -186,7 +186,7 @@ function _writeBoolean(group: HTMLElement, sf: SerializedFilterField | undefined
 
 /** What one application of the filter kept, counted over the layers it judged. */
 export interface FilterMatchStats {
-    /** Features the predicate judged — every loaded layer holding features in memory. */
+    /** Features the predicate judged — every shown layer holding features in memory. */
     total: number;
     /** Features the predicate kept. */
     visible: number;

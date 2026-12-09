@@ -138,12 +138,14 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `attributes.fields` | array | oui | — | — | The fields, in declaration order. |
 | `attributes.fields[].computed` | string | — | — | "geometry.length" \| "geometry.area" \| "geometry.centroid" \| "geometry.vertexCount" | Fills the value from the drawn geometry instead of from user input. |
 | `attributes.fields[].display` | object | — | — | — | Reading projection. Omitted when the field is capture-only. |
+| `attributes.fields[].display.emptyText` | string | — | — | — | Text shown in place of an empty value, e.g. 'No data'. Omitted, an empty field is left out of the surface. Meant for a field whose absence is information (a joined field on a feature without a table row). Never applied to the title. |
 | `attributes.fields[].display.mode` | string | — | `"rendered"` | "rendered" \| "raw" | There is deliberately no mode delegating reading to field-renderer: capture is its role, reading belongs to the core. |
 | `attributes.fields[].display.presentation` | object | — | — | — | Presentation modifiers that belong to the SURFACE, not to the value — which is why they are not per-widget options. |
 | `attributes.fields[].display.presentation.accordion` | boolean | — | — | — | Wraps the field in a collapsible section. Side panel only. |
 | `attributes.fields[].display.presentation.defaultOpen` | boolean | — | — | — | Whether that collapsible section starts open. Meaningless without `accordion`. |
 | `attributes.fields[].display.presentation.emphasis` | string | — | — | "title" \| "category" \| "subcategory" | The ONLY three values the render code branches on, out of the 29 the legacy `FieldStyle` union declared. The other 26 produced neither a branch nor a CSS class — measured, and the reason they are not carried over. |
 | `attributes.fields[].display.presentation.hero` | boolean | — | — | — | Lifts an image out of the field flow, as a header image. `image` widget, side panel only. |
+| `attributes.fields[].display.presentation.label` | boolean | — | — | — | Shows the field's label beside its value, on the popup, the side panel and the tooltip. A bare value reads well when the title says what it is; a measure does not. Opt-in, so no existing surface changes. |
 | `attributes.fields[].display.surfaces` | array | oui | — | — | The three surfaces are addressable one by one. A single 'displayed yes/no' boolean is refused: it could not express 'in the side panel, not in the tooltip'. |
 | `attributes.fields[].edit` | object | — | — | — | Capture projection. Declaring it on ANY field obliges the layer to declare `edition.update: true` and `write` (a rule at the root of this schema). `widget` and `options` are OVERRIDES: absent, the capture reuses the field-level pair, which is why they are optional rather than required. |
 | `attributes.fields[].edit.options` | `attributeOptions` | — | — | — | Options of the CAPTURE widget. `dependencies` above makes `widget` mandatory alongside it — an options bag with no capture widget would be typed by the reading widget, that is, by something other than what it configures. |
@@ -297,6 +299,43 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `interaction` | object | — | — | — | How a click or a hover lands on the layer's features. |
 | `interaction.lineHitTolerance` | oneOf | — | — | — | Pixels on each side of a line's axis that a click or a hover still lands on the line: a transparent band, twice as wide, is drawn under it. Lines only — a polygon is clicked through its fill. `0` or `false`: the drawn stroke only. Absent: `ui.lineHitTolerance`, else 6. Ignored when `interactiveShape` is false. |
 | `interactiveShape` | boolean | — | — | — | Whether features are clickable/hoverable. |
+| `join` | object | — | — | — | Attribute join: a table without geometry (CSV or JSON) joined to this layer's features by a shared code. The table is read when the layer loads; the joined fields read like native properties. A join report (`geoleaf:join:report`) says what was joined and what was not, on both sides; it cannot be switched off. Requires the `join` capability in the bundle — without it the layer loads without the joined values and a warning says so. |
+| `join.fields` | object | oui | — | — | The fields added to each feature, named by the key of this object — never by the source header. A field named like an existing property replaces it, and the report lists it. |
+| `join.fields.{id}.column` | string | oui | — | — | The table column it is read from. |
+| `join.fields.{id}.kind` | string | — | — | "rate" \| "count" | What a number counts: a rate, or a raw count. |
+| `join.fields.{id}.type` | string | oui | — | "number" \| "string" | Converted once, when the table is read; an unreadable cell becomes null and is counted. |
+| `join.keys` | object | — | — | — | Explicit key normalization, per side. Only surrounding spaces are trimmed implicitly. |
+| `join.keys.feature` | object | — | — | — | Explicit key normalization for one side. Literal operations only: no regular expression is accepted from a profile. Applied in this order: unwrap, trim (always), stripPrefix, case, padStart; `ignore` is compared to the result. |
+| `join.keys.feature.case` | string | — | — | "upper" \| "lower" | Case folding. |
+| `join.keys.feature.ignore` | array | — | — | — | Sentinel keys that never join, counted apart in the report. |
+| `join.keys.feature.padStart` | object | — | — | — | Left padding, for the leading zeros a spreadsheet drops. |
+| `join.keys.feature.padStart.char` | string | — | `"0"` | — | Padding character. |
+| `join.keys.feature.padStart.length` | integer | oui | — | — | Target length. |
+| `join.keys.feature.stripPrefix` | array | — | — | — | Literal prefixes removed from the start of the key — the first that matches. |
+| `join.keys.feature.unwrap` | boolean | — | `false` | — | A one-element array becomes its element. |
+| `join.keys.table` | object | — | — | — | Explicit key normalization for one side. Literal operations only: no regular expression is accepted from a profile. Applied in this order: unwrap, trim (always), stripPrefix, case, padStart; `ignore` is compared to the result. |
+| `join.keys.table.case` | string | — | — | "upper" \| "lower" | Case folding. |
+| `join.keys.table.ignore` | array | — | — | — | Sentinel keys that never join, counted apart in the report. |
+| `join.keys.table.padStart` | object | — | — | — | Left padding, for the leading zeros a spreadsheet drops. |
+| `join.keys.table.padStart.char` | string | — | `"0"` | — | Padding character. |
+| `join.keys.table.padStart.length` | integer | oui | — | — | Target length. |
+| `join.keys.table.stripPrefix` | array | — | — | — | Literal prefixes removed from the start of the key — the first that matches. |
+| `join.keys.table.unwrap` | boolean | — | `false` | — | A one-element array becomes its element. |
+| `join.on` | object | oui | — | — | The key on each side. |
+| `join.on.feature` | string | oui | — | — | The feature property that carries the code. |
+| `join.on.table` | string | oui | — | — | The table column that carries the code. |
+| `join.table` | object | oui | — | — | Where the table is, and how to read it. |
+| `join.table.decimal` | string | — | `"."` | "." \| "," | Decimal separator of the numeric cells. |
+| `join.table.delimiter` | string | — | `","` | — | CSV only — the field separator. |
+| `join.table.format` | string | oui | — | "csv" \| "json" | Table format. A SDMX-CSV file is a CSV. |
+| `join.table.itemsPath` | string | — | — | — | JSON only — dot path to the array of rows; a numeric segment indexes an array. Absent: the document itself is the array. |
+| `join.table.limits` | object | — | — | — | Per-layer override of the size limits. A limit can be moved, never switched off. |
+| `join.table.limits.maxBytes` | integer | — | — | — | Bytes read from the network, counted on the stream itself. |
+| `join.table.limits.maxCellLength` | integer | — | — | — | Characters in one cell. |
+| `join.table.limits.maxColumns` | integer | — | — | — | Columns of the header. |
+| `join.table.limits.maxRows` | integer | — | — | — | Data rows, header excluded. |
+| `join.table.url` | string | oui | — | — | `https:` URL, or a path relative to the page's origin. Read without credentials. |
+| `join.where` | object | — | — | — | Rows kept before the join, by equality on dimension columns: one admitted value, or a list of them, per column. A long table (one row per territory, measure and period) needs it, or every key is a duplicate. |
 | `label` | string | — | — | — | Display label shown in the layer manager. |
 | `labels` | `labelConfig` | — | — | — | Map labels declared on the layer itself — the same object as a style file's `label`, with the same meaning. A style that carries its own `label` object keeps priority; this block applies otherwise, including when the default style file is missing. `visibleByDefault` defaults to false, as in a style file. |
 | `labels.buffer` | object | — | — | — | — |
@@ -476,6 +515,13 @@ Style definition for a GeoLeaf layer (flat format). Used in layers/*/styles/*.js
 | Chemin | Type | Requis | Défaut | Valeurs | Description |
 | ------ | ---- | ------ | ------ | ------- | ----------- |
 | `$schema` | string | — | — | — | — |
+| `classes` | object | — | — | — | Graduated (choropleth) style: class bounds computed on the loaded values of a numeric field — joined or not — and drawn as style rules (a 'no data' rule, then one 'between' rule per class). Exclusive of `styleRules`. Needs the join capability. |
+| `classes.colors` | array | oui | — | — | Hex colours painting `fillColor`: one per class, or stops interpolated into as many as needed. |
+| `classes.count` | integer | oui | — | — | Classes asked for. Fewer are drawn when the values have fewer distinct values. |
+| `classes.decimals` | integer | — | — | — | Decimals in the legend labels. Default: 0 for whole bounds, else 2. |
+| `classes.field` | string | oui | — | — | Numeric field classified. |
+| `classes.method` | string | oui | — | "quantile" \| "jenks" \| "equal" | quantile: about the same number of features per class; jenks: natural breaks; equal: equal intervals. |
+| `classes.noDataColor` | string | — | — | — | Fill of the features without a value. Default: #cccccc. |
 | `description` | string | — | — | — | Optional description for this style. |
 | `id` | string | — | — | — | Unique identifier for this style (optional — defaults to the file name). |
 | `label` | oneOf | — | — | — | — |

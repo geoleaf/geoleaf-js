@@ -39,6 +39,7 @@ import { GeoJSONShared } from "../../shared/geojson-state.js";
 import { LayerVisibilityManager } from "../../shared/layer-visibility-state.js";
 import { LayerManagerStyle } from "../../geojson/layers/style.js";
 import { reconcileStyleFields } from "../../geojson/field-reconciliation.js";
+import { withLoadedResultClasses } from "../../geojson/loader/style-classes.js";
 import { StyleLoader } from "../../../utils/loaders/style-loader.js";
 import { getGeoLeaf } from "../../../utils/general/geoleaf-global.js";
 import { LayerManager } from "../../../api/geoleaf.layer-manager.js";
@@ -289,21 +290,25 @@ function _applyLayerVisible(
         Log?.error(`[ThemeApplier] StyleLoader unavailable`);
         return Promise.resolve();
     }
-    return localStyleLoader
-        .loadAndValidateStyle(
-            profileId,
-            layerId,
-            effectiveStyleId,
-            styleFile,
-            `layers/${layerDirectory}`
-        )
-        .then((result) => {
-            _onStyleLoaded(layerId, styleId, result as StyleLoadResult);
-            return result;
-        })
-        .catch((_err: unknown) => {
-            // Silent — error already logged by StyleLoader
-        });
+    return (
+        localStyleLoader
+            .loadAndValidateStyle(
+                profileId,
+                layerId,
+                effectiveStyleId,
+                styleFile,
+                `layers/${layerDirectory}`
+            )
+            // A graduated style is resolved on the features the layer holds now.
+            .then((result) => withLoadedResultClasses(layerId, result))
+            .then((result) => {
+                _onStyleLoaded(layerId, styleId, result as StyleLoadResult);
+                return result;
+            })
+            .catch((_err: unknown) => {
+                // Silent — error already logged by StyleLoader
+            })
+    );
 }
 
 /**

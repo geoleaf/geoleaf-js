@@ -75,7 +75,20 @@ describe("capabilities/filter/apply — applyActiveFilterToSources", () => {
 
     it("rend les comptes du noyau — ce qu'il a jugé et ce qu'il a gardé", () => {
         filterFeatures.mockReturnValueOnce({ filtered: 5, total: 5, visible: 0 });
-        expect(applyActiveFilterToSources([])).toEqual({ filtered: 5, total: 5, visible: 0 });
+        expect(applyActiveFilterToSources([])).toEqual({ total: 5, visible: 0 });
+    });
+
+    it("🛑 compte les seules couches affichées quand le noyau les distingue", () => {
+        // "188 of 278 features" on the France theme: the 177 countries of a hidden world layer
+        // were counted.
+        filterFeatures.mockReturnValueOnce({
+            filtered: 268,
+            total: 278,
+            visible: 188,
+            shownTotal: 101,
+            shownVisible: 11,
+        });
+        expect(applyActiveFilterToSources([])).toEqual({ total: 101, visible: 11 });
     });
 
     it("ne fait rien si le noyau GeoJSON n'expose pas la couture, et ne rend aucun compte", async () => {

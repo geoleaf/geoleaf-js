@@ -15,8 +15,17 @@ export interface SortState {
     direction: string | null;
 }
 
+/** An empty cell — what the table writes « — » for. */
+function isEmptyCell(value: unknown): boolean {
+    return value == null || value === "";
+}
+
 /**
  * Sorts `cachedData` in place according to `sortState`.
+ *
+ * Empty values (`null`, `undefined`, `""`) stay LAST whatever the direction: they are not « the
+ * largest » values, they are none. A joined field is often empty (no table row), and a
+ * descending sort used to open on a block of « — » rows.
  */
 export function sortInPlace(
     cachedData: unknown[],
@@ -31,9 +40,9 @@ export function sortInPlace(
         const valA = getNestedValue(a, field);
         const valB = getNestedValue(b, field);
 
-        if (valA == null && valB == null) return 0;
-        if (valA == null) return direction === "asc" ? 1 : -1;
-        if (valB == null) return direction === "asc" ? -1 : 1;
+        const emptyA = isEmptyCell(valA);
+        const emptyB = isEmptyCell(valB);
+        if (emptyA || emptyB) return Number(emptyA) - Number(emptyB);
 
         let result: number;
         if (typeof valA === "number" && typeof valB === "number") {

@@ -220,7 +220,13 @@ export function licenseBanner(pkg) {
             for (const file of Object.values(bundle)) {
                 if (file.type !== "chunk") continue;
                 const ids = Object.keys(file.modules || {});
-                if (ids.length > 0 && ids.every((id) => id.includes("node_modules"))) continue;
+                // A chunk of third-party code ships without our notice. A chunk made ONLY of
+                // virtual modules (`\0…?commonjs-module`, the wrappers the commonjs plugin writes
+                // around a CJS dependency in a `preserveModules` build) holds no third-party line:
+                // it is glue Rollup generated, like `_commonjsHelpers`, and it carries the notice.
+                const thirdParty = ids.some((id) => !id.startsWith("\0"));
+                if (ids.length > 0 && thirdParty && ids.every((id) => id.includes("node_modules")))
+                    continue;
                 if (file.code.startsWith("/*!")) continue;
                 file.code = `${banner}\n${file.code}`;
 

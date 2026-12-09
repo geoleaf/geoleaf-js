@@ -1,0 +1,101 @@
+{
+    "id": "departements_pauvrete",
+    "label": "Taux de pauvreté (2023)",
+    "zIndex": 60,
+    "geometry": "polygon",
+    "interactiveShape": true,
+    "data": {
+        "directory": "data",
+        "file": "departements_pauvrete.geojson"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/statistiques/layers/departements_pauvrete/data/filosofi_departements.csv",
+            "format": "csv",
+            "delimiter": ";"
+        },
+        "on": {
+            "feature": "code_insee",
+            "table": "GEO"
+        },
+        "where": {
+            "FILOSOFI_MEASURE": "PR_MD60",
+            "TIME_PERIOD": "2023"
+        },
+        "fields": {
+            "taux_pauvrete": {
+                "column": "OBS_VALUE",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "quantiles.json",
+        "available": [
+            {
+                "id": "quantiles",
+                "label": "Quantiles",
+                "file": "quantiles.json"
+            },
+            {
+                "id": "seuils-naturels",
+                "label": "Seuils naturels",
+                "file": "seuils-naturels.json"
+            },
+            {
+                "id": "intervalles-egaux",
+                "label": "Intervalles égaux",
+                "file": "intervalles-egaux.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom_officiel",
+        "fields": [
+            {
+                "field": "properties.nom_officiel",
+                "label": "Département",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.taux_pauvrete",
+                "label": "Taux de pauvreté (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom_officiel",
+                "label": "Département",
+                "sortable": true
+            },
+            {
+                "field": "properties.taux_pauvrete",
+                "label": "Taux de pauvreté (%)",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.taux_pauvrete",
+            "order": "desc"
+        }
+    }
+}

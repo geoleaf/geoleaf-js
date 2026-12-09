@@ -38,7 +38,7 @@ interface GeoJSONFilterLike {
     filterFeatures(
         predicate: (feature: FeatureLike, layerId: string) => boolean,
         options?: { geometryType?: string }
-    ): FilterMatchStats | undefined;
+    ): (FilterMatchStats & { shownTotal?: number; shownVisible?: number }) | undefined;
     /** Live features of the loaded GeoJSON layers (optionally scoped) — for `"auto"` options. */
     getFeatures?(options?: { layerIds?: string[] }): FeatureLike[];
 }
@@ -111,7 +111,8 @@ export function applyFilterFromPanel(
  * Geometry-agnostic; the per-layer `layers` scope is honoured via `featurePasses`.
  *
  * Returns what the kernel counted — features judged (`total`) and kept (`visible`) over every
- * layer holding features in memory — or `null` when the kernel seam is absent or returns no counts.
+ * SHOWN layer holding features in memory (a hidden layer is filtered, not counted) — or `null`
+ * when the kernel seam is absent or returns no counts.
  *
  * One pass, not one per geometry: the three passes this replaced (`polygon`, `line`, `point`)
  * reached only the layers whose kind folded into one of them, so a layer created empty and filled
@@ -123,5 +124,13 @@ export function applyActiveFilterToSources(active: ActiveField[]): FilterMatchSt
     if (!gj || typeof gj.filterFeatures !== "function") return null;
     const predicate = (feature: FeatureLike, layerId: string): boolean =>
         featurePasses(active, feature, layerId);
-    return gj.filterFeatures(predicate) ?? null;
+    const stats = gj.filterFeatures(predicate);
+    if (!stats) return null;
+    // The panel says what the MAP shows: a layer hidden by the user or the theme is filtered all
+    // the same, but its features are not counted — « 188 of 278 » on a France theme counted the
+    // 177 countries of a hidden world layer. A seam without shown counts keeps the totals.
+    return {
+        total: stats.shownTotal ?? stats.total,
+        visible: stats.shownVisible ?? stats.visible,
+    };
 }

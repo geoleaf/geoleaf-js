@@ -30,6 +30,22 @@ interface FilterStats {
     filtered: number;
     total: number;
     visible: number;
+    /** {@link total}, over the layers currently shown only (logical state, as the layer manager shows it). */
+    shownTotal: number;
+    /** {@link visible}, over the layers currently shown only. */
+    shownVisible: number;
+}
+
+/**
+ * Whether a layer is shown — its LOGICAL state (user or theme), as the layer manager's toggle
+ * reflects it, not the zoom window. A hidden layer is still filtered, so it reappears filtered;
+ * it is only left out of the shown counts, which say what the map displays.
+ */
+function _isLayerShown(layerData: GeoJSONLayerEntry): boolean {
+    const meta = layerData._visibility;
+    return meta && typeof meta.logicalState === "boolean"
+        ? meta.logicalState
+        : layerData.visible !== false;
 }
 
 /** Options narrowing which layers / geometry types are filtered. */
@@ -199,6 +215,10 @@ export function _applyFeatureVisibilityForLayer(
     stats.total += features.length;
     stats.visible += visibleFeatures.length;
     stats.filtered += features.length - visibleFeatures.length;
+    if (_isLayerShown(layerData)) {
+        stats.shownTotal += features.length;
+        stats.shownVisible += visibleFeatures.length;
+    }
 
     const adapter = GeoJSONShared.state?.adapter;
     if (!adapter) return;

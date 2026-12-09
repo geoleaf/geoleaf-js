@@ -61,6 +61,7 @@ const NO_CONFIG_ACCESSOR = {
         "config hors `modules.*` — elle vient de `themes.json` (ValidatedThemesConfig['config'])",
     "vector-tiles":
         "config PAR COUCHE (`data.vectorTiles` de layer-config.schema.json), pas app-globale",
+    join: "config PAR COUCHE (bloc `join` de layer-config.schema.json), lue par le moteur à chaque couche jointe",
 };
 
 /** The text of every public facade + the ESM entry, concatenated once. */
@@ -97,13 +98,13 @@ function classify(id) {
 }
 
 describe("capabilities — taxonomie du scaffold", () => {
-    it("le périmètre est bien de 22 capacités", () => {
+    it("le périmètre est bien de 23 capacités", () => {
         // `layers/` left `capabilities/` (it was not a capability, it was
         // misfiled kernel). If this count moves, the roadmap and the 3
         // architecture documents stating it must move with it.
         // History: 18 → 19 (`profile-switcher`), 19 → 20 (`language-switcher`),
-        // 20 → 21 (`theme-palette`), 21 → 22 (`map-access`).
-        expect(IDS).toHaveLength(22);
+        // 20 → 21 (`theme-palette`), 21 → 22 (`map-access`), 22 → 23 (`join`).
+        expect(IDS).toHaveLength(23);
     });
 
     it.each(IDS)("%s — porte les 2 fichiers obligatoires", (id) => {
@@ -139,14 +140,15 @@ describe("capabilities — taxonomie du scaffold", () => {
         expect(NO_CONFIG_ACCESSOR[id].length).toBeGreaterThan(20); // a reason, not a TODO
     });
 
-    it("la famille pull-based est exactement cluster, taxonomy, vector-tiles", () => {
+    it("la famille pull-based est exactement cluster, join, taxonomy, vector-tiles", () => {
         // NAMED assertion, on top of the generic rules above: the sentence
         // preset.contract.ts, ARCHITECTURE.md and the CDC each repeat, and
         // all three wrote wrong (permalink wrongly listed, vector-tiles
         // forgotten). If the family changes, this test turns red and the 3
         // documents must be reworked together.
         const pullBased = IDS.filter((id) => !classify(id).drivesALifecycle).sort();
-        expect(pullBased).toEqual(["cluster", "taxonomy", "vector-tiles"]);
+        // `join` joined it with core 3.25.0: the loader asks it through a kernel slot.
+        expect(pullBased).toEqual(["cluster", "join", "taxonomy", "vector-tiles"]);
     });
 
     it("permalink pilote bien un module — celui de sa sous-feature share/", () => {

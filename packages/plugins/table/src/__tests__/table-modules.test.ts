@@ -103,10 +103,11 @@ describe("modules/table/index (barrel)", () => {
         sortInPlace(arr2asc, { field: "a", direction: "asc" }, (o, p) => o[p]);
         expect(arr2asc.at(-1).a).toBeNull();
 
-        // valA null (desc): null sorts to front
+        // valA null (desc): an empty value stays at the end in both directions — a joined
+        // field is often empty, and a descending sort led with « — » rows
         const arr2desc = [{ a: null }, { a: 1 }];
         sortInPlace(arr2desc, { field: "a", direction: "desc" }, (o, p) => o[p]);
-        expect(arr2desc[0].a).toBeNull();
+        expect(arr2desc.at(-1).a).toBeNull();
 
         // valB null (asc): non-null value sorts before null
         const arr3asc = [{ a: 5 }, { a: null }];
@@ -114,10 +115,22 @@ describe("modules/table/index (barrel)", () => {
         expect(arr3asc[0].a).toBe(5);
         expect(arr3asc[1].a).toBeNull();
 
-        // valB null (desc): null sorts before non-null in desc
+        // valB null (desc): non-null value still sorts before null
         const arr3desc = [{ a: 5 }, { a: null }];
         sortInPlace(arr3desc, { field: "a", direction: "desc" }, (o, p) => o[p]);
-        expect(arr3desc[0].a).toBeNull();
+        expect(arr3desc[0].a).toBe(5);
+        expect(arr3desc[1].a).toBeNull();
+    });
+
+    it('🛑 sortInPlace keeps empty values (null, undefined, "") last in both directions', () => {
+        const rows = () => [{ a: 12 }, { a: null }, { a: 36.4 }, { a: "" }, {}, { a: 20 }];
+        const get = (o: Record<string, unknown>, p: string) => o[p];
+        const desc = rows();
+        sortInPlace(desc, { field: "a", direction: "desc" }, get);
+        expect(desc.slice(0, 3).map((r) => r.a)).toEqual([36.4, 20, 12]);
+        const asc = rows();
+        sortInPlace(asc, { field: "a", direction: "asc" }, get);
+        expect(asc.slice(0, 3).map((r) => r.a)).toEqual([12, 20, 36.4]);
     });
 
     it("resolveFeatureId and buildGeoJSONCollection work", () => {

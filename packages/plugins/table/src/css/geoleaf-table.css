@@ -391,6 +391,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The header of a number column, aligned like its cells. */
+.gl-table-panel__th--number {
+    text-align: right;
+}
+
 /* Lignes */
 .gl-table-panel__table tbody tr {
     transition: background-color 0.15s ease;

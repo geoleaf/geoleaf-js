@@ -20,10 +20,16 @@
  * https://geoleaf.dev
  */
 
-import { el, i18n, type RenderContext, type RenderField } from "./dom.js";
+import { el, escapeHtml, i18n, type RenderContext, type RenderField } from "./dom.js";
 import { safeUrl } from "./dom.js";
-import { formatFieldTextEscaped, isEmptyFieldValue, renderFieldNode } from "./widget-dispatch.js";
+import {
+    emptyTextOf,
+    formatFieldTextEscaped,
+    isEmptyFieldValue,
+    renderFieldNode,
+} from "./widget-dispatch.js";
 import { buildNormalizedModel, resolvePath, type NormalizedFeature } from "../resolve.js";
+import { labelledHtml } from "./field-label.js";
 
 /**
  * Creates the popup body wrapper — the container every non-hero field and the
@@ -217,10 +223,14 @@ export function buildTooltipText(
         if (field.hidden || !field.field) continue;
 
         const value = resolvePath(model, field.field);
-        if (isEmptyFieldValue(value)) continue;
+        if (isEmptyFieldValue(value)) {
+            const emptyText = emptyTextOf(field);
+            if (emptyText !== null) parts.push(labelledHtml(field, escapeHtml(emptyText)));
+            continue;
+        }
 
         const text = formatFieldTextEscaped(field, value);
-        if (text) parts.push(text);
+        if (text) parts.push(labelledHtml(field, text));
     }
 
     return parts.join(" | ");

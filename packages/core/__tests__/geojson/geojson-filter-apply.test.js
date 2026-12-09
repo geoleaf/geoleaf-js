@@ -25,7 +25,7 @@ const feat = (id, props = {}) => ({
     properties: { id, ...props },
     geometry: { type: "Point", coordinates: [0, 0] },
 });
-const newStats = () => ({ filtered: 0, total: 0, visible: 0 });
+const newStats = () => ({ filtered: 0, total: 0, visible: 0, shownTotal: 0, shownVisible: 0 });
 const passAll = () => true;
 const passNone = () => false;
 
@@ -38,6 +38,49 @@ describe("geojson-filter — _applyFeatureVisibilityForLayer (chemin vivant)", (
         updateLayerData = vi.fn();
         state.adapter = { setLayerFilter, updateLayerData };
         state.layers = new Map();
+    });
+
+    describe("comptes des couches affichées", () => {
+        it("🛑 une couche masquée est filtrée mais ne compte pas dans les comptes affichés", () => {
+            const shown = { geometryType: "point", features: [feat("a"), feat("b")] };
+            const hidden = {
+                geometryType: "point",
+                features: [feat("c"), feat("d"), feat("e")],
+                _visibility: { logicalState: false },
+            };
+            const stats = newStats();
+            const keepA = (f) => f.properties.id !== "b";
+            _applyFeatureVisibilityForLayer(shown, keepA, "shown", stats);
+            _applyFeatureVisibilityForLayer(hidden, keepA, "hidden", stats);
+
+            expect(stats).toEqual({
+                filtered: 1,
+                total: 5,
+                visible: 4,
+                shownTotal: 2,
+                shownVisible: 1,
+            });
+            // Filtered all the same, so it reappears filtered.
+            expect(setLayerFilter).toHaveBeenCalledTimes(2);
+        });
+
+        it("une couche sans état logique suit son drapeau `visible`", () => {
+            const stats = newStats();
+            _applyFeatureVisibilityForLayer(
+                { geometryType: "point", features: [feat("a")], visible: false },
+                passAll,
+                "lyr",
+                stats
+            );
+            expect(stats.shownTotal).toBe(0);
+            _applyFeatureVisibilityForLayer(
+                { geometryType: "point", features: [feat("b")] },
+                passAll,
+                "lyr2",
+                stats
+            );
+            expect(stats.shownTotal).toBe(1);
+        });
     });
 
     describe("chemin GPU par id (ids uniques, non clusterisé)", () => {
@@ -158,7 +201,7 @@ describe("geojson-filter — _applyFeatureVisibilityForLayer (chemin vivant)", (
                     true,
                     false,
                 ]);
-                expect(stats).toEqual({ total: 2, visible: 0, filtered: 2 });
+                expect(stats).toMatchObject({ total: 2, visible: 0, filtered: 2 });
             });
         }
 
@@ -180,7 +223,7 @@ describe("geojson-filter — _applyFeatureVisibilityForLayer (chemin vivant)", (
             const layer = { geometryType: "point", features: [feat("a"), feat("b"), feat("c")] };
             const stats = newStats();
             _applyFeatureVisibilityForLayer(layer, (f) => f.properties.id === "a", "l", stats);
-            expect(stats).toEqual({ total: 3, visible: 1, filtered: 2 });
+            expect(stats).toMatchObject({ total: 3, visible: 1, filtered: 2 });
         });
 
         it("ne touche à rien quand la couche n'a aucune feature", () => {

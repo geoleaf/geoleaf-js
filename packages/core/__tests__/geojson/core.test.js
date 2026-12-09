@@ -90,11 +90,11 @@ describe("geojson/core", () => {
     describe("filterFeatures", () => {
         it("returns zeros and warns when filterFn is not a function", () => {
             const result = GeoJSON.filterFeatures(123);
-            expect(result).toEqual({ filtered: 0, total: 0, visible: 0 });
+            expect(result).toMatchObject({ filtered: 0, total: 0, visible: 0 });
         });
         it("returns zeros when filterFn is null", () => {
             const result = GeoJSON.filterFeatures(null);
-            expect(result).toEqual({ filtered: 0, total: 0, visible: 0 });
+            expect(result).toMatchObject({ filtered: 0, total: 0, visible: 0 });
         });
         it("dispatches geoleaf:filter:apply (public contract, restored RM-P0)", () => {
             sharedState.layers = new Map();
@@ -146,7 +146,7 @@ describe("geojson/core", () => {
     describe("clearFeatureFilter", () => {
         it("calls filterFeatures with always-true predicate", () => {
             const result = GeoJSON.clearFeatureFilter();
-            expect(result).toEqual({ filtered: 0, total: 0, visible: 0 });
+            expect(result).toMatchObject({ filtered: 0, total: 0, visible: 0 });
         });
         it("dispatches geoleaf:filter:reset (public contract, restored RM-P0)", () => {
             sharedState.layers = new Map();
@@ -468,7 +468,7 @@ describe("geojson/core", () => {
 
         it("filterFeatures: layerData null → skip", () => {
             sharedState.layers.set("l1", null);
-            expect(GeoJSON.filterFeatures(() => true)).toEqual({
+            expect(GeoJSON.filterFeatures(() => true)).toMatchObject({
                 filtered: 0,
                 total: 0,
                 visible: 0,
@@ -503,7 +503,7 @@ describe("geojson/core", () => {
                 config: {},
             });
             const result = GeoJSON.filterFeatures(() => false, { layerIds: "l1" });
-            expect(result).toEqual({ filtered: 2, total: 2, visible: 0 });
+            expect(result).toMatchObject({ filtered: 2, total: 2, visible: 0 });
         });
 
         // ---- _resolveGeometryFilteredIds branches ----

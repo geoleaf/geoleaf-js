@@ -104,11 +104,11 @@ describe("table-branches-deep", () => {
             expect(data[2].val).toBeNull();
         });
 
-        test("null values sort first on desc", () => {
+        test("null values sort last on desc too", () => {
             const data = [{ val: null }, { val: 10 }, { val: 5 }];
             sortInPlace(data, { field: "val", direction: "desc" }, getNestedValue);
-            // desc: nulls come before real values (null → desc → -1 → pushed before)
-            expect(data[0].val).toBeNull();
+            // an empty value is none, not the largest: last whatever the direction
+            expect(data.map((d) => d.val)).toEqual([10, 5, null]);
         });
 
         test("both values null → stable", () => {
@@ -123,10 +123,9 @@ describe("table-branches-deep", () => {
         test("mixed: A null vs B non-null desc", () => {
             const data = [{ val: null }, { val: 5 }];
             sortInPlace(data, { field: "val", direction: "desc" }, getNestedValue);
-            // valA null, direction desc → ternary returns -1 → a (null) sorts before b (5)
-            // i.e. null comes first in desc order
-            expect(data[0].val).toBeNull();
-            expect(data[1].val).toBe(5);
+            // valA null, direction desc → the empty value still goes last
+            expect(data[0].val).toBe(5);
+            expect(data[1].val).toBeNull();
         });
 
         test("nested field path", () => {

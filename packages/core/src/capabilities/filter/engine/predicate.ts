@@ -54,11 +54,17 @@ function _matchesTags(active: ActiveField, feature: FeatureLike): boolean {
     return values.some((t) => tags.includes(t));
 }
 
-/** `range` — min ≤ Number(field) ≤ max (either bound optional). */
+/** `range` — min ≤ Number(field) ≤ max (either bound optional); a feature without value never passes. */
 function _matchesRange(active: ActiveField, feature: FeatureLike): boolean {
     const { min, max } = active.range ?? {};
     if (min === undefined && max === undefined) return true;
-    const n = Number(getFieldValue(feature, active.descriptor.field ?? ""));
+    const raw = getFieldValue(feature, active.descriptor.field ?? "");
+    // No value is not zero: `Number(null)` and `Number("")` are 0, which let every feature
+    // without the field — a joined field with no table row is `null` — through any interval
+    // holding 0.
+    if (raw === null || raw === undefined) return false;
+    if (typeof raw === "string" && raw.trim() === "") return false;
+    const n = Number(raw);
     if (Number.isNaN(n)) return false;
     if (min !== undefined && n < min) return false;
     if (max !== undefined && n > max) return false;

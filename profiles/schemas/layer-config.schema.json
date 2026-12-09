@@ -638,9 +638,324 @@
                     }
                 }
             }
+        },
+        "join": {
+            "type": "object",
+            "description": "Attribute join: a table without geometry (CSV or JSON) joined to this layer's features by a shared code. The table is read when the layer loads; the joined fields read like native properties. A join report (`geoleaf:join:report`) says what was joined and what was not, on both sides; it cannot be switched off. Requires the `join` capability in the bundle — without it the layer loads without the joined values and a warning says so.",
+            "additionalProperties": false,
+            "patternProperties": {
+                "^_comment": {}
+            },
+            "properties": {
+                "table": {
+                    "type": "object",
+                    "description": "Where the table is, and how to read it.",
+                    "additionalProperties": false,
+                    "patternProperties": {
+                        "^_comment": {}
+                    },
+                    "properties": {
+                        "url": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "`https:` URL, or a path relative to the page's origin. Read without credentials."
+                        },
+                        "format": {
+                            "type": "string",
+                            "enum": ["csv", "json"],
+                            "description": "Table format. A SDMX-CSV file is a CSV."
+                        },
+                        "delimiter": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1,
+                            "default": ",",
+                            "description": "CSV only — the field separator."
+                        },
+                        "itemsPath": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "JSON only — dot path to the array of rows; a numeric segment indexes an array. Absent: the document itself is the array."
+                        },
+                        "decimal": {
+                            "type": "string",
+                            "enum": [".", ","],
+                            "default": ".",
+                            "description": "Decimal separator of the numeric cells."
+                        },
+                        "limits": {
+                            "type": "object",
+                            "description": "Per-layer override of the size limits. A limit can be moved, never switched off.",
+                            "additionalProperties": false,
+                            "patternProperties": {
+                                "^_comment": {}
+                            },
+                            "properties": {
+                                "maxBytes": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Bytes read from the network, counted on the stream itself."
+                                },
+                                "maxRows": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Data rows, header excluded."
+                                },
+                                "maxColumns": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Columns of the header."
+                                },
+                                "maxCellLength": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Characters in one cell."
+                                }
+                            }
+                        }
+                    },
+                    "required": ["url", "format"]
+                },
+                "on": {
+                    "type": "object",
+                    "description": "The key on each side.",
+                    "additionalProperties": false,
+                    "patternProperties": {
+                        "^_comment": {}
+                    },
+                    "properties": {
+                        "feature": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "The feature property that carries the code."
+                        },
+                        "table": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "The table column that carries the code."
+                        }
+                    },
+                    "required": ["feature", "table"]
+                },
+                "where": {
+                    "type": "object",
+                    "description": "Rows kept before the join, by equality on dimension columns: one admitted value, or a list of them, per column. A long table (one row per territory, measure and period) needs it, or every key is a duplicate.",
+                    "propertyNames": {
+                        "not": {
+                            "enum": ["__proto__", "constructor", "prototype"]
+                        }
+                    },
+                    "additionalProperties": {
+                        "oneOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "minItems": 1
+                            }
+                        ]
+                    }
+                },
+                "keys": {
+                    "type": "object",
+                    "description": "Explicit key normalization, per side. Only surrounding spaces are trimmed implicitly.",
+                    "additionalProperties": false,
+                    "patternProperties": {
+                        "^_comment": {}
+                    },
+                    "properties": {
+                        "feature": {
+                            "type": "object",
+                            "description": "Explicit key normalization for one side. Literal operations only: no regular expression is accepted from a profile. Applied in this order: unwrap, trim (always), stripPrefix, case, padStart; `ignore` is compared to the result.",
+                            "additionalProperties": false,
+                            "patternProperties": {
+                                "^_comment": {}
+                            },
+                            "properties": {
+                                "stripPrefix": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "description": "Literal prefixes removed from the start of the key — the first that matches."
+                                },
+                                "padStart": {
+                                    "type": "object",
+                                    "description": "Left padding, for the leading zeros a spreadsheet drops.",
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^_comment": {}
+                                    },
+                                    "properties": {
+                                        "length": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 64,
+                                            "description": "Target length."
+                                        },
+                                        "char": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 1,
+                                            "default": "0",
+                                            "description": "Padding character."
+                                        }
+                                    },
+                                    "required": ["length"]
+                                },
+                                "case": {
+                                    "type": "string",
+                                    "enum": ["upper", "lower"],
+                                    "description": "Case folding."
+                                },
+                                "unwrap": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "A one-element array becomes its element."
+                                },
+                                "ignore": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "description": "Sentinel keys that never join, counted apart in the report."
+                                }
+                            }
+                        },
+                        "table": {
+                            "type": "object",
+                            "description": "Explicit key normalization for one side. Literal operations only: no regular expression is accepted from a profile. Applied in this order: unwrap, trim (always), stripPrefix, case, padStart; `ignore` is compared to the result.",
+                            "additionalProperties": false,
+                            "patternProperties": {
+                                "^_comment": {}
+                            },
+                            "properties": {
+                                "stripPrefix": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "description": "Literal prefixes removed from the start of the key — the first that matches."
+                                },
+                                "padStart": {
+                                    "type": "object",
+                                    "description": "Left padding, for the leading zeros a spreadsheet drops.",
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^_comment": {}
+                                    },
+                                    "properties": {
+                                        "length": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 64,
+                                            "description": "Target length."
+                                        },
+                                        "char": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 1,
+                                            "default": "0",
+                                            "description": "Padding character."
+                                        }
+                                    },
+                                    "required": ["length"]
+                                },
+                                "case": {
+                                    "type": "string",
+                                    "enum": ["upper", "lower"],
+                                    "description": "Case folding."
+                                },
+                                "unwrap": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "A one-element array becomes its element."
+                                },
+                                "ignore": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "description": "Sentinel keys that never join, counted apart in the report."
+                                }
+                            }
+                        }
+                    }
+                },
+                "fields": {
+                    "type": "object",
+                    "description": "The fields added to each feature, named by the key of this object — never by the source header. A field named like an existing property replaces it, and the report lists it.",
+                    "minProperties": 1,
+                    "propertyNames": {
+                        "not": {
+                            "enum": ["__proto__", "constructor", "prototype"]
+                        }
+                    },
+                    "additionalProperties": {
+                        "type": "object",
+                        "description": "One joined field.",
+                        "additionalProperties": false,
+                        "patternProperties": {
+                            "^_comment": {}
+                        },
+                        "properties": {
+                            "column": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "The table column it is read from."
+                            },
+                            "type": {
+                                "type": "string",
+                                "enum": ["number", "string"],
+                                "description": "Converted once, when the table is read; an unreadable cell becomes null and is counted."
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": ["rate", "count"],
+                                "description": "What a number counts: a rate, or a raw count."
+                            }
+                        },
+                        "required": ["column", "type"]
+                    }
+                }
+            },
+            "required": ["table", "on", "fields"]
         }
     },
     "allOf": [
+        {
+            "$comment": "A `join` enriches the features the loader holds in memory. A plugin-backed layer (FlatGeobuf) and a vector-tile layer hold none: the join would be ignored, and the joined fields absent from the style, the popup and the filter without a word. Refused here, and said in the console by the loader for a definition that reaches it unvalidated. `required` in the `if` is what keeps a layer WITHOUT `join` from matching vacuously.",
+            "if": { "type": "object", "required": ["join"], "properties": { "join": true } },
+            "then": {
+                "not": {
+                    "anyOf": [
+                        { "required": ["plugin"], "properties": { "plugin": true } },
+                        {
+                            "required": ["data"],
+                            "properties": {
+                                "data": {
+                                    "type": "object",
+                                    "required": ["vectorTiles"],
+                                    "properties": {
+                                        "vectorTiles": {
+                                            "type": "object",
+                                            "required": ["enabled"],
+                                            "properties": { "enabled": { "const": true } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        },
         {
             "$comment": "`defaultVisible` and `cluster` are the FlatGeobuf plugin's own keys: its loader reads them, no other does. Declared at the root because the schema is closed, and confined here so that a GeoJSON layer cannot carry a key nothing would read — the class the closed schema exists to refuse. `required` in the `if` is what keeps a layer WITHOUT `plugin` from matching vacuously. The negative cases live in `packages/core/__tests__/config/layer-show-in-layer-manager-schema.test.ts`.",
             "if": {
@@ -1083,6 +1398,12 @@
                             },
                             "description": "The three surfaces are addressable one by one. A single 'displayed yes/no' boolean is refused: it could not express 'in the side panel, not in the tooltip'."
                         },
+                        "emptyText": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120,
+                            "description": "Text shown in place of an empty value, e.g. 'No data'. Omitted, an empty field is left out of the surface. Meant for a field whose absence is information (a joined field on a feature without a table row). Never applied to the title."
+                        },
                         "presentation": {
                             "type": "object",
                             "description": "Presentation modifiers that belong to the SURFACE, not to the value — which is why they are not per-widget options.",
@@ -1104,6 +1425,10 @@
                                 "hero": {
                                     "type": "boolean",
                                     "description": "Lifts an image out of the field flow, as a header image. `image` widget, side panel only."
+                                },
+                                "label": {
+                                    "type": "boolean",
+                                    "description": "Shows the field's label beside its value, on the popup, the side panel and the tooltip. A bare value reads well when the title says what it is; a measure does not. Opt-in, so no existing surface changes."
                                 }
                             }
                         }

@@ -68,7 +68,7 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
-import { StorageContract } from "../../../kernel/shared/index.js";
+import { keepLayerDataOffline, StorageContract } from "../../../kernel/shared/index.js";
 import { coreConfigGet, coreProfileLayerConfig } from "../config-seam.js";
 import { parseDataOrigins, pullVerdict } from "../data-origins.js";
 import { readPullState, writePullState, type LayerPullState } from "../report/pull-state.js";
@@ -744,6 +744,10 @@ async function refreshDisplayedLayer(
  * When the layer is displayed, it is given what the store now holds as the run ends: the map
  * follows the pull without a reload, and `geoleaf:layer:updated` announces it.
  *
+ * A layer that declares a `join` has its table read and kept on the device at the end of a run
+ * that reached the source, so that its joined fields follow the same snapshot as its features. A
+ * table that cannot be read is said in the console and leaves the report unchanged.
+ *
  * @param layerId - Identifier of the layer to pull.
  * @param options - Extent and abort signal.
  * @returns The report of what was done.
@@ -878,6 +882,12 @@ export async function pullLayer(
             scope,
         })
     );
+
+    // The layer's join table is kept with the same snapshot as its features, BEFORE the re-read:
+    // the re-read joins the features the run wrote to the table kept here. Not on a failed run,
+    // whose features are a partial copy: the table kept by the last good run stays.
+    const config = coreProfileLayerConfig(layerId);
+    if (config) await keepLayerDataOffline(config as Record<string, unknown>, layerId);
 
     // After the state is written: what the store answers for an empty layer depends on it.
     await refreshDisplayedLayer(geojson.rereadOfflineLayer, layerId);

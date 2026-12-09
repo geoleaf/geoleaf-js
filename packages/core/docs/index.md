@@ -31,23 +31,33 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.23.1 <Badge type="tip" text="2026-12-07" />
+## Release v3.24.0 <Badge type="tip" text="2026-12-09" />
 
-A patch release of `@geoleaf/core`, published with `@geoleaf-plugins/routing` 1.1.4 and
-`@geoleaf-plugins/position-share` 1.0.6.
+A minor release of `@geoleaf/core`, published with `@geoleaf/field-renderer` 1.5.0,
+`@geoleaf-plugins/editor` 1.7.0, `@geoleaf-plugins/position-share` 1.1.0 and
+`@geoleaf-plugins/realtime-layer` 1.0.11.
 
 **Highlights:**
 
-- **Fixed** — offline sync: the retry delay climbs on a mute network too, 30 s → 2 min → 8 min,
-  instead of staying at 30 s while the server stays silent.
-- **Fixed** — cluster counts stay above every circle, whatever the order layers are added in.
-- **Fixed** — `routing` 1.1.4: a second feature opened as destination replaces the first, a
-  recompute that answers after the stops changed is dropped, and the « already on screen » check
-  reads the route line.
-- **Fixed** — `position-share` 1.0.6: the « sharing my position » badge comes down when nothing
-  leaves.
+- **Added** — a line is clicked beside its stroke, through a transparent hit band
+  (`interaction.lineHitTolerance`, else `ui.lineHitTolerance`, 6 px by default).
+- **Added** — `field-renderer` 1.5.0: a `color` field, kept as typed, with a native picker; the
+  editor 1.7.0 gives it to every layer field declared `type: "color"`.
+- **Added** — `position-share` 1.1.0: the payload a server expects (`longitudeField`,
+  `sendClientId`), a still position resent (`resendAfterMs`), and a stop on a named refusal
+  (`stopOnRefusal`, `geoleaf:position-share:refused`). It sends nothing while the page is hidden.
+- **Fixed** — a map that could not be built no longer starts what depends on it: no layer is
+  requested for a map that does not exist.
+- **Fixed** — `GeoLeaf.mount(el)` accepts a container created by another window, such as a page
+  editor's iframe.
+- **Fixed** — a near-world `map.bounds` under `map.positionFixed` boots again with MapLibre 6.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.23.1 (2026-12-07) — a patch release of `@geoleaf/core`, published with
+`@geoleaf-plugins/routing` 1.1.4 and `@geoleaf-plugins/position-share` 1.0.6: the offline retry
+delay climbs on a mute network too, cluster counts stay above every circle, and routing keeps one
+destination.
 
 Release v3.23.0 (2026-12-06) — a minor release of `@geoleaf/core`, published with fifteen
 packages: keyboard access to the map, the table as an alternative to the map, visible focus and

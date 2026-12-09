@@ -66,6 +66,7 @@ function applyPresentation(
     if (presentation.defaultOpen !== undefined) out["defaultOpen"] = presentation.defaultOpen;
     if (presentation.emphasis !== undefined) out["style"] = presentation.emphasis;
     if (presentation.hero) out["variant"] = "hero";
+    if (presentation.label) out["showLabel"] = true;
 }
 
 /**
@@ -92,6 +93,7 @@ function toRenderField(field: AttributeField, isTitle: boolean): RenderField {
 
     if (field.options) Object.assign(out, field.options);
     if (field.display?.mode) out["mode"] = field.display.mode;
+    if (field.display?.emptyText) out["emptyText"] = field.display.emptyText;
     applyPresentation(out, field.display?.presentation);
 
     // The layer-level pointer and the per-field modifier converge on ONE mechanism

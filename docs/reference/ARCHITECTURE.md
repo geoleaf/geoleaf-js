@@ -46,7 +46,7 @@ GeoLeaf-JS/                          ← monorepo racine
 │   │   │   │                           comme « icônes SVG intégrées au bundle », DOUBLEMENT faux :
 │   │   │   │                           6 PNG, aucun SVG, et 0 référence dans `src/`. C'étaient les
 │   │   │   │                           assets PWA de l'app, partis avec elle)
-│   │   │   ├── capabilities/<id>/   ← 22 capacités in-core MIT ; install.ts = ancrage unique ; vector-tiles ajoutée ensuite ; profile-switcher / language-switcher / theme-palette ajoutées le 25/07/2026 ; map-access (accès clavier à la carte) le 03/12/2026
+│   │   │   ├── capabilities/<id>/   ← 23 capacités in-core MIT ; install.ts = ancrage unique ; vector-tiles ajoutée ensuite ; profile-switcher / language-switcher / theme-palette ajoutées le 25/07/2026 ; map-access (accès clavier à la carte) le 03/12/2026 ; join (jointure attributaire, chunk paresseux) le 08/12/2026
 │   │   │   │   └── feature-info/    ← **CAPACITÉS S2** : le sous-dossier homonyme `feature-info/feature-info/` est éclaté. Les 3 surfaces (`sidepanel`, `popup`, `tooltip`) → `surfaces/` ; `resolve.ts` et `convert.ts`, qui sont des helpers purs et non des surfaces, remontent à la racine de la capacité. Stratification : helpers racine ← `render/` ← `surfaces/` (auparavant `render/` importait « vers le haut »)
 │   │   │   │   └── css/             ← ⭐ S6 : le CSS de la capacité, importé par SON install.ts → tree-shake avec elle
 │   │   │   ├── presets/             ← contrat CapabilityInstaller + manifeste FULL + apply-preset

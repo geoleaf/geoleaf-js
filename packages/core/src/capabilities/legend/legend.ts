@@ -34,6 +34,7 @@ import { getLegendConfig } from "./config.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { LEGEND_TAXONOMY_REF } from "./constants.js";
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
+import { resolvedClasses } from "../../kernel/shared/index.js";
 import {
     hideLoadingOverlay as _hideLoadingOverlay,
     resetOverlay as _resetOverlay,
@@ -285,6 +286,21 @@ function _resolveLayerGeometryType(
     return _normalizeGeometryType(raw);
 }
 
+/**
+ * A graduated style's document carries a `classes` block, not the rules computed from it on the
+ * layer's values: the legend draws the last resolution the kernel kept, and titles its section
+ * with the method. Before the layer resolved it, the document is drawn as it is.
+ */
+function _withResolvedClasses(
+    layerId: string,
+    styleData: Record<string, unknown>
+): Record<string, unknown> {
+    if (styleData.classes === undefined) return styleData;
+    const resolved = resolvedClasses(layerId, styleData.classes);
+    if (!resolved) return styleData;
+    return { ...styleData, styleRules: resolved.rules, legendSectionTitle: resolved.title };
+}
+
 function _applyStyleToLegend(
     layerId: string,
     layerInfo: LayerInfo,
@@ -301,7 +317,7 @@ function _applyStyleToLegend(
     // the generator's static import never observed) — so the legend used the
     // profile-global default. Call the generator directly (identical behaviour).
     const legendData = Generator.generateLegendFromStyle(
-        styleData,
+        _withResolvedClasses(layerId, styleData),
         layerInfo.geometryType,
         _taxonomyData
     ) as LegendData | null;
@@ -400,7 +416,10 @@ const LegendModule = {
             _taxonomyData = null;
             return;
         }
-        const taxoCfg = (GeoLeaf.Config?.get ? GeoLeaf.Config.get("modules.taxonomy") : {}) as {
+        // A profile without a taxonomy block reads `undefined` here, even when the bundle embeds
+        // the taxonomy capability: the legend must still initialise every layer.
+        const taxoCfg = ((GeoLeaf.Config?.get ? GeoLeaf.Config.get("modules.taxonomy") : null) ??
+            {}) as {
             icons?: { symbolPrefix?: string };
         };
         _taxonomyData = {

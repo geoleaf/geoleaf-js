@@ -89,6 +89,18 @@ describe("fieldPredicate — boolean / range", () => {
             fieldPredicate(af(d, { range: { max: 50 } }), { properties: { surface: 100 } })
         ).toBe(false);
     });
+    it("range refuses a feature without value — `null` is not zero", () => {
+        // A joined field is `null` on a feature without a table row; Number(null) is 0, so an
+        // interval holding 0 let every such feature through.
+        const d = { id: "s", kind: "range", field: "rate" };
+        const active = af(d, { range: { min: 0, max: 10 } });
+        expect(fieldPredicate(active, { properties: { rate: null } })).toBe(false);
+        expect(fieldPredicate(active, { properties: {} })).toBe(false);
+        expect(fieldPredicate(active, { properties: { rate: "" } })).toBe(false);
+        expect(fieldPredicate(active, { properties: { rate: "  " } })).toBe(false);
+        expect(fieldPredicate(active, { properties: { rate: 0 } })).toBe(true);
+        expect(fieldPredicate(active, { properties: { rate: "4.5" } })).toBe(true);
+    });
 });
 
 describe("fieldPredicate — text / proximity", () => {

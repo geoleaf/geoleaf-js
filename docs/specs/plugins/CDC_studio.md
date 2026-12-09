@@ -4,7 +4,7 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: en construction — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 1e6143fa0
+verifie_contre: 79af5bec5
 date: 08 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 08 décembre 2026
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 08/12/2026 couvre (jointure, core 3.25.0).** `79af5bec5` régénère le descripteur : les six clés `classes.*` d'un style y entrent (méthode en liste, nombre de classes borné de 2 à 9, couleur « sans donnée »), dérivées du schéma et de l'inventaire. Aucun code du greffon ne change.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -123,6 +125,10 @@ La seule saisie à la main est `src/editorial.json` : les clés qui s'appliquent
 celles dites **avancées** ; une ligne qui ne désigne plus aucune clé est refusée.
 `npm run verify:config-coverage` tient le descripteur égal à ses sources, dans `ci:local` comme
 dans la CI.
+
+Une clé neuve d'un schéma entre ainsi dans le studio sans une ligne de son code : le bloc `join`
+d'une couche (core 3.25.0) y est entré à la régénération du descripteur — `join.fields` en
+collection rangée par nom, `join.where` par le repli JSON, le reste en champs simples. Le bloc `classes` d'un style (style par classes, même version) y est entré de même.
 
 - **Un interrupteur par clé.** Allumée, la clé est écrite dans le fichier ; éteinte, elle n'y est
   pas, et le champ montre en lecture seule le défaut que le code applique.

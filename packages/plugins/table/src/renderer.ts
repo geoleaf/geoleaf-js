@@ -275,6 +275,8 @@ function _buildSortableTh(col: TableColumnDef, sortState: SortState): HTMLElemen
     if (col.width) {
         th.style.width = col.width;
     }
+    // Aligned like its cells: a left-aligned header stood far from right-aligned numbers.
+    if (col.type === "number") th.classList.add("gl-table-panel__th--number");
     if (col.sortable === false) {
         th.textContent = text;
         return th;

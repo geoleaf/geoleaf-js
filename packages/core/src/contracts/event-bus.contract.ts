@@ -12,6 +12,8 @@
  * The implementation lives in `kernel/events/event-bus.ts`.
  */
 
+import type { JoinReport } from "./join.contract.ts";
+
 // ── Detail payload types ─────────────────────────────────────────────────────
 
 /**
@@ -1046,6 +1048,12 @@ export interface GeoLeafEventMap {
     };
     /** Emitted once when the legend control is first mounted on the map (S10 F2). */
     "geoleaf:legend:ready": { position?: string; layerCount?: number };
+    /**
+     * Emitted after each attribute join of a layer — at its load, at a re-read from the
+     * offline store, at an OGC refresh. Always emitted, whatever the outcome: a join that
+     * lost territories says so here, and `GeoLeaf.Join.getReport(layerId)` keeps the last one.
+     */
+    "geoleaf:join:report": JoinReport;
     "geoleaf:basemap:change": { key: string; previousKey?: string | null };
     "geoleaf:theme:applied": { themeName?: string; layerCount?: number };
     /**

@@ -380,6 +380,7 @@ export const IMPORT_SURFACE_MIN = [
  *           public members that NO bundle had — mounted at their module's evaluation, which the
  *           shipped chunk order runs before the namespace exists. They are now mounted by the
  *           namespace's assembly (`app/app-namespace.ts`). Not new members: promised ones, kept.
+ * 3.25.0 — `Join` enters, mounted by the `join` capability's installer.
  */
 export const EXPECTED_FACADE_KEYS = [
     "API",
@@ -405,6 +406,8 @@ export const EXPECTED_FACADE_KEYS = [
     "Helpers",
     "I18n",
     "Introspection",
+    // `join` capability (3.25.0) — the per-layer join reports, `getReport(layerId)`.
+    "Join",
     "Labels",
     // `language-switcher` capability.
     "LanguageSwitcher",

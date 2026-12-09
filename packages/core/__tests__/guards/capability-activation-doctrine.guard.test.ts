@@ -32,6 +32,10 @@
  *     offered), and `modules.theme-palette.enabled` governs only the selector button, read by
  *     the lifecycle. A gate on that key left the module unregistered on `false`, and the
  *     palette the integrator fixed was never applied.
+ *   - `join` declares NO module gate: like `vector-tiles`, activation is per LAYER — the
+ *     `join` block of a layer definition. It does consume a resource (it fetches a table), but
+ *     only the one a layer declared: a profile without `join` loads neither its chunk nor any
+ *     table. A map-wide opt-in would add a second switch to a request already explicit.
  *
  * ## The rules
  *
@@ -88,6 +92,7 @@ const EXCEPTIONS = new Set([
     "branding", // additive content, not presentation → opt-in despite being UI-shaped
     "vector-tiles", // no module gate at all — activation is per layer, by design
     "theme-palette", // no module gate — `enabled` governs the button, the palette always applies
+    "join", // no module gate — activation is per layer, by its `join` block
 ]);
 
 /**

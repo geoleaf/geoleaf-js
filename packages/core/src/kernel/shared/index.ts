@@ -118,3 +118,38 @@ export {
     type DeclaredFieldsContext,
     type DeclaredFieldsProvider,
 } from "./declared-fields-slot.js";
+
+// The layer-data enricher slot (core 3.25.0) — re-exported because the boundary requires it: the
+// join capability's installer fills it, and cannot import deep under `kernel/**`. Again the
+// gesture the rule DESIGNATES. The motive: no public hook let a capability enrich a layer's data
+// between its preparation and its rendering, and the join must happen there, on the three paths
+// data takes (first load, offline re-read, OGC refresh), or a field joined at load would vanish
+// at the first refresh.
+//
+// ⚠️ `layerDataEnricher` is NOT here, deliberately: its only caller is the kernel's loader
+// (`kernel/geojson/loader/layer-enrichment.ts`), which imports the module directly. A capability
+// fills the slot; it never reads it. `keepLayerDataOffline` IS here: the offline capability's pull
+// calls it once a run has written a layer, so that the join table is kept with the same snapshot
+// as the features — a capability calling another through the kernel, never directly.
+export {
+    keepLayerDataOffline,
+    provideLayerDataEnricher,
+    type EnrichableLayerData,
+    type LayerDataEnricher,
+    type LayerDataReason,
+} from "./layer-data-enricher-slot.js";
+
+// The style-classes slot (core 3.25.0) — re-exported because the boundary requires it: the join
+// capability's installer fills it, and the legend reads the last resolution of a graduated style;
+// neither can import deep under `kernel/**`. Again the gesture the rule DESIGNATES. The motive: a
+// graduated style's bounds depend on the loaded values, so they cannot be read from its document —
+// and the legend, which reads that document, would draw a graduated style without its classes.
+//
+// ⚠️ `styleClassesResolver` and `recordResolvedClasses` are NOT here, deliberately: their only
+// callers are in `kernel/`, which imports the module directly.
+export {
+    provideStyleClassesResolver,
+    resolvedClasses,
+    type ResolvedStyleClasses,
+    type StyleClassesResolver,
+} from "./style-classes-slot.js";

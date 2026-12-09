@@ -268,6 +268,11 @@ describe("modules/table/renderer", () => {
         const cells = trows[0].querySelectorAll("td");
         expect(cells[1].textContent).toMatch(/1/);
         expect(cells[1].classList.contains("gl-table-panel__td--number")).toBe(true);
+        // The header of a number column is aligned like its cells: left-aligned, it stood far
+        // from right-aligned values in a wide column.
+        const heads = container.querySelectorAll("thead th");
+        expect(heads[1].classList.contains("gl-table-panel__th--number")).toBe(true);
+        expect(heads[2].classList.contains("gl-table-panel__th--number")).toBe(false);
     });
 
     it("render resolves the row id from properties.fid when no id", () => {
