@@ -31,25 +31,24 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.26.1 <Badge type="tip" text="2026-12-10" />
+## Release v3.26.2 <Badge type="tip" text="2026-12-10" />
 
-A patch release of `@geoleaf/core`, published with the first release of
-`@geoleaf-plugins/studio` 1.0.0 — a profile editor that runs inside the application — and
-`@geoleaf-plugins/table` 1.2.7.
+A patch release of `@geoleaf/core`. Its subject is a joined layer written through the API, and
+every default is unchanged.
 
 **Highlights:**
 
-- **Added** — `@geoleaf-plugins/studio` 1.0.0: start or open a profile, edit its parameters,
-  layers and styles with a preview on the map, validate it, then download it as a zip or publish
-  it to the server the application reads it from. The draft stays in the browser.
-- **Fixed** — the profile schema requires the extent the map starts on, as the core always did:
-  a profile that passed validation could not boot without one.
-- **Fixed** — a sanitized SVG no longer carries a `style` attribute, so the page's CSP no longer
-  reports a violation for each drawing; its colours are kept as presentation attributes.
-- **Fixed** — Escape closes the dialog on top only. `table` 1.2.7 reads a column named by its
-  bare attribute.
+- **Fixed** — `GeoLeaf.Layers.setData`, `mergeFeatures` and `addFeature` keep a layer's joined
+  fields: the features written through the API reach the map joined, and a style by classes on a
+  joined field draws them with the right rule. The three members stay synchronous.
+- **Fixed** — `@geoleaf-plugins/connector` 1.7.2, published the same day: on a touch screen, the
+  sign-in buttons no longer keep the hover tint.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.26.1 (2026-12-10) — a patch release of `@geoleaf/core`, published with the first
+release of `@geoleaf-plugins/studio` 1.0.0, a profile editor that runs inside the application,
+and `@geoleaf-plugins/table` 1.2.7.
 
 Release v3.26.0 (2026-12-09) — a minor release of `@geoleaf/core`, published with
 `@geoleaf-plugins/position-share` 1.2.0: the sharing state for a host that shows it itself, and
