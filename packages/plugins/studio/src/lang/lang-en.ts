@@ -24,6 +24,7 @@ const langStudioEn = {
     "studio.action.removeLayer": "Remove the layer",
     "studio.action.removeModule": "Remove the module",
     "studio.new.confirmTitle": "Start a new profile?",
+    "studio.open.confirmTitle": "Open another profile?",
     "studio.new.confirmText": "The current draft will be replaced. Its changes cannot be undone.",
     "studio.new.confirm": "Replace the draft",
     "studio.new.cancel": "Keep the draft",
@@ -53,12 +54,14 @@ const langStudioEn = {
     "studio.form.layerId": "Layer identifier",
     "studio.form.moduleId": "Module identifier",
     "studio.form.idHelp":
-        "Lowercase letters, digits and hyphens; it becomes a folder or file name.",
+        "Lowercase letters, digits, hyphens and underscores; it becomes a folder or file name.",
+    "studio.form.moduleIdHelp":
+        "Pick a module from the list or type its identifier; it names its configuration file.",
     "studio.form.layerLabel": "Display name (optional)",
     "studio.form.layerThemes": "Themes that show the layer",
     "studio.form.layerNoTheme":
         "The profile declares no theme: the layer follows its default visibility.",
-    "studio.style.defaultLabel": "Default style",
+    "studio.style.defaultLabel": "Style 1",
     "studio.panel.layerKeys":
         "The source is declared in the Data tab, the styles in the Styles tab.",
     "studio.cmd.styleRules": "rules of the style {path}",
@@ -94,6 +97,8 @@ const langStudioEn = {
         "A layer of the application already has the preview's identifier: it was not created.",
     "studio.preview.unavailable": "This application cannot create a layer on the fly: no preview.",
     "studio.preview.failed": "The map could not draw the preview.",
+    "studio.preview.boundsLifted":
+        "The data lies outside the extent the application's map can move in: that limit is lifted during the preview, and given back when it is removed.",
     "studio.assist.title": "Assistants",
     "studio.assist.help":
         "An assistant replaces the style's rules or graduated block, in a single step that undo takes back.",
@@ -114,6 +119,8 @@ const langStudioEn = {
     "studio.assist.colorFrom": "Colour of the first class",
     "studio.assist.colorTo": "Colour of the last class",
     "studio.assist.graduate": "Write the graduated block",
+    "studio.assist.fieldMissing": "Choose the numeric field to classify.",
+    "studio.assist.countMissing": "Give the number of classes, from 2 to 9.",
     "studio.assist.joinHere":
         "The map computes the classes when it loads, through the join capability: it is loaded here, and must be in the application that reads this profile.",
     "studio.assist.joinMissing":
@@ -141,6 +148,8 @@ const langStudioEn = {
         "Identifier refused: lowercase letters, digits, hyphens and underscores only, starting with a letter or a digit.",
     "studio.id.taken": "This identifier already exists in the profile.",
     "studio.cmd.setValue": "value of {key}",
+    "studio.cmd.removeLayerData": "data of {id} removed",
+    "studio.cmd.startOn": "start view on the data",
     "studio.cmd.switchOff": "removal of {key}",
     "studio.panel.loading": "Loading the form…",
     "studio.panel.noForm": "No form for this file.",
@@ -204,6 +213,8 @@ const langStudioEn = {
     "studio.import.refused.pmtiles":
         "Not read as a layer (.{ext}): tiles are declared as a basemap or by their link.",
     "studio.import.refused.unknown": "Format the map does not read (.{ext}).",
+    "studio.import.refused.noExtension":
+        "This file has no extension: name it .geojson, .json or .fgb so it can be read.",
     "studio.import.refused.notSvg": "The icon sprite is an SVG file.",
     "studio.import.needsFileImport":
         "The .{ext} format is converted by the file-import plugin, which this application does not install.",
@@ -215,7 +226,6 @@ const langStudioEn = {
     "studio.import.needsMapping":
         "This JSON is not GeoJSON: declare a mapping block for the map to read it.",
     "studio.import.notFlatGeobuf": "This .fgb file is not FlatGeobuf.",
-    "studio.import.requiresPlugin": "This data requires the {plugin} plugin.",
     "studio.import.convertFailed": "The conversion produced no feature. {detail}",
     "studio.import.converterSaid": "Conversion: {text}",
     "studio.import.badSvg": "This file is not readable SVG.",
@@ -224,6 +234,10 @@ const langStudioEn = {
     "studio.data.current": "Current source",
     "studio.data.noSource": "No source declared.",
     "studio.data.requires": "Requires: {plugin} plugin",
+    "studio.data.remove": "Remove the layer's data",
+    "studio.data.startMisses":
+        "This data lies outside the view the profile's map starts on: when it opens, none of it will be on screen.",
+    "studio.data.startOn": "Start the map on this data",
     "studio.data.import": "Import a data file (or drop it here)",
     "studio.data.formats":
         "GeoJSON and FlatGeobuf read as they are; GPX, KML, KMZ, CSV, TSV and TopoJSON converted to GeoJSON. 50 MB at most.",
@@ -239,6 +253,7 @@ const langStudioEn = {
     "studio.icons.current": "Profile sprite: {path}",
     "studio.icons.none": "No icon sprite.",
     "studio.icons.declare": "The map reads it through icons.spriteUrl of the taxonomy module.",
+    "studio.icons.remove": "Remove the sprite",
     "studio.icons.import": "Import the icon sprite (SVG), or drop it here",
     "studio.icons.formats": "An SVG file, sanitized on import.",
     "studio.inspect.title": "Data content",
@@ -274,6 +289,7 @@ const langStudioEn = {
     "studio.source.test": "Test the connection",
     "studio.source.declare": "Declare this source",
     "studio.source.declared": "Source declared.",
+    "studio.source.unchanged": "Nothing to change: this source is already declared.",
     "studio.url.empty": "Enter an address.",
     "studio.url.chars": "The address contains spaces or control characters.",
     "studio.url.relative": "Enter a full address, starting with https://.",
@@ -305,9 +321,14 @@ const langStudioEn = {
     "studio.realtime.remove": "Remove realtime",
     "studio.realtime.set": "Realtime on: the layer needs the realtime-layer plugin.",
     "studio.realtime.removed": "Realtime removed.",
+    "studio.realtime.unchanged": "Nothing to change: realtime is already in this state.",
     "studio.basemap.title": "Add a basemap",
     "studio.basemap.preset": "Ready-made basemap",
     "studio.basemap.terms": "Attribution: {attribution}. Terms: {licence}.",
+    "studio.basemap.licence.osm":
+        "ODbL — tile usage policy of the OpenStreetMap Foundation applies",
+    "studio.basemap.licence.ign-plan": "Etalab Open Licence 2.0",
+    "studio.basemap.licence.ign-ortho": "Etalab Open Licence 2.0",
     "studio.basemap.addPreset": "Add this basemap",
     "studio.basemap.kind": "What you have",
     "studio.basemap.kind.xyz": "Tile template ({z}/{x}/{y})",
@@ -331,7 +352,7 @@ const langStudioEn = {
         "The service description declares a document type or entities: it is refused.",
     "studio.caps.badXml": "The answer is not readable XML.",
     "studio.caps.exception": "The service answered with an error instead of its description.",
-    "studio.caps.unknown": "The answer is not the description of a WMS, WMTS or WFS service.",
+    "studio.caps.unknown": "The answer is not the description of a WMS or WMTS service.",
     "studio.caps.truncated": "The layer list was cut: the service offers more.",
     "studio.caps.otherService": "This address describes a {service} service, not the one chosen.",
     "studio.caps.read": "Service read: {n} layers offered.",
@@ -343,7 +364,6 @@ const langStudioEn = {
     "studio.open.confirm": "Replace the draft",
     "studio.open.done": "Profile {id} opened.",
     "studio.open.failed": "The profile could not be read.",
-    "studio.open.tooLarge": "Archive too large for a profile.",
     "studio.open.too-large": "Profile too large: beyond the studio's limits.",
     "studio.open.no-profile": "No profile.json at the root.",
     "studio.open.zip.not-a-zip": "This file is not a zip archive.",
@@ -370,7 +390,19 @@ const langStudioEn = {
     "studio.validate.summary": "{errors} error(s), {warnings} warning(s).",
     "studio.check.error": "Error",
     "studio.check.warning": "Warning",
-    "studio.check.schema": "does not match the schema ({detail})",
+    "studio.schema.required": "required field: {detail}",
+    "studio.schema.requireOne": "declare one of these fields: {detail}",
+    "studio.schema.noForm": "none of the allowed forms fits this value",
+    "studio.schema.type": "expected type: {detail}",
+    "studio.schema.enum": "value outside the allowed list: {detail}",
+    "studio.schema.additional": "key unknown to the schema: {detail}",
+    "studio.schema.range": "value out of bounds: {detail}",
+    "studio.schema.minLength": "text too short: at least {detail} character(s)",
+    "studio.schema.maxLength": "text too long: at most {detail} character(s)",
+    "studio.schema.minItems": "list too short: at least {detail} item(s)",
+    "studio.schema.maxItems": "list too long: at most {detail} item(s)",
+    "studio.schema.pattern": "text form not recognised",
+    "studio.schema.invalid": "does not match the schema ({detail})",
     "studio.check.type": "expected type: {detail}",
     "studio.check.enum": "value not in the list ({detail})",
     "studio.check.range": "value out of bounds ({detail})",
@@ -386,6 +418,9 @@ const langStudioEn = {
     "studio.check.root-path": "absolute path to the application's server",
     "studio.check.heavy-file": "heavy file: {detail}",
     "studio.check.heavy-profile": "heavy profile: {detail}",
+    "studio.check.start-view": "no data in the map's starting view",
+    "studio.check.title-field":
+        "card title {detail}: declare this field in attributes.fields, or the card opens without a title",
     "studio.export.unchecked": "Export validates the profile first.",
     "studio.export.ready": "The profile is valid: it can leave the studio.",
     "studio.export.blocked":
@@ -401,9 +436,17 @@ const langStudioEn = {
     "studio.publish.written": "{path} written",
     "studio.publish.failed": "{path} refused by the server",
     "studio.publish.done": "Profile published: {count} file(s) written.",
+    "studio.publish.started": "Publishing {total} file(s)…",
+    "studio.publish.progress": "Publishing: {done} of {total} file(s) written.",
+    "studio.publish.doneKept":
+        "Profile published: {count} file(s) written, {kept} data file(s) already up to date left in place.",
     "studio.publish.stopped": "Publication stopped at {path}; the served profile is still whole.",
+    "studio.publish.stoppedAfterProfile":
+        "profile.json is published, but its compressed copy {path} was refused: browsers that read it still see the previous profile. Publish again.",
+    "studio.publish.planFailed":
+        "Cannot publish, nothing was written: the server could not be read ({reason}).",
     "studio.publish.otherTitle": "Replace another profile?",
-    "studio.publish.otherText": "The server serves profile {id} here.",
+    "studio.publish.otherText": "The server serves the profile “{id}” here.",
     "studio.publish.replace": "Publish anyway",
     "studio.publish.orphans": "{count} file(s) are no longer read by the published profile:",
     "studio.publish.clean": "Clean up…",

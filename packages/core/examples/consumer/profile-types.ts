@@ -45,6 +45,8 @@ export const profile: GeoLeafProfile = {
     id: "my-profile",
     label: "My profile",
     _comment: "Comment keys are accepted wherever the schema accepts them.",
+    // The extent the map starts on: `bounds`, or `center` with `zoom`.
+    map: { center: [45, 5], zoom: 6 },
     Files: {
         layersFile: "config/core/layers.json",
         modules: { legend: "config/plugins/legend.json" },
@@ -54,7 +56,7 @@ export const profile: GeoLeafProfile = {
 };
 
 // @ts-expect-error — a typo is refused: the root of a profile is closed.
-export const typo: GeoLeafProfile = { id: "my-profile", lable: "My profile" };
+export const typo: GeoLeafProfile = { id: "my-profile", lable: "My profile", map: { zoom: 6 } };
 
 // Each root type is reachable by name: a renamed schema `title` fails to compile here.
 export type ProfileFileTypes = [

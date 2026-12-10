@@ -84,6 +84,21 @@ function parseJson(bytes: Uint8Array): JsonValue | undefined {
 }
 
 /**
+ * Reads a data file as a GeoJSON feature collection, for its summary.
+ *
+ * @param bytes - The file's bytes.
+ * @returns The collection, sanitised; `null` when the file is not JSON or not a collection.
+ */
+export function readCollection(bytes: Uint8Array): JsonObject | null {
+    const value = parseJson(bytes);
+    return isJsonObject(value) &&
+        value["type"] === "FeatureCollection" &&
+        Array.isArray(value["features"])
+        ? value
+        : null;
+}
+
+/**
  * Sorts the files of a profile by how the draft holds them, setting aside every file it cannot.
  *
  * @param entries - The files read, paths relative to the profile folder.

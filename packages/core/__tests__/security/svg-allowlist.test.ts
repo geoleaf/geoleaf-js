@@ -72,13 +72,60 @@ describe("sanitizeSvgContent — an allowlist", () => {
         expect(names(out as SVGElement).filter((n) => /^on/i.test(n))).toEqual([]);
     });
 
-    it("drops xml:base and a style that fetches, keeps a plain style", () => {
-        const out = clean(
-            `<g xml:base="https://example.org/"/><g style="fill:url(https://example.org/x)"/>` +
-                `<g id="k" style="fill:red"/><g id="l" style="fill:url(#g)"/>`
-        );
-        expect(names(out)).not.toContain("xml:base");
-        expect(Array.from(out.querySelectorAll("[style]")).map((e) => e.id)).toEqual(["k", "l"]);
+    it("drops xml:base", () => {
+        expect(names(clean(`<g xml:base="https://example.org/"/>`))).not.toContain("xml:base");
+    });
+
+    describe("a style attribute, rewritten as presentation attributes", () => {
+        const byId = (out: SVGElement, id: string): Element =>
+            out.querySelector(`#${id}`) as Element;
+
+        it("keeps no style attribute, and no carrier", () => {
+            const out = clean(
+                `<g id="a" style="fill:red"/><g id="b" STYLE="stroke:blue"/>` +
+                    `<g id="c" data-gl-svg-style="fill:red"/>`
+            );
+            expect(names(out).filter((n) => /style/i.test(n))).toEqual([]);
+            expect(byId(out, "c").getAttribute("fill")).toBeNull();
+        });
+
+        it("writes its presentation declarations, a gradient of the drawing included", () => {
+            const out = clean(
+                `<g id="k" style="fill:red; stroke-width : 2px"/><g id="l" style="fill:url(#g)"/>` +
+                    `<svg id="r" style="display:none"/>`
+            );
+            expect(byId(out, "k").getAttribute("fill")).toBe("red");
+            expect(byId(out, "k").getAttribute("stroke-width")).toBe("2px");
+            expect(byId(out, "l").getAttribute("fill")).toBe("url(#g)");
+            expect(byId(out, "r").getAttribute("display")).toBe("none");
+        });
+
+        it("wins over the attribute of the same name, as the style did", () => {
+            const out = clean(`<g id="k" fill="blue" style="fill:red"/>`);
+            expect(byId(out, "k").getAttribute("fill")).toBe("red");
+        });
+
+        it("drops !important and keeps the value", () => {
+            const out = clean(`<g id="k" style="fill:red !important"/>`);
+            expect(byId(out, "k").getAttribute("fill")).toBe("red");
+        });
+
+        it("drops what fetches, and what SVG does not read as an attribute", () => {
+            const out = clean(
+                `<g id="k" style="fill:url(https://example.org/x);mix-blend-mode:multiply;` +
+                    `onclick:x;stroke:url(&quot;https://example.org/y&quot;)"/>`
+            );
+            expect(names(out).filter((n) => n !== "id" && !n.startsWith("xmlns"))).toEqual([]);
+        });
+
+        it("leaves the text alone, and the quoted value of another attribute", () => {
+            const out = clean(
+                `<text id="t" aria-label='a style="fill:red"'>style="fill:red"</text>`
+            );
+            expect(byId(out, "t").textContent).toBe(`style="fill:red"`);
+            expect(byId(out, "t").getAttribute("aria-label")).toBe(`a style="fill:red"`);
+            expect(byId(out, "t").getAttribute("fill")).toBeNull();
+        });
     });
 
     it("drops an attribute under an unknown prefix, whatever it holds", () => {

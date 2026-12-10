@@ -27,19 +27,20 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { test, expect } from "./helpers/test.js";
+import {
+    NO_STUDIO,
+    WORKSTATION_ROOT,
+    hasStudio,
+    openStudio,
+    serveWorkstation,
+    waitForMap,
+} from "./helpers/studio-workstation.js";
 
-const ROOT = path.resolve("deploy/deploy-local");
 const ORIGIN = "https://studio-gate.geoleaf.test";
 const PROFILE = "tourism";
 const LAYER = "sites";
 const PREVIEW_PREFIX = `gl-studio-preview-${LAYER}-`;
 const LAYER_PREFIX = `gl-${LAYER}-`;
-
-const hasStudio =
-    fs.existsSync(ROOT) &&
-    fs
-        .readdirSync(path.join(ROOT, "dist"), { recursive: true })
-        .some((f) => String(f).includes("geoleaf-studio"));
 
 /** Synthetic points over the tourism profile's view: a category and a number per feature. */
 const COLLECTION = {
@@ -54,21 +55,7 @@ const COLLECTION = {
     })),
 };
 
-/** @type {Record<string, string>} */
-const TYPES = {
-    ".html": "text/html",
-    ".js": "text/javascript",
-    ".mjs": "text/javascript",
-    ".css": "text/css",
-    ".json": "application/json",
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".webp": "image/webp",
-    ".woff2": "font/woff2",
-    ".geojson": "application/geo+json",
-};
-
-test.skip(!hasStudio, "the studio ships in deploy-local only — run `npm run build:deploy:local`");
+test.skip(!hasStudio, NO_STUDIO);
 test.use({ serviceWorkers: "block", locale: "fr-FR" });
 
 /**
@@ -108,36 +95,20 @@ function materialize(file) {
  *
  * @param {import("@playwright/test").BrowserContext} context
  */
-async function serveWorkstation(context) {
+async function serveLayer(context) {
     /** @type {{ bundle: string | null, path: string }} */
     const state = { bundle: null, path: "" };
-    await context.route(`${ORIGIN}/**`, async (route) => {
-        const url = new URL(route.request().url());
-        if (state.bundle && url.pathname.endsWith(`/${PROFILE}/profile-bundle.json`)) {
-            return route.fulfill({ body: state.bundle, contentType: "application/json" });
+    await serveWorkstation(context, ORIGIN, (pathname) => {
+        if (pathname.endsWith(`/${PROFILE}/profile-bundle.json`)) {
+            if (state.bundle) return { body: state.bundle, contentType: "application/json" };
+            state.path = path.join(WORKSTATION_ROOT, pathname);
+            return null;
         }
-        if (url.pathname.endsWith(`/layers/${LAYER}/data/${LAYER}.geojson`)) {
-            return route.fulfill({
-                body: JSON.stringify(COLLECTION),
-                contentType: "application/geo+json",
-            });
+        if (pathname.endsWith(`/layers/${LAYER}/data/${LAYER}.geojson`)) {
+            return { body: JSON.stringify(COLLECTION), contentType: "application/geo+json" };
         }
-        let file = path.join(ROOT, decodeURIComponent(url.pathname));
-        if (url.pathname.endsWith("/")) file = path.join(file, "index.html");
-        if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-            return route.fulfill({ status: 404, body: "" });
-        }
-        if (file.endsWith(path.join(PROFILE, "profile-bundle.json"))) state.path = file;
-        return route.fulfill({
-            body: fs.readFileSync(file),
-            contentType: TYPES[path.extname(file)] ?? "application/octet-stream",
-        });
+        return null;
     });
-    // Nothing leaves the host: tiles and every third party are refused.
-    await context.route(
-        (url) => url.origin !== ORIGIN,
-        (route) => route.abort()
-    );
     return state;
 }
 
@@ -170,15 +141,8 @@ async function openLayerStyle(page) {
     await page.goto(`${ORIGIN}/index.html`);
     await page.evaluate((id) => localStorage.setItem("gl-profile", id), PROFILE);
     await page.reload();
-    await page.waitForFunction(
-        () => /** @type {any} */ (globalThis).GeoLeaf?.Core?.getMap?.(),
-        null,
-        {
-            timeout: 60_000,
-        }
-    );
-    await page.evaluate(() => /** @type {any} */ (globalThis).GeoLeaf.plugins.load("studio"));
-    await page.evaluate(() => /** @type {any} */ (globalThis).GeoLeaf.Studio.open());
+    await waitForMap(page);
+    await openStudio(page);
     const bars = page.locator(".gl-studio-tabbar");
     const tab = (/** @type {number} */ depth, /** @type {string} */ label) =>
         bars.nth(depth).locator('[role="tab"]').filter({ hasText: label }).first().click();
@@ -264,7 +228,7 @@ async function reloadWithWrittenLayer(page, served) {
 
 test.describe("the studio's preview is the reloaded profile's drawing", () => {
     test("rules written by the categorized assistant", async ({ page, context }) => {
-        const served = await serveWorkstation(context);
+        const served = await serveLayer(context);
         await openLayerStyle(page);
         await page
             .locator(".gl-studio-assist button", { hasText: "Écrire une règle par valeur" })
@@ -284,7 +248,7 @@ test.describe("the studio's preview is the reloaded profile's drawing", () => {
         page,
         context,
     }) => {
-        const served = await serveWorkstation(context);
+        const served = await serveLayer(context);
         await openLayerStyle(page);
         await page.locator(".gl-studio-preview button", { hasText: "Voir sur la carte" }).click();
         await expect.poll(() => engineLayers(page, PREVIEW_PREFIX)).not.toEqual([]);

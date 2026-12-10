@@ -93,6 +93,39 @@ const off: ParamState = { on: false, value: undefined, touched: false };
 const on = (value: JsonValue): ParamState => ({ on: true, value, touched: true });
 
 describe("a parameter row", () => {
+    it("shows nothing for a key off without default, not a made-up 0 or sample colour", () => {
+        const base = { status: "used" as const, type: "number" };
+        const number = row({ ...base, key: "style.weight", widget: "number" } as Param, off);
+        expect(number.el.querySelector<HTMLInputElement>("input[type=number]")?.value).toBe("");
+        const color = row(
+            { ...base, key: "style.color", type: "string", widget: "color" } as Param,
+            off
+        );
+        for (const input of color.el.querySelectorAll<HTMLInputElement>("input[type=text]")) {
+            expect(input.value).toBe("");
+            expect(input.placeholder).toBe("");
+        }
+        // The descriptor writes « no default » as null.
+        const none = row({ ...base, key: "s", widget: "number", default: null } as Param, off);
+        expect(none.el.querySelector<HTMLInputElement>("input[type=number]")?.value).toBe("");
+        const kept = row({ ...base, key: "w", widget: "number", default: 3 } as Param, off);
+        expect(kept.el.querySelector<HTMLInputElement>("input[type=number]")?.value).toBe("3");
+    });
+
+    it("reads the back-quoted segments of a help as code, as text", () => {
+        const p = {
+            key: "k",
+            type: "number",
+            widget: "number",
+            status: "used",
+            help: "Défaut de `interaction.x` : <b>bande</b>",
+        } as Param;
+        const help = row(p, off).el.querySelector(".gl-studio-param__help p")!;
+        expect(help.querySelector("code")?.textContent).toBe("interaction.x");
+        expect(help.querySelector("b")).toBeNull();
+        expect(help.textContent).toBe("Défaut de interaction.x : <b>bande</b>");
+    });
+
     it("switches a key with no default on with the empty value of its widget", () => {
         for (const [widget, empty] of [
             ["checkbox", false],

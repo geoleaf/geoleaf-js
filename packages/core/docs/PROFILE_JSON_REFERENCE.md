@@ -274,10 +274,10 @@ This block illustrates the structure; it is not a reference. It shows neither ev
 ::: info
 **What "required" means here.**
 
-- `profile.schema.json` declares `required` at the root only, and only for **`id`**.
+- `profile.schema.json` requires two keys at the root: **`id`**, and **`map`** with the extent the map starts on (`bounds`, or `center` with `zoom`) — since 3.26.1; earlier schemas required `id` alone.
 - `kernel/config/profile-loader.ts:555` (`_validateProfile`) is non-blocking: it only logs. A missing `id` produces a warning, never an exception. The only `throw` statements in the loader concern an unavailable `ConfigLoader`, never a profile field.
-- Every read is guarded: `cfg.map ?? {}`, `if (themesFile)`, `if (files)`.
-- `map.bounds` is `bounds` **or** `center`, and the code itself labels it "recommended".
+- Every other read is guarded: `if (themesFile)`, `if (files)`.
+- The extent is the exception: without `map.bounds`, or `map.center` with `map.zoom`, the core logs an error and creates no map — the boot fails (`core-map-lifecycle.ts`).
 
 `profiles/_reference/profile.json` carries no `Files.themesFile`, and it ships, validates and serves correctly.
 :::
@@ -376,9 +376,9 @@ This block illustrates the structure; it is not a reference. It shows neither ev
 
 ## map section
 
-### `map` (object, recommended — not required)
+### `map` (object, **required by the schema**)
 
-**Description:** Map initialisation settings: the element that hosts the map, the initial extent, and navigation restriction.
+**Description:** Map initialisation settings: the element that hosts the map, the initial extent, and navigation restriction. The extent is required: `bounds`, or `center` with `zoom` — the core creates no map without one.
 
 **Code usage:**
 
@@ -394,7 +394,7 @@ Id of the HTML element that hosts the map, without `#`: it is resolved with `doc
 
 - **Alias:** `map.id`, read only when `target` is absent
 
-#### `map.bounds` (array, recommended — `bounds` **or** `center`)
+#### `map.bounds` (array, required — `bounds` **or** `center` with `zoom`)
 
 Initial geographic extent, in the form `[[south, west], [north, east]]`, in WGS84.
 

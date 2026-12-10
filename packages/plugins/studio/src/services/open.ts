@@ -22,8 +22,10 @@ import {
     draftFromFiles,
     mediaTypeOf,
     openedProfileId,
+    readCollection,
     sortEntries,
 } from "../domain/open-draft.js";
+import { summarize } from "../domain/inspect.js";
 import { PROFILE_FILE } from "../domain/paths.js";
 import type { AssetStore } from "./persistence.js";
 
@@ -91,7 +93,16 @@ async function storeBytes(entry: ByteEntry, deps: OpenDeps): Promise<DataAsset |
     const owned = new Uint8Array(bytes);
     const key = await deps.digest(owned);
     await deps.store.put(key, new Blob([owned], { type: mediaType }));
-    return { path: entry.path, key, size: owned.byteLength, mediaType };
+    // A GeoJSON data file gets the summary an import gives it: the inspector, the style
+    // assistants and the preview's framing read it.
+    const collection = entry.kind === "data" ? readCollection(owned) : null;
+    return {
+        path: entry.path,
+        key,
+        size: owned.byteLength,
+        mediaType,
+        ...(collection ? { summary: summarize(collection) } : {}),
+    };
 }
 
 /**

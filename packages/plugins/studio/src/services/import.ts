@@ -151,7 +151,8 @@ function refusal(ext: string, target: ImportTarget, deps: ImportDeps): Notice | 
         return deps.convert ? null : { key: "studio.import.needsFileImport", params: { ext } };
     }
     if (ext === "geojson" || ext === "json" || ext === "fgb") return null;
-    return { key: "studio.import.refused.unknown", params: { ext: ext || "?" } };
+    if (!ext) return { key: "studio.import.refused.noExtension" };
+    return { key: "studio.import.refused.unknown", params: { ext } };
 }
 
 function sizeProblem(size: number, budget: ImportBudget): Notice | null {
@@ -186,7 +187,8 @@ async function importFlatGeobuf(file: DroppedFile): Promise<ImportResult> {
         fileName: assetFileName(file.name, "fgb"),
         mediaType: "application/flatgeobuf",
         kind: "flatgeobuf",
-        notices: [{ key: "studio.import.requiresPlugin", params: { plugin: "flatgeobuf" } }],
+        // The plugin it needs is said once, by the badge of the Data tab.
+        notices: [],
     };
 }
 

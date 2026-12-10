@@ -182,7 +182,7 @@ describe("openAction — an archive", () => {
         const done = openAction(studio);
         await click("studio.open.zip");
         await done;
-        expect(studio.said.at(-1)).toBe("studio.open.tooLarge");
+        expect(studio.said.at(-1)).toBe("studio.open.zip.archive-too-large");
     });
 });
 

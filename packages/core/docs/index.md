@@ -31,29 +31,28 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.25.0 <Badge type="tip" text="2026-12-09" />
+## Release v3.26.0 <Badge type="tip" text="2026-12-09" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/table` 1.2.6. Its subject is
-the **join**: a layer of outlines receives the values of a table without geometry — a CSV or JSON
-of statistics — matched on a shared code.
+A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/position-share` 1.2.0. Its
+subject is a host that shows the sharing state itself, and every default is unchanged.
 
 **Highlights:**
 
-- **Added** — a `join` block in a layer definition: the table, the key on each side, the rows to
-  keep (`where`), the fields to add, typed; keys normalized by an explicit, literal declaration.
-- **Added** — every join says what it joined: a report (`complete`, `partial`, `empty`,
-  `table-unavailable`) in the console, through `geoleaf:join:report` and `GeoLeaf.Join.getReport`.
-- **Added** — a style can declare `classes` (quantiles, natural breaks, equal intervals) instead of
-  rules; the legend names the method, and classes on a count are flagged.
-- **Added** — a field can say it is empty (`display.emptyText`) and show its label beside its
-  value (`display.presentation.label`); a joined layer's table follows its offline regime.
-- **Fixed** — the filter counts the shown layers only, a range filter no longer keeps a feature
-  without a value, and a number is written in the active language in the popup and the panel.
-- **Fixed** — `table` 1.2.6: empty cells sort last in both directions, and a numeric header is
-  right-aligned.
+- **Added** — `geoleaf:position-share:status` is typed in the event map: the emitter's state
+  (`idle`, `waiting`, `sending`, `hidden`, `stopped`) and why, at each change and each accepted
+  sample; `GeoLeaf.PositionShare.getStatus()` returns it.
+- **Added** — `position-share` 1.2.0: a refusal code read inside a nested body
+  (`refusalCodePath`), the statuses that stop the emitter (`stopOnRefusalStatus`), a position
+  watch of its own (`positionSource: "watch"`), no identifier at all with `sendClientId: false`,
+  and the badge and notifications turned off independently (`showBadge`, `showMessages`).
+- **Added** — `GeoLeaf.GeoJSON.setLayerStyle` and `GeoLeaf.GeoJSON.removeLayer` are typed and
+  documented: `setLayerStyle` takes a flat style, not a style document.
 
-See [the join capability](https://github.com/geoleaf/geoleaf-js/blob/main/docs/specs/capacites/join.md)
-and the [changelog](CHANGELOG) for the complete list.
+See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.25.0 (2026-12-09) — a minor release of `@geoleaf/core`, published with
+`@geoleaf-plugins/table` 1.2.6: the join — a layer of outlines receives the values of a table
+without geometry, with a report of what it joined and styles by classes.
 
 Release v3.24.0 (2026-12-09) — a minor release of `@geoleaf/core`, published with
 `@geoleaf/field-renderer` 1.5.0, `@geoleaf-plugins/editor` 1.7.0, `@geoleaf-plugins/position-share`

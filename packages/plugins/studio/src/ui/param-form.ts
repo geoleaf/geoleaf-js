@@ -23,7 +23,7 @@ import { type FileEntry, type Param, pointerOf } from "../services/descriptor.js
 
 import { textEl } from "./dom.js";
 import { renderCollection } from "./param-array.js";
-import { renderParam } from "./param-field.js";
+import { type ParamState, renderParam } from "./param-field.js";
 import { type FilterState, matches, renderFilterBar } from "./param-filters.js";
 
 /** What a form asks of the draft. */
@@ -85,6 +85,41 @@ function byPointer(pointer: string, row: HTMLElement): HTMLElement {
     return row;
 }
 
+/** The row of one top-level key: a field, or a collection drawn as a repeatable group. */
+function renderRow(
+    param: Param,
+    id: string,
+    state: ParamState,
+    view: FormView,
+    intents: FormIntents
+): HTMLElement {
+    const pointer = pointerOf(param.key);
+    const readOnly = view.readOnly?.(param) ?? false;
+    const off = (): void => intents.off(pointer, `${id}-on`);
+    if (param.widget === "collection") {
+        return renderCollection({
+            id,
+            param,
+            under: view.entry.params.filter((p) => p.key.startsWith(`${param.key}[]`)),
+            state,
+            readOnly,
+            commit: (next, focusId) => intents.set(pointer, next, focusId),
+            off,
+            // The search and the « modified » filter choose collections, not the keys of their
+            // elements; the other filters still apply to those keys.
+            visible: (child) =>
+                matches(child, false, { ...view.filters, query: "", modifiedOnly: false }),
+            ...(view.suggest ? { suggest: view.suggest } : {}),
+        });
+    }
+    return renderParam(
+        param,
+        state,
+        { set: (value) => intents.set(pointer, value), off },
+        { id, label: param.key, readOnly, suggestions: view.suggest?.(param.key) ?? null }
+    );
+}
+
 function fillList(
     list: HTMLElement,
     count: HTMLElement,
@@ -97,50 +132,8 @@ function fillList(
         const pointer = pointerOf(param.key);
         const state = keyState(view.file, pointer);
         if (!matches(param, state.touched, view.filters)) return;
-        const id = `gl-studio-p${index}`;
-        const readOnly = view.readOnly?.(param) ?? false;
-        if (param.widget === "collection") {
-            rows.push(
-                byPointer(
-                    pointer,
-                    renderCollection({
-                        id,
-                        param,
-                        under: view.entry.params.filter((p) => p.key.startsWith(`${param.key}[]`)),
-                        state,
-                        readOnly,
-                        commit: (next, focusId) => intents.set(pointer, next, focusId),
-                        off: () => intents.off(pointer, `${id}-on`),
-                        visible: (child) =>
-                            matches(child, false, {
-                                ...view.filters,
-                                query: "",
-                                modifiedOnly: false,
-                            }),
-                        ...(view.suggest ? { suggest: view.suggest } : {}),
-                    })
-                )
-            );
-            return;
-        }
         rows.push(
-            byPointer(
-                pointer,
-                renderParam(
-                    param,
-                    state,
-                    {
-                        set: (value) => intents.set(pointer, value),
-                        off: () => intents.off(pointer, `${id}-on`),
-                    },
-                    {
-                        id,
-                        label: param.key,
-                        readOnly,
-                        suggestions: view.suggest?.(param.key) ?? null,
-                    }
-                )
-            )
+            byPointer(pointer, renderRow(param, `gl-studio-p${index}`, state, view, intents))
         );
     });
     list.replaceChildren(...rows);

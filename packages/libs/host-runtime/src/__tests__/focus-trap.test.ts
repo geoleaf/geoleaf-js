@@ -151,3 +151,55 @@ describe("createFocusTrap — the focused control is disabled under it", () => {
         expect(document.activeElement).toBe(hostInput);
     });
 });
+
+describe("createFocusTrap — a dialog opened over another", () => {
+    /** A second modal, over the first, with one button focused. */
+    function overModal(): HTMLButtonElement {
+        const over = document.createElement("div");
+        over.className = "gl-test-over";
+        const ok = document.createElement("button");
+        ok.textContent = "ok";
+        over.appendChild(ok);
+        document.body.appendChild(over);
+        return ok;
+    }
+
+    function escape(): void {
+        const target = (document.activeElement as HTMLElement | null) ?? document.body;
+        target.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+        );
+    }
+
+    it("lets Escape close the dialog on top only, then the one under it", () => {
+        const under = vi.fn();
+        const top = vi.fn();
+        trap = createFocusTrap(container, under);
+        trap.activate();
+        const ok = overModal();
+        const over = createFocusTrap(ok.parentElement!, top);
+        over.activate();
+        escape();
+        expect(top).toHaveBeenCalledTimes(1);
+        expect(under).not.toHaveBeenCalled();
+        over.deactivate();
+        escape();
+        expect(under).toHaveBeenCalledTimes(1);
+    });
+
+    it("agrees on the top across two copies of this module, as two plugin bundles hold", async () => {
+        const under = vi.fn();
+        const top = vi.fn();
+        trap = createFocusTrap(container, under);
+        trap.activate();
+        vi.resetModules();
+        const other = await import("../ui/focus-trap.js");
+        const ok = overModal();
+        const over = other.createFocusTrap(ok.parentElement!, top);
+        over.activate();
+        escape();
+        expect(top).toHaveBeenCalledTimes(1);
+        expect(under).not.toHaveBeenCalled();
+        over.deactivate();
+    });
+});

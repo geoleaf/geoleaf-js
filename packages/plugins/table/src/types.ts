@@ -50,7 +50,10 @@ export interface TableFeature {
 
 /** A single column descriptor in a layer's `config.table.columns`. */
 export interface TableColumnDef {
-    /** Dot-path read from each feature (e.g. `"properties.name"`). */
+    /**
+     * Dot-path read from each feature (e.g. `"properties.name"`), or the bare attribute name
+     * (`"name"`), read under `properties` when the path finds nothing.
+     */
     field: string;
     /** Header label (falls back to `field`). */
     label?: string;

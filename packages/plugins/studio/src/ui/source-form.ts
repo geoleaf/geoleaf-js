@@ -6,8 +6,8 @@
 
 /**
  * The second way to give a layer its data: an address instead of a file. The form names the
- * family the map will read, checks the address as it is typed (`https:` only, `wss:` for a
- * WebSocket feed), tests it from this page on request, and declares it. A GeoJSON source takes
+ * family the map will read, checks the address when it is tested or declared (`https:` only,
+ * `wss:` for a WebSocket feed), tests it from this page on request, and declares it. A GeoJSON source takes
  * two complements here: a `mapping` block for a third-party JSON, and a realtime feed.
  */
 
@@ -15,6 +15,7 @@ import { createEl } from "@geoleaf/host-runtime";
 
 import type { RealtimeDecl } from "../domain/commands/source.js";
 import type { JsonObject } from "../domain/json.js";
+import { isIdentifier } from "../domain/paths.js";
 import { type SourceDecl, readsGeoJson, sourceKindOf } from "../domain/source.js";
 import { checkUrl } from "../domain/url-policy.js";
 import type { Notice } from "../services/import.js";
@@ -37,13 +38,20 @@ export type SourceAction =
     | { readonly type: "test"; readonly decl: SourceDecl }
     | { readonly type: "declare"; readonly decl: SourceDecl; readonly warnings: Notice[] }
     | { readonly type: "realtime"; readonly realtime: RealtimeDecl | null }
-    | { readonly type: "refuse"; readonly reason: Notice };
+    | {
+          readonly type: "refuse";
+          readonly reason: Notice;
+          /** The form that refused, when it is the realtime one. */
+          readonly in?: "realtime";
+      };
 
 /** What the source form shows. */
 interface SourceFormView {
     readonly layerId: string;
     readonly config: JsonObject;
     readonly report: ImportReport | null;
+    /** The outcome of the realtime form, said under it. */
+    readonly realtimeReport?: ImportReport | null;
     readonly busy: boolean;
 }
 
@@ -58,6 +66,12 @@ const EXTRA: ReadonlyArray<readonly [field: string, kinds: readonly RemoteKind[]
     ["mapping", ["httpsFile", "dataUrl"]],
     ["itemsPath", ["httpsFile", "dataUrl"]],
 ];
+
+/** Whether the report says the source was just declared. */
+function declared(report: ImportReport | null): boolean {
+    const key = report?.notices[0]?.key;
+    return key === "studio.source.declared" || key === "studio.source.unchanged";
+}
 
 /**
  * Adds the source form, and the realtime form under a GeoJSON source, to the Data tab.
@@ -87,6 +101,13 @@ export function renderSourceForm(
     );
     const outcome = outcomeList(`${id}-outcome`, view.report);
     tieTo(url.input, outcome, view.report);
+    if (declared(view.report)) {
+        // Declared: the address now shows masked as the current source — kept here, a key would
+        // stay in clear on a shared screen. The fields start empty again.
+        for (const input of [url.input, ...[...extras.values()].map((f) => f.input)]) {
+            input.removeAttribute("data-keep");
+        }
+    }
     const sync = (): void => {
         const k = kind.input.value as RemoteKind;
         url.row.hidden = k === "inline";
@@ -113,7 +134,9 @@ export function renderSourceForm(
     form.append(kind.row, url.row, ...[...extras.values()].map((f) => f.row), test, declare);
     if (view.busy) form.setAttribute("aria-busy", "true");
     panel.append(form, outcome);
-    if (current && readsGeoJson(current)) renderRealtime(panel, id, act);
+    if (current && readsGeoJson(current)) {
+        renderRealtime(panel, id, view.realtimeReport ?? null, act);
+    }
 }
 
 function readDecl(kind: RemoteKind, url: Field, extras: Map<string, Field>): SourceDecl | Notice {
@@ -138,6 +161,9 @@ function readDecl(kind: RemoteKind, url: Field, extras: Map<string, Field>): Sou
             return { kind, url: checked.url };
         default: {
             const name = opt("mapping");
+            // The block's name becomes a key of the mapping file: refused here, by the message
+            // every identifier of the studio gets, rather than thrown by the command.
+            if (name && !isIdentifier(name)) return { key: "studio.id.invalid" };
             const mapping = name
                 ? { name, ...(opt("itemsPath") ? { itemsPath: opt("itemsPath") } : {}) }
                 : undefined;
@@ -149,7 +175,12 @@ function readDecl(kind: RemoteKind, url: Field, extras: Map<string, Field>): Sou
 const FEEDS = ["polling", "sse", "websocket"] as const;
 
 /** The realtime complement: a feed that updates the features the source loaded. */
-function renderRealtime(panel: HTMLElement, id: string, act: (action: SourceAction) => void): void {
+function renderRealtime(
+    panel: HTMLElement,
+    id: string,
+    report: ImportReport | null,
+    act: (action: SourceAction) => void
+): void {
     const form = createEl("form", "gl-studio-form gl-studio-source-form", { id: `${id}-rt` });
     form.append(text("h3", "gl-studio-subtitle", labelWith("studio.realtime.title")));
     const feed = select(
@@ -167,7 +198,9 @@ function renderRealtime(panel: HTMLElement, id: string, act: (action: SourceActi
         event.preventDefault();
         const source = feed.input.value as RealtimeDecl["source"];
         const checked = checkUrl(url.input.value, source === "websocket" ? "websocket" : "https");
-        if (!checked.ok) return act({ type: "refuse", reason: { key: checked.reason } });
+        if (!checked.ok) {
+            return act({ type: "refuse", reason: { key: checked.reason }, in: "realtime" });
+        }
         const seconds = Number(every.input.value);
         const intervalMs =
             source === "polling" && seconds >= 1 ? { intervalMs: Math.round(seconds * 1000) } : {};
@@ -178,5 +211,7 @@ function renderRealtime(panel: HTMLElement, id: string, act: (action: SourceActi
     );
     const apply = button("studio.realtime.apply", false, () => undefined, "submit");
     form.append(feed.row, url.row, every.row, apply, remove);
-    panel.append(form);
+    const outcome = outcomeList(`${id}-rt-outcome`, report);
+    tieTo(url.input, outcome, report);
+    panel.append(form, outcome);
 }

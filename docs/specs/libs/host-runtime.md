@@ -4,14 +4,16 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: cf85b2bba
-date: 09 décembre 2026
+verifie_contre: e7a4c6bce
+date: 10 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — host-runtime 1.2.0. `f59ffa03d` : un registre partagé sur `document` (`Symbol.for("geoleaf.host-runtime.focus-traps")`) empile les pièges actifs ; seul celui du dessus répond à Tab et à Échap, et un événement déjà pris est ignoré par les autres copies inlinées (§Seul le piège du dessus répond). `e7a4c6bce` : ce registre se lit par une garde de type au lieu d'un transtypage, sans changement de comportement. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : `createSVGIcon` pose `aria-hidden="true"` et `focusable="false"`, comme celui du core (RGAA 1.2.4) ; TSDoc mise à jour.
 
@@ -286,6 +288,25 @@ en `gl-` serait lu comme un élément GeoLeaf.
 le piège d'avant ; cibles dans le conteneur, dans le `body` et sur la carte : toujours fermées). Côté
 navigateur, `e2e/60-host-page-coexistence.spec.js`, sur le bundle livré : rouge sur le déployé
 d'avant, avec un formulaire fermé par un Échap pressé dans la sonde d'hôte.
+
+### Seul le piège du dessus répond (10/12/2026)
+
+Deux fenêtres GeoLeaf empilées — une confirmation ouverte par-dessus la fenêtre du studio, le
+dialogue d'ouverture d'un fichier — avaient chacune leur piège, chacun à l'écoute de `document` :
+un Échap pressé dans celle du dessus fermait aussi celle du dessous, et la cible, dessinée par
+GeoLeaf, ne relevait pas de la règle précédente. Désormais, **seul le piège activé en dernier
+répond** ; celui du dessous répond de nouveau dès que l'autre est désactivé.
+
+🛑 **Le registre des pièges vit sur `document`, sous `Symbol.for`, pas dans ce module.** Cette
+bibliothèque est inlinée dans chaque greffon : chaque bundle a sa copie de `focus-trap.ts`. Une
+pile tenue par le module ne verrait que les pièges de son propre bundle, et une fenêtre d'un
+greffon ouverte au-dessus de celle d'un autre retomberait dans le défaut. Le registre retient aussi
+les événements déjà pris, pour qu'un piège ne réponde jamais à une touche qu'un autre a traitée.
+
+**Preuve.** `src/__tests__/focus-trap.test.ts`, « a dialog opened over another » : deux pièges
+empilés, puis deux copies du module (`vi.resetModules`) ; rouge sur le piège d'avant. Paquets
+rebâtis : field-renderer, connector, editor, measure, offline-ui, print et realtime-layer, chacun
+en patch.
 
 ### Le socle d'accessibilité — chaque motif commun, une seule fois (03/12/2026)
 

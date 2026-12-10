@@ -54,7 +54,7 @@
       {"key":"layerManagerConfig.sections[].order","type":"number","widget":"number","help":"","status":"used"},
       {"key":"layerManagerConfig.sections[].collapsedByDefault","type":"boolean","widget":"checkbox","help":"","status":"used"},
       {"key":"ui.interactiveShapes","type":"boolean","widget":"checkbox","help":"","status":"used","default":false},
-      {"key":"ui.lineHitTolerance","type":"polymorphic","widget":"json","help":"Défaut, pour toutes les couches, de `interaction.lineHitTolerance` (B5) : bande transparente sous chaque ligne, large de 2 × la valeur","status":"used","default":6}
+      {"key":"ui.lineHitTolerance","type":"polymorphic","widget":"json","help":"Défaut, pour toutes les couches, de `interaction.lineHitTolerance` : bande transparente sous chaque ligne, large de 2 × la valeur","status":"used","default":6}
     ],
     "config/core/basemaps.json": [
       {"key":"basemaps","type":"object","widget":"collection","collection":"map","help":"","status":"used"},

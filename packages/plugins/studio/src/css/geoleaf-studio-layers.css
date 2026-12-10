@@ -4,13 +4,13 @@
  * https://geoleaf.dev
  */
 
-/* Core tokens only (`--gl-*`), and the studio's own alias of one of them, set on the window by
-   `geoleaf-studio.css`: the studio follows the host's light or dark theme and has none of its own. */
+/* Core tokens only (`--gl-*`): the studio follows the host's light or dark theme and has none of
+   its own. */
 
 .gl-studio-fieldset {
     margin: 0.75rem 0;
     padding: 0.5rem 0.75rem 0.75rem;
-    border: 1px solid var(--gl-studio-field-border);
+    border: 1px solid var(--gl-color-border-field);
     border-radius: 4px;
 }
 
@@ -42,7 +42,7 @@
     gap: 0.25rem 0.5rem;
     align-items: center;
     padding: 0.375rem 0;
-    border-bottom: 1px solid var(--gl-studio-field-border);
+    border-bottom: 1px solid var(--gl-color-border-field);
     overflow-wrap: anywhere;
 }
 

@@ -605,9 +605,11 @@ body.gl-table-open .gl-notifications--bottom-center {
 
 /* The left toolbar stops above the drawer, which covered its bottom: the drawer publishes its
    real height (`--gl-table-panel-height`, set on open and while it is resized). This sheet is
-   adopted outside the cascade layers, so it outranks the kernel's layered `bottom`. */
+   adopted outside the cascade layers, so it outranks the kernel's layered `bottom`. It keeps the
+   kernel's 80 px over the drawer: the scale and the credits are lifted there too, and at 12 px
+   the toolbar's last buttons covered them. */
 body.gl-table-open .gl-map-toolbar-wrapper {
-    bottom: calc(var(--gl-table-panel-height, 40%) + 12px);
+    bottom: calc(var(--gl-table-panel-height, 40%) + 80px);
 }
 
 /* Both bottom corners of the map — the credits on the right, the scale on the left — go up

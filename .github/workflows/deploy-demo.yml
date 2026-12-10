@@ -103,6 +103,49 @@ jobs:
                   fi
                   [ "$fail" -eq 0 ] && echo "✓ livrable conforme" || exit 1
 
+            # L'aperçu de partage (Open Graph) est posé ICI, sur la démo seule, jamais dans le
+            # gabarit : Open Graph exige une URL ABSOLUE, et seule l'origine qui sert la page la
+            # connaît. Le gabarit part chez des clients (`deploy-core`, `deploy-full`) ; il laisse
+            # donc la balise à l'intégrateur — et pour cette page, l'intégrateur c'est ce workflow,
+            # qui connaît son origine comme il connaît son `CNAME`.
+            #
+            # La capture vient de `.github/demo/` : hors de toute variante livrable, elle ne part
+            # qu'avec la démo. Elle est REPRODUITE ici à chaque fois, pour la même raison que le
+            # `CNAME` ci-dessous : la branche est orpheline et force-pushée.
+            #
+            # 🛑 L'injection échoue en nommant la cause si la ligne `twitter:card` du gabarit
+            # n'est pas trouvée EXACTEMENT une fois. Sans cette garde, un reformatage du gabarit
+            # publierait la démo verte et sans aperçu.
+            - name: Aperçu de partage de la démo (og:image)
+              run: |
+                  cp .github/demo/og-image.jpg deploy/deploy-full/og-image.jpg
+                  node -e '
+                    const fs = require("fs");
+                    const file = "deploy/deploy-full/index.html";
+                    const needle = `<meta name="twitter:card" content="summary" />`;
+                    const html = fs.readFileSync(file, "utf8");
+                    const count = html.split(needle).length - 1;
+                    if (count !== 1) {
+                      console.error(`✗ ligne twitter:card du gabarit trouvée ${count} fois (attendu : 1) — aperçu non posé`);
+                      process.exit(1);
+                    }
+                    const origin = "https://demo.geoleaf.dev";
+                    const tags = [
+                      `<meta name="twitter:card" content="summary_large_image" />`,
+                      `<meta property="og:image" content="${origin}/og-image.jpg" />`,
+                      `<meta property="og:image:alt" content="Démo GeoLeaf : carte en relief de l’Amérique du Sud, thèmes, couches et points d’intérêt" />`,
+                      `<meta property="og:image:width" content="1200" />`,
+                      `<meta property="og:image:height" content="630" />`,
+                    ].join("\n        ");
+                    const out = html.replace(needle, tags);
+                    if (!out.includes(`property="og:image" content="${origin}/`)) {
+                      console.error("✗ og:image absente après injection");
+                      process.exit(1);
+                    }
+                    fs.writeFileSync(file, out, "utf8");
+                    console.log("✓ aperçu de partage posé");
+                  '
+
             # Publication sur une branche ORPHELINE, réécrite à chaque fois.
             #
             # ⚠️ L'orphelin n'est pas une coquetterie : `deploy-full` pèse 34 Mo, dont 4,6 Mo de

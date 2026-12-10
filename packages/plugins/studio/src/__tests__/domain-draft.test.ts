@@ -13,6 +13,7 @@ import {
     removeLayer,
     removeModule,
 } from "../domain/commands/structure.js";
+import { setValue } from "../domain/commands/override.js";
 import {
     coreFileNames,
     createEmptyDraft,
@@ -89,7 +90,11 @@ describe("createEmptyDraft", () => {
             "config/core/themes.json",
             "config/core/ui.json",
         ]);
-        expect(draft.files.get("profile.json")?.base).toEqual({ id: "demo", label: "demo" });
+        expect(draft.files.get("profile.json")?.base).toEqual({
+            id: "demo",
+            label: "demo",
+            map: { center: [20, 0], zoom: 2 },
+        });
         expect(coreFileNames(draft)).toEqual(["basemaps", "features", "layers", "themes", "ui"]);
         expect(layerIds(draft)).toEqual([]);
         expect(moduleIds(draft)).toEqual([]);
@@ -117,7 +122,13 @@ describe("layer and module commands", () => {
         });
         expect(next.files.get("layers/sites/styles/default.json")?.base).toEqual({
             id: "default",
-            style: {},
+            style: {
+                fillColor: "#2b6cb0",
+                fillOpacity: 0.7,
+                color: "#1a365d",
+                weight: 2,
+                radius: 6,
+            },
         });
         expect(next.files.get("profile.json")).toBe(empty.files.get("profile.json"));
         expect(empty.files.size).toBe(6);
@@ -214,5 +225,17 @@ describe("layer and module commands", () => {
         const odd = createFile("layers/a/b_config.json", {});
         const draft = { id: "demo", files: new Map([[odd.path, odd]]), assets: new Map() };
         expect(layerIds(draft)).toEqual([]);
+    });
+});
+
+describe("the profile identifier", () => {
+    it("follows the id profile.json declares, and keeps the last valid one otherwise", () => {
+        const draft = createEmptyDraft("profil");
+        const renamed = setValue("profile.json", "/id", "recette-communes").apply(draft);
+        expect(renamed.id).toBe("recette-communes");
+        // A later command on another file keeps it.
+        expect(addLayer("sites").apply(renamed).id).toBe("recette-communes");
+        // An id the application could not use as a folder is not taken: validation flags it.
+        expect(setValue("profile.json", "/id", "../x").apply(renamed).id).toBe("recette-communes");
     });
 });

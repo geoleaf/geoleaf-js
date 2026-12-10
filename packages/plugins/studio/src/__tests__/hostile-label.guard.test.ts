@@ -5,15 +5,21 @@
  * Names in the tabs come from the profile: a style file, and later any file of an opened profile,
  * is named by whoever wrote the profile. Rendered through `innerHTML`, a name such as
  * `<img src=x onerror=…>.json` would run its handler in the host page. This guard draws such a
- * name in a tab, in the select that replaces the tabs on a phone, and in the overview list, and
- * requires the characters back as text with no element created.
+ * name in a tab, in the select that replaces the tabs on a phone, in the overview list, in the
+ * data inspector, in a validation finding and in the publication report, and requires the
+ * characters back as text with no element created.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createController } from "../app/controller.js";
+import type { Finding } from "../domain/checks.js";
 import { addLayer } from "../domain/commands/structure.js";
 import { createEmptyDraft, type DraftFile } from "../domain/draft.js";
+import { summarize } from "../domain/inspect.js";
+import langEn from "../lang/lang-en.js";
 import { buildShell } from "../ui/shell.js";
+import { renderInspector } from "../ui/inspector.js";
+import { type OutputIntents, renderExportTab, renderValidationTab } from "../ui/output-tab.js";
 import { createMemoryAssetStore } from "../services/persistence.js";
 
 const HOSTILE = `<img src=x onerror="globalThis.__studioPwned=1">`;
@@ -46,7 +52,13 @@ describe("a hostile name in the draft", () => {
         });
         createController(
             parts,
-            { schedule: noop, flush: () => Promise.resolve(), forget: () => Promise.resolve() },
+            {
+                schedule: noop,
+                flush: () => Promise.resolve(),
+                forget: () => Promise.resolve(),
+                hold: noop,
+                release: noop,
+            },
             createMemoryAssetStore(),
             draft
         );
@@ -71,3 +83,94 @@ describe("a hostile name in the draft", () => {
         expect((globalThis as { __studioPwned?: number }).__studioPwned).toBeUndefined();
     });
 });
+
+/**
+ * The other screens that draw text the studio did not write: the data inspector (attribute names
+ * and values of an imported file), the validation findings (a path and a detail taken from the
+ * profile), and the publication report (paths of the served profile). The labels are the real
+ * English ones, so a name reaches the screen through the `{path}` and `{detail}` templates.
+ */
+describe("a hostile text from the profile or its data", () => {
+    beforeEach(() => {
+        const labels = langEn as Readonly<Record<string, string>>;
+        vi.stubGlobal("GeoLeaf", { I18n: { getLabel: (key: string) => labels[key] ?? key } });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const expectInert = async (root: HTMLElement): Promise<void> => {
+        expect(root.querySelector("img")).toBeNull();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect((globalThis as { __studioPwned?: number }).__studioPwned).toBeUndefined();
+    };
+
+    it("shows as text in the inspector, as an attribute name and as a value", async () => {
+        const summary = summarize({
+            type: "FeatureCollection",
+            features: [
+                {
+                    type: "Feature",
+                    geometry: { type: "Point", coordinates: [1, 2] },
+                    properties: { [HOSTILE]: HOSTILE },
+                },
+            ],
+        });
+        const section = renderInspector(summary);
+        document.body.append(section);
+        const row = section.querySelector("tbody tr")!;
+        expect(row.querySelector("th")!.textContent).toBe(HOSTILE);
+        expect(row.lastElementChild!.textContent).toBe(HOSTILE);
+        await expectInert(section);
+    });
+
+    it("shows as text in a validation finding, as its path and as its detail", async () => {
+        const panel = document.createElement("div");
+        document.body.append(panel);
+        const finding: Finding = {
+            severity: "error",
+            key: "studio.check.type",
+            path: `layers/${HOSTILE}.json`,
+            detail: HOSTILE,
+        };
+        renderValidationTab(panel, { findings: [finding], running: false }, outputIntents());
+        const line = panel.querySelector("li")!;
+        expect(line.textContent).toContain(`layers/${HOSTILE}.json`);
+        expect(line.textContent).toContain(`expected type: ${HOSTILE}`);
+        await expectInert(panel);
+    });
+
+    it("shows as text in the publication report: refused, left unread, written", async () => {
+        const panel = document.createElement("div");
+        document.body.append(panel);
+        const path = `profiles/demo/${HOSTILE}.json`;
+        renderExportTab(
+            panel,
+            {
+                errors: 0,
+                canPublish: true,
+                running: false,
+                published: [
+                    { path, ok: true },
+                    { path, ok: false },
+                ],
+                orphans: [path],
+            },
+            outputIntents()
+        );
+        const texts = [...panel.querySelectorAll("p, li")].map((n) => n.textContent);
+        expect(texts).toContain(`${path} refused by the server`);
+        expect(texts).toContain(path);
+        expect(texts).toContain(`${path} written`);
+        await expectInert(panel);
+    });
+});
+
+function outputIntents(): OutputIntents {
+    const noop = (): void => undefined;
+    return {
+        validate: noop,
+        reveal: noop,
+        exportZip: noop,
+        publish: noop,
+        removeOrphans: noop,
+    };
+}

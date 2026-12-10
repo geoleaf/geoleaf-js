@@ -18,7 +18,6 @@
 
 import { Log } from "@geoleaf/host-runtime";
 import { $create } from "./utils/dom-helpers.js";
-import { getNestedValue } from "@geoleaf/host-runtime";
 import { clearElementFast, tLabel } from "@geoleaf/host-runtime";
 import { _g, tableState } from "./table-state.js";
 import { events as _events } from "./utils/events.js";
@@ -457,7 +456,7 @@ function createTableRow(
         tr.classList.add("gl-is-selected");
     }
     const cells = columns.map((col: TableColumnDef) =>
-        formatValue(getNestedValue(feature, col.field), col.type)
+        formatValue(viewModel.readField(feature, col.field), col.type)
     );
     const tdCheckbox = _buildRowCheckboxTd(cells.find((c) => c.trim() !== "") || featureId);
     const checkbox = tdCheckbox.querySelector(".gl-table-panel__checkbox") as HTMLInputElement;

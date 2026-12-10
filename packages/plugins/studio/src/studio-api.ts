@@ -50,9 +50,9 @@ export async function openStudio(): Promise<boolean> {
 }
 
 /**
- * Closes the studio, after saving the draft. Does nothing when it was never opened.
+ * Closes the studio, then writes the draft. Does nothing when it was never opened.
  *
- * @returns Resolves once the draft is saved.
+ * @returns Resolves once the draft is written.
  */
 export async function closeStudio(): Promise<void> {
     if (!loading) return;

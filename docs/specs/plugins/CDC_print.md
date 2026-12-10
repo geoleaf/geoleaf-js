@@ -4,14 +4,16 @@ title: print — la carte à l'échelle, composée puis exportée
 plugin_id: print
 package: "@geoleaf-plugins/print"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 471ed0ea6
-date: 06 décembre 2026
+verifie_contre: f59ffa03d
+date: 10 décembre 2026
 ---
 
 # print — la carte à l'échelle, composée puis exportée
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/print` ·
 **Code :** `packages/plugins/print/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — print 1.4.2. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (non-régression).** `471ed0ea6` : l'aperçu se compose quand les dernières tuiles du fond échouent (PR-20, `_waitForIdle`) ; le garde-fou de 180 s inchangé, le reste de la fiche relu, inchangé.
 >

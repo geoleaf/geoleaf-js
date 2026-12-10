@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+---
+
+## [3.26.1] - 2026-12-10
+
 ### Added
 
 - **`@geoleaf-plugins/studio` 1.0.0 edits every parameter of the profile, the core files and the
@@ -24,7 +28,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   saved without a gesture is the file that was opened. Lists of objects and keyed maps are
   repeatable groups; anything else structured is edited as JSON, sanitized. Search, « modified
   only », and the advanced and deprecated keys hidden until asked for; each key says whether it
-  applies live or on reload.
+  applies live or on reload. The draft is kept in the browser and offered back at the next
+  opening; replacing a draft in hand asks first. Needs `@geoleaf/core` 3.26.1 or later.
 - **The studio creates layers and styles them, with a preview on the map.** A layer is added with
   its name, its default style, its registry entry and its place in the chosen themes; its data is
   an imported file or a remote source. Its style is edited by form or by the categorized and
@@ -41,6 +46,36 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   « Publish to the server » writes it file by file to the folder the application reads it from,
   same origin only and with no credential of its own, in an order that leaves a whole profile
   served whatever request fails; the server contract is in the studio's README.
+
+### Fixed
+
+- **The profile schema requires the extent the map starts on.** `profile.schema.json` now requires
+  `map`, with `bounds`, or `center` with `zoom`: the core has always refused to create a map
+  without one, while the schema accepted such a profile, so `validate:profiles` and any validator
+  compiled from the schema passed a profile that could not boot. A profile that boots today is
+  unchanged; the generated `GeoLeafProfile` type now has `map` required.
+- **`GeoLeaf.Security.sanitizeSvgContent()` no longer makes the page's CSP report a violation.**
+  Chromium checks every `style` attribute against `style-src` while parsing, even in a document
+  never rendered, so each SVG drawn by an editor — every sprite the studio opened — wrote
+  « Applying inline style violates… » to the console and sent a report where the page declares one.
+  No `style` attribute reaches the parser any more, and none is kept: its declarations that SVG
+  also reads as presentation attributes (`fill`, `stroke`, `opacity`, `display`…) are written back
+  as those attributes, over an attribute of the same name; the others, and any value that fetches,
+  are dropped. A drawing keeps its colours and gradients; a sanitized SVG no longer carries a
+  `style` attribute.
+- **`@geoleaf-plugins/table` 1.2.7 reads a column named by its bare attribute.** A column's
+  `field`, like the sort's, was read only as a path from the feature: a column declared `"nom"` —
+  the way the core's attribute blocks name a field — showed « — » on every row of a valid profile.
+  A field is now tried as written, then under `properties`, as `searchFields` already was; a
+  column declared `"properties.nom"` reads as before. With the drawer open, the left toolbar now
+  keeps the kernel's 80 px over it: at 12 px its last buttons covered the scale and the credits,
+  lifted above the drawer too.
+- **Escape closes the dialog on top only.** A confirmation or a file dialog opened over another
+  GeoLeaf window — the studio's, an editor form — closed both with one Escape: every focus trap
+  listened to the whole page. Only the trap activated last answers a key now, the one under it
+  answering again once the other is gone, across plugin bundles too. Rebuilt with it:
+  `@geoleaf/field-renderer` 1.5.1, `@geoleaf-plugins/connector` 1.7.1, `editor` 1.7.1, `measure`
+  1.0.17, `offline-ui` 1.8.6, `print` 1.4.2 and `realtime-layer` 1.0.12.
 
 ---
 

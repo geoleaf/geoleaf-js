@@ -94,6 +94,22 @@ export function layerStylePath(layerId: string, styleId: string): string {
 }
 
 /**
+ * The layer whose style a path names — the inverse of {@link layerStylePath}.
+ *
+ * @param path - A profile-relative path.
+ * @returns The layer identifier, or `null` when the path is not a style file of a layer.
+ * @example
+ * layerOfStylePath("layers/sites/styles/default.json"); // "sites"
+ * layerOfStylePath("layers/sites/sites_config.json"); // null
+ */
+export function layerOfStylePath(path: string): string | null {
+    const parts = path.split("/");
+    return parts.length === 4 && parts[0] === LAYERS_DIR && parts[2] === STYLES_DIR
+        ? (parts[1] ?? null)
+        : null;
+}
+
+/**
  * The file of a module.
  *
  * @param moduleId - A checked identifier ({@link isIdentifier}).

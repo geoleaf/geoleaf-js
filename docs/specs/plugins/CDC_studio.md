@@ -3,9 +3,9 @@ type: spec-plugin
 title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
-statut: en construction — se met à jour en même temps que le code qu'il décrit
-verifie_contre: cf85b2bba
-date: 09 décembre 2026
+statut: stable — se met à jour en même temps que le code qu'il décrit
+verifie_contre: e7a4c6bce
+date: 10 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
@@ -13,9 +13,11 @@ date: 09 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **Ce que l'estampille sur `3766ba603` couvre (09/12/2026).** Le seul fichier du studio touché est `src/generated/descriptor.json`, régénéré : les cinq clés de position-share 1.2.0 y entrent sans une ligne du studio, comme §Les formulaires de paramètres le dit. Relu et inchangé : le reste.
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — studio 1.0.0, recette finale conforme après contre-recette. `e7a4c6bce` retire des assertions non nulles de l'aperçu et du contrôleur, sans changement de comportement ; le pair passe à `@geoleaf/core` ^3.26.1 (§Installation du README). `f72e5b1f9` corrige ce que la contre-recette a vu : conditions d'usage traduites dans le résultat de l'ajout d'un fond (§Les fonds de carte), champ éteint sans défaut (§Les formulaires de paramètres), rapport de publication retiré quand la suivante ne démarre pas (§Publier), adresse déclarée effacée du champ (§Une source distante), mise en page de l'inspecteur. La fiche reçoit aussi les exigences, les décisions de conception, les limites (§Périmètre) et le cycle de reprise du brouillon (§Le brouillon dans le navigateur), jusque-là tenus hors du dépôt. Relu et inchangé : le reste.
 
-> ⚠️ **Ce que l'estampille du 09/12/2026 couvre.** `9ec10d1d7` ouvre un profil, archive zip ou profil servi ; `b48c23562` le valide et l'exporte en zip compilé ; `26f560bdd` éprouve l'aller-retour ; `e6bd83b26` le publie sur le serveur de l'application (§Ouvrir, valider, sortir le profil). L'estampille précédente couvrait la création d'une couche, son style, ses assistants et ses styles multiples (§Les couches).
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — studio 1.0.0. Les correctifs de la recette finale du 10/12 (`2b0ff6265` à `4f7e3d222`, dix commits), chacun versé à sa section en même temps que le code : brouillon et reprise, id de `profile.json` (§Ouvrir), refus sans exception, archive lue par tranches, stockage éprouvé, profil servi résumé, sprite et fond nommés, aperçu hors de la borne de l'hôte et vue de départ (§L'aperçu sur la carte, §Valider), contrôles complétés, retraits, style de départ, constats de schéma traduits, publication suivie, messages, inspecteur, assistants, aides et champs éteints. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre.** La revue du code entier : `12a1d8b57` trace les seize menaces (§Menaces traitées) ; `07c8b008d` et `f4d0c1d1c` défont des clones et découpent quatre fonctions, sans changer de comportement, et `close()` ferme puis écrit (§API publique) ; `a4b47e875` donne une étendue à un profil neuf (§Ouvrir) ; `c9f5f0e75` corrige deux comportements que le TSDoc promettait ; `5cf741531` et `2d6445995` changent la bordure de champ et le fond de la fenêtre (§Accessibilité). L'estampille précédente couvrait l'ouverture, la validation, l'export et la publication d'un profil.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -62,6 +64,54 @@ date: 09 décembre 2026
 
 Il n'importe ni Shapefile, ni GeoPackage, ni raster en couche : il dit pourquoi. Il ne publie pas
 sur un serveur d'une autre origine que la page : le zip y pourvoit.
+
+Hors de son périmètre : la couche raster superposée et le COG déclaratif (une évolution du cœur),
+l'édition des entités (c'est `editor`), les formulaires de terrain, l'import de styles QGIS, le
+géotraitement, les comptes du serveur qui reçoit une publication.
+
+Deux limites assumées. Le studio ne voit que la CSP et le CORS de sa page de travail, jamais ceux
+de l'application qui chargera le profil : une source qu'il lit peut être refusée ailleurs. Les
+plafonds de taille (§Un fichier importé, §Ouvrir) bornent les données téléversées : au-delà, une
+donnée se sert à part et se déclare par son adresse.
+
+### Exigences
+
+Chaque exigence renvoie à la section qui dit comment elle est tenue.
+
+| ID    | Exigence                                                                                                                                                                                | Où                               |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| ST-01 | Onglets calqués sur l'arborescence du profil : un onglet par répertoire, un sous-onglet par fichier                                                                                     | §Périmètre, §Accessibilité       |
+| ST-02 | Créer un profil complet depuis zéro : `profile.json`, son manifeste, toute l'arborescence                                                                                               | §Ouvrir, §Exporter               |
+| ST-03 | Ouvrir un profil existant, en zip ou servi par l'application, le modifier, le republier ou le ressortir en zip                                                                          | §Ouvrir, §Publier                |
+| ST-04 | Paramétrer chaque fichier JSON du profil — cœur, plugins, couches, styles — en n'écrivant que ce qui s'écarte du défaut                                                                 | §Les formulaires de paramètres   |
+| ST-05 | Téléverser une donnée dans un format que la carte lit, ou que `file-import` convertit                                                                                                   | §Un fichier importé              |
+| ST-06 | Dire qu'une donnée exige un plugin : dans l'interface, à la validation, dans le zip                                                                                                     | §Un fichier importé, §Valider    |
+| ST-07 | Déclarer une source distante : fichier GeoJSON ou JSON en ligne (dont une réponse WFS en JSON), API tierce par `mapping`, OGC API Features, tuiles vectorielles, FlatGeobuf, temps réel | §Une source distante             |
+| ST-08 | Ajouter un fond de carte : préréglages publics, tuiles, style vectoriel, PMTiles, WMS, WMTS par l'assistant ; image, relief et terrain par le formulaire de `basemaps.json`             | §Les fonds de carte              |
+| ST-09 | Créer les fichiers d'une couche : sa configuration, son entrée au registre, sa place dans les thèmes                                                                                    | §Les couches                     |
+| ST-10 | Un ou plusieurs styles par couche : simple, règles, catégorisé, gradué, étiquettes, échelles, légende                                                                                   | §Les couches                     |
+| ST-11 | Voir un style sur la carte, dessiné par le moteur de l'application                                                                                                                      | §L'aperçu sur la carte           |
+| ST-12 | Valider avant de sortir : schémas, cohérence des fichiers, plugins requis                                                                                                               | §Valider                         |
+| ST-13 | Exporter le profil en zip, ses JSON compilés en un bundle, prêt à déposer                                                                                                               | §Exporter                        |
+| ST-14 | Ne pas perdre un brouillon : reprise après fermeture ou rechargement                                                                                                                    | §Le brouillon dans le navigateur |
+| ST-15 | Chaque menace a un test qui l'a vue échouer                                                                                                                                             | §Menaces traitées                |
+| ST-18 | Publier en un bouton sur le serveur de l'application, à l'endroit d'où elle lit le profil                                                                                               | §Publier                         |
+| ST-19 | Suivre le thème clair ou sombre de l'application : jetons du cœur, aucune couleur propre, jamais la préférence du système                                                               | §Accessibilité                   |
+
+ST-16 (un code sans doublon ni code mort) se tient par les gardes du dépôt, pas par une section.
+ST-17 (une interface éprouvée sur maquette avant le code) a été tenue à la conception. PMTiles
+n'est lu que comme fond de carte, jamais comme source de couche.
+
+### Décisions de conception
+
+| Décision               | Retenue                                     | Écartée, et pourquoi                                                            |
+| ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
+| Rendu de l'aperçu      | Le moteur de la carte hôte                  | Un rendu propre au studio : un second moteur de styles, qui divergerait         |
+| Liste des paramètres   | Un descripteur généré                       | Des formulaires écrits à la main : des centaines de clés tenues en double       |
+| État                   | Un brouillon immuable, changé par commandes | Un état mutable : pas d'annulation sans copies complètes                        |
+| Conversion des formats | `GeoLeaf.FileImport.convert`                | Importer les convertisseurs : ils ne sont pas exportés, ce serait les dupliquer |
+| Champs de formulaire   | `@geoleaf/field-renderer`                   | Un jeu de champs maison                                                         |
+| Assainissement SVG     | Celui du cœur                               | Un second assainisseur                                                          |
 
 ---
 
@@ -141,7 +191,8 @@ d'une couche (core 3.25.0) y est entré à la régénération du descripteur —
 collection rangée par nom, `join.where` par le repli JSON, le reste en champs simples. Le bloc `classes` d'un style (style par classes, même version) y est entré de même.
 
 - **Un interrupteur par clé.** Allumée, la clé est écrite dans le fichier ; éteinte, elle n'y est
-  pas, et le champ montre en lecture seule le défaut que le code applique.
+  pas, et le champ montre en lecture seule le défaut que le code applique. Une clé sans défaut
+  (`null` au descripteur) montre un champ vide : jamais un « 0 » ni une couleur d'exemple.
 - **Le profil reste minimal.** Une clé allumée dont la valeur égale son défaut n'est pas écrite ;
   une clé éteinte est retirée avec les objets qu'elle laisse vides ; une clé que le studio ne
   connaît pas est gardée telle quelle. Un fichier ouvert puis réécrit sans geste est le fichier
@@ -189,7 +240,7 @@ couche. L'ajout écrit, en une seule étape de l'historique :
 | Fichier                           | Ce qui y est écrit                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------------------ |
 | `layers/<id>/<id>_config.json`    | `id`, `label`, et `styles` : dossier `styles`, défaut `default.json`, sa déclaration |
-| `layers/<id>/styles/default.json` | `id` et un `style` vide : la couche se dessine sur les défauts de la carte           |
+| `layers/<id>/styles/default.json` | `id` et un `style` lisible sur tout fond : remplissage bleu, contour foncé, rayon 6  |
 | `layers.json` du cœur             | une entrée `{ id, configFile }`                                                      |
 | `themes.json` du cœur             | dans chaque thème coché, `{ id, visible: true, style: "default" }`                   |
 
@@ -234,11 +285,11 @@ message dit pourquoi :
 Les règles s'éditent par le formulaire du descripteur : seize opérateurs, conditions `all`, ordre,
 légende par règle. Au-dessus, deux **assistants**, chacun en une étape que l'annulation défait :
 
-| Assistant           | Ce qu'il écrit                                                                                                                         | Ce qu'il lit                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Catégorisé          | `styleRules` : une règle `==` par valeur, 50 au plus (au-delà, il le dit), couleur tirée d'une palette, libellé et légende = la valeur | les valeurs que l'inspecteur a gardées du fichier importé          |
-| Gradué              | `classes` : champ, méthode (`quantile`, `jenks`, `equal`), 2 à 9 classes, deux couleurs ; `styleRules` retiré                          | les champs numériques de l'inspecteur, ou un nom saisi sans import |
-| « Figer en règles » | `styleRules` : « sans valeur » d'abord, puis une règle `between` par classe ; `classes` retiré                                         | les octets importés, classés par `GeoLeaf.Join.classify`           |
+| Assistant           | Ce qu'il écrit                                                                                                                                                                                                 | Ce qu'il lit                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Catégorisé          | `styleRules` : une règle `==` par valeur, 50 au plus (au-delà, il le dit), couleur tirée d'une palette de 12, libellé et légende = la valeur ; le champ proposé d'abord est le premier qui a de 2 à 12 valeurs | les valeurs que l'inspecteur a gardées du fichier importé          |
+| Gradué              | `classes` : champ, méthode (`quantile`, `jenks`, `equal`), 2 à 9 classes, deux couleurs ; `styleRules` retiré                                                                                                  | les champs numériques de l'inspecteur, ou un nom saisi sans import |
+| « Figer en règles » | `styleRules` : « sans valeur » d'abord, puis une règle `between` par classe ; `classes` retiré                                                                                                                 | les octets importés, classés par `GeoLeaf.Join.classify`           |
 
 Une couche a **plusieurs styles**. L'onglet « + » des styles demande un identifiant et un nom, et
 écrit le fichier vide et sa déclaration dans `styles.available`. L'onglet « Tous les styles » les
@@ -269,10 +320,14 @@ brouillon, annulation comprise, le redessine ; un style ou des données retirés
 - Sans données importées (une source distante), l'aperçu n'est pas créé, et l'onglet dit pourquoi.
 - Un identifiant d'aperçu déjà porté par une couche de l'application est refusé, jamais remplacé.
 - Fermer le studio, ou quitter la page, retire toutes les couches temporaires.
+- Des données hors de l'emprise où l'application laisse naviguer (`maxBounds` du moteur) sont
+  invisibles sinon : l'aperçu lève cette borne, cadre les données et le dit ; la borne de l'hôte
+  est rendue telle quelle dès qu'aucun aperçu n'est montré, et à la fermeture.
 
 Les appels à la carte passent par `adapters/preview.ts`. `GeoJSON.setLayerStyle` et
 `GeoJSON.removeLayer` viennent du type de l'hôte (`GeoLeafHost`, core ≥ 3.26.0) ; l'adaptateur
-ne type pour lui seul que ce que ce type laisse à sa traîne (`Layers.create`, `fitBounds`). Le
+ne type pour lui seul que ce que ce type laisse à sa traîne (`Layers.create`, `fitBounds`,
+`getNativeMap` et ses `getMaxBounds` / `setMaxBounds`). Le
 rendu de l'aperçu est celui du profil rechargé : `e2e/126-studio-preview-matches-reload.spec.js`
 le compare, couche moteur par couche moteur, sur la variante `deploy-local`, seule à embarquer le
 studio.
@@ -306,15 +361,22 @@ Choisi ou déposé, le fichier est routé par ce que la carte lit (`services/imp
   comme le plugin le résout.
 - **Le sprite d'icônes** s'importe depuis l'onglet `icons`, en SVG seulement, assaini par
   `GeoLeaf.Security.sanitizeSvgContent` — jamais par un second sanitiseur. Sans lui chez l'hôte,
-  rien n'est écrit.
+  rien n'est écrit. L'import écrit aussi `icons.spriteUrl` du module taxonomy (créé s'il manque),
+  relatif à la page comme le cœur le lit, dans la même étape d'historique. « Retirer le sprite »
+  retire le fichier et cette adresse ensemble.
+- « Retirer les données de la couche » éteint chaque clé de source de sa configuration et retire
+  les fichiers de son dossier `data/`, en une étape qu'Annuler rend entière.
 
 ### L'inspecteur
 
-À l'import d'un GeoJSON, le studio en lit une fois le contenu (`domain/inspect.ts`) : nombre
+À l'import d'un GeoJSON, et à l'ouverture d'un profil pour chacune de ses données GeoJSON, le
+studio en lit une fois le contenu (`domain/inspect.ts`) : nombre
 d'entités, emprise, types de géométrie, et pour chaque attribut son type, le nombre d'entités qui
 le portent et ses premières valeurs distinctes. Chaque compte est borné — attributs décrits,
 valeurs gardées, valeurs comptées — et le résumé dit ce qu'il a laissé de côté. Le résumé est gardé
-avec le fichier ; un nom d'attribut ou une valeur s'affiche comme texte.
+avec le fichier ; un nom d'attribut ou une valeur s'affiche comme texte. Il s'affiche juste sous
+la zone d'import, avant les formulaires de source distante. Sur un écran étroit, son tableau
+défile, et ses en-têtes ne se coupent pas au milieu d'un mot.
 
 ### Une source distante
 
@@ -329,7 +391,8 @@ demande le plugin `realtime-layer`.
   pour le seul flux WebSocket. Tout autre schéma, un identifiant ou un mot de passe dans l'adresse,
   un espace ou un caractère de contrôle la font refuser, à côté du champ.
 - **Une clé dans l'adresse** (`apikey`, `token`…) est acceptée avec un avertissement — elle sera
-  publiée avec la carte — et masquée partout où le studio affiche l'adresse.
+  publiée avec la carte — et masquée partout où le studio affiche l'adresse. Une fois la source
+  déclarée, le champ d'adresse repart vide : la clé ne reste pas en clair à l'écran.
 - **Tester la connexion** interroge le service depuis la page hôte (`adapters/http-probe.ts`), sans
   identifiant, sans lire le corps de la réponse, et nomme la cause d'un échec : politique de
   sécurité de la page (CSP), refus du service ou service injoignable (CORS — le navigateur ne les
@@ -340,14 +403,17 @@ demande le plugin `realtime-layer`.
 Au-dessus du formulaire `basemaps`, un assistant ajoute une entrée (`ui/basemap-wizard.ts`) :
 
 - **un préréglage** de `providers/providers.json`, montré avec son attribution et ses conditions
-  d'usage avant l'ajout ; aucun fournisseur n'est nommé dans la logique ;
+  d'usage avant l'ajout, et redit dans le résultat de l'ajout — traduites par le dictionnaire
+  (`studio.basemap.licence.<id>`), et sinon le texte du fichier ; aucun fournisseur n'est nommé dans la logique ;
 - **ce que l'utilisateur a en main** : un modèle de tuiles devient un fond `tile`, un style un fond
   `maplibre`, une archive PMTiles un fond `tile` préfixé `pmtiles://`, et un service WMS ou WMTS
   est d'abord lu, pour en choisir la couche, le format et la grille.
 
 Le lecteur de GetCapabilities (`services/capabilities.ts`) lit un document non fiable : taille
 plafonnée — en octets dès la lecture réseau, même sans longueur annoncée —, type de document et
-entités refusés avant l'analyse, seuls les nœuds attendus lus, liste des couches bornée. Des
+entités refusés avant l'analyse, seuls les nœuds attendus lus, liste des couches bornée. Il ne
+lit que les services d'images, WMS et WMTS : un WFS sert des entités, il se déclare par le
+formulaire de source (§Une source distante). Des
 couches lues à une adresse ne s'écrivent jamais sous une autre. L'entrée ajoutée se règle ensuite
 dans le formulaire, comme toute autre.
 
@@ -359,6 +425,11 @@ dans le formulaire, comme toute autre.
 
 « Ouvrir… » propose une archive zip ou un profil que sert l'application (l'actif, et ceux de
 `data.availableProfiles`) ; il remplace le brouillon après confirmation s'il a un historique.
+
+Un profil neuf (`domain/draft.ts`, `createEmptyDraft`) part de l'étendue que montre la carte hôte,
+écrite en `map.bounds` (`hostViewExtent` de `adapters/preview.ts`), ou à défaut du monde entier en
+`map.center` et `map.zoom` : le cœur ne crée aucune carte sans étendue, et le schéma de profil
+l'exige.
 
 - **Une archive est une entrée hostile** (`services/open.ts`, `adapters/zip.ts`) : nombre
   d'entrées, taille déclarée **et** réelle de chaque fichier, taux de compression et total
@@ -390,11 +461,15 @@ focus sur son champ.
 - **Erreurs**, qui bloquent la sortie : un fichier non conforme à son schéma de
   `profiles/schemas/` ; une clé de module hors de son type, de sa liste ou de ses bornes ; un
   fichier référencé absent (configuration, style, donnée, sprite) ; deux familles de source dans
-  une couche ; un identifiant invalide ou en double ; un attribut de style absent des données
-  inspectées ; une adresse en `javascript:`, `data:` ou `file:`.
+  une couche ; un identifiant invalide ou en double ; un attribut de style (étiquette, règle,
+  champ d'un bloc gradué) absent des données inspectées et des champs qu'ajoute la jointure de la
+  couche (une donnée sans entité, qu'un plugin remplit à l'exécution, n'en dit rien) ; une adresse en `javascript:`, `data:` ou `file:`.
 - **Avertissements** : un plugin requis ; une clé d'accès dans une adresse (masquée dans le
   constat) ; une adresse en `http:` ; un chemin en `/` vers le serveur de l'application ; un fichier
-  lourd ou un profil lourd.
+  lourd ou un profil lourd ; un `attributes.titleField` qu'aucune entrée de `attributes.fields`
+  ne déclare (la fiche s'ouvrirait sans titre) ; une vue de départ (`map.bounds`) où n'apparaît aucune des données
+  importées — l'onglet des données propose alors « Démarrer la carte sur ces données », qui écrit
+  leur emprise élargie d'un dixième (0,05° au moins) et retire `center` et `zoom`.
 
 Un bloc `vectorTiles` sans `enabled: true` n'est pas une source, comme pour le cœur ; des tuiles
 armées gardent le fichier en repli, et les deux ne comptent que pour une famille. Les identifiants
@@ -403,6 +478,13 @@ admettent le tiret bas (`^[a-z0-9][a-z0-9_-]{0,63}$`).
 Les schémas sont compilés au build du studio par AJV, aux mêmes options que `validate:profiles`
 (`tools/validators.mjs`, module virtuel jamais commité), dans un morceau chargé au premier
 « Valider » : les deux jugent avec le même code. Poids : `npm run size:plugins`.
+
+Les erreurs d'AJV ne s'affichent pas telles quelles (`services/schema-findings.ts`) : chacune
+devient une clé de traduction (champ requis, type attendu, valeurs permises, clé inconnue,
+bornes), qui ne garde du validateur que le nom qu'elle cite. Les branches d'un `oneOf` ou d'un
+`anyOf` se replient sur leur cause commune : « déclarer l'un de ces champs : display, edit », ou
+une seule ligne quand aucune forme ne convient. Un champ requis pointe sur lui-même, et le lien
+pose le focus sur son champ.
 
 ### Exporter
 
@@ -429,36 +511,55 @@ le lit. Le contrat demandé au serveur est au README du paquet, qui part avec lu
   `fetch` de la page, `credentials: "same-origin"`, sans en-tête d'authentification : le serveur
   décide qui écrit, avec ce qui authentifie déjà la page.
 - **Une coupure à n'importe quelle requête est sans danger.** Ordre : données, sources, bundle,
-  `profile.json` en dernier, puis les copies `.gz` que le serveur tient. Le profil servi est relu
+  les copies `.gz` que le serveur tient, `profile.json`, puis sa seule copie `.gz` ; un refus
+  sur celle-ci est annoncé comme tel. Le profil servi est relu
   d'abord ; une donnée que son bundle lit n'est jamais écrasée : relue et comparée par empreinte,
   elle n'est pas renvoyée si elle est inchangée, et sinon s'écrit sous un nom neuf
   (`<nom>-<8 hex>.<ext>`), la configuration de sa couche réécrite. Arrêt au premier refus, compte
-  rendu fichier par fichier.
+  rendu fichier par fichier. La publication s'annonce au départ avec son nombre de fichiers, puis
+  au quart, à la moitié et aux trois quarts quand elle en compte huit ou plus ; le message final
+  dit combien de données, déjà à jour sur le serveur, sont restées en place.
 - **Un autre profil servi au même endroit** fait demander confirmation. Les fichiers que le
   nouveau profil ne lit plus, et leur `.gz`, sont listés, et supprimés seulement après
   confirmation. Ce que le profil servi référence se connaît en rejouant sur lui l'assemblage du
   bundle (`@geoleaf/profile-bundle`) : configurations, styles et données d'une couche retirée en
   font partie. Sans bundle servi, seuls `Files.*` et le bundle sont connus.
+- **Une publication qui ne peut pas démarrer** — le serveur n'a pas pu être lu pour en tirer le
+  plan — le dit sur la ligne d'état, rien n'étant écrit, et retire le compte rendu de la
+  publication précédente.
 - **Chaque chemin est vérifié avant la première requête** : un chemin forgé ou hors de la
   structure d'un profil fait refuser la publication entière, rien n'étant envoyé.
 - ⚠️ Un profil servi **sans** bundle (lu en cascade) voit ses sources réécrites en place : une
   coupure entre elles et `profile.json` le laisse mêlé. La garantie tient pour un profil servi
   compilé, le cas de tout profil publié par le studio.
 
-### Menaces traitées
-
-| Menace                                                        | Traitement                                                  | Éprouvé par                                                               |
-| ------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| STM-02 — archive hostile (bombe, taille mensongère)           | plafonds déclarés et réels avant lecture                    | `src/__tests__/open.guard.test.ts`                                        |
-| STM-03 — chemin hors du profil dans une archive               | liste blanche de la structure, chemin sûr                   | `src/__tests__/open.guard.test.ts`                                        |
-| STM-10 — identifiant dans le zip, le brouillon ou une requête | aucun identifiant détenu ; même origine, sans en-tête       | `src/__tests__/publish-http.guard.test.ts`                                |
-| STM-11 — publication coupée laissant un profil mêlé           | ordre, noms neufs, `profile.json` en dernier                | `src/__tests__/publish.guard.test.ts`                                     |
-| STM-12 — chemin forgé publié                                  | vérification de chaque chemin avant toute requête           | `src/__tests__/publish.guard.test.ts`                                     |
-| STM-16 — fichier actif publié sur l'origine de l'application  | liste blanche à l'ouverture, à l'export et à la publication | `src/__tests__/open.guard.test.ts`, `src/__tests__/publish.guard.test.ts` |
+Les menaces que ces gestes traitent sont tracées avec les autres en §Menaces traitées.
 
 ---
 
 ## Le brouillon dans le navigateur
+
+```mermaid
+stateDiagram-v2
+    [*] --> Neuf: ouverture, aucun brouillon gardé
+    [*] --> Proposition: ouverture, un brouillon gardé
+    Proposition --> Repris: « Reprendre ce brouillon »
+    Proposition --> Neuf: « Oublier ce brouillon »
+    Neuf --> Travail: premier changement
+    Repris --> Travail: changement
+    Travail --> Neuf: « Nouveau » confirmé
+    Repris --> Neuf: « Nouveau » confirmé
+    Travail --> Ouvert: « Ouvrir… » confirmé
+    Neuf --> Ouvert: « Ouvrir… »
+    Ouvert --> Travail: changement
+```
+
+**À l'ouverture**, un brouillon gardé est proposé par un bandeau : le reprendre, ou l'oublier.
+Tant que le bandeau attend, l'enregistrement est suspendu — ce qui se fait entre-temps sur le
+profil neuf ne peut pas écraser le brouillon gardé, seule copie de ce travail. Oublié, il est
+effacé, et ce qui a été fait entre-temps devient le brouillon. **« Nouveau » et « Ouvrir… »
+demandent confirmation** dès que le brouillon affiché n'est pas un profil neuf intact : un brouillon
+repris ou ouvert est un travail en cours avant même son premier changement.
 
 Une base IndexedDB propre au studio, `geoleaf-studio`, distincte de celles du cœur et des autres
 plugins : vider le brouillon ne touche jamais au cache hors ligne. Le brouillon y est écrit peu
@@ -484,12 +585,38 @@ transaction (`complete`), jamais au succès de sa requête.
 
 ---
 
+## Menaces traitées
+
+Le modèle de menace du studio compte seize entrées ; chacune a un test qui l'a vue rougir sous
+mutation de sa parade.
+
+| Menace                                                        | Traitement                                                                                            | Éprouvé par                                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| STM-01 — fichier géant                                        | plafond par fichier et par profil, lu sur la taille avant le contenu                                  | `src/__tests__/input-guards.guard.test.ts`                                |
+| STM-02 — archive hostile (bombe, taille mensongère)           | plafonds déclarés et réels avant lecture                                                              | `src/__tests__/open.guard.test.ts`                                        |
+| STM-03 — chemin hors du profil dans une archive               | liste blanche de la structure, chemin sûr                                                             | `src/__tests__/open.guard.test.ts`                                        |
+| STM-04 — clés de prototype dans un JSON                       | clés retirées à chaque niveau avant tout fusionnement                                                 | `src/__tests__/input-guards.guard.test.ts`                                |
+| STM-05 — SVG piégé                                            | `Security.sanitizeSvgContent` du cœur, aucun second assainisseur                                      | `src/__tests__/input-guards.guard.test.ts`                                |
+| STM-06 — adresse `javascript:`, `data:`, `file:` ou `http:`   | `https:` seul (`wss:` pour le temps réel), refus à la saisie et à la validation                       | `src/__tests__/input-guards.guard.test.ts`                                |
+| STM-07 — libellé hostile rendu                                | texte seul, aucun puits HTML dans le studio : onglets, inspecteur, validation, rapport de publication | `src/__tests__/hostile-label.guard.test.ts`                               |
+| STM-08 — `GetCapabilities` hostile                            | `DOMParser`, plafond de taille, nœuds attendus seuls                                                  | `src/__tests__/input-guards.guard.test.ts`                                |
+| STM-09 — clé d'API dans une adresse                           | avertissement, affichage masqué, jamais journalisée                                                   | `src/__tests__/input-guards.guard.test.ts`                                |
+| STM-10 — identifiant dans le zip, le brouillon ou une requête | aucun identifiant détenu ; même origine, sans en-tête                                                 | `src/__tests__/publish-http.guard.test.ts`                                |
+| STM-11 — publication coupée laissant un profil mêlé           | ordre, noms neufs, `profile.json` en dernier                                                          | `src/__tests__/publish.guard.test.ts`                                     |
+| STM-12 — chemin forgé publié                                  | vérification de chaque chemin avant toute requête                                                     | `src/__tests__/publish.guard.test.ts`                                     |
+| STM-13 — couche d'aperçu laissée ou en collision              | préfixe réservé, identifiant pris refusé, retrait à la fermeture et au `pagehide`                     | `src/__tests__/preview.guard.test.ts`                                     |
+| STM-14 — brouillon lu par une autre application               | base propre au studio, l'instantané du brouillon seul                                                 | `src/__tests__/persistence.test.ts`                                       |
+| STM-15 — requête bloquée sans message                         | le test de connexion distingue la CSP de la page d'un refus CORS                                      | `src/__tests__/sources-remote.test.ts`                                    |
+| STM-16 — fichier actif publié sur l'origine de l'application  | liste blanche à l'ouverture, à l'export et à la publication                                           | `src/__tests__/open.guard.test.ts`, `src/__tests__/publish.guard.test.ts` |
+
+---
+
 ## API publique — `GeoLeaf.Studio`
 
 | Méthode   | Rôle                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `open()`  | Ouvre le studio, en le chargeant au premier appel ; un brouillon d'une visite précédente est reproposé. Rend `false` si le profil l'a désactivé ou s'il n'a pu être chargé |
-| `close()` | Ferme le studio ; le brouillon est sauvé d'abord, et reproposé à l'ouverture suivante                                                                                      |
+| `close()` | Ferme le studio, puis écrit le brouillon, reproposé à l'ouverture suivante                                                                                                 |
 
 ---
 

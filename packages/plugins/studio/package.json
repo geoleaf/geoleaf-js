@@ -49,12 +49,12 @@
         "prepublishOnly": "npm run build"
     },
     "peerDependencies": {
-        "@geoleaf/core": "^3.24.0",
+        "@geoleaf/core": "^3.26.1",
         "maplibre-gl": "^6.0.0"
     },
     "devDependencies": {
         "@geoleaf/build-config": "*",
-        "@geoleaf/core": "^3.24.0",
+        "@geoleaf/core": "^3.26.1",
         "@geoleaf/field-renderer": "^1.5.0",
         "@geoleaf/host-runtime": "*",
         "@geoleaf/profile-bundle": "*",

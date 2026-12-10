@@ -49,6 +49,9 @@ const CATEGORY_PALETTE = [
     "#ad494a",
 ] as const;
 
+/** How many categories get a colour of their own before the palette comes round again. */
+export const CATEGORY_COLORS = CATEGORY_PALETTE.length;
+
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 /** An attribute, as far as the categorized assistant reads it. */

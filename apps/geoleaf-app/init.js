@@ -11,9 +11,10 @@
 // PWA — the Service Worker is registered by GeoLeaf's `pwa` capability (gated on
 // modules.pwa.enabled), not here, so a core-only page honours the opt-in gate.
 
-// Lazy-load table / print / measure / isochrone / editor / studio on first use. Bundles are NOT
-// loaded at boot; toolbar buttons appear immediately via registerLazyForAction. Icons are copied
-// from each plugin's entry.ts and are stable across minor versions.
+// Lazy-load table / print / measure / isochrone / editor on first use, and each plugin of a gated
+// block below that the variant keeps. Bundles are NOT loaded at boot; toolbar buttons appear
+// immediately via registerLazyForAction. Icons are copied from each plugin's entry.ts and are
+// stable across minor versions.
 //
 // 🛑 EVERY SLOT BELOW DECLARES `modules.<id>.showButton` AS `profileKey`, WITH THE `ui.show*`
 // FLAG AS `legacyProfileKey` — NEVER THE LEGACY KEY ALONE. The pair mirrors what the owning

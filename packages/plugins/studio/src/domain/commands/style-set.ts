@@ -137,8 +137,9 @@ export function removeStyle(layerId: string, id: string): Command {
         labelParams: { id, layer: layerId },
         apply: (draft) => {
             const config = draft.files.get(layerConfigPath(layerId));
-            const { defaultId } = layerStyles(draft, layerId);
-            if (!config || defaultId === null || id === defaultId) return draft;
+            const { styles, defaultId } = layerStyles(draft, layerId);
+            const known = styles.some((s) => s.id === id);
+            if (!config || defaultId === null || id === defaultId || !known) return draft;
             const list = available(draft, layerId).filter((e) => e["id"] !== id);
             const themes = restyleThemes(draft, layerId, (_, style) =>
                 style === id ? defaultId : null
@@ -154,11 +155,12 @@ export function removeStyle(layerId: string, id: string): Command {
 }
 
 /**
- * Makes a declared style the layer's default.
+ * Makes one of the layer's styles its default — a declared one, or a style file of the layer
+ * that the configuration does not list yet.
  *
  * @param layerId - The layer.
  * @param id - The style.
- * @returns The command; it changes nothing for a style the configuration does not declare.
+ * @returns The command; it changes nothing for an id with neither an entry nor a style file.
  */
 export function setDefaultStyle(layerId: string, id: string): Command {
     guard(layerId);
@@ -179,8 +181,9 @@ export function setDefaultStyle(layerId: string, id: string): Command {
  *
  * @param layerId - The layer.
  * @param theme - The theme, which must already show the layer.
- * @param id - A style the layer declares.
- * @returns The command; it changes nothing for an undeclared style or a theme without the layer.
+ * @param id - One of the layer's styles, declared or a style file of the layer.
+ * @returns The command; it changes nothing for an id with neither an entry nor a style file, or a
+ *   theme without the layer.
  */
 export function setThemeStyle(layerId: string, theme: string, id: string): Command {
     guard(layerId);

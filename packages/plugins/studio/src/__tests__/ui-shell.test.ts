@@ -20,6 +20,8 @@ const autosave: Autosave = {
     schedule: (draft) => void saved.push(draft),
     flush: () => Promise.resolve(),
     forget: () => Promise.resolve(),
+    hold: () => undefined,
+    release: () => undefined,
 };
 const noop = (): void => undefined;
 
@@ -178,11 +180,14 @@ describe("keyboard — WAI-ARIA tabs", () => {
         press(parts.panel, "y", { ctrlKey: true });
         expect(parts.statusLine.textContent).toBe("studio.redo.done");
         clickTab(1, "studio.tab.addModule");
+        // Another tab: the line no longer speaks of the last action.
+        expect(parts.statusLine.textContent).toBe("");
         const input = parts.panel.querySelector<HTMLInputElement>("#gl-studio-new-module")!;
         press(input, "z", { ctrlKey: true });
-        expect(parts.statusLine.textContent).toBe("studio.redo.done");
+        expect(parts.statusLine.textContent).toBe("");
+        expect(parts.undo.getAttribute("aria-disabled")).toBe("false");
         press(parts.panel, "z", { ctrlKey: true, shiftKey: true });
-        expect(parts.statusLine.textContent).toBe("studio.redo.done");
+        expect(parts.statusLine.textContent).toBe("");
     });
 
     it("says undo and redo are unavailable when they are", () => {

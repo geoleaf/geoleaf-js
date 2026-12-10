@@ -18,6 +18,9 @@ the server the application reads its profiles from.
 npm install @geoleaf-plugins/studio
 ```
 
+It needs `@geoleaf/core` 3.26.1 or later (peer dependency): the studio validates a profile
+against that version's schemas, and freezes graduated classes with its join capability.
+
 Load it **after** `@geoleaf/core` and **before** `GeoLeaf.boot()` — the plugin registers itself
 on import, and the core reads that registry once, at boot.
 
@@ -38,7 +41,9 @@ relatively to it.
 
 The draft is saved in the browser's IndexedDB, in a database named `geoleaf-studio`, shortly
 after each change and when the page is hidden. It holds the profile's files and nothing else: no
-token, no key, no credential is ever written there. Where IndexedDB is unavailable (a private
+token or credential of the studio's own is ever written there. An access key carried by a source
+or basemap address is kept as it stands in the profile, since the profile will publish it — the
+studio warns when one is typed. Where IndexedDB is unavailable (a private
 window in some browsers), the studio works and keeps the draft as long as the page lives.
 
 ## Taking a profile out of the studio
@@ -75,7 +80,9 @@ The order makes a cut at any request harmless: data files first — a file the p
 still reads is never overwritten, its new content gets a name of its own (`<name>-<8 hex
 digits>.<ext>`) —, then the source files, the new bundle, and `profile.json` last. Until
 `profile.json` is written, the application keeps reading the profile it had. A precompressed
-copy (`<file>.gz`) the server holds is rewritten after its file. Files the new profile no longer
+copy (`<file>.gz`) the server holds is rewritten after its file and before `profile.json`; only
+the copy of `profile.json` itself comes after it, and a refusal there is reported as such, since
+browsers that read the copy still see the previous profile. Files the new profile no longer
 reads are listed afterwards, and deleted only on confirmation.
 
 ## Configuration (`modules.studio.*`)
@@ -98,7 +105,7 @@ integrator cannot find.
 | Member    | Description                                                                                                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `open()`  | Opens the studio, loading it on the first call; a draft saved by an earlier visit is offered back. Resolves to `false` when `enabled` is `false` or the studio could not load. |
-| `close()` | Closes the studio. The draft is saved first and offered back at the next opening.                                                                                              |
+| `close()` | Closes the studio, then writes the draft, which is offered back at the next opening.                                                                                           |
 
 ## Keyboard
 

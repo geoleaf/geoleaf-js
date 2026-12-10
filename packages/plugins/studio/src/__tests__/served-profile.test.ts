@@ -5,6 +5,7 @@
  * A server in memory answers `fetch`; the walk must ask for what the core would read — no more:
  * every file it requests is listed and compared.
  */
+import { MAX_FILE_BYTES } from "../domain/assets.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listServedProfiles, readServedProfile } from "../adapters/served-profile.js";
@@ -160,6 +161,20 @@ describe("readServedProfile", () => {
         expect(result.kind).toBe("opened");
         // The sprite is named relative to the application, not to that server: not read.
         expect(requested.some((url) => url.endsWith("/icons/sprite.svg"))).toBe(false);
+    });
+
+    it("refuses a profile past the byte limits by its true reason", async () => {
+        configure({ "data.profilesBasePath": "../profiles" });
+        serveAt(`${location.origin}/profiles/demo/`);
+        const heavy = new Uint8Array(MAX_FILE_BYTES + 1);
+        const plain = fetch;
+        vi.stubGlobal("fetch", (input: string) =>
+            input.endsWith("/sites.geojson") ? Promise.resolve(new Response(heavy)) : plain(input)
+        );
+        expect(await readServedProfile("demo", deps())).toEqual({
+            kind: "refused",
+            reason: "too-large",
+        });
     });
 
     it("refuses a folder without profile.json", async () => {

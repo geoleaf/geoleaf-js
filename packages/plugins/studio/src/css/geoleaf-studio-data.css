@@ -4,8 +4,8 @@
  * https://geoleaf.dev
  */
 
-/* Core tokens only (`--gl-*`), and the studio's own alias of one of them, set on the window by
-   `geoleaf-studio.css`: the studio follows the host's light or dark theme and has none of its own. */
+/* Core tokens only (`--gl-*`): the studio follows the host's light or dark theme and has none of
+   its own. */
 
 .gl-studio-subtitle {
     margin: 1rem 0 0.25rem;
@@ -14,10 +14,12 @@
 
 /* A plugin a layer needs: said in words, the border only repeats it. */
 .gl-studio-badge {
-    display: inline-block;
-    margin: 0.25rem 0;
+    /* On its own line, fitted to its text: inline, it sat against the button beside it. */
+    display: block;
+    width: fit-content;
+    margin: 0.5rem 0;
     padding: 0.125rem 0.5rem;
-    border: 1px solid var(--gl-studio-field-border);
+    border: 1px solid var(--gl-color-border-field);
     border-left: 4px solid var(--gl-color-accent-text);
     border-radius: 4px;
     background: var(--gl-color-bg-surface);
@@ -28,7 +30,7 @@
 .gl-studio-drop {
     margin: 0.75rem 0;
     padding: 0.75rem;
-    border: 2px dashed var(--gl-studio-field-border);
+    border: 2px dashed var(--gl-color-border-field);
     border-radius: 6px;
     background: var(--gl-color-bg-surface);
 }
@@ -64,6 +66,8 @@
 
 .gl-studio-inspector {
     margin-top: 1rem;
+    /* A narrow panel scrolls the table rather than cut its headings mid-word. */
+    overflow-x: auto;
 }
 
 .gl-studio-table {
@@ -81,10 +85,19 @@
 .gl-studio-table th,
 .gl-studio-table td {
     padding: 0.25rem 0.5rem;
-    border-bottom: 1px solid var(--gl-studio-field-border);
+    border-bottom: 1px solid var(--gl-color-border-field);
     text-align: left;
     vertical-align: top;
     overflow-wrap: anywhere;
+}
+
+/* Headings, names, types and counts stay whole words — the table scrolls instead; only the
+   list of values, free text, may break anywhere. */
+.gl-studio-table th,
+.gl-studio-table td:nth-child(2),
+.gl-studio-table td:nth-child(3) {
+    overflow-wrap: normal;
+    white-space: nowrap;
 }
 
 .gl-studio-source-form {
@@ -105,7 +118,7 @@
 .gl-studio-wizard {
     margin: 0.75rem 0 1rem;
     padding: 0.75rem;
-    border: 1px solid var(--gl-studio-field-border);
+    border: 1px solid var(--gl-color-border-field);
     border-radius: 4px;
 }
 

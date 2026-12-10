@@ -112,6 +112,8 @@ describe("STM-06 — a dangerous address typed for a source or a basemap", () =>
         schedule: () => undefined,
         flush: () => Promise.resolve(),
         forget: () => Promise.resolve(),
+        hold: () => undefined,
+        release: () => undefined,
     };
     const noop = (): void => undefined;
     let parts: ShellParts;
@@ -224,6 +226,8 @@ describe("STM-09 — an address that carries a key", () => {
         schedule: () => undefined,
         flush: () => Promise.resolve(),
         forget: () => Promise.resolve(),
+        hold: () => undefined,
+        release: () => undefined,
     };
     const noop = (): void => undefined;
     const SECRET = "s3cr3t-T0K3N";

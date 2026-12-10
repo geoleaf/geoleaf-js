@@ -345,6 +345,8 @@ describe("the window's forms, through the controller", () => {
             schedule: noop,
             flush: () => Promise.resolve(),
             forget: () => Promise.resolve(),
+            hold: () => undefined,
+            release: () => undefined,
         };
         const controller = createController(parts, autosave, createMemoryAssetStore(), draft);
         const tab = (label: string): HTMLElement =>

@@ -72,6 +72,34 @@ function isAimedAtHost(container: HTMLElement, target: EventTarget | null): bool
 }
 
 /**
+ * The traps active on the page, oldest first, and the key events one of them already took.
+ *
+ * 🛑 Shared through the page, not held by this module: this library is inlined into every
+ * plugin, so each bundle has its own copy of this file. A dialog of one plugin opened over the
+ * window of another — or two dialogs of the same one — must still agree on which trap is on top.
+ */
+interface TrapRegistry {
+    readonly traps: object[];
+    readonly handled: WeakSet<Event>;
+}
+
+const REGISTRY_KEY = Symbol.for("geoleaf.host-runtime.focus-traps");
+
+function isRegistry(value: unknown): value is TrapRegistry {
+    return typeof value === "object" && value !== null && "traps" in value && "handled" in value;
+}
+
+function registry(): TrapRegistry {
+    // Every plugin bundle carries its own copy of this module: the registry they share is
+    // hung on the document, under a symbol of the global registry.
+    const held: unknown = Reflect.get(document, REGISTRY_KEY);
+    if (isRegistry(held)) return held;
+    const fresh: TrapRegistry = { traps: [], handled: new WeakSet() };
+    Reflect.set(document, REGISTRY_KEY, fresh);
+    return fresh;
+}
+
+/**
  * A keyboard focus trap that can be switched on and off.
  *
  * While active, Tab and Shift+Tab cycle within the container and Escape fires the configured
@@ -85,7 +113,9 @@ export interface FocusTrap {
 
 /**
  * Traps keyboard focus within `container`.
- * Tab / Shift+Tab cycle through focusable children; Escape fires `onEscape`. When the focus has
+ * Tab / Shift+Tab cycle through focusable children; Escape fires `onEscape`. Only the trap
+ * activated last answers a key: Escape in a dialog opened over another closes that dialog alone,
+ * and the one under it answers again once it is gone. When the focus has
  * left the container without the user moving it — the focused control was disabled or removed,
  * and the browser dropped the focus to `<body>` — the next Tab brings it back to the first
  * element (the last one with Shift) instead of letting it walk into the page. A key whose target
@@ -94,6 +124,8 @@ export interface FocusTrap {
  */
 export function createFocusTrap(container: HTMLElement, onEscape?: () => void): FocusTrap {
     let previousFocus: Element | null = null;
+    /** This trap's place in the page's registry while it is active. */
+    const token = {};
 
     function getFocusable(): HTMLElement[] {
         return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
@@ -102,7 +134,11 @@ export function createFocusTrap(container: HTMLElement, onEscape?: () => void): 
     }
 
     function onKeyDown(e: KeyboardEvent): void {
+        const { traps, handled } = registry();
+        // Another trap is on top, or one already took this key: it is not ours.
+        if (traps[traps.length - 1] !== token || handled.has(e)) return;
         if (isAimedAtHost(container, e.target)) return;
+        handled.add(e);
         if (e.key === "Escape") {
             e.preventDefault();
             onEscape?.();
@@ -144,11 +180,16 @@ export function createFocusTrap(container: HTMLElement, onEscape?: () => void): 
     return {
         activate() {
             previousFocus = document.activeElement;
+            const { traps } = registry();
+            if (!traps.includes(token)) traps.push(token);
             document.addEventListener("keydown", onKeyDown);
             const focusable = getFocusable();
             focusable[0]?.focus();
         },
         deactivate() {
+            const { traps } = registry();
+            const at = traps.indexOf(token);
+            if (at >= 0) traps.splice(at, 1);
             document.removeEventListener("keydown", onKeyDown);
             if (previousFocus instanceof HTMLElement) previousFocus.focus();
             previousFocus = null;

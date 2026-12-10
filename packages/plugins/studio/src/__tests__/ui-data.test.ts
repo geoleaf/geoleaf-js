@@ -2,6 +2,7 @@
  * @geoleaf-plugins/studio — the Data tab: import, source, inspector, outcome
  * © 2026 Mattieu Pottier — MIT License
  */
+import { renderDataTab } from "../ui/data-tab.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createController, type Controller } from "../app/controller.js";
@@ -14,6 +15,8 @@ const autosave: Autosave = {
     schedule: () => undefined,
     flush: () => Promise.resolve(),
     forget: () => Promise.resolve(),
+    hold: () => undefined,
+    release: () => undefined,
 };
 const noop = (): void => undefined;
 
@@ -135,6 +138,16 @@ describe("the source form", () => {
         return form;
     }
 
+    it("refuses a mapping block name that is no identifier, by its message, without throwing", async () => {
+        const form = fill("dataUrl", "https://example.org/items.json");
+        form.querySelector<HTMLInputElement>("#gl-studio-src-sites-mapping")!.value =
+            "nom invalide !";
+        form.requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        expect(parts.panel.textContent).toContain("studio.id.invalid");
+        expect(controller.hasHistory()).toBe(false);
+    });
+
     it("refuses a javascript: address as typed, tied to the field, and writes nothing", async () => {
         fill("dataUrl", "javascript:alert(1)").requestSubmit();
         await new Promise((resolve) => setTimeout(resolve, 5));
@@ -162,6 +175,30 @@ describe("the source form", () => {
         expect(parts.panel.querySelector("#gl-studio-src-sites-rt")).not.toBeNull();
     });
 
+    it("says there is nothing to change when the same source is declared again", async () => {
+        fill("dataUrl", "https://example.org/items.json").requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        fill("dataUrl", "https://example.org/items.json").requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        const outcome = parts.panel.querySelector("#gl-studio-src-sites-outcome")!;
+        expect(outcome.textContent).toBe("studio.source.unchanged");
+    });
+
+    it("says the realtime outcome under the realtime form, not under the source", async () => {
+        fill("dataUrl", "https://example.org/items.json").requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        const rt = parts.panel.querySelector<HTMLFormElement>("#gl-studio-src-sites-rt")!;
+        rt.querySelector<HTMLInputElement>("#gl-studio-src-sites-rt-url")!.value =
+            "https://example.org/feed";
+        rt.requestSubmit();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        const below = parts.panel.querySelector("#gl-studio-src-sites-rt-outcome")!;
+        expect(below.textContent).toBe("studio.realtime.set");
+        expect(
+            parts.panel.querySelector("#gl-studio-src-sites-outcome")!.textContent
+        ).not.toContain("studio.realtime");
+    });
+
     it("shows only the fields of the chosen kind", () => {
         fill("ogcApi", "");
         const hidden = (name: string): boolean =>
@@ -179,5 +216,90 @@ describe("the icons tab", () => {
         await pick("sprite.svg", "<svg/>");
         expect(parts.panel.textContent).toContain("studio.import.badSvg");
         expect(bytes.keys).toEqual([]);
+    });
+});
+
+describe("the source in place", () => {
+    it("names a FlatGeobuf file of the profile by its name, as the other files", () => {
+        const panel = document.createElement("div");
+        renderDataTab(
+            panel,
+            {
+                layerId: "routes",
+                config: { plugin: "flatgeobuf", data: { url: "layers/routes/data/routes.fgb" } },
+                assets: [],
+                canConvert: false,
+                report: null,
+                busy: false,
+                sourceReport: null,
+                sourceBusy: false,
+                startMisses: null,
+            },
+            () => undefined,
+            () => undefined
+        );
+        expect(panel.querySelector(".gl-studio-source code")?.textContent).toBe("routes.fgb");
+        const badges = panel.querySelectorAll(".gl-studio-badge");
+        expect(badges.length).toBe(1);
+    });
+});
+
+describe("taking the data away", () => {
+    it("offers it once there is data, and undo gives it back", async () => {
+        const remove = () =>
+            [...parts.panel.querySelectorAll("button")].find(
+                (b) => b.textContent === "studio.data.remove"
+            );
+        expect(remove()).toBeUndefined();
+        await pick("Sites.geojson", COLLECTION);
+        remove()!.click();
+        expect(controller.draft().assets.size).toBe(0);
+        expect(parts.panel.textContent).toContain("studio.data.noSource");
+        controller.undo();
+        expect(controller.draft().assets.size).toBe(1);
+    });
+});
+
+describe("the view the profile's map starts on", () => {
+    const ARGENTINA = {
+        bounds: [
+            [-55, -75],
+            [-21, -53],
+        ],
+    };
+
+    beforeEach(() => {
+        document.body.replaceChildren();
+        parts = buildShell(document.body, {
+            newProfile: noop,
+            openProfile: noop,
+            undo: noop,
+            redo: noop,
+            close: noop,
+        });
+        controller = createController(
+            parts,
+            autosave,
+            createMemoryAssetStore(),
+            addLayer("sites").apply(createEmptyDraft("demo", ARGENTINA))
+        );
+        go(["layers", "sites", "data"]);
+    });
+
+    it("offers to start on data imported outside it, and writes bounds that show it", async () => {
+        expect(parts.panel.textContent).not.toContain("studio.data.startMisses");
+        await pick("Sites.geojson", COLLECTION);
+        expect(parts.panel.textContent).toContain("studio.data.startMisses");
+        const button = [...parts.panel.querySelectorAll("button")].find(
+            (b) => b.textContent === "studio.data.startOn"
+        )!;
+        button.click();
+        const profile = controller.draft().files.get("profile.json")!;
+        // A single point still gets an area: the core bounds the navigation by it.
+        expect(profile.overrides.get("/map/bounds")).toEqual([
+            [47.95, 1.95],
+            [48.05, 2.05],
+        ]);
+        expect(parts.panel.textContent).not.toContain("studio.data.startMisses");
     });
 });

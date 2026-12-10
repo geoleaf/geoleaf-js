@@ -7,7 +7,11 @@ import "fake-indexeddb/auto";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createIndexedDbAssetStore, createIndexedDbStore } from "../adapters/indexeddb-store.js";
+import {
+    canKeepBytes,
+    createIndexedDbAssetStore,
+    createIndexedDbStore,
+} from "../adapters/indexeddb-store.js";
 import { addLayer } from "../domain/commands/structure.js";
 import { createEmptyDraft } from "../domain/draft.js";
 import { type DraftSnapshot, toSnapshot } from "../domain/snapshot.js";
@@ -89,6 +93,37 @@ describe("autosave", () => {
         expect(store.writes).toHaveLength(0);
         expect(store.value).toBeUndefined();
     });
+
+    it("holds: neither the delay nor a flush overwrites the stored draft until released", async () => {
+        vi.useFakeTimers();
+        const store = memory();
+        store.value = toSnapshot(createEmptyDraft("offered"));
+        const autosave = createAutosave(store, () => undefined, 100);
+        autosave.hold();
+        autosave.schedule(createEmptyDraft("edited"));
+        await vi.advanceTimersByTimeAsync(200);
+        await autosave.flush();
+        expect(store.writes).toHaveLength(0);
+        expect((store.value as DraftSnapshot | undefined)?.id).toBe("offered");
+        // Released keeping the change: written after the delay.
+        autosave.release(true);
+        await vi.advanceTimersByTimeAsync(200);
+        expect((store.value as DraftSnapshot | undefined)?.id).toBe("edited");
+    });
+
+    it("releases dropping the change: the stored draft stays as it was", async () => {
+        vi.useFakeTimers();
+        const store = memory();
+        store.value = toSnapshot(createEmptyDraft("offered"));
+        const autosave = createAutosave(store, () => undefined, 100);
+        autosave.hold();
+        autosave.schedule(createEmptyDraft("edited"));
+        autosave.release(false);
+        await vi.advanceTimersByTimeAsync(200);
+        await autosave.flush();
+        expect(store.writes).toHaveLength(0);
+        expect((store.value as DraftSnapshot | undefined)?.id).toBe("offered");
+    });
 });
 
 describe("restoreDraft", () => {
@@ -130,6 +165,28 @@ describe("the IndexedDB store", () => {
             "version",
         ]);
         await store.clear();
+    });
+});
+
+describe("whether IndexedDB keeps bytes", () => {
+    it("says yes where a Blob is written and read back, and leaves nothing behind", async () => {
+        expect(await canKeepBytes(indexedDB)).toBe(true);
+        const bytes = createIndexedDbAssetStore(indexedDB);
+        expect(await bytes.get("probe")).toBeUndefined();
+    });
+
+    it("says no, without throwing, where the store fails — a private window's IndexedDB", async () => {
+        // Opens, then fails on the write: what WebKit's ephemeral storage does with a Blob.
+        const failing = {
+            open: () => {
+                const request: { onsuccess?: () => void; onerror?: () => void; error: Error } = {
+                    error: new Error("IndexedDB transaction failed"),
+                };
+                setTimeout(() => request.onerror?.());
+                return request;
+            },
+        } as unknown as IDBFactory;
+        expect(await canKeepBytes(failing)).toBe(false);
     });
 });
 

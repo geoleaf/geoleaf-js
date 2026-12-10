@@ -24,6 +24,7 @@ const langStudioFr = {
     "studio.action.removeLayer": "Retirer la couche",
     "studio.action.removeModule": "Retirer le module",
     "studio.new.confirmTitle": "Commencer un nouveau profil ?",
+    "studio.open.confirmTitle": "Ouvrir un autre profil ?",
     "studio.new.confirmText":
         "Le brouillon en cours sera remplacé. Ses modifications ne pourront pas être annulées.",
     "studio.new.confirm": "Remplacer le brouillon",
@@ -54,12 +55,14 @@ const langStudioFr = {
     "studio.form.layerId": "Identifiant de la couche",
     "studio.form.moduleId": "Identifiant du module",
     "studio.form.idHelp":
-        "Lettres minuscules, chiffres et tirets ; il devient un nom de dossier ou de fichier.",
+        "Lettres minuscules, chiffres, tirets et tirets bas ; il devient un nom de dossier ou de fichier.",
+    "studio.form.moduleIdHelp":
+        "Choisissez un module de la liste ou saisissez son identifiant ; il nomme son fichier de configuration.",
     "studio.form.layerLabel": "Nom affiché (facultatif)",
     "studio.form.layerThemes": "Thèmes qui montrent la couche",
     "studio.form.layerNoTheme":
         "Le profil ne déclare aucun thème : la couche suit sa visibilité par défaut.",
-    "studio.style.defaultLabel": "Style par défaut",
+    "studio.style.defaultLabel": "Style 1",
     "studio.panel.layerKeys":
         "La source se déclare dans l'onglet Données, les styles dans l'onglet Styles.",
     "studio.cmd.styleRules": "règles du style {path}",
@@ -96,6 +99,8 @@ const langStudioFr = {
     "studio.preview.unavailable":
         "Cette application ne permet pas de créer une couche à la volée : pas d'aperçu.",
     "studio.preview.failed": "La carte n'a pas pu dessiner l'aperçu.",
+    "studio.preview.boundsLifted":
+        "Les données sont hors de l'emprise où la carte de l'application peut se déplacer : cette limite est levée pendant l'aperçu, et rendue quand il est retiré.",
     "studio.assist.title": "Assistants",
     "studio.assist.help":
         "Un assistant remplace les règles ou le bloc gradué du style, en une seule étape que l'annulation défait.",
@@ -116,6 +121,8 @@ const langStudioFr = {
     "studio.assist.colorFrom": "Couleur de la première classe",
     "studio.assist.colorTo": "Couleur de la dernière classe",
     "studio.assist.graduate": "Écrire le bloc gradué",
+    "studio.assist.fieldMissing": "Choisir le champ numérique à classer.",
+    "studio.assist.countMissing": "Indiquer le nombre de classes, de 2 à 9.",
     "studio.assist.joinHere":
         "La carte calcule les classes au chargement, par la capacité de jointure : elle est chargée ici, et doit l'être chez l'application qui lira ce profil.",
     "studio.assist.joinMissing":
@@ -144,6 +151,8 @@ const langStudioFr = {
         "Identifiant refusé : lettres minuscules, chiffres, tirets et tirets bas seulement, en commençant par une lettre ou un chiffre.",
     "studio.id.taken": "Cet identifiant existe déjà dans le profil.",
     "studio.cmd.setValue": "valeur de {key}",
+    "studio.cmd.removeLayerData": "données de {id} retirées",
+    "studio.cmd.startOn": "vue de départ sur les données",
     "studio.cmd.switchOff": "retrait de {key}",
     "studio.panel.loading": "Chargement du formulaire…",
     "studio.panel.noForm": "Aucun formulaire pour ce fichier.",
@@ -166,7 +175,7 @@ const langStudioFr = {
     "studio.param.addElement": "Ajouter un élément",
     "studio.param.newKey": "Clé du nouvel élément",
     "studio.param.keyInvalid":
-        "Clé refusée : lettres, chiffres, tirets et soulignés, en commençant par une lettre ou un chiffre.",
+        "Clé refusée : lettres, chiffres, tirets et tirets bas, en commençant par une lettre ou un chiffre.",
     "studio.param.reloadNotice":
         "Les modifications de ce fichier prendront effet au rechargement du profil.",
     "studio.filter.search": "Rechercher un paramètre",
@@ -207,6 +216,8 @@ const langStudioFr = {
     "studio.import.refused.pmtiles":
         "Format non lu comme couche (.{ext}) : des tuiles se déclarent en fond de carte ou par leur lien.",
     "studio.import.refused.unknown": "Format non lu par la carte (.{ext}).",
+    "studio.import.refused.noExtension":
+        "Ce fichier n'a pas d'extension : nommez-le en .geojson, .json ou .fgb pour qu'il soit lu.",
     "studio.import.refused.notSvg": "Le sprite d'icônes est un fichier SVG.",
     "studio.import.needsFileImport":
         "Le format .{ext} se convertit par le plugin file-import, que cette application n'installe pas.",
@@ -218,7 +229,6 @@ const langStudioFr = {
     "studio.import.needsMapping":
         "Ce JSON n'est pas du GeoJSON : déclarez un bloc de mapping pour que la carte le lise.",
     "studio.import.notFlatGeobuf": "Ce fichier .fgb n'est pas un FlatGeobuf.",
-    "studio.import.requiresPlugin": "Cette donnée exige le plugin {plugin}.",
     "studio.import.convertFailed": "La conversion n'a produit aucune entité. {detail}",
     "studio.import.converterSaid": "Conversion : {text}",
     "studio.import.badSvg": "Ce fichier n'est pas un SVG lisible.",
@@ -227,6 +237,10 @@ const langStudioFr = {
     "studio.data.current": "Source actuelle",
     "studio.data.noSource": "Aucune source déclarée.",
     "studio.data.requires": "Requis : plugin {plugin}",
+    "studio.data.remove": "Retirer les données de la couche",
+    "studio.data.startMisses":
+        "Ces données sont hors de la vue où la carte du profil démarre : à l'ouverture, rien ne sera à l'écran.",
+    "studio.data.startOn": "Démarrer la carte sur ces données",
     "studio.data.import": "Importer un fichier de données (ou le déposer ici)",
     "studio.data.formats":
         "GeoJSON et FlatGeobuf lus tels quels ; GPX, KML, KMZ, CSV, TSV et TopoJSON convertis en GeoJSON. 50 Mo au plus.",
@@ -242,6 +256,7 @@ const langStudioFr = {
     "studio.icons.current": "Sprite du profil : {path}",
     "studio.icons.none": "Aucun sprite d'icônes.",
     "studio.icons.declare": "La carte le lit par icons.spriteUrl du module taxonomy.",
+    "studio.icons.remove": "Retirer le sprite",
     "studio.icons.import": "Importer le sprite d'icônes (SVG), ou le déposer ici",
     "studio.icons.formats": "Un fichier SVG, assaini à l'import.",
     "studio.inspect.title": "Contenu des données",
@@ -277,6 +292,7 @@ const langStudioFr = {
     "studio.source.test": "Tester la connexion",
     "studio.source.declare": "Déclarer cette source",
     "studio.source.declared": "Source déclarée.",
+    "studio.source.unchanged": "Rien à changer : cette source est déjà déclarée.",
     "studio.url.empty": "Indiquez une adresse.",
     "studio.url.chars": "L'adresse contient des espaces ou des caractères de contrôle.",
     "studio.url.relative": "Indiquez une adresse complète, qui commence par https://.",
@@ -307,11 +323,16 @@ const langStudioFr = {
     "studio.realtime.every": "Intervalle, en secondes",
     "studio.realtime.apply": "Activer le temps réel",
     "studio.realtime.remove": "Retirer le temps réel",
-    "studio.realtime.set": "Temps réel activé : la couche demande le greffon realtime-layer.",
+    "studio.realtime.set": "Temps réel activé : la couche demande le plugin realtime-layer.",
     "studio.realtime.removed": "Temps réel retiré.",
+    "studio.realtime.unchanged": "Rien à changer : le temps réel est déjà dans cet état.",
     "studio.basemap.title": "Ajouter un fond de carte",
     "studio.basemap.preset": "Fond prêt à l'emploi",
     "studio.basemap.terms": "Attribution : {attribution}. Conditions : {licence}.",
+    "studio.basemap.licence.osm":
+        "ODbL — la politique d'usage des tuiles de la Fondation OpenStreetMap s'applique",
+    "studio.basemap.licence.ign-plan": "Licence Ouverte Etalab 2.0",
+    "studio.basemap.licence.ign-ortho": "Licence Ouverte Etalab 2.0",
     "studio.basemap.addPreset": "Ajouter ce fond",
     "studio.basemap.kind": "Ce que vous avez",
     "studio.basemap.kind.xyz": "Modèle de tuiles ({z}/{x}/{y})",
@@ -336,7 +357,7 @@ const langStudioFr = {
         "La description du service déclare un type de document ou des entités : elle est refusée.",
     "studio.caps.badXml": "La réponse n'est pas un XML lisible.",
     "studio.caps.exception": "Le service a répondu par une erreur au lieu de sa description.",
-    "studio.caps.unknown": "La réponse n'est pas la description d'un service WMS, WMTS ou WFS.",
+    "studio.caps.unknown": "La réponse n'est pas la description d'un service WMS ou WMTS.",
     "studio.caps.truncated": "La liste des couches a été coupée : le service en propose davantage.",
     "studio.caps.otherService": "Cette adresse décrit un service {service}, pas celui choisi.",
     "studio.caps.read": "Service lu : {n} couches proposées.",
@@ -348,7 +369,6 @@ const langStudioFr = {
     "studio.open.confirm": "Remplacer le brouillon",
     "studio.open.done": "Profil {id} ouvert.",
     "studio.open.failed": "Le profil n'a pas pu être lu.",
-    "studio.open.tooLarge": "Archive trop lourde pour un profil.",
     "studio.open.too-large": "Profil trop lourd : au-delà des plafonds du studio.",
     "studio.open.no-profile": "Aucun profile.json à la racine.",
     "studio.open.zip.not-a-zip": "Ce fichier n'est pas une archive zip.",
@@ -376,7 +396,19 @@ const langStudioFr = {
     "studio.validate.summary": "{errors} erreur(s), {warnings} avertissement(s).",
     "studio.check.error": "Erreur",
     "studio.check.warning": "Avertissement",
-    "studio.check.schema": "non conforme au schéma ({detail})",
+    "studio.schema.required": "champ requis : {detail}",
+    "studio.schema.requireOne": "déclarer l'un de ces champs : {detail}",
+    "studio.schema.noForm": "aucune des formes permises ne convient à cette valeur",
+    "studio.schema.type": "type attendu : {detail}",
+    "studio.schema.enum": "valeur hors de la liste permise : {detail}",
+    "studio.schema.additional": "clé inconnue du schéma : {detail}",
+    "studio.schema.range": "valeur hors bornes : {detail}",
+    "studio.schema.minLength": "texte trop court : {detail} caractère(s) au moins",
+    "studio.schema.maxLength": "texte trop long : {detail} caractère(s) au plus",
+    "studio.schema.minItems": "liste trop courte : {detail} élément(s) au moins",
+    "studio.schema.maxItems": "liste trop longue : {detail} élément(s) au plus",
+    "studio.schema.pattern": "forme du texte non reconnue",
+    "studio.schema.invalid": "non conforme au schéma ({detail})",
     "studio.check.type": "type attendu : {detail}",
     "studio.check.enum": "valeur hors de la liste ({detail})",
     "studio.check.range": "valeur hors bornes ({detail})",
@@ -392,6 +424,9 @@ const langStudioFr = {
     "studio.check.root-path": "chemin absolu vers le serveur de l'application",
     "studio.check.heavy-file": "fichier lourd : {detail}",
     "studio.check.heavy-profile": "profil lourd : {detail}",
+    "studio.check.start-view": "aucune donnée dans la vue de départ de la carte",
+    "studio.check.title-field":
+        "titre de fiche {detail} : déclarer ce champ dans attributes.fields, sinon la fiche s'ouvre sans titre",
     "studio.export.unchecked": "L'export valide le profil d'abord.",
     "studio.export.ready": "Le profil est valide : il peut sortir du studio.",
     "studio.export.blocked":
@@ -407,9 +442,17 @@ const langStudioFr = {
     "studio.publish.written": "{path} écrit",
     "studio.publish.failed": "{path} refusé par le serveur",
     "studio.publish.done": "Profil publié : {count} fichier(s) écrit(s).",
+    "studio.publish.started": "Publication de {total} fichier(s)…",
+    "studio.publish.progress": "Publication : {done} fichier(s) sur {total} écrit(s).",
+    "studio.publish.doneKept":
+        "Profil publié : {count} fichier(s) écrit(s), {kept} donnée(s) déjà à jour laissée(s) en place.",
     "studio.publish.stopped": "Publication arrêtée sur {path} ; le profil servi reste entier.",
+    "studio.publish.stoppedAfterProfile":
+        "profile.json est publié, mais sa copie compressée {path} a été refusée : les navigateurs qui la lisent voient encore l'ancien profil. Republier.",
+    "studio.publish.planFailed":
+        "Publication impossible, rien n'a été écrit : le serveur n'a pas pu être lu ({reason}).",
     "studio.publish.otherTitle": "Remplacer un autre profil ?",
-    "studio.publish.otherText": "Le serveur sert ici le profil {id}.",
+    "studio.publish.otherText": "Le serveur sert ici le profil « {id} ».",
     "studio.publish.replace": "Publier quand même",
     "studio.publish.orphans": "{count} fichier(s) ne sont plus lus par le profil publié :",
     "studio.publish.clean": "Nettoyer…",

@@ -112,10 +112,18 @@ function folderReader(root: URL): (path: string) => Promise<Uint8Array | null> {
         const bytes = new Uint8Array(await response.arrayBuffer());
         total += bytes.byteLength;
         if (bytes.byteLength > MAX_FILE_BYTES || total > MAX_PROFILE_BYTES) {
-            throw new Error("Profile too large");
+            throw new ServedTooLargeError();
         }
         return bytes;
     };
+}
+
+/** A served profile past the byte limits of a draft — refused by its true reason. */
+class ServedTooLargeError extends Error {
+    constructor() {
+        super("Profile too large");
+        this.name = "ServedTooLargeError";
+    }
 }
 
 function parse(bytes: Uint8Array | null): JsonObject | undefined {
@@ -184,6 +192,15 @@ async function readLayers(
  * @returns What opening produced.
  */
 export async function readServedProfile(profileId: string, deps: OpenDeps): Promise<OpenResult> {
+    try {
+        return await readServedFolder(profileId, deps);
+    } catch (error) {
+        if (error instanceof ServedTooLargeError) return { kind: "refused", reason: "too-large" };
+        throw error;
+    }
+}
+
+async function readServedFolder(profileId: string, deps: OpenDeps): Promise<OpenResult> {
     const base = `${readProfilesBasePath()}/${encodeURIComponent(profileId)}/`;
     const root = new URL(base, document.baseURI);
     const { entries, take } = walker(folderReader(root));

@@ -80,6 +80,11 @@ describe("removing a style", () => {
         const d = draft();
         expect(removeStyle("sites", "default").apply(d)).toBe(d);
     });
+
+    it("changes nothing for a style the layer does not have", () => {
+        const d = draft();
+        expect(removeStyle("sites", "nowhere").apply(d)).toBe(d);
+    });
 });
 
 describe("the default style and the style of a theme", () => {

@@ -152,6 +152,7 @@ describe("publication order — a cut anywhere leaves a whole profile", () => {
         const before = server.log.length;
         const { plan } = await publishAll(server, "v2", '{"v":1}');
         expect(plan.renamed.size).toBe(0);
+        expect(plan.unchanged).toBe(1);
         expect(server.log.slice(before).filter((l) => l.includes("/data/"))).toEqual([]);
         expect(servedProfile(server.files).missing).toEqual([]);
     });

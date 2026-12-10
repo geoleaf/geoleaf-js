@@ -60,10 +60,21 @@ export function createMemoryAssetStore(): AssetStore {
 export interface Autosave {
     /** Records the draft to save; restarts the delay. */
     schedule(draft: ProfileDraft): void;
-    /** Writes the pending draft now, if any. Resolves once written. */
+    /** Writes the pending draft now, if any. Resolves once written, or once a failure is reported. */
     flush(): Promise<void>;
     /** Drops any pending draft and erases the stored one. */
     forget(): Promise<void>;
+    /**
+     * Keeps the stored draft as it is until {@link Autosave.release}: changes are still recorded,
+     * but neither the delay nor a flush writes them. Holds while a stored draft is offered back,
+     * so that work done before the answer cannot overwrite it.
+     */
+    hold(): void;
+    /**
+     * Ends a hold. The pending draft is then written after the usual delay, or dropped when
+     * `keepPending` is `false`.
+     */
+    release(keepPending: boolean): void;
 }
 
 /** Default delay between the last change and the write. */
@@ -84,6 +95,7 @@ export function createAutosave(
 ): Autosave {
     let pending: ProfileDraft | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let held = false;
 
     const cancelTimer = (): void => {
         if (timer !== null) clearTimeout(timer);
@@ -92,7 +104,7 @@ export function createAutosave(
     const flush = async (): Promise<void> => {
         cancelTimer();
         const draft = pending;
-        if (!draft) return;
+        if (!draft || held) return;
         try {
             await store.write(toSnapshot(draft));
             if (pending === draft) pending = null;
@@ -104,13 +116,22 @@ export function createAutosave(
         schedule(draft) {
             pending = draft;
             cancelTimer();
-            timer = setTimeout(() => void flush(), delayMs);
+            if (!held) timer = setTimeout(() => void flush(), delayMs);
         },
         flush,
         async forget() {
             cancelTimer();
             pending = null;
             await store.clear();
+        },
+        hold() {
+            held = true;
+            cancelTimer();
+        },
+        release(keepPending) {
+            held = false;
+            if (!keepPending) pending = null;
+            else if (pending) timer = setTimeout(() => void flush(), delayMs);
         },
     };
 }

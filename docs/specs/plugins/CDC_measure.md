@@ -4,14 +4,16 @@ title: measure — la mesure éphémère, et ses annotations
 plugin_id: measure
 package: "@geoleaf-plugins/measure"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d1ff6843f
-date: 05 décembre 2026
+verifie_contre: f59ffa03d
+date: 10 décembre 2026
 ---
 
 # measure — la mesure éphémère, et ses annotations
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/measure` ·
 **Code :** `packages/plugins/measure/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — measure 1.0.17. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >

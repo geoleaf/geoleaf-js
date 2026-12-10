@@ -19,6 +19,7 @@ import type { DraftFile } from "../domain/draft.js";
 import type { JsonValue } from "../domain/json.js";
 import { keyState } from "../domain/materialize.js";
 import { LAYERS_DIR, PROFILE_FILE } from "../domain/paths.js";
+import type { Extent } from "../domain/start-view.js";
 import { ADD_TAB, OVERVIEW_TAB, type TabNode } from "../domain/tree.js";
 import { type Descriptor, entryFor, type Param } from "../services/descriptor.js";
 
@@ -72,6 +73,12 @@ export interface PanelIntents extends AddIntents {
     readonly importLayerFile: (layerId: string, file: File) => void;
     /** Imports the icon sprite. */
     readonly importSprite: (file: File) => void;
+    /** Makes the profile's map start on an extent. */
+    readonly startOn: (extent: Extent) => void;
+    /** Takes a layer's source and data files away. */
+    readonly removeLayerData: (layerId: string) => void;
+    /** Takes the icon sprite away. */
+    readonly removeSprite: (path: string) => void;
     /** Runs what a layer's source form asks for. */
     readonly source: (layerId: string, action: SourceAction) => void;
     /** Runs what the basemap wizard asks for. */
@@ -161,16 +168,7 @@ function renderTab(panel: HTMLElement, view: PanelView, intents: PanelIntents): 
         return null;
     }
     if (view.tab.path) panel.append(pathLine(view.tab.path));
-    if (view.data) {
-        const layerId = view.data.layerId;
-        return renderDataTab(
-            panel,
-            view.data,
-            (file) => intents.importLayerFile(layerId, file),
-            (action) => intents.source(layerId, action)
-        );
-    }
-    if (view.icons) return renderIconsTab(panel, view.icons, intents.importSprite);
+    if (view.data || view.icons) return renderFileTab(panel, view, intents);
     if (top === "plugins" && view.route.length === 2) {
         panel.append(
             removeButton("studio.action.removeModule", () => intents.removeModule(view.tab.id))
@@ -190,6 +188,30 @@ function renderTab(panel: HTMLElement, view: PanelView, intents: PanelIntents): 
     }
     if (view.file) renderForm(panel, view, view.file, intents);
     return null;
+}
+
+/** Fills a layer's Data tab or the icons tab — the tabs that import a file. */
+function renderFileTab(
+    panel: HTMLElement,
+    view: PanelView,
+    intents: PanelIntents
+): HTMLElement | null {
+    if (view.data) {
+        const layerId = view.data.layerId;
+        return renderDataTab(
+            panel,
+            view.data,
+            (file) => intents.importLayerFile(layerId, file),
+            (action) => intents.source(layerId, action),
+            intents.startOn,
+            () => intents.removeLayerData(layerId)
+        );
+    }
+    if (!view.icons) return null;
+    const sprite = view.icons.sprite?.path;
+    return renderIconsTab(panel, view.icons, intents.importSprite, () => {
+        if (sprite) intents.removeSprite(sprite);
+    });
 }
 
 /** Fills the validation or the export tab; `null`, the panel untouched, for any other tab. */

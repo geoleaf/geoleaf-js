@@ -216,7 +216,11 @@ const el = GeoLeaf.Security.createSafeElement("div", {
 
 ### `sanitizeSvgContent(svgContent)`
 
-Parses and sanitises external SVG content: removes scripts, `foreignObject`, `on*` handlers and javascript `href` values.
+Parses and sanitises external SVG content against an allowlist: keeps the drawing, text and filter elements of SVG and the
+addresses it knows, drops scripts, style sheets, `foreignObject`, animations, `on*` handlers and active `href` values.
+No `style` attribute is kept, and none reaches the parser (a `style-src` CSP would report each one): its declarations
+that SVG also reads as presentation attributes (`fill`, `stroke`, `opacity`, `display`…) are written back as those
+attributes, the others are dropped.
 
 **Signature**:
 

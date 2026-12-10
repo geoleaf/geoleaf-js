@@ -23,11 +23,12 @@ import {
     removeModule,
 } from "../domain/commands/structure.js";
 import { ICONS_DIR } from "../domain/assets.js";
-import { layerAssets } from "../domain/commands/source.js";
+import { layerAssets, removeLayerData, removeSprite } from "../domain/commands/source.js";
 import type { ProfileDraft } from "../domain/draft.js";
 import { materialize } from "../domain/materialize.js";
 import { themeIds, themeStyles } from "../domain/layer-files.js";
-import { layerConfigPath } from "../domain/paths.js";
+import { PROFILE_FILE, layerConfigPath } from "../domain/paths.js";
+import { type Extent, dataExtents, startMissesData, startOn } from "../domain/start-view.js";
 import {
     execute,
     modifiedPaths,
@@ -83,6 +84,8 @@ import { renderTabBars, tabElementId, type TabLevel } from "../ui/tabs.js";
 export interface Controller {
     /** Replaces the draft (new profile, resumed draft): history and modifications start over. */
     load(draft: ProfileDraft): void;
+    /** The draft as it stands. */
+    draft(): ProfileDraft;
     undo(): void;
     redo(): void;
     /** Tells whether the draft holds anything undo could take back. */
@@ -145,23 +148,22 @@ export function createController(
         preview: null,
         output: null,
     };
-    ctx.data = createDataActions({
+    // What the data, style and preview actions share: the draft, a way to change it, the bytes of
+    // the data files, and where to report.
+    const actionDeps = {
         draft: () => ctx.session.draft,
-        run: (command) => run(ctx, command),
+        run: (command: Command) => run(ctx, command),
         bytes,
-        report: (route, notices, failed) => report(ctx, route, notices, failed),
-    });
-    ctx.style = createStyleActions({
-        draft: () => ctx.session.draft,
-        run: (command) => run(ctx, command),
-        bytes,
-        report: (route, notices, failed) => report(ctx, route, notices, failed),
-    });
-    ctx.preview = createPreviewActions({
-        draft: () => ctx.session.draft,
-        bytes,
-        report: (route, notices, failed) => report(ctx, route, notices, failed),
-    });
+        report: (route: readonly string[], notices: readonly Notice[], failed: boolean) => {
+            report(ctx, route, notices, failed);
+            // A refusal runs no command, so nothing else redraws: the outcome would wait for the
+            // next change to show under its form.
+            if (failed) draw(ctx);
+        },
+    };
+    ctx.data = createDataActions(actionDeps);
+    ctx.style = createStyleActions(actionDeps);
+    ctx.preview = createPreviewActions(actionDeps);
     ctx.output = createOutputActions({
         draft: () => ctx.session.draft,
         bytes,
@@ -180,6 +182,7 @@ export function createController(
             ctx.reports.clear();
             draw(ctx);
         },
+        draft: () => ctx.session.draft,
         undo: () => step(ctx, undo(ctx.session), "studio.undo.done", false),
         redo: () => step(ctx, redo(ctx.session), "studio.redo.done", true),
         hasHistory: () => ctx.session.past.length > 0 || ctx.session.draft !== ctx.session.origin,
@@ -201,6 +204,8 @@ function draw(ctx: Context, focusRoute?: readonly string[], focusId?: string): v
         modified.some((p) => p === tab.path || (tab.path.endsWith("/") && p.startsWith(tab.path)));
     const navigate = (next: string[]): void => {
         ctx.route = next;
+        // What the status line said belongs to the last action, not to the tab now open.
+        parts.statusLine.textContent = "";
         draw(ctx, next);
     };
     renderTabBars(parts.tabs, {
@@ -234,16 +239,21 @@ function fetchDescriptor(ctx: Context): void {
     );
 }
 
-/** Applies a command, saves, says what was done, redraws on the tab the command leads to. */
-function run(ctx: Context, command: Command, focusId?: string): void {
+/**
+ * Applies a command, saves, says what was done, redraws on the tab the command leads to.
+ *
+ * @returns Whether the draft changed — a command that changes nothing is not a step.
+ */
+function run(ctx: Context, command: Command, focusId?: string): boolean {
     const next = execute(ctx.session, command);
-    if (next === ctx.session) return;
+    if (next === ctx.session) return false;
     ctx.session = next;
     if (command.target) ctx.route = [...command.target];
     ctx.autosave.schedule(next.draft);
     ctx.preview?.sync();
     say(commandLabel(command), ctx.parts);
     draw(ctx, undefined, focusId);
+    return true;
 }
 
 /** Undo or redo, once the domain has computed it; a redone command leads back to its tab. */
@@ -276,6 +286,9 @@ function intentsOf(ctx: Context): PanelIntents {
         }),
         addLayer: (id, options) => run(ctx, addLayer(id, options)),
         removeLayer: (id) => run(ctx, removeLayer(id)),
+        startOn: (extent) => run(ctx, startOn(extent)),
+        removeLayerData: (id) => run(ctx, removeLayerData(id)),
+        removeSprite: (path) => run(ctx, removeSprite(path)),
         addModule: (id) => run(ctx, addModule(id)),
         removeModule: (id) => run(ctx, removeModule(id)),
         setValue: (path, pointer, value, focusId) =>
@@ -313,6 +326,10 @@ function intentsOf(ctx: Context): PanelIntents {
 /** Where the outcome of a layer's source form is kept — apart from its import's. */
 function sourceRoute(layerId: string): string[] {
     return ["layers", layerId, "data", "source"];
+}
+
+function realtimeRoute(layerId: string): string[] {
+    return ["layers", layerId, "data", "realtime"];
 }
 
 /** Marks a tab busy, runs an import, and clears the mark however it ends. */
@@ -444,9 +461,31 @@ function dataViews(ctx: Context): {
             report,
             busy,
             sourceReport: ctx.reports.get(sourceRoute(layerId).join("/")) ?? null,
+            realtimeReport: ctx.reports.get(realtimeRoute(layerId).join("/")) ?? null,
             sourceBusy: ctx.busy.has(sourceRoute(layerId).join("/")),
+            startMisses: missedExtent(draft, layerId),
         },
     };
+}
+
+/** The extent of a layer's data, when the profile's map starts on a view showing none of it. */
+function missedExtent(draft: ProfileDraft, layerId: string): Extent | null {
+    const profile = draft.files.get(PROFILE_FILE);
+    const extents = dataExtents(layerAssets(draft, layerId));
+    if (!profile || extents.length === 0) return null;
+    if (
+        !startMissesData(
+            materialize(profile, () => undefined),
+            extents
+        )
+    )
+        return null;
+    return extents.reduce((a, e): Extent => [
+        Math.min(a[0], e[0]),
+        Math.min(a[1], e[1]),
+        Math.max(a[2], e[2]),
+        Math.max(a[3], e[3]),
+    ]);
 }
 
 function drawHeader(parts: ShellParts, session: Session): void {

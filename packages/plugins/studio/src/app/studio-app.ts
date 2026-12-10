@@ -24,7 +24,11 @@ import {
     type ModalShell,
 } from "@geoleaf/host-runtime";
 
-import { createIndexedDbAssetStore, createIndexedDbStore } from "../adapters/indexeddb-store.js";
+import {
+    canKeepBytes,
+    createIndexedDbAssetStore,
+    createIndexedDbStore,
+} from "../adapters/indexeddb-store.js";
 import { createEmptyDraft, type ProfileDraft } from "../domain/draft.js";
 import langEn from "../lang/lang-en.js";
 import langFr from "../lang/lang-fr.js";
@@ -39,7 +43,7 @@ import {
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell, showResumeBanner, type ShellParts } from "../ui/shell.js";
 
-import { clearPreviews } from "../adapters/preview.js";
+import { clearPreviews, hostViewExtent } from "../adapters/preview.js";
 import { createController, type Controller } from "./controller.js";
 import { openAction } from "./open-actions.js";
 
@@ -55,6 +59,16 @@ interface OpenStudio {
     readonly bytes: AssetStore;
     readonly controller: Controller;
     readonly onPageHide: () => void;
+    /**
+     * Whether the session started from a new, empty profile. A resumed or opened draft is work
+     * in hand even before its first change, and replacing it must be confirmed.
+     */
+    blank: boolean;
+}
+
+/** Whether replacing the draft drops work: a change made, or a draft that was not a new one. */
+function holdsWork(open: OpenStudio): boolean {
+    return !open.blank || open.controller.hasHistory();
 }
 
 let current: OpenStudio | null = null;
@@ -75,7 +89,7 @@ export async function openStudio(): Promise<void> {
         current.parts.title.focus();
         return;
     }
-    const store = createStore();
+    const store = await createStore();
     const bytes = store ? createIndexedDbAssetStore(indexedDB) : createMemoryAssetStore();
     const saved = store ? await restoreDraft(store) : null;
     if (current) return;
@@ -98,20 +112,20 @@ export async function openStudio(): Promise<void> {
         },
     });
     if (!parts) throw new Error("The studio window was not built.");
-    const controller = createController(parts, autosave, bytes, createEmptyDraft(NEW_PROFILE_ID));
+    const controller = createController(parts, autosave, bytes, newDraft());
     // The page going away takes the temporary layers with it, as closing does.
     const onPageHide = (): void => {
         clearPreviews();
         void autosave.flush();
     };
     window.addEventListener("pagehide", onPageHide);
-    current = { shell, parts, autosave, bytes, controller, onPageHide };
+    current = { shell, parts, autosave, bytes, controller, onPageHide, blank: true };
     if (saved) offerResume(current, saved);
     else pruneBytes(bytes, null);
 }
 
 /**
- * Closes the studio. The draft is saved first and stays offered back at the next opening.
+ * Closes the studio, then writes the draft, which stays offered back at the next opening.
  *
  * @returns Resolves once the draft is saved.
  */
@@ -128,21 +142,41 @@ export async function closeStudio(): Promise<void> {
 
 function offerResume(open: OpenStudio, saved: ProfileDraft): void {
     const banner = open.parts.resume;
+    // Until the author answers, the stored draft is the only copy of that work: nothing done
+    // meanwhile on the new profile may overwrite it.
+    open.autosave.hold();
     const button = showResumeBanner(banner, saved.id, (resume) => {
         banner.hidden = true;
         banner.replaceChildren();
-        if (resume) open.controller.load(saved);
-        else void open.autosave.forget();
+        if (resume) {
+            open.controller.load(saved);
+            open.blank = false;
+            open.autosave.release(false);
+        } else {
+            open.autosave.release(false);
+            void open.autosave.forget().then(() => {
+                // Work done on the new profile while the question stood is now the draft.
+                if (current === open && open.controller.hasHistory()) {
+                    open.autosave.schedule(open.controller.draft());
+                }
+            });
+        }
         pruneBytes(open.bytes, resume ? saved : null);
         open.parts.title.focus();
     });
     button.focus();
 }
 
+/** A new profile, starting where the host map is looking — the whole world when it cannot say. */
+function newDraft(): ProfileDraft {
+    const view = hostViewExtent();
+    return view ? createEmptyDraft(NEW_PROFILE_ID, view) : createEmptyDraft(NEW_PROFILE_ID);
+}
+
 async function newProfile(): Promise<void> {
     const open = current;
     if (!open) return;
-    if (open.controller.hasHistory()) {
+    if (holdsWork(open)) {
         const replace = await confirmDialog({
             title: tLabel("studio.new.confirmTitle"),
             message: tLabel("studio.new.confirmText"),
@@ -152,8 +186,9 @@ async function newProfile(): Promise<void> {
         });
         if (!replace || current !== open) return;
     }
-    const draft = createEmptyDraft(NEW_PROFILE_ID);
+    const draft = newDraft();
     open.controller.load(draft);
+    open.blank = true;
     open.autosave.schedule(draft);
     pruneBytes(open.bytes, draft);
 }
@@ -162,10 +197,11 @@ async function openProfile(): Promise<void> {
     const open = current;
     if (!open || open.parts.open.getAttribute("aria-disabled") === "true") return;
     await openAction({
-        hasHistory: () => open.controller.hasHistory(),
+        hasHistory: () => holdsWork(open),
         load(draft) {
             if (current !== open) return;
             open.controller.load(draft);
+            open.blank = false;
             open.autosave.schedule(draft);
             pruneBytes(open.bytes, draft);
         },
@@ -197,9 +233,13 @@ function pruneBytes(bytes: AssetStore, draft: ProfileDraft | null): void {
         );
 }
 
-/** The browser store, or `null` where IndexedDB is unavailable (a private window, a test page). */
-function createStore(): DraftStore | null {
-    return typeof indexedDB === "undefined" ? null : createIndexedDbStore(indexedDB);
+/**
+ * The browser store, or `null` where IndexedDB is unavailable or cannot keep bytes (a private
+ * window, a test page): the studio then works in memory, as long as the page lives.
+ */
+async function createStore(): Promise<DraftStore | null> {
+    if (typeof indexedDB === "undefined" || !(await canKeepBytes(indexedDB))) return null;
+    return createIndexedDbStore(indexedDB);
 }
 
 /** A store that keeps nothing — the draft then lives as long as the page. */

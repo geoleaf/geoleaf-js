@@ -4,14 +4,16 @@ title: field-renderer — les composants de champ, la modale et le pont de formu
 lib_id: field-renderer
 package: "@geoleaf/field-renderer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 38de90fd5
-date: 08 décembre 2026
+verifie_contre: f59ffa03d
+date: 10 décembre 2026
 ---
 
 # field-renderer — les composants de champ, la modale et le pont de formulaire
 
 **Type :** bibliothèque partagée · **Paquet :** `@geoleaf/field-renderer` ·
 **Code :** `packages/libs/field-renderer/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — field-renderer 1.5.1. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : l'option vide d'une liste n'est jamais vide — `emptyLabel`, à défaut « — Aucun choix — » (`form.label.noChoice`, six langues ; HTML refuse une option sans texte ni `label`) ; le SVG de fermeture de la fenêtre responsive est en `aria-hidden`.
 

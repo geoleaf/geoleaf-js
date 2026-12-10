@@ -65,6 +65,8 @@ describe("a hostile attribute in the imported data", () => {
                 schedule: (d) => void saved.push(d),
                 flush: () => Promise.resolve(),
                 forget: () => Promise.resolve(),
+                hold: () => undefined,
+                release: () => undefined,
             },
             createMemoryAssetStore(),
             draft

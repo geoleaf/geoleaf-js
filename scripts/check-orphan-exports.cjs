@@ -391,10 +391,6 @@ const CLASS_D = [
     // holds it equal to every widget the descriptor generator emits: a widget added to the
     // generator and forgotten here would fall back to a text field, and nothing would say so.
     "packages/plugins/studio/src/ui/param-field.ts::FORM_COMPONENT_IDS",
-    // The defaults a file's values are weighed against when it is written. Its production caller
-    // is the profile's export, which is not wired yet; the minimal-write rule is proven by its
-    // tests now, before anything is written. Leaves this list when the export imports it.
-    "packages/plugins/studio/src/services/descriptor.ts::defaultsOf",
 ];
 
 /**

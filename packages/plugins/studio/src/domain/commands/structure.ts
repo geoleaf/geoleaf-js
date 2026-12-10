@@ -60,9 +60,19 @@ export interface NewLayer {
     readonly themes?: readonly string[];
 }
 
+/** The first style of a new layer: one blue, filled, outlined darker, readable on any basemap. */
+const FIRST_STYLE = {
+    fillColor: "#2b6cb0",
+    fillOpacity: 0.7,
+    color: "#1a365d",
+    weight: 2,
+    radius: 6,
+} as const;
+
 /**
  * Adds a layer where the map looks for it: its configuration file, which declares its styles
- * folder and its default style; that style, empty, so the layer draws on the map's defaults;
+ * folder and its default style; that style, with a fill, a stroke and a radius that read on any
+ * basemap and for any geometry — the map's own defaults draw small pale points;
  * its entry in the layer registry; and an entry in each chosen theme.
  *
  * @param id - An identifier accepted by {@link checkNewLayerId}; any other string is refused
@@ -99,7 +109,7 @@ export function addLayer(id: string, options: NewLayer = {}): Command {
                       // `styles.available` already holds, and it would bar the label block.
                       createFile(layerStylePath(id, DEFAULT_STYLE_ID), {
                           id: DEFAULT_STYLE_ID,
-                          style: {},
+                          style: { ...FIRST_STYLE },
                       }),
                       ...registerLayer(draft, id, options.themes ?? []),
                   ]),

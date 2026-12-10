@@ -1112,6 +1112,22 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     "docs/recette/finale/scripts/p9-nginx.mjs",
     "docs/recette/finale/scripts/p9-page.mjs",
     "docs/recette/finale/scripts/verse.mjs",
+    "docs/recette/studio-finale/scripts/01-creer-et-demarrer.mjs",
+    "docs/recette/studio-finale/scripts/02-parametrer.mjs",
+    "docs/recette/studio-finale/scripts/03-importer.mjs",
+    "docs/recette/studio-finale/scripts/04-sources-et-fonds.mjs",
+    "docs/recette/studio-finale/scripts/05-couches-et-styles.mjs",
+    "docs/recette/studio-finale/scripts/06-styler-et-apercevoir.mjs",
+    "docs/recette/studio-finale/scripts/07-ouvrir.mjs",
+    "docs/recette/studio-finale/scripts/08-valider-et-exporter.mjs",
+    "docs/recette/studio-finale/scripts/09-publier.mjs",
+    "docs/recette/studio-finale/scripts/10-telephone-sombre-anglais.mjs",
+    "docs/recette/studio-finale/scripts/11-brouillon-et-reprise.mjs",
+    "docs/recette/studio-finale/scripts/12-clavier.mjs",
+    "docs/recette/studio-finale/scripts/13-webkit.mjs",
+    "docs/recette/studio-finale/scripts/14-integrateur.mjs",
+    "docs/recette/studio-finale/scripts/15-attributs-table-recherche.mjs",
+    "docs/recette/studio-finale/scripts/_studio.mjs",
 ]);
 
 // Per-package Rollup configs, recognised STRUCTURALLY by exact basename rather than

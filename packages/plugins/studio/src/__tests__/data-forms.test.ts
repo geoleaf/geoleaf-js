@@ -31,6 +31,23 @@ function sourceForm(config: JsonObject = {}, busy = false) {
     return { panel, actions, $, fill, submit };
 }
 
+describe("the source form after a declaration", () => {
+    it("keeps the typed address across a refusal, never once the source is declared", () => {
+        const panel = document.createElement("div");
+        document.body.append(panel);
+        const draw = (key: string, failed: boolean): HTMLInputElement => {
+            panel.replaceChildren();
+            const report = { notices: [{ key }], failed };
+            renderSourceForm(panel, { layerId: "l", config: {}, report, busy: false }, () => {});
+            return panel.querySelector<HTMLInputElement>("#gl-studio-src-l-url")!;
+        };
+        expect(draw("studio.url.refused", true).hasAttribute("data-keep")).toBe(true);
+        // Declared: shown masked as the current source, the key must not stay in clear here.
+        expect(draw("studio.source.declared", false).hasAttribute("data-keep")).toBe(false);
+        expect(draw("studio.source.unchanged", false).hasAttribute("data-keep")).toBe(false);
+    });
+});
+
 describe("the source form — what each kind declares", () => {
     it.each([
         [

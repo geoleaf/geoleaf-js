@@ -20,7 +20,7 @@ import type { ProfileDraft } from "../domain/draft.js";
 import { readSummary } from "../domain/inspect.js";
 import { type JsonObject, type JsonValue, isJsonObject } from "../domain/json.js";
 import { materialize } from "../domain/materialize.js";
-import { LAYERS_DIR, STYLES_DIR } from "../domain/paths.js";
+import { layerOfStylePath } from "../domain/paths.js";
 import { flatStyle, frozenRules, numericValues } from "../domain/style-rules.js";
 import type { Notice } from "../services/import.js";
 import type { AssetStore } from "../services/persistence.js";
@@ -53,14 +53,6 @@ export interface PreviewActions {
  */
 export function previewRoute(path: string): string[] {
     return ["preview", path];
-}
-
-/** The layer of a style file, or `null` for any other file. */
-function layerOfStyle(path: string): string | null {
-    const parts = path.split("/");
-    return parts.length === 4 && parts[0] === LAYERS_DIR && parts[2] === STYLES_DIR
-        ? (parts[1] ?? null)
-        : null;
 }
 
 /** The layer's imported GeoJSON, the file a preview draws. */
@@ -106,7 +98,7 @@ export function createPreviewActions(host: PreviewHost): PreviewActions {
     };
 
     const show = async (path: string): Promise<Notice[]> => {
-        const layerId = layerOfStyle(path);
+        const layerId = layerOfStylePath(path);
         const asset = layerId ? previewAsset(host.draft(), layerId) : undefined;
         if (!layerId || !asset) return [{ key: "studio.preview.noData" }];
         const data = await collection(asset);
@@ -116,9 +108,9 @@ export function createPreviewActions(host: PreviewHost): PreviewActions {
         const outcome = await showPreview(layerId, `Studio — ${layerId}`, data, style);
         if (outcome !== "shown") return [{ key: `studio.preview.${outcome}` }];
         const bbox = readSummary(asset.summary)?.bbox;
-        if (bbox) framePreview(bbox);
+        const lifted = bbox ? framePreview(bbox) : false;
         shown = { path, layerId, key: asset.key };
-        return [];
+        return lifted ? [{ key: "studio.preview.boundsLifted" }] : [];
     };
 
     return {
@@ -135,7 +127,8 @@ export function createPreviewActions(host: PreviewHost): PreviewActions {
             } catch {
                 notices = [{ key: "studio.preview.failed" }];
             }
-            host.report(previewRoute(path), notices, notices.length > 0);
+            // A notice on a preview that is shown informs; one without a preview says why.
+            host.report(previewRoute(path), notices, shown?.path !== path);
         },
         sync() {
             const current = shown;

@@ -98,6 +98,40 @@ describe("the preview adapter", () => {
         vi.stubGlobal("GeoLeaf", { Core: { getMap: () => null } });
         expect(() => framePreview([1, 2, 3, 4])).not.toThrow();
     });
+
+    it("lifts the host's navigation bound for data outside it, and gives it back", async () => {
+        const host = fakeHost();
+        const bound = [
+            [-75, -55],
+            [-53, -21],
+        ];
+        let current: number[][] | null = bound;
+        const native = {
+            getMaxBounds: () => (current ? { toArray: () => current! } : null),
+            setMaxBounds: vi.fn((next: number[][] | null) => void (current = next)),
+        };
+        const fitBounds = vi.fn();
+        vi.stubGlobal("GeoLeaf", {
+            ...(globalThis as unknown as { GeoLeaf: object }).GeoLeaf,
+            Core: { getMap: () => ({ fitBounds, getNativeMap: () => native }) },
+        });
+        // Inside the bound: nothing lifted.
+        expect(framePreview([-60, -40, -58, -38])).toBe(false);
+        expect(native.setMaxBounds).not.toHaveBeenCalled();
+        // Outside: lifted while shown, given back when the last preview goes.
+        await showPreview("a", "A", { features: [] }, {});
+        expect(framePreview([2, 48, 3, 49])).toBe(true);
+        expect(current).toBeNull();
+        expect(fitBounds).toHaveBeenCalledTimes(2);
+        hidePreview("a");
+        expect(current).toEqual(bound);
+        expect(host.layers.size).toBe(0);
+        // Closing gives it back too.
+        await showPreview("a", "A", { features: [] }, {});
+        expect(framePreview([2, 48, 3, 49])).toBe(true);
+        clearPreviews();
+        expect(current).toEqual(bound);
+    });
 });
 
 describe("the preview actions", () => {

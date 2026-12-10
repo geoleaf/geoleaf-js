@@ -86,6 +86,9 @@ function crossed(
     return ratioHeld && size > limits.maxRatio * Math.max(compressed, 1) ? "ratio" : null;
 }
 
+/** Bytes handed to the streaming reader at a time. */
+const PUSH_SLICE = 64 * 1024;
+
 /**
  * Reads the files of a zip archive under limits.
  *
@@ -132,7 +135,13 @@ export function readZip(bytes: Uint8Array, limits: ZipLimits): ZipEntry[] {
     });
     unzip.register(UnzipInflate);
     try {
-        unzip.push(bytes, true);
+        // In slices: the streaming reader recurses once per file of the chunk it is given, and a
+        // whole archive of a few thousand small files overflows the stack before any limit says so.
+        for (let at = 0; at < bytes.length && !failure; at += PUSH_SLICE) {
+            const end = Math.min(at + PUSH_SLICE, bytes.length);
+            unzip.push(bytes.subarray(at, end), end === bytes.length);
+        }
+        if (bytes.length === 0) unzip.push(bytes, true);
     } catch {
         failure ??= "corrupt";
     }

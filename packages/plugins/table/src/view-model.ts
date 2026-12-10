@@ -144,9 +144,7 @@ export function rebuild(
  */
 export function sortRows(sortState: SortState): void {
     if (!sortState.field || !sortState.direction) return;
-    sortInPlace(state.rows, sortState, (row, path) =>
-        getNestedValue((row as TableRow).feature, path)
-    );
+    sortInPlace(state.rows, sortState, (row, path) => readField((row as TableRow).feature, path));
     reindex();
     applySearch(state.searchText);
 }
@@ -194,14 +192,18 @@ export function reset(): void {
 }
 
 /**
- * Reads one searchable value off a feature.
+ * Reads one field off a feature, for a column, a sort or a search.
  *
- * ⚠️ **Two published shapes, both honoured.** This repository documents `searchFields` in
- * two incompatible ways — `["properties.name"]` in the table guide and `["name"]` in the
- * configuration reference. Rather than pick one and make the other doc false, an entry is
- * tried as written, then under `properties.`. Both examples work; neither doc lies.
+ * ⚠️ **Two shapes, both honoured.** A field is documented both as a path from the feature
+ * (`properties.name`) and as the bare attribute name (`name`), which is how the core's own
+ * attribute blocks name it. A field is tried as written, then under `properties.`: a column
+ * named `name` used to show « — » on every row.
+ *
+ * @param feature - The feature.
+ * @param field - The path or the bare attribute name.
+ * @returns The value, or `undefined`.
  */
-function readSearchable(feature: TableFeature, field: string): unknown {
+export function readField(feature: object, field: string): unknown {
     const direct = getNestedValue(feature, field);
     if (direct !== undefined && direct !== null) return direct;
     return getNestedValue(feature, "properties." + field);
@@ -212,11 +214,11 @@ function searchableText(feature: TableFeature): string {
     const parts: string[] = [];
     if (state.searchFields) {
         for (const field of state.searchFields) {
-            parts.push(String(readSearchable(feature, field) ?? ""));
+            parts.push(String(readField(feature, field) ?? ""));
         }
     } else {
         for (const col of state.columns) {
-            parts.push(formatValue(getNestedValue(feature, col.field), col.type));
+            parts.push(formatValue(readField(feature, col.field), col.type));
         }
     }
     return parts.join(" ").toLowerCase();

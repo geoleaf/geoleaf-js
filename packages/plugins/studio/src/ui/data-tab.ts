@@ -16,11 +16,12 @@ import { createEl } from "@geoleaf/host-runtime";
 
 import type { DataAsset } from "../domain/assets.js";
 import type { JsonObject } from "../domain/json.js";
+import type { Extent } from "../domain/start-view.js";
 import { pluginsRequiredBy, sourceKindOf } from "../domain/source.js";
 import { maskUrl } from "../domain/url-policy.js";
 import type { Notice } from "../services/import.js";
 
-import { labelWith, textEl as text } from "./dom.js";
+import { actionButton, labelWith, textEl as text } from "./dom.js";
 import { renderInspector } from "./inspector.js";
 import { renderSourceForm, type SourceAction } from "./source-form.js";
 
@@ -45,8 +46,15 @@ export interface DataTabView {
     readonly busy: boolean;
     /** The last outcome of the source form — a test, a declaration, a refusal. */
     readonly sourceReport: ImportReport | null;
+    /** The outcome of the realtime form. */
+    readonly realtimeReport?: ImportReport | null;
     /** Whether a connection test is running. */
     readonly sourceBusy: boolean;
+    /**
+     * The extent of this layer's data, when the profile's map starts on a view that shows none of
+     * it — the tab then offers to start the map there.
+     */
+    readonly startMisses?: Extent | null;
 }
 
 /** Formats read as they are. */
@@ -61,15 +69,31 @@ const CONVERTED_ACCEPT = [".gpx", ".kml", ".kmz", ".csv", ".tsv", ".topojson"];
  * @param view - What to show.
  * @param onFile - Imports a file the user picked or dropped.
  * @param onSource - Runs what the source form asks for.
+ * @param onStartOn - Makes the profile's map start on the extent of this layer's data.
+ * @param onRemove - Takes the layer's source and data files away.
  * @returns The file input — the control to focus first.
  */
 export function renderDataTab(
     panel: HTMLElement,
     view: DataTabView,
     onFile: (file: File) => void,
-    onSource: (action: SourceAction) => void
+    onSource: (action: SourceAction) => void,
+    onStartOn: (extent: Extent) => void = () => undefined,
+    onRemove: () => void = () => undefined
 ): HTMLElement {
     panel.append(currentSource(view));
+    if (sourceKindOf(view.config) || view.assets.length > 0) {
+        panel.append(actionButton("studio.data.remove", onRemove));
+    }
+    const missed = view.startMisses;
+    if (missed) {
+        const box = createEl("div", "gl-studio-start");
+        box.append(
+            text("p", "gl-studio-help", labelWith("studio.data.startMisses")),
+            actionButton("studio.data.startOn", () => onStartOn(missed))
+        );
+        panel.append(box);
+    }
     for (const plugin of pluginsRequiredBy(view.config)) {
         panel.append(text("p", "gl-studio-badge", labelWith("studio.data.requires", { plugin })));
     }
@@ -84,19 +108,21 @@ export function renderDataTab(
         busy: view.busy,
         onFile,
     });
+    // What was imported is read right under where it was dropped, before the remote forms.
+    for (const asset of view.assets) {
+        if (asset.summary) panel.append(renderInspector(asset.summary));
+    }
     renderSourceForm(
         panel,
         {
             layerId: view.layerId,
             config: view.config,
             report: view.sourceReport,
+            realtimeReport: view.realtimeReport ?? null,
             busy: view.sourceBusy,
         },
         onSource
     );
-    for (const asset of view.assets) {
-        if (asset.summary) panel.append(renderInspector(asset.summary));
-    }
     return input;
 }
 
@@ -113,18 +139,25 @@ export interface IconsTabView {
  * @param panel - The panel, already holding its heading.
  * @param view - What to show.
  * @param onFile - Imports the sprite the user picked or dropped.
+ * @param onRemove - Takes the sprite away.
  * @returns The file input.
  */
 export function renderIconsTab(
     panel: HTMLElement,
     view: IconsTabView,
-    onFile: (file: File) => void
+    onFile: (file: File) => void,
+    onRemove: () => void = () => undefined
 ): HTMLElement {
     const line = view.sprite
         ? labelWith("studio.icons.current", { path: view.sprite.path })
         : labelWith("studio.icons.none");
     panel.append(text("p", "gl-studio-help", line));
-    if (view.sprite) panel.append(text("p", "gl-studio-help", labelWith("studio.icons.declare")));
+    if (view.sprite) {
+        panel.append(
+            text("p", "gl-studio-help", labelWith("studio.icons.declare")),
+            actionButton("studio.icons.remove", onRemove)
+        );
+    }
     return importForm(panel, {
         id: "gl-studio-icons",
         labelKey: "studio.icons.import",
@@ -161,8 +194,12 @@ function sourceTarget(config: JsonObject, kind: string): string {
             return pick(data.file);
         case "dataUrl":
             return pick(data.dataUrl);
-        case "flatgeobuf":
-            return pick(data.url);
+        case "flatgeobuf": {
+            // A file of the profile is named by its path from the profile's root: shown by its
+            // name, as the other files are; an address stays whole.
+            const url = pick(data.url);
+            return /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : (url.split("/").pop() ?? url);
+        }
         case "ogcApi":
             return nested(data.ogcApi, "url");
         case "vectorTiles":

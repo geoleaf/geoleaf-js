@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "studio-start-view",
+    "scope": ["packages/plugins/studio/src/domain/start-view.ts"],
+    "verdicts": {
+        "packages/plugins/studio/src/domain/start-view.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La vue où démarre la carte d'un profil, jugée contre l'emprise de ses données, et la commande qui l'y cadre",
+            "confidence": "haute",
+            "rationale": "Règle pure du domaine, partagée par la validation et l'onglet des données, testée sous Node."
+        }
+    }
+}

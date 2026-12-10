@@ -11,7 +11,7 @@
  * then a plain element of the form below, edited like any other.
  */
 
-import { createEl } from "@geoleaf/host-runtime";
+import { createEl, tLabel } from "@geoleaf/host-runtime";
 
 import type { BasemapChoice } from "../domain/basemap.js";
 import { checkUrl } from "../domain/url-policy.js";
@@ -102,7 +102,7 @@ function presetForm(view: BasemapWizardView, act: (a: BasemapAction) => void): H
         terms.textContent = preset
             ? labelWith("studio.basemap.terms", {
                   attribution: preset.attribution,
-                  licence: preset.licence,
+                  licence: licenceOf(preset),
               })
             : "";
     };
@@ -244,4 +244,12 @@ function choiceOf(
                   }
                 : null;
     }
+}
+
+/**
+ * A preset's licence in the author's language: the data file holds it once, in English; a
+ * translation, when the dictionary has one for the preset, replaces it.
+ */
+function licenceOf(preset: { readonly id: string; readonly licence: string }): string {
+    return tLabel(`studio.basemap.licence.${preset.id}`, preset.licence);
 }

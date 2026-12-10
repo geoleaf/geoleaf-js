@@ -108,6 +108,34 @@ export function isDeprecated(param: Param): boolean {
 }
 
 /**
+ * The switch that writes a key or leaves it out — on, the key is written; off, the default rules.
+ *
+ * @param id - The row's id; the switch takes `<id>-on`.
+ * @param label - What the key is called, for its accessible name.
+ * @param on - Whether the key is written.
+ * @param readOnly - Whether the switch is shown without being usable.
+ * @param change - Called with the new state when it is toggled.
+ * @returns The checkbox.
+ */
+export function keySwitch(
+    id: string,
+    label: string,
+    on: boolean,
+    readOnly: boolean,
+    change: (on: boolean) => void
+): HTMLInputElement {
+    const toggle = createEl("input", "gl-studio-param__switch", {
+        type: "checkbox",
+        id: `${id}-on`,
+    });
+    toggle.checked = on;
+    toggle.disabled = readOnly;
+    toggle.setAttribute("aria-label", tLabel("studio.param.switch").replace("{key}", label));
+    toggle.addEventListener("change", () => change(toggle.checked));
+    return toggle;
+}
+
+/**
  * Renders one parameter row.
  *
  * @param param - The parameter.
@@ -129,15 +157,8 @@ export function renderParam(
     if (param.widget === "checkbox") row.classList.add("gl-studio-param--checkbox");
     const shown = state.on ? state.value : param.default;
 
-    const toggle = createEl("input", "gl-studio-param__switch", {
-        type: "checkbox",
-        id: `${id}-on`,
-    });
-    toggle.checked = state.on;
-    toggle.disabled = readOnly;
-    toggle.setAttribute("aria-label", tLabel("studio.param.switch").replace("{key}", label));
-    toggle.addEventListener("change", () => {
-        if (!toggle.checked) intents.off();
+    const toggle = keySwitch(id, label, state.on, readOnly, (on) => {
+        if (!on) intents.off();
         else intents.set(shown ?? emptyValue(param));
     });
 
@@ -176,7 +197,7 @@ function renderComponentField(
     let latest: JsonValue | undefined;
     let pending = false;
     const field = component.formRender(
-        toComponentValue(param, shown),
+        toComponentValue(param, shown, options.readOnly),
         config,
         (value: unknown) => {
             latest = fromComponentValue(param, value);
@@ -193,6 +214,13 @@ function renderComponentField(
         if (!problem && latest !== undefined) intents.set(latest);
     };
     field.addEventListener("change", commit);
+    // A colour field's sample placeholder reads as a default the code does not apply: the field
+    // shows the real default when it is off, and nothing else.
+    if (type === "color") {
+        for (const input of field.querySelectorAll<HTMLInputElement>("input[placeholder]")) {
+            input.placeholder = "";
+        }
+    }
     if (options.suggestions?.length) offer(field, options.id, options.suggestions);
     return field;
 }
@@ -224,9 +252,16 @@ function fieldConfigOf(param: Param, type: string, options: Required<ParamOption
     return config;
 }
 
-/** A dropdown speaks strings; the profile keeps the enum's own value. */
-function toComponentValue(param: Param, value: JsonValue | undefined): unknown {
+/**
+ * A dropdown speaks strings; the profile keeps the enum's own value. A field switched off shows
+ * the default the code applies — and, when there is none, nothing rather than a made-up `0`.
+ */
+function toComponentValue(param: Param, value: JsonValue | undefined, off: boolean): unknown {
     if (param.widget === "dropdown") return value === undefined ? "" : String(value);
+    // `null` is how the descriptor writes « no default ».
+    if (off && value == null && (param.widget === "number" || param.widget === "color")) {
+        return undefined;
+    }
     return value ?? emptyValue(param);
 }
 
@@ -294,10 +329,23 @@ function metaLine(param: Param, id: string): HTMLElement {
     return meta;
 }
 
+/**
+ * A help text whose `back-quoted` segments read as code. The text comes from the parameter
+ * inventory: every segment is set as text, never parsed as markup.
+ */
+function withCode(text: string): HTMLElement {
+    const p = createEl("p");
+    text.split("`").forEach((part, i) => {
+        if (!part) return;
+        p.append(i % 2 ? textEl("code", undefined, part) : document.createTextNode(part));
+    });
+    return p;
+}
+
 function helpBlock(param: Param, id: string): HTMLElement {
     const help = createEl("div", "gl-studio-param__help", { id: `${id}-help` });
     help.hidden = true;
-    if (param.help) help.append(textEl("p", undefined, param.help));
+    if (param.help) help.append(withCode(param.help));
     const facts = createEl("p", "gl-studio-param__facts");
     facts.append(textEl("span", undefined, tLabel("studio.param.default")), " ");
     facts.append(

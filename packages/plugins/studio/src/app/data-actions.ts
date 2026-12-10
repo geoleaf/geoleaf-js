@@ -10,6 +10,7 @@
  * Kept apart from the controller, which stays the one place that redraws.
  */
 
+import { readProfilesBasePath, tLabel } from "@geoleaf/host-runtime";
 import {
     type DataAsset,
     ICONS_DIR,
@@ -18,7 +19,7 @@ import {
     totalAssetBytes,
 } from "../domain/assets.js";
 import type { Command } from "../domain/commands/command.js";
-import { declareSource, putAsset, setRealtime } from "../domain/commands/source.js";
+import { declareSource, setRealtime, useSprite } from "../domain/commands/source.js";
 import type { ProfileDraft } from "../domain/draft.js";
 import type { SourceDecl } from "../domain/source.js";
 import { fetchCapabilities, probeSource, type ProbeEnv } from "../adapters/http-probe.js";
@@ -52,8 +53,8 @@ import { summarize } from "../domain/inspect.js";
 interface DataHost {
     /** The current draft. */
     draft(): ProfileDraft;
-    /** Runs a command, saves and redraws. */
-    run(command: Command): void;
+    /** Runs a command, saves and redraws; whether the draft changed. */
+    run(command: Command): boolean | void;
     /** Where the bytes go. */
     readonly bytes: AssetStore;
     /** Shows the outcome of an import in the tab that asked for it, and announces it. */
@@ -137,8 +138,8 @@ export function createDataActions(host: DataHost): DataActions {
             try {
                 const { result, asset } = await load(route, "icons", file, ICONS_DIR);
                 if (!result.ok || !asset) return;
-                // One sprite per profile: the new one replaces the old.
-                host.run(putAsset(asset, ICONS_DIR));
+                // One sprite per profile: the new one replaces the old, and the map reads it.
+                host.run(useSprite(asset, readProfilesBasePath()));
                 host.report(route, [{ key: "studio.import.done" }, ...result.notices], false);
             } catch {
                 host.report(route, [{ key: "studio.import.failed" }], true);
@@ -146,24 +147,32 @@ export function createDataActions(host: DataHost): DataActions {
         },
         async source(layerId, action) {
             const route = ["layers", layerId, "data", "source"];
+            const realtimeRoute = ["layers", layerId, "data", "realtime"];
             switch (action.type) {
                 case "refuse":
-                    return host.report(route, [action.reason], true);
+                    return host.report(
+                        action.in === "realtime" ? realtimeRoute : route,
+                        [action.reason],
+                        true
+                    );
                 case "test": {
                     const outcome = await probeSource(action.decl, probeEnv());
                     return host.report(route, [outcome.notice], outcome.failed);
                 }
-                case "declare":
-                    host.run(declareSource(layerId, action.decl));
-                    return host.report(
-                        route,
-                        [{ key: "studio.source.declared" }, ...action.warnings],
-                        false
-                    );
+                case "declare": {
+                    const changed = host.run(declareSource(layerId, action.decl)) !== false;
+                    const key = changed ? "studio.source.declared" : "studio.source.unchanged";
+                    return host.report(route, [{ key }, ...action.warnings], false);
+                }
                 case "realtime": {
-                    host.run(setRealtime(layerId, action.realtime));
-                    const key = action.realtime ? "studio.realtime.set" : "studio.realtime.removed";
-                    return host.report(route, [{ key }], false);
+                    const changed = host.run(setRealtime(layerId, action.realtime)) !== false;
+                    const key = !changed
+                        ? "studio.realtime.unchanged"
+                        : action.realtime
+                          ? "studio.realtime.set"
+                          : "studio.realtime.removed";
+                    // Said in the realtime section, under the form that asked for it.
+                    return host.report(realtimeRoute, [{ key }], false);
                 }
             }
         },
@@ -185,7 +194,16 @@ function createBasemapActions(host: DataHost): Pick<DataActions, "basemap" | "ba
                     if (!preset) return;
                     const labels = { label: preset.label, attribution: preset.attribution };
                     return addBasemap(host, preset.choice, labels, [
-                        { key: "studio.basemap.licence", params: { licence: preset.licence } },
+                        {
+                            key: "studio.basemap.licence",
+                            params: {
+                                // Translated by the dictionary when it has the preset's terms.
+                                licence: tLabel(
+                                    `studio.basemap.licence.${preset.id}`,
+                                    preset.licence
+                                ),
+                            },
+                        },
                     ]);
                 }
                 case "add":

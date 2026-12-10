@@ -79,7 +79,8 @@ export function themeIds(draft: ProfileDraft): string[] {
  * @param draft - The draft.
  * @param layerId - The layer.
  * @param themes - The ids of the themes that show it; an unknown id is ignored.
- * @returns The two files to write (the registry created when the draft has none).
+ * @returns The files to write: the registry (created when the draft has none), and the themes
+ *   file when the draft has one and a theme was chosen.
  */
 export function registerLayer(
     draft: ProfileDraft,

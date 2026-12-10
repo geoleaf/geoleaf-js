@@ -4,14 +4,16 @@ title: editor — le plugin d'édition UNIQUE : géométries, capture de POI, pe
 plugin_id: editor
 package: "@geoleaf-plugins/editor"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 38de90fd5
-date: 08 décembre 2026
+verifie_contre: f59ffa03d
+date: 10 décembre 2026
 ---
 
 # editor — le plugin d'édition UNIQUE
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/editor` ·
 **Code :** `packages/plugins/editor/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — editor 1.7.1. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (non-régression).** `8c278ef6f` : l'outil s'arme quand des tuiles du fond échouent (ED-33), l'attente sortie d'`entry.ts` dans `drawing/when-map-loaded.ts` ; le reste de la fiche, relu, inchangé. `94cb4b51c` : l'en-tête de ce module, sans comportement changé.
 >

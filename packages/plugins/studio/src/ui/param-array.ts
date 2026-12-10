@@ -19,7 +19,7 @@ import { type JsonObject, type JsonValue, isJsonObject } from "../domain/json.js
 import type { Param } from "../services/descriptor.js";
 
 import { actionButton, textEl } from "./dom.js";
-import { renderParam, type ParamState } from "./param-field.js";
+import { keySwitch, renderParam, type ParamState } from "./param-field.js";
 
 /** A collection to draw. */
 interface CollectionOptions {
@@ -51,15 +51,8 @@ export function renderCollection(options: CollectionOptions): HTMLElement {
     const { id, param, state, readOnly } = options;
     const box = createEl("fieldset", "gl-studio-collection", { "data-key": param.key });
     box.append(textEl("legend", "gl-studio-collection__title", param.key));
-    const toggle = createEl("input", "gl-studio-param__switch", {
-        type: "checkbox",
-        id: `${id}-on`,
-    });
-    toggle.checked = state.on;
-    toggle.disabled = readOnly;
-    toggle.setAttribute("aria-label", tLabel("studio.param.switch").replace("{key}", param.key));
-    toggle.addEventListener("change", () => {
-        if (toggle.checked) options.commit(param.collection === "map" ? {} : [], `${id}-on`);
+    const toggle = keySwitch(id, param.key, state.on, readOnly, (on) => {
+        if (on) options.commit(param.collection === "map" ? {} : [], `${id}-on`);
         else options.off();
     });
     box.append(toggle);
@@ -103,6 +96,50 @@ function rebuild(param: Param, entries: readonly Entry[]): JsonValue {
     return out;
 }
 
+/** Writes an element back into its collection, the focus then put on `focusId`. */
+type ReplaceElement = (next: JsonObject, focusId?: string) => void;
+
+/** One key of an element: a field, or a nested collection drawn as a group of its own. */
+function renderChild(
+    options: CollectionOptions,
+    element: JsonObject,
+    child: Param,
+    childId: string,
+    replace: ReplaceElement
+): HTMLElement {
+    const prefix = `${options.param.key}[].`;
+    const rest = child.key.slice(prefix.length);
+    const keys = rest.split(".");
+    const value = getAt(element, keys);
+    const state: ParamState = { on: value !== undefined, value, touched: false };
+    const off = (): void => replace(removeAt(element, keys), `${childId}-on`);
+    if (child.widget === "collection") {
+        return renderCollection({
+            id: childId,
+            param: { ...child, key: rest },
+            under: options.under
+                .filter((p) => p.key.startsWith(`${child.key}[]`))
+                .map((p) => ({ ...p, key: p.key.slice(prefix.length) })),
+            state,
+            readOnly: options.readOnly,
+            commit: (next, focusId) => replace(setAt(element, keys, next), focusId),
+            off,
+            ...(options.visible ? { visible: options.visible } : {}),
+        });
+    }
+    return renderParam(
+        child,
+        state,
+        { set: (v) => replace(setAt(element, keys, v)), off },
+        {
+            id: childId,
+            label: rest,
+            readOnly: options.readOnly,
+            suggestions: options.suggest?.(child.key) ?? null,
+        }
+    );
+}
+
 function renderElement(
     options: CollectionOptions,
     entries: readonly Entry[],
@@ -116,7 +153,7 @@ function renderElement(
     const title =
         param.collection === "map" ? name : `${tLabel("studio.param.element")} ${index + 1}`;
     group.append(textEl("legend", "gl-studio-element__title", title));
-    const replace = (next: JsonObject, focusId?: string): void => {
+    const replace: ReplaceElement = (next, focusId) => {
         const copy = entries.map((e, i): Entry => (i === index ? [e[0], next] : e));
         options.commit(rebuild(param, copy), focusId);
     };
@@ -125,46 +162,10 @@ function renderElement(
         (p) => p.key.startsWith(prefix) && !p.key.slice(prefix.length).includes("[]")
     );
     direct.forEach((child, j) => {
-        const rest = child.key.slice(prefix.length);
+        // A key that only groups deeper ones is drawn by them, not by itself.
         if (direct.some((other) => other.key.startsWith(`${child.key}.`))) return;
         if (options.visible && !options.visible(child)) return;
-        const keys = rest.split(".");
-        const childId = `${elementId}-${j}`;
-        const value = getAt(element, keys);
-        const state: ParamState = { on: value !== undefined, value, touched: false };
-        if (child.widget === "collection") {
-            group.append(
-                renderCollection({
-                    id: childId,
-                    param: { ...child, key: rest },
-                    under: options.under
-                        .filter((p) => p.key.startsWith(`${child.key}[]`))
-                        .map((p) => ({ ...p, key: p.key.slice(prefix.length) })),
-                    state,
-                    readOnly,
-                    commit: (next, focusId) => replace(setAt(element, keys, next), focusId),
-                    off: () => replace(removeAt(element, keys), `${childId}-on`),
-                    ...(options.visible ? { visible: options.visible } : {}),
-                })
-            );
-            return;
-        }
-        group.append(
-            renderParam(
-                child,
-                state,
-                {
-                    set: (v) => replace(setAt(element, keys, v)),
-                    off: () => replace(removeAt(element, keys), `${childId}-on`),
-                },
-                {
-                    id: childId,
-                    label: rest,
-                    readOnly,
-                    suggestions: options.suggest?.(child.key) ?? null,
-                }
-            )
-        );
+        group.append(renderChild(options, element, child, `${elementId}-${j}`, replace));
     });
     if (!readOnly) group.append(elementActions(options, entries, index, elementId));
     return group;
@@ -246,7 +247,11 @@ function addControl(options: CollectionOptions, entries: readonly Entry[]): HTML
             input.focus();
             return;
         }
-        options.commit(rebuild(param, [...entries, [name, {}]]), `${id}-add-id`);
+        // An element that names itself by an `id` (a basemap) takes its key there: the schema
+        // requires it, and the key is the name the author just gave.
+        const named = options.under.some((p) => p.key === `${param.key}[].id`);
+        const element: JsonObject = named ? { id: name } : {};
+        options.commit(rebuild(param, [...entries, [name, element]]), `${id}-add-id`);
     });
     return form;
 }

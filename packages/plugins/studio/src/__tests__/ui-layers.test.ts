@@ -44,6 +44,8 @@ async function open(draft: ProfileDraft, route: readonly string[]) {
         schedule: (d) => void saved.push(d),
         flush: () => Promise.resolve(),
         forget: () => Promise.resolve(),
+        hold: () => undefined,
+        release: () => undefined,
     };
     const controller = createController(parts, autosave, createMemoryAssetStore(), draft);
     for (const label of route) {
@@ -79,7 +81,17 @@ describe("the « + » tab of layers", () => {
         expect(json("layers/sites/sites_config.json")["styles"]).toMatchObject({
             available: [{ id: "default", label: "studio.style.defaultLabel" }],
         });
-        expect(json("layers/sites/styles/default.json")).toEqual({ id: "default", style: {} });
+        // A first style that reads on any basemap, not the map's pale defaults.
+        expect(json("layers/sites/styles/default.json")).toEqual({
+            id: "default",
+            style: {
+                fillColor: "#2b6cb0",
+                fillOpacity: 0.7,
+                color: "#1a365d",
+                weight: 2,
+                radius: 6,
+            },
+        });
         expect((globalThis as { __studioPwned?: number }).__studioPwned).toBeUndefined();
     });
 

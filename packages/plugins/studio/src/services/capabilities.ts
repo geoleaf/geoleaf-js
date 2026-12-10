@@ -1,5 +1,5 @@
 /*!
- * @geoleaf-plugins/studio — reading what a WMS, WMTS or WFS service offers
+ * @geoleaf-plugins/studio — reading what a WMS or WMTS service offers
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
@@ -34,7 +34,7 @@ interface ServiceLayer {
 export type CapabilitiesRead =
     | {
           readonly ok: true;
-          readonly service: "WMS" | "WMTS" | "WFS";
+          readonly service: "WMS" | "WMTS";
           readonly layers: readonly ServiceLayer[];
           /** Image formats of a WMS `GetMap`. */
           readonly formats: readonly string[];
@@ -63,8 +63,6 @@ export function readCapabilities(text: string): CapabilitiesRead {
             return readWms(root);
         case "Capabilities":
             return readWmts(root);
-        case "WFS_Capabilities":
-            return readWfs(root);
         case "ServiceExceptionReport":
         case "ExceptionReport":
             return { ok: false, reason: "studio.caps.exception" };
@@ -108,21 +106,6 @@ function readWmts(root: Element): CapabilitiesRead {
     return {
         ok: true,
         service: "WMTS",
-        layers: layers.filter((l) => l.name),
-        formats: [],
-        truncated: all.length > MAX_LAYERS,
-    };
-}
-
-function readWfs(root: Element): CapabilitiesRead {
-    const all = descendants(root, "FeatureType");
-    const layers = all.slice(0, MAX_LAYERS).map((el) => {
-        const name = childText(el, "Name");
-        return { name, title: childText(el, "Title") || name, formats: [], matrixSets: [] };
-    });
-    return {
-        ok: true,
-        service: "WFS",
         layers: layers.filter((l) => l.name),
         formats: [],
         truncated: all.length > MAX_LAYERS,

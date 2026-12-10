@@ -8,7 +8,8 @@
  * A profile is published: every address it names is fetched by every visitor of the map. The
  * studio therefore takes an address only when it is absolute and served over `https:` — or
  * `wss:` for a WebSocket realtime feed, the one use the page's policy opens it for. Any other
- * scheme (`http:`, `javascript:`, `data:`, `file:`…) is refused as it is typed.
+ * scheme (`http:`, `javascript:`, `data:`, `file:`…) is refused when the source is tested or
+ * declared.
  *
  * Two more refusals and one warning protect what the address carries:
  * - a user name or a password in the address is refused — it would be published with the map;
@@ -38,6 +39,23 @@ type UrlCheck =
 /** Query parameter names that carry a credential, by the conventions tile and data services use. */
 const KEY_PARAM =
     /^(?:api[-_]?key|key|token|access[-_]?token|auth|authorization|signature|sig|secret|password|client[-_]?secret)$/i;
+
+/**
+ * Whether an address carries a credential in its query, by the names {@link checkUrl} warns about.
+ *
+ * @param url - An absolute address.
+ * @returns `true` when a query parameter is named like a key; `false` for a relative or
+ *   malformed address.
+ * @example
+ * hasKeyParam("https://tiles.example.org/{z}/{x}/{y}.png?api_key=abc"); // true
+ */
+export function hasKeyParam(url: string): boolean {
+    try {
+        return [...new URL(url).searchParams.keys()].some((k) => KEY_PARAM.test(k));
+    } catch {
+        return false;
+    }
+}
 
 /** Characters that never belong in an address as written in a profile. */
 // eslint-disable-next-line no-control-regex -- control characters are exactly what is refused

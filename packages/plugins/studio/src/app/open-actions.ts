@@ -32,7 +32,7 @@ import { askOpenSource, showSetAside } from "../ui/open-dialog.js";
 
 /** What opening needs from the studio. */
 interface OpenHost {
-    /** Whether the current draft has changes a new one would drop. */
+    /** Whether the current draft holds work a new one would drop: a change, or a resumed draft. */
     hasHistory(): boolean;
     /** Replaces the draft, starting a new session. */
     load(draft: ProfileDraft): void;
@@ -68,7 +68,7 @@ function pickZip(): Promise<File | null> {
 
 /** Reads an archive; a translation key when it is refused before any file is looked at. */
 async function openZip(file: File, deps: OpenDeps): Promise<OpenResult | string> {
-    if (file.size > PROFILE_ZIP_LIMITS.maxTotalBytes) return "studio.open.tooLarge";
+    if (file.size > PROFILE_ZIP_LIMITS.maxTotalBytes) return "studio.open.zip.archive-too-large";
     let entries;
     try {
         entries = readZip(new Uint8Array(await file.arrayBuffer()), PROFILE_ZIP_LIMITS);
@@ -88,34 +88,38 @@ function tell(title: string, message: string): Promise<unknown> {
     });
 }
 
-/**
- * Runs the "Open…" action.
- *
- * @param host - The studio.
- * @returns Resolves once the profile is opened, or the action given up.
- */
-export async function openAction(host: OpenHost): Promise<void> {
+/** Reads a profile once the source is known: a picked archive, or a profile the application serves. */
+type ProfileReader = (deps: OpenDeps) => Promise<OpenResult | string>;
+
+/** Asks where to open from, then for the archive if it is one; `null` when given up. */
+async function chooseReader(): Promise<ProfileReader | null> {
     const choice = await askOpenSource(listServedProfiles());
-    if (choice === null) return;
-    let read: (deps: OpenDeps) => Promise<OpenResult | string>;
-    if (choice.kind === "zip") {
-        const file = await pickZip();
-        if (!file) return;
-        read = (deps) => openZip(file, deps);
-    } else {
+    if (choice === null) return null;
+    if (choice.kind !== "zip") {
         const { id } = choice;
-        read = (deps) => readServedProfile(id, deps);
+        return (deps) => readServedProfile(id, deps);
     }
-    if (host.hasHistory()) {
-        const replace = await confirmDialog({
-            title: tLabel("studio.new.confirmTitle"),
-            message: tLabel("studio.new.confirmText"),
-            confirmLabel: tLabel("studio.open.confirm"),
-            cancelLabel: tLabel("studio.new.cancel"),
-            destructive: true,
-        });
-        if (!replace) return;
-    }
+    const file = await pickZip();
+    return file ? (deps) => openZip(file, deps) : null;
+}
+
+/** Whether the work in hand may be replaced — asked only when there is some. */
+async function mayReplace(host: OpenHost): Promise<boolean> {
+    if (!host.hasHistory()) return true;
+    return confirmDialog({
+        title: tLabel("studio.open.confirmTitle"),
+        message: tLabel("studio.new.confirmText"),
+        confirmLabel: tLabel("studio.open.confirm"),
+        cancelLabel: tLabel("studio.new.cancel"),
+        destructive: true,
+    });
+}
+
+/** A profile read and turned into a draft. */
+type Opened = Extract<OpenResult, { kind: "opened" }>;
+
+/** Reads, the studio busy meanwhile; a failure or a refusal comes back as its message key. */
+async function readProfile(host: OpenHost, read: ProfileReader): Promise<Opened | string> {
     const deps: OpenDeps = { digest: digestHex, store: host.bytes, sanitizeSvg };
     host.busy(true);
     host.say(tLabel("studio.open.reading"));
@@ -127,9 +131,21 @@ export async function openAction(host: OpenHost): Promise<void> {
     } finally {
         host.busy(false);
     }
-    if (typeof result !== "string" && result.kind === "refused") {
-        result = `studio.open.${result.reason}`;
-    }
+    return typeof result !== "string" && result.kind === "refused"
+        ? `studio.open.${result.reason}`
+        : result;
+}
+
+/**
+ * Runs the "Open…" action.
+ *
+ * @param host - The studio.
+ * @returns Resolves once the profile is opened, or the action given up.
+ */
+export async function openAction(host: OpenHost): Promise<void> {
+    const read = await chooseReader();
+    if (!read || !(await mayReplace(host))) return;
+    const result = await readProfile(host, read);
     if (typeof result === "string") {
         host.say(tLabel(result));
         await tell(tLabel("studio.open.title"), tLabel(result));

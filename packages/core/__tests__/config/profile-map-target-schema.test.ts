@@ -27,22 +27,27 @@ const read = (name: string) =>
 const profileSchema = read("profile");
 const validateProfile = new Ajv({ allErrors: true, allowUnionTypes: true }).compile(profileSchema);
 
+/** The extent every profile declares — the core creates no map without one. */
+const EXTENT = { center: [45, 5], zoom: 6 };
+
 describe("profile — `map.target` and `map.id`, the container the boot reads", () => {
     it("accepts `target`, the id of the container element", () => {
-        expect(validateProfile({ id: "p", map: { target: "carte" } })).toBe(true);
+        expect(validateProfile({ id: "p", map: { ...EXTENT, target: "carte" } })).toBe(true);
     });
 
     it("accepts `id`, its alias", () => {
-        expect(validateProfile({ id: "p", map: { id: "carte" } })).toBe(true);
+        expect(validateProfile({ id: "p", map: { ...EXTENT, id: "carte" } })).toBe(true);
     });
 
     it("refuses anything but a string", () => {
-        expect(validateProfile({ id: "p", map: { target: 12 } })).toBe(false);
-        expect(validateProfile({ id: "p", map: { id: ["carte"] } })).toBe(false);
+        expect(validateProfile({ id: "p", map: { ...EXTENT, target: 12 } })).toBe(false);
+        expect(validateProfile({ id: "p", map: { ...EXTENT, id: ["carte"] } })).toBe(false);
     });
 
     it("the block stays closed — `mapOptions` is not a profile key, nothing reads it", () => {
-        expect(validateProfile({ id: "p", map: { mapOptions: { antialias: true } } })).toBe(false);
+        expect(
+            validateProfile({ id: "p", map: { ...EXTENT, mapOptions: { antialias: true } } })
+        ).toBe(false);
     });
 });
 

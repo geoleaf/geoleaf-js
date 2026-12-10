@@ -132,6 +132,21 @@ describe("GeoLeaf._TableRenderer", () => {
             expect(tbody).toBeTruthy();
         });
 
+        it("reads a column named by the bare attribute under properties", () => {
+            _g.GeoLeaf.GeoJSON.getLayerData.mockReturnValue({
+                config: { table: { columns: [{ field: "title", label: "Title" }] } },
+            });
+            TableRenderer.render(container, {
+                layerId: "test-layer",
+                features: mockFeatures,
+                selectedIds: new Set(),
+                sortState: { field: null, direction: null },
+                config: {},
+            });
+            const cells = [...container.querySelectorAll("tbody tr td:last-child")];
+            expect(cells.map((td) => td.textContent)).toEqual(["Place 1", "Place 2"]);
+        });
+
         it("should render correct number of rows", () => {
             TableRenderer.render(container, {
                 layerId: "test-layer",

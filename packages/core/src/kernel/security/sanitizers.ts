@@ -140,19 +140,99 @@ function _isSafeSvgAttribute(attr: Attr, localName: string): boolean {
     if (name === "xmlns") return attr.value === SVG_NAMESPACE;
     if (name === "xmlns:xlink") return attr.value === XLINK_NAMESPACE;
     if (bare === "href" || bare === "src") return _isSafeSvgHref(attr.value, localName);
-    // A reference to a paint of the same drawing fetches nothing: it is how editors write a gradient.
-    if (bare === "style") {
-        const rest = attr.value.replace(/url\(\s*["']?#[\w-]+["']?\s*\)/gi, "");
-        return !/url|expression|import|[\\@]/i.test(rest);
+    // A `style` that escaped the renaming (a `>` inside one of its tag's values) is not kept: the
+    // output carries no `style` attribute at all, see `_hideStyleAttributes`.
+    if (bare === "style" || name === SVG_STYLE_CARRIER) return false;
+    return _isSafeStyleValue(attr.value);
+}
+
+/**
+ * Tells whether a value may stay where CSS reads it: a reference to a paint of the same drawing
+ * fetches nothing — it is how editors write a gradient — any other `url`, an `expression`, an
+ * `@import` or an escape does.
+ */
+function _isSafeStyleValue(value: string): boolean {
+    const rest = value.replace(/url\(\s*["']?#[\w-]+["']?\s*\)/gi, "");
+    return !/url|expression|import|[\\@]/i.test(rest);
+}
+
+// 🛑 A `style` attribute never reaches the parser. Chromium checks each one against the page's
+// `style-src` while parsing, even in a document never rendered, and reports a violation for every
+// SVG an editor drew. It is renamed in the source, then its declarations are written back as the
+// presentation attributes SVG reads in its place — the rendering is the same, the CSP sees nothing.
+
+/** The attribute a `style` is renamed to before the parse; never kept in the output. */
+const SVG_STYLE_CARRIER = "data-gl-svg-style";
+
+/** The CSS properties SVG also reads as presentation attributes; any other declaration is dropped. */
+const SVG_PRESENTATION_PROPERTIES: ReadonlySet<string> = new Set(
+    (
+        "alignment-baseline baseline-shift clip-path clip-rule color color-interpolation " +
+        "color-interpolation-filters cursor direction display dominant-baseline fill fill-opacity " +
+        "fill-rule filter flood-color flood-opacity font-family font-size font-size-adjust " +
+        "font-stretch font-style font-variant font-weight image-rendering letter-spacing " +
+        "lighting-color marker-end marker-mid marker-start mask opacity overflow paint-order " +
+        "pointer-events shape-rendering stop-color stop-opacity stroke stroke-dasharray " +
+        "stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity " +
+        "stroke-width text-anchor text-decoration text-rendering transform-origin unicode-bidi " +
+        "vector-effect visibility word-spacing writing-mode"
+    ).split(" ")
+);
+
+/**
+ * Renames every `style` attribute of the source's tags to {@link SVG_STYLE_CARRIER}, after
+ * dropping any carrier the source wrote itself. Text, comments and CDATA are left alone: only what
+ * lies between `<name` and the next `>` is touched, and never inside a quoted value. A tag holding
+ * a `>` in one of its values escapes the renaming: its `style` is then parsed — reported by the
+ * CSP — and dropped by the allowlist.
+ */
+function _hideStyleAttributes(source: string): string {
+    const attribute = new RegExp(
+        `("[^"]*"|'[^']*')|(\\s)(style|${SVG_STYLE_CARRIER})(\\s*=\\s*)("[^"]*"|'[^']*')?`,
+        "gi"
+    );
+    return source.replace(/<[A-Za-z][^>]*>/g, (tag) =>
+        tag.replace(
+            attribute,
+            (
+                match,
+                quoted?: string,
+                space?: string,
+                name?: string,
+                eq?: string,
+                value?: string
+            ) => {
+                if (quoted !== undefined) return match;
+                if (name?.toLowerCase() !== "style") return value === undefined ? match : "";
+                return `${space}${SVG_STYLE_CARRIER}${eq}${value ?? ""}`;
+            }
+        )
+    );
+}
+
+/** Writes the presentation declarations of a renamed `style` back on `el` as attributes. */
+function _styleToPresentation(el: Element, style: string): void {
+    for (const declaration of style.split(";")) {
+        const colon = declaration.indexOf(":");
+        if (colon < 0) continue;
+        const name = declaration.slice(0, colon).trim().toLowerCase();
+        const value = declaration
+            .slice(colon + 1)
+            .replace(/!\s*important\s*$/i, "")
+            .trim();
+        if (!value || !SVG_PRESENTATION_PROPERTIES.has(name) || !_isSafeStyleValue(value)) continue;
+        // A `style` won over the attribute of the same name: it still does.
+        el.setAttribute(name, value);
     }
-    return true;
 }
 
 /** Removes from `el`, in depth, every node and attribute the allowlist does not name. */
 function _cleanSvgElement(el: Element): void {
+    const style = el.getAttribute(SVG_STYLE_CARRIER);
     for (const attr of Array.from(el.attributes)) {
         if (!_isSafeSvgAttribute(attr, el.localName)) el.removeAttributeNode(attr);
     }
+    if (style !== null) _styleToPresentation(el, style);
     const textOnly = SVG_TEXT_ONLY.has(el.localName);
     for (const child of Array.from(el.childNodes)) {
         if (child.nodeType === Node.TEXT_NODE) continue;
@@ -186,7 +266,13 @@ function _isAllowedSvgElement(el: Element): boolean {
  * Keeps the elements and the addresses it knows, and drops everything else: the drawing, text and
  * filter elements of SVG; links that are relative, a fragment, `http`, `https`, `mailto` or `tel`;
  * raster `data:` images on `<image>` and `<feImage>`. A `<style>`, an animation, foreign content,
- * a comment, an event handler and a `style` attribute that fetches are dropped.
+ * a comment and an event handler are dropped.
+ *
+ * No `style` attribute is kept, and none reaches the parser: under a `style-src` CSP the browser
+ * would report each one, even in a document never rendered. Its declarations that SVG also reads
+ * as presentation attributes (`fill`, `stroke`, `opacity`, `display`…) are written back as those
+ * attributes — over an attribute of the same name, as the `style` won over it — so a drawing keeps
+ * its colours and gradients; the others, and any value that fetches, are dropped.
  *
  * @security Allowlist of elements, namespaces and URL schemes over parsed SVG.
  * @param svgContent - The raw SVG string to sanitize. Null or undefined returns null.
@@ -196,7 +282,10 @@ export function sanitizeSvgContent(svgContent: string | null | undefined): SVGEl
     if (!svgContent || typeof svgContent !== "string") return null;
 
     try {
-        const doc = new DOMParser().parseFromString(svgContent, "image/svg+xml");
+        const doc = new DOMParser().parseFromString(
+            _hideStyleAttributes(svgContent),
+            "image/svg+xml"
+        );
 
         const parserError = doc.querySelector("parsererror");
         if (parserError) {

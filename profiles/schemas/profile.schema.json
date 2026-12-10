@@ -4,7 +4,7 @@
     "title": "GeoLeaf Profile",
     "description": "profile.json — core profile metadata and configuration. UI, basemaps, search and table config live in separate files referenced via the Files section. Strict schema (PRF-SCHEMA, Profile Contract v1): additionalProperties:false on fixed-shape objects, _comment* tolerated. modules.<id> blocks stay open (plugin-owned, INV-CONFIG).",
     "type": "object",
-    "required": ["id"],
+    "required": ["id", "map"],
     "additionalProperties": false,
     "patternProperties": {
         "^_comment": {}
@@ -85,7 +85,11 @@
         },
         "map": {
             "type": "object",
-            "description": "Map view configuration.",
+            "description": "Map view configuration. Required, with the extent the map starts on: `bounds`, or `center` with `zoom` - the core creates no map without one.",
+            "anyOf": [
+                { "required": ["bounds"], "properties": { "bounds": true } },
+                { "required": ["center", "zoom"], "properties": { "center": true, "zoom": true } }
+            ],
             "additionalProperties": false,
             "patternProperties": {
                 "^_comment": {}

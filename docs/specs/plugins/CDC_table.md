@@ -4,14 +4,16 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 716eeaf34
-date: 08 décembre 2026
+verifie_contre: 4f7e3d222
+date: 10 décembre 2026
 ---
 
 # table — la vue tabulaire des couches, et son pont vers la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/table` ·
 **Code :** `packages/plugins/table/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — table 1.2.7. `7edcee0c0` : le `field` d'une colonne et celui du tri sont lus comme `searchFields`, tel qu'écrit puis sous `properties.` (`readField`, §Écarts au CDC source). `4f7e3d222` : tiroir ouvert, la barre d'outils de gauche garde au-dessus de lui les 80 px du core, et ne couvre plus l'échelle ni le crédit (§Accessibilité, Hauteur). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 08/12/2026 couvre (jointure, core 3.25.0).** `79af5bec5` ajoutait une suite (une colonne sur un champ joint : « — » pour une entité sans ligne, les valeurs absentes en dernier au tri), retirée par `a891a0b4c` : elle faisait diverger le tarball publié de 1.2.5, qui embarque `src/__tests__/`. ⚠️ « En dernier » n'était vrai qu'en **croissant** : en décroissant, les « — » passaient en tête (recette du 08/12). Corrigé en **1.2.6** : une valeur vide (`null`, absente, `""`) reste en fin de liste dans les deux sens, gardé par `table-modules.test.ts` et `table-branches-deep.test.ts`.
 
@@ -220,7 +222,9 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
 - **Défilement horizontal.** Un tableau de données peut défiler de côté à 320 px : c'est un
   contenu à deux dimensions, hors du critère de redistribution.
 - **Hauteur.** Le panneau garde une hauteur minimale (12rem, bornée à la fenêtre) : à une hauteur
-  de 40 %, la barre d'outils restait hors de l'écran (`geoleaf-table.css`).
+  de 40 %, la barre d'outils restait hors de l'écran (`geoleaf-table.css`). Ouvert, le tiroir
+  relève l'échelle et le crédit au-dessus de lui, et la barre d'outils de gauche garde sur lui les
+  80 px que le core garde sur le bas de la carte : à 12 px, ses derniers boutons les couvraient.
 - **Gardes.** `e2e/115-form-plugins-keyboard.spec.js` (trier et ouvrir une fiche au clavier seul),
   `e2e/112-a11y-surfaces.spec.js`, `e2e/118-reflow-and-spacing.spec.js` ;
   `src/__tests__/table-a11y.test.ts`, `row-activation.test.ts`.
@@ -297,7 +301,7 @@ réintroduire ce que le seuil règle déjà.
 Lu par le seam `GeoLeaf.GeoJSON`. Le schéma de référence est `profiles/schemas/layer-config.schema.json`, et il **ne recouvre pas ce que le plugin lit** — il ferme le bloc (`additionalProperties: false`) dans les deux sens :
 
 - `columns[].type` est **lu par `renderer.ts`** (il pilote `formatValue` et l'alignement des nombres) et **admis par le schéma depuis le 02/12/2026** (`string`, `number`, `date`) : il le refusait, et aucun profil ne pouvait demander un nombre ou une date formatés ;
-- `searchFields` **est lu** — il était admis par le schéma et lu par personne, pendant que le guide d'intégration promettait que « seules ces propriétés sont interrogées ». Deux formes circulent dans les docs publiées de ce dépôt, `["properties.nom"]` et `["nom"]` ; **les deux sont acceptées**, un chemin non résolu étant réessayé sous `properties.` — sans quoi il aurait fallu rendre l'une des deux docs fausse ;
+- `searchFields` **est lu** — il était admis par le schéma et lu par personne, pendant que le guide d'intégration promettait que « seules ces propriétés sont interrogées ». Deux formes circulent dans les docs publiées de ce dépôt, `["properties.nom"]` et `["nom"]` ; **les deux sont acceptées**, un chemin non résolu étant réessayé sous `properties.` — sans quoi il aurait fallu rendre l'une des deux docs fausse ; depuis 1.2.7, le `field` d'une colonne et celui du tri sont lus de la même façon (une colonne `"nom"` affichait « — » sur toutes les lignes) ;
 - le libellé du sélecteur ne vient pas d'ici mais de `layer.label`, puis de `layer.config.title` — **hors du bloc `table`**.
 
 L'écart se re-mesure, il ne se recopie pas :

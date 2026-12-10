@@ -22,7 +22,8 @@ import { type Command, withFiles } from "./command.js";
  * @param path - The file, by profile-relative path.
  * @param pointer - The key; a pointer naming an unsafe key is refused before a command exists.
  * @param value - The value — a whole collection, for a key edited element by element.
- * @returns The command; it changes nothing when the file is absent or already holds that value.
+ * @returns The command; it changes nothing when the file is absent or the key was already set to
+ *   that value in the studio.
  * @throws {Error} When `pointer` is malformed or names an unsafe key.
  */
 export function setValue(path: string, pointer: string, value: JsonValue): Command {
@@ -58,7 +59,8 @@ export function switchOff(path: string, pointer: string): Command {
  * @param file - The file.
  * @param pointer - A key pointer, already checked.
  * @param value - The value.
- * @returns The new file, or `file` itself when it already holds that value.
+ * @returns The new file, or `file` itself when the key was already set to that value in the
+ *   studio — a value equal to the one read from the file is still written as set.
  */
 export function fileWithValue(file: DraftFile, pointer: string, value: JsonValue): DraftFile {
     const held = file.overrides.get(pointer);

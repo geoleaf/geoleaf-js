@@ -10,7 +10,13 @@
 import { describe, expect, it } from "vitest";
 
 import { type DataAsset } from "../domain/assets.js";
-import { checkAddresses, checkLayer, checkLayers, checkWeight } from "../domain/checks.js";
+import {
+    checkAddresses,
+    checkLayer,
+    checkLayers,
+    checkStartView,
+    checkWeight,
+} from "../domain/checks.js";
 import type { JsonObject } from "../domain/json.js";
 import type { Descriptor } from "../services/descriptor.js";
 import { loadValidators, validate } from "../services/validate.js";
@@ -48,7 +54,7 @@ describe("validate — which schema judges which file", () => {
             { format: 1, files: {}, outside: [], modules: {} }
         );
         const judged = errors
-            .filter((f) => f.key === "studio.check.schema")
+            .filter((f) => f.key === "studio.schema.invalid")
             .map((f) => [f.path, f.detail]);
         expect(judged).toEqual([
             ["profile.json", "profile"],
@@ -63,9 +69,13 @@ describe("validate — which schema judges which file", () => {
 describe("the compiled schemas", () => {
     it("judge a profile as validate:profiles does", async () => {
         const validators = await loadValidators();
-        expect(validators["profile"]?.({ id: "p", label: "P" })).toBe(true);
+        const map = { center: [45, 5], zoom: 6 };
+        expect(validators["profile"]?.({ id: "p", label: "P", map })).toBe(true);
+        // The core creates no map without an extent: a profile without one is refused.
+        expect(validators["profile"]?.({ id: "p", label: "P" })).toBe(false);
+        expect(validators["profile"]?.({ id: "p", map: { center: [45, 5] } })).toBe(false);
         const bad = validators["profile"];
-        expect(bad?.({ id: 3 })).toBe(false);
+        expect(bad?.({ id: 3, map })).toBe(false);
         expect(bad?.errors?.[0]?.instancePath).toBe("/id");
     });
 
@@ -102,6 +112,8 @@ describe("checkAddresses", () => {
                     d: "http://tiles.example.org/{z}/{x}/{y}.png",
                     e: "https://tiles.example.org/t.png?apikey=s3cr3t",
                     f: "https://tiles.example.org/t.png",
+                    g: "wss://feed.example.org/live?Authorization=s3cr3t",
+                    h: "https://tiles.example.org/t.png?monkey=1",
                 },
             })
         );
@@ -111,6 +123,7 @@ describe("checkAddresses", () => {
             ["error", "studio.check.scheme", "/c"],
             ["warning", "studio.check.http", "/d"],
             ["warning", "studio.check.key", "/e"],
+            ["warning", "studio.check.key", "/g"],
         ]);
         expect(JSON.stringify(found)).not.toContain("s3cr3t");
     });
@@ -245,6 +258,90 @@ describe("checkLayer", () => {
             new Map([["layers/a/data/a.geojson", asset("layers/a/data/a.geojson", 10, summary)]])
         );
         expect(found.map((f) => f.detail)).toEqual(["name", "region"]);
+        // An empty file says nothing of its fields: a plugin may fill the layer at run time.
+        const empty = { ...summary, count: 0, fields: [] };
+        const none = checkLayer(
+            "a",
+            all,
+            new Map([["layers/a/data/a.geojson", asset("layers/a/data/a.geojson", 10, empty)]])
+        );
+        expect(none.map((f) => f.key)).not.toContain("studio.check.field");
+    });
+
+    it("judges a graduated block's field too, counting the fields a join adds", () => {
+        const summary = {
+            count: 1,
+            fields: [
+                {
+                    name: "code",
+                    type: "string",
+                    present: 1,
+                    values: ["a"],
+                    distinct: 1,
+                    distinctCapped: false,
+                },
+            ],
+        };
+        const layer = (join?: JsonObject) =>
+            files({
+                "layers/a/a_config.json": {
+                    id: "a",
+                    data: { file: "a.geojson" },
+                    styles: { available: [{ id: "s", file: "s.json" }] },
+                    ...(join ? { join } : {}),
+                },
+                "layers/a/styles/s.json": { classes: { field: "taux" } },
+            });
+        const data = new Map([
+            ["layers/a/data/a.geojson", asset("layers/a/data/a.geojson", 10, summary)],
+        ]);
+        expect(checkLayer("a", layer(), data).map((f) => f.pointer)).toEqual(["/classes/field"]);
+        const joined = layer({ fields: { taux: { column: "V", type: "number" } } });
+        expect(checkLayer("a", joined, data)).toEqual([]);
+    });
+
+    it("warns when the card's title names no declared field", () => {
+        const layer = (titleField: string) =>
+            files({
+                "layers/a/a_config.json": {
+                    id: "a",
+                    attributes: { titleField, fields: [{ field: "properties.nom" }] },
+                },
+            });
+        const keys = (found: { key: string }[]) => found.map((f) => f.key);
+        expect(keys(checkLayer("a", layer("type"), new Map()))).toEqual([
+            "studio.check.title-field",
+        ]);
+        expect(checkLayer("a", layer("properties.nom"), new Map())).toEqual([]);
+        expect(checkLayer("a", layer("nom"), new Map())).toEqual([]);
+    });
+});
+
+describe("checkStartView", () => {
+    const point = (x: number, y: number, count = 1) =>
+        asset("layers/a/data/a.geojson", 10, { count, fields: [], bbox: [x, y, x, y] });
+    const profile = (map: JsonObject) => files({ "profile.json": { id: "p", map } });
+    const ARGENTINA = {
+        bounds: [
+            [-55, -75],
+            [-21, -53],
+        ],
+    };
+
+    it("warns when no data lies in the bounds the map starts on", () => {
+        const found = checkStartView(profile(ARGENTINA), new Map([["a", point(2, 48)]]));
+        expect(found).toHaveLength(1);
+        expect(found[0]?.severity).toBe("warning");
+        expect(found[0]?.key).toBe("studio.check.start-view");
+    });
+
+    it("says nothing when some data is in view, without data, or on a center and zoom", () => {
+        const inside = point(-60, -40);
+        expect(checkStartView(profile(ARGENTINA), new Map([["a", inside]]))).toEqual([]);
+        expect(checkStartView(profile(ARGENTINA), new Map())).toEqual([]);
+        expect(checkStartView(profile(ARGENTINA), new Map([["a", point(2, 48, 0)]]))).toEqual([]);
+        const world = profile({ center: [20, 0], zoom: 2 });
+        expect(checkStartView(world, new Map([["a", point(2, 48)]]))).toEqual([]);
     });
 });
 

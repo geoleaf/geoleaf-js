@@ -78,19 +78,27 @@ export function createFile(path: string, base: JsonObject): DraftFile {
 }
 
 /**
- * Creates an empty profile: `profile.json` and the five core files.
+ * The extent a new profile starts on when none is given: the whole world, as the core's own
+ * example writes it. The core creates no map without an extent.
+ */
+const WORLD_VIEW: JsonObject = { center: [20, 0], zoom: 2 };
+
+/**
+ * Creates an empty profile: `profile.json`, with the extent the map starts on, and the five core
+ * files.
  *
  * @param id - The profile identifier.
+ * @param map - The `map` block of `profile.json` — `bounds`, or `center` with `zoom`.
  * @returns A draft that the application can load as it stands.
  * @throws {Error} When `id` is not an identifier.
  * @example
  * const draft = createEmptyDraft("my-profile");
  * draft.files.has("profile.json"); // true
  */
-export function createEmptyDraft(id: string): ProfileDraft {
+export function createEmptyDraft(id: string, map: JsonObject = WORLD_VIEW): ProfileDraft {
     if (!isIdentifier(id)) throw new Error(`Invalid profile id: ${JSON.stringify(id)}`);
     const files = new Map<string, DraftFile>([
-        [PROFILE_FILE, createFile(PROFILE_FILE, { id, label: id })],
+        [PROFILE_FILE, createFile(PROFILE_FILE, { id, label: id, map: structuredClone(map) })],
     ]);
     for (const [name, base] of CORE_FILES) {
         const path = `${CORE_DIR}/${name}.json`;

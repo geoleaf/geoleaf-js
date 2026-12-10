@@ -15,7 +15,12 @@
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
 import type { FieldSummary } from "../domain/inspect.js";
-import { CLASS_COUNT, CLASS_METHODS, type ClassesRequest } from "../domain/style-rules.js";
+import {
+    CATEGORY_COLORS,
+    CLASS_COUNT,
+    CLASS_METHODS,
+    type ClassesRequest,
+} from "../domain/style-rules.js";
 
 import type { ImportReport } from "./data-tab.js";
 import { textEl as text } from "./dom.js";
@@ -87,6 +92,12 @@ function categorized(id: string, view: StyleAssistView, intents: StyleAssistInte
         "studio.assist.field",
         fields.map((f) => [f.name, f.name] as const)
     );
+    // An identifier, one value per feature, would make a rule per feature: the field offered first
+    // is the first whose values the palette can tell apart.
+    const fit = fields.find(
+        (f) => !f.distinctCapped && f.distinct >= 2 && f.distinct <= CATEGORY_COLORS
+    );
+    if (fit) pick.input.value = fit.name;
     box.append(
         pick.row,
         button("studio.assist.categorize", view.busy, () => intents.categorize(pick.input.value))
@@ -121,7 +132,8 @@ function graduated(id: string, view: StyleAssistView, intents: StyleAssistIntent
         intents.graduate({
             field: name.input.value,
             method: method.input.value as ClassesRequest["method"],
-            count: Number(count.input.value),
+            // An empty field is no count — `Number("")` would read it as 0.
+            count: count.input.value.trim() ? Number(count.input.value) : Number.NaN,
             colors: [from.input.value, to.input.value],
         })
     );

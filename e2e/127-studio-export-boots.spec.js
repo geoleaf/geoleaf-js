@@ -7,7 +7,9 @@
  * - the archive the « Download the zip » button gives is a profile the core loads;
  * - the core loads it through the compiled bundle the archive names — ONE request — and never
  *   falls back to the cascade of source files (`config/core/*`, layer configurations, styles);
- * - the map comes up with the profile's layers.
+ * - the map comes up with the profile's layers;
+ * - opening the profile, whose sprite carries a `style` attribute, makes the page's CSP report
+ *   nothing: the core's SVG sanitizer never hands a `style` attribute to the parser.
  *
  * The profile exported is the one the application serves (`tourism`), opened through « Open… ».
  * Its files are then served from the extracted archive in place of the deployed ones; a file the
@@ -20,39 +22,25 @@
  */
 
 import fs from "node:fs";
-import path from "node:path";
 
 import { unzipSync } from "fflate";
 
 import { test, expect } from "./helpers/test.js";
+import {
+    NO_STUDIO,
+    hasStudio,
+    openStudio,
+    serveWorkstation,
+    typeOf,
+    waitForMap,
+    watchCsp,
+} from "./helpers/studio-workstation.js";
 
-const ROOT = path.resolve("deploy/deploy-local");
 const ORIGIN = "https://studio-export.geoleaf.test";
 const PROFILE = "tourism";
 const PROFILE_PATH = `/profiles/${PROFILE}/`;
 
-const hasStudio =
-    fs.existsSync(ROOT) &&
-    fs
-        .readdirSync(path.join(ROOT, "dist"), { recursive: true })
-        .some((f) => String(f).includes("geoleaf-studio"));
-
-/** @type {Record<string, string>} */
-const TYPES = {
-    ".html": "text/html",
-    ".js": "text/javascript",
-    ".mjs": "text/javascript",
-    ".css": "text/css",
-    ".json": "application/json",
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".webp": "image/webp",
-    ".woff2": "font/woff2",
-    ".geojson": "application/geo+json",
-    ".fgb": "application/octet-stream",
-};
-
-test.skip(!hasStudio, "the studio ships in deploy-local only — run `npm run build:deploy:local`");
+test.skip(!hasStudio, NO_STUDIO);
 test.use({ serviceWorkers: "block", locale: "fr-FR" });
 
 /**
@@ -60,47 +48,18 @@ test.use({ serviceWorkers: "block", locale: "fr-FR" });
  *
  * @param {import("@playwright/test").BrowserContext} context
  */
-async function serveWorkstation(context) {
+async function serveExport(context) {
     /** @type {{ archive: Map<string, Uint8Array> | null, asked: string[] }} */
     const state = { archive: null, asked: [] };
-    await context.route(`${ORIGIN}/**`, async (route) => {
-        const url = new URL(route.request().url());
-        const pathname = decodeURIComponent(url.pathname);
-        if (state.archive && pathname.startsWith(PROFILE_PATH)) {
-            const rel = pathname.slice(PROFILE_PATH.length);
-            state.asked.push(rel);
-            const bytes = state.archive.get(rel);
-            if (!bytes) return route.fulfill({ status: 404, body: "" });
-            return route.fulfill({
-                body: Buffer.from(bytes),
-                contentType: TYPES[path.extname(rel)] ?? "application/octet-stream",
-            });
-        }
-        let file = path.join(ROOT, pathname);
-        if (pathname.endsWith("/")) file = path.join(file, "index.html");
-        if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-            return route.fulfill({ status: 404, body: "" });
-        }
-        return route.fulfill({
-            body: fs.readFileSync(file),
-            contentType: TYPES[path.extname(file)] ?? "application/octet-stream",
-        });
+    await serveWorkstation(context, ORIGIN, (pathname) => {
+        if (!state.archive || !pathname.startsWith(PROFILE_PATH)) return null;
+        const rel = pathname.slice(PROFILE_PATH.length);
+        state.asked.push(rel);
+        const bytes = state.archive.get(rel);
+        if (!bytes) return { status: 404, body: "" };
+        return { body: Buffer.from(bytes), contentType: typeOf(rel) };
     });
-    // Nothing leaves the host: tiles and every third party are refused.
-    await context.route(
-        (url) => url.origin !== ORIGIN,
-        (route) => route.abort()
-    );
     return state;
-}
-
-/** @param {import("@playwright/test").Page} page */
-async function bootTourism(page) {
-    await page.waitForFunction(
-        () => /** @type {any} */ (globalThis).GeoLeaf?.Core?.getMap?.(),
-        null,
-        { timeout: 60_000 }
-    );
 }
 
 /**
@@ -121,7 +80,8 @@ test("the archive the studio exports boots the application through its bundle", 
     context,
 }) => {
     test.setTimeout(240_000);
-    const state = await serveWorkstation(context);
+    const state = await serveExport(context);
+    const violations = await watchCsp(page);
     /** @type {string[]} */
     const failures = [];
     page.on("console", (m) => {
@@ -131,17 +91,12 @@ test("the archive the studio exports boots the application through its bundle", 
     await page.goto(`${ORIGIN}/index.html`);
     await page.evaluate((id) => localStorage.setItem("gl-profile", id), PROFILE);
     await page.reload();
-    await bootTourism(page);
-    await page
-        .locator("#gl-loader")
-        .waitFor({ state: "hidden", timeout: 60_000 })
-        .catch(() => {});
+    await waitForMap(page);
     const deployedLayers = await profileLayers(page);
     expect(deployedLayers).toBeGreaterThan(0);
 
     // Open the served profile in the studio, then export it with the button an author uses.
-    await page.evaluate(() => /** @type {any} */ (globalThis).GeoLeaf.plugins.load("studio"));
-    await page.evaluate(() => /** @type {any} */ (globalThis).GeoLeaf.Studio.open());
+    await openStudio(page);
     await page.getByRole("button", { name: "Ouvrir…" }).click();
     await page.getByRole("button", { name: `Profil servi : ${PROFILE}` }).click();
     await expect(page.locator(".gl-studio-statusline")).toContainText(PROFILE, {
@@ -152,6 +107,8 @@ test("the archive the studio exports boots the application through its bundle", 
     await page.getByRole("button", { name: "Télécharger le zip" }).click();
     const zipPath = await (await download).path();
     expect(zipPath).toBeTruthy();
+    // Read before the reload below: the record starts again with each page.
+    expect(await violations()).toEqual([]);
 
     const entries = unzipSync(new Uint8Array(fs.readFileSync(/** @type {string} */ (zipPath))));
     const prefix = `${PROFILE}/`;
@@ -168,11 +125,7 @@ test("the archive the studio exports boots the application through its bundle", 
 
     // The application, reloaded on the archive.
     await page.reload();
-    await bootTourism(page);
-    await page
-        .locator("#gl-loader")
-        .waitFor({ state: "hidden", timeout: 60_000 })
-        .catch(() => {});
+    await waitForMap(page);
     await expect.poll(() => profileLayers(page), { timeout: 30_000 }).toBe(deployedLayers);
 
     expect(failures).toEqual([]);

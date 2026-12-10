@@ -99,6 +99,8 @@ describe("the layer configuration form", () => {
             schedule: noop,
             flush: () => Promise.resolve(),
             forget: () => Promise.resolve(),
+            hold: () => undefined,
+            release: () => undefined,
         };
         createController(parts, autosave, createMemoryAssetStore(), draft);
         for (const label of ["layers", "sites", "studio.tab.layerConfig"]) {

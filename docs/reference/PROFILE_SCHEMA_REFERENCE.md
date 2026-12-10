@@ -472,7 +472,7 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `icon` | string | — | — | — | Emoji shown before the label in the profile switcher. Optional — absent renders the label alone. |
 | `id` | string | oui | — | — | Unique profile identifier. Must match the directory name. |
 | `label` | string | — | — | — | Human-readable profile label. |
-| `map` | object | — | — | — | Map view configuration. |
+| `map` | object | oui | — | — | Map view configuration. Required, with the extent the map starts on: `bounds`, or `center` with `zoom` - the core creates no map without one. |
 | `map.bounds` | array | — | — | — | Geographic bounds [[south, west], [north, east]]. |
 | `map.boundsMargin` | number | — | — | — | — |
 | `map.center` | array | — | — | — | — |

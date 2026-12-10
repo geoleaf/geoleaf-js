@@ -12,6 +12,8 @@
 
 import type { DataAsset } from "../assets.js";
 import type { DraftFile, ProfileDraft } from "../draft.js";
+import { keyState } from "../materialize.js";
+import { PROFILE_FILE, isIdentifier } from "../paths.js";
 
 /**
  * One change to the draft, as the user asked for it.
@@ -46,7 +48,9 @@ export interface Command {
  * @param draft - The draft to derive from.
  * @param set - Files to add or replace, by path.
  * @param remove - Paths to drop.
- * @returns The new draft; untouched files are shared with `draft`, and so are its data files.
+ * @returns The new draft; untouched files are shared with `draft`, and so are its data files. Its
+ *   identifier is the one `profile.json` now declares, when valid — the application reads the
+ *   profile's folder by that `id`, so the archive, its folder and the publication follow it.
  */
 export function withFiles(
     draft: ProfileDraft,
@@ -56,7 +60,14 @@ export function withFiles(
     const files = new Map(draft.files);
     for (const path of remove) files.delete(path);
     for (const file of set) files.set(file.path, file);
-    return { id: draft.id, files, assets: draft.assets };
+    return { id: declaredId(files.get(PROFILE_FILE)) ?? draft.id, files, assets: draft.assets };
+}
+
+/** The identifier `profile.json` declares, when it is a valid one. */
+function declaredId(profile: DraftFile | undefined): string | null {
+    if (!profile) return null;
+    const { value } = keyState(profile, "/id");
+    return typeof value === "string" && isIdentifier(value) ? value : null;
 }
 
 /**

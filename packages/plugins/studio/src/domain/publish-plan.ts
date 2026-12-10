@@ -122,8 +122,10 @@ export interface PublishStep {
 }
 
 /**
- * Orders the writes of a publication: data, sources, bundle, `profile.json`, then the compressed
- * copies that must follow the files they duplicate.
+ * Orders the writes of a publication: data, sources, bundle, the compressed copies of those, then
+ * `profile.json` and its own compressed copy last. Every copy follows the file it duplicates, and
+ * nothing but `profile.json.gz` is written once the application can read the new profile: a
+ * refusal before that leaves the served profile whole.
  *
  * @param data - The data files to send, by published path.
  * @param sources - The source documents, `profile.json` among them.
@@ -138,17 +140,19 @@ export function publishOrder(
     compressed: readonly string[]
 ): PublishStep[] {
     const profile = "profile.json";
+    const copy = (path: string): PublishStep => ({
+        method: "PUT",
+        path: `${path}.gz`,
+        role: "compressed",
+    });
     return [
         ...data.map((path): PublishStep => ({ method: "PUT", path, role: "data" })),
         ...sources
             .filter((p) => p !== profile)
             .map((path): PublishStep => ({ method: "PUT", path, role: "source" })),
         { method: "PUT", path: bundleFile, role: "bundle" },
+        ...compressed.filter((p) => p !== profile).map(copy),
         { method: "PUT", path: profile, role: "profile" },
-        ...compressed.map((path): PublishStep => ({
-            method: "PUT",
-            path: `${path}.gz`,
-            role: "compressed",
-        })),
+        ...compressed.filter((p) => p === profile).map(copy),
     ];
 }

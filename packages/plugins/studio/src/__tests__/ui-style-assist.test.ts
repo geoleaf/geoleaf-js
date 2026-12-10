@@ -2,6 +2,8 @@
  * @geoleaf-plugins/studio — the assistants of a style tab
  * © 2026 Mattieu Pottier — MIT License
  */
+import type { FieldSummary } from "../domain/inspect.js";
+import { renderStyleAssist } from "../ui/style-assist.js";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { clearPreviews } from "../adapters/preview.js";
@@ -66,6 +68,8 @@ async function styleTab(draft: ProfileDraft, store: AssetStore = createMemoryAss
         schedule: (d: ProfileDraft) => void saved.push(d),
         flush: () => Promise.resolve(),
         forget: () => Promise.resolve(),
+        hold: () => undefined,
+        release: () => undefined,
     };
     createController(parts, autosave, store, draft);
     for (const label of ["layers", "sites", "studio.tab.layerStyles", "default.json"]) {
@@ -80,7 +84,7 @@ async function styleTab(draft: ProfileDraft, store: AssetStore = createMemoryAss
         [...parts.panel.querySelectorAll<HTMLButtonElement>(".gl-studio-assist button")].find(
             (b) => b.textContent === label
         )!;
-    return { parts, style, press };
+    return { parts, style, press, saved };
 }
 
 describe("the categorized assistant", () => {
@@ -93,6 +97,30 @@ describe("the categorized assistant", () => {
         const rules = style()["styleRules"] as JsonObject[];
         expect(rules.map((r) => (r["when"] as JsonObject)["value"])).toEqual(["a", "b"]);
         expect(parts.panel.querySelector('[data-key="styleRules"]')).not.toBeNull();
+    });
+
+    it("offers first a field the palette can tell apart, not an identifier", () => {
+        const field = (name: string, distinct: number): FieldSummary => ({
+            name,
+            type: "string",
+            present: 24,
+            values: Array.from({ length: Math.min(distinct, 5) }, (_, i) => `${name}${i}`),
+            distinct,
+            distinctCapped: false,
+        });
+        const section = renderStyleAssist(
+            {
+                path: STYLE,
+                fields: [field("id", 24), field("kind", 3)],
+                graduated: false,
+                classification: true,
+                report: null,
+                busy: false,
+            },
+            { categorize: () => undefined, graduate: () => undefined, freeze: () => undefined }
+        );
+        const pick = section.querySelector<HTMLSelectElement>('select[id$="-cat-field"]')!;
+        expect(pick.value).toBe("kind");
     });
 
     it("says why it has nothing to offer when the layer has no imported data", async () => {
@@ -117,6 +145,18 @@ describe("the graduated assistant", () => {
         });
         expect(press("studio.assist.freeze").disabled).toBe(true);
         expect(parts.panel.textContent).toContain("studio.assist.freeze.noJoin");
+    });
+
+    it("says what is missing, under the assistant, when the field or the count is empty", async () => {
+        const { parts, press, saved } = await styleTab(draftWith({ id: "default" }, false));
+        press("studio.assist.graduate").click();
+        expect(parts.panel.textContent).toContain("studio.assist.fieldMissing");
+        parts.panel.querySelector<HTMLInputElement>('input[id$="-grad-field"]')!.value = "rate";
+        parts.panel.querySelector<HTMLInputElement>('input[id$="-grad-count"]')!.value = "";
+        press("studio.assist.graduate").click();
+        expect(parts.panel.textContent).toContain("studio.assist.countMissing");
+        // Nothing was written: no command ran.
+        expect(saved).toHaveLength(0);
     });
 
     it("freezes the block into the rules the core's bounds give, the block switched off", async () => {

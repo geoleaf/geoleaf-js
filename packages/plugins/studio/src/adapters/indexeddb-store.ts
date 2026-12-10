@@ -9,8 +9,9 @@
  * and the other plugins' — so that clearing the draft never touches the offline cache, and the
  * offline cache never sees the draft.
  *
- * Nothing secret is ever written here: no token, no masked key. Any page of the same origin can
- * read this database, and the studio reads it back as untrusted input.
+ * Nothing the profile would not publish is written here: no token, no credential. An access key in
+ * a source address is kept, as the profile publishes it. Any page of the same origin can read this
+ * database, and the studio reads it back as untrusted input.
  */
 
 import type { DraftSnapshot } from "../domain/snapshot.js";
@@ -130,4 +131,30 @@ export function createIndexedDbAssetStore(factory: IDBFactory): AssetStore {
             }
         },
     };
+}
+
+/** The key of the probe written then removed by {@link canKeepBytes}. */
+const PROBE_KEY = "probe";
+
+/**
+ * Tells whether IndexedDB keeps bytes here. Some private windows expose a working-looking
+ * `indexedDB` whose transactions then fail on the first `Blob` written: the studio must know it
+ * before it trusts the draft and the data files to it.
+ *
+ * @param factory - The `IDBFactory` to try.
+ * @returns `true` once a small `Blob` was written, read back and removed; `false` on any failure.
+ */
+export async function canKeepBytes(factory: IDBFactory): Promise<boolean> {
+    try {
+        await runOn(factory, ASSETS_STORE, "readwrite", (store) =>
+            store.put(new Blob(["probe"]), PROBE_KEY)
+        );
+        const back: unknown = await runOn(factory, ASSETS_STORE, "readonly", (store) =>
+            store.get(PROBE_KEY)
+        );
+        await runOn(factory, ASSETS_STORE, "readwrite", (store) => store.delete(PROBE_KEY));
+        return back instanceof Blob;
+    } catch {
+        return false;
+    }
 }

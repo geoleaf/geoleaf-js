@@ -94,7 +94,7 @@ You can also drive the table programmatically:
 | `maxHeight`          | `string`     | `"60%"`                                     | Maximum height (resize).                                                                               |
 | `resizable`          | `boolean`    | `true`                                      | Allows resizing via the drag handle.                                                                   |
 
-**Per-layer** (`layer.config.table`, stays on the layer): `enabled`, `title`, `columns` (`field`, `label`, `width`, `sortable`, `type`), `defaultSort` (`field`, `direction`), `searchFields` (the properties the search interrogates; absent or empty means every column — both `["properties.name"]` and `["name"]` are accepted).
+**Per-layer** (`layer.config.table`, stays on the layer): `enabled`, `title`, `columns` (`field`, `label`, `width`, `sortable`, `type`), `defaultSort` (`field`, `direction`), `searchFields` (the properties the search interrogates; absent or empty means every column). A `field` — of a column, of the sort, of the search — is read as a path from the feature, then under `properties` when the path finds nothing: both `"properties.name"` and `"name"` are accepted.
 
 ---
 

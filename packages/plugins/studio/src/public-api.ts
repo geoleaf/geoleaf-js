@@ -25,10 +25,10 @@ export function buildPublicApi() {
             return openStudio();
         },
         /**
-         * Closes the studio window. The draft is saved first and offered back at the next
+         * Closes the studio window, then writes the draft, which is offered back at the next
          * opening.
          *
-         * @returns Resolves once the draft is saved.
+         * @returns Resolves once the draft is written.
          */
         close(): Promise<void> {
             return closeStudio();

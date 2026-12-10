@@ -25,7 +25,9 @@ const validate = new Ajv({ allErrors: true, allowUnionTypes: true, strict: true 
     profileSchema
 );
 
-const profile = (performance: unknown) => ({ id: "p", performance });
+/** The extent every profile declares — the core creates no map without one. */
+const map = { center: [45, 5], zoom: 6 };
+const profile = (performance: unknown) => ({ id: "p", map, performance });
 
 describe("profile — `performance.themeBatchSize`", () => {
     it("is accepted as a positive integer", () => {
@@ -50,6 +52,6 @@ describe("profile — `performance.themeBatchSize`", () => {
     );
 
     it("leaves a profile without the block valid", () => {
-        expect(validate({ id: "p" })).toBe(true);
+        expect(validate({ id: "p", map })).toBe(true);
     });
 });

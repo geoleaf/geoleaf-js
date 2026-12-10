@@ -150,6 +150,18 @@ describe("publish", () => {
         expect(actions.exportView().published?.every((l) => l.ok)).toBe(true);
         expect(actions.exportView().orphans).toEqual([]);
         expect(said.at(-1)).toContain("studio.publish.done");
+        expect(said).toContain("studio.publish.started");
+    });
+
+    it("says where a long publication is, by quarters", async () => {
+        memoryServer();
+        let draft = demo();
+        for (const id of ["a", "b", "c", "d"]) draft = addLayer(id).apply(draft);
+        const { actions, said } = harness(draft);
+        await actions.publish();
+        const progress = said.filter((m) => m === "studio.publish.progress");
+        expect(progress.length).toBe(3);
+        expect(said.at(-1)).toContain("studio.publish.done");
     });
 
     it("stops at the first refused file, names it, and leaves profile.json unwritten", async () => {
@@ -161,6 +173,50 @@ describe("publish", () => {
         const lines = actions.exportView().published ?? [];
         expect(lines.at(-1)?.ok).toBe(false);
         expect(said.at(-1)).toContain("studio.publish.stopped");
+    });
+
+    it("refreshes the compressed copies before profile.json, and says so when its own copy is refused", async () => {
+        const server = memoryServer(/^profile\.json\.gz$/);
+        const old = new Uint8Array([1]);
+        server.files.set("layers/sites/sites_config.json.gz", old);
+        server.files.set("profile.json.gz", old);
+        const { actions, said } = harness(demo());
+        await actions.publish();
+        const puts = server.methods.filter((m) => m.startsWith("PUT"));
+        expect(puts.indexOf("PUT layers/sites/sites_config.json.gz")).toBeLessThan(
+            puts.indexOf("PUT profile.json")
+        );
+        expect(puts.at(-1)).toBe("PUT profile.json.gz");
+        expect(said.at(-1)).toContain("studio.publish.stoppedAfterProfile");
+    });
+
+    it("says the publication could not start when the server cannot be read, and writes nothing", async () => {
+        const fetchStub = vi.fn(async (_input: string, init: RequestInit = {}) =>
+            init.method === "PUT"
+                ? new Response(null, { status: 201 })
+                : new Response(null, { status: 500 })
+        );
+        vi.stubGlobal("fetch", fetchStub);
+        const { actions, host, said } = harness(demo());
+        await expect(actions.publish()).resolves.toBeUndefined();
+        expect(fetchStub.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+        expect(host.published).not.toHaveBeenCalled();
+        expect(said.at(-1)).toContain("studio.publish.planFailed");
+    });
+
+    it("drops the report of an earlier publication when the next one cannot start", async () => {
+        memoryServer();
+        const { actions } = harness(demo());
+        await actions.publish();
+        expect(actions.exportView().published).toBeDefined();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Response(null, { status: 500 }))
+        );
+        await actions.publish();
+        // « Nothing was written » never sits above the files of the publication before.
+        expect(actions.exportView().published).toBeUndefined();
+        expect(actions.exportView().orphans).toBeUndefined();
     });
 
     it("asks before replacing another profile served in the folder, and writes nothing on no", async () => {

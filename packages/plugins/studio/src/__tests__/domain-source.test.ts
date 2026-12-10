@@ -16,6 +16,9 @@ import {
     declareSource,
     layerAssets,
     putAsset,
+    removeLayerData,
+    removeSprite,
+    useSprite,
     removeAsset,
     setRealtime,
 } from "../domain/commands/source.js";
@@ -254,6 +257,55 @@ describe("declareSource — one family per layer, one step of the history", () =
         expect([...putAsset(other, "icons").apply(draft).assets.keys()]).toEqual([
             "icons/other.svg",
         ]);
+    });
+
+    it("points the taxonomy module at the sprite it puts, in one step undo takes back", () => {
+        const sprite = asset("icons/sprite.svg");
+        const session = execute(
+            startSession(createEmptyDraft("demo")),
+            useSprite(sprite, "../profiles")
+        );
+        const taxonomy = session.draft.files.get("config/plugins/taxonomy.json")!;
+        expect(materialize(taxonomy, () => undefined)).toEqual({
+            icons: { spriteUrl: "../profiles/demo/icons/sprite.svg" },
+        });
+        expect(session.draft.assets.get("icons/sprite.svg")).toBe(sprite);
+        expect(useSprite(sprite, "../profiles").apply(session.draft)).toBe(session.draft);
+        const back = undo(session)!.session.draft;
+        expect(back.files.has("config/plugins/taxonomy.json")).toBe(false);
+        expect(back.assets.size).toBe(0);
+    });
+});
+
+describe("taking data away — one step, undone whole", () => {
+    it("removes a layer's source and data files, and undo gives both back", () => {
+        const draft = declareSource(
+            "sites",
+            { kind: "file", file: "a.geojson" },
+            asset("layers/sites/data/a.geojson")
+        ).apply(withLayer());
+        const session = execute(startSession(draft), removeLayerData("sites"));
+        const config = materialize(
+            session.draft.files.get("layers/sites/sites_config.json")!,
+            () => undefined
+        );
+        expect(config["data"]).toBeUndefined();
+        expect(session.draft.assets.size).toBe(0);
+        expect(undo(session)!.session.draft).toBe(draft);
+        expect(removeLayerData("sites").apply(session.draft)).toBe(session.draft);
+    });
+
+    it("removes the sprite and the taxonomy module's address of it", () => {
+        const sprite = asset("icons/sprite.svg");
+        const draft = useSprite(sprite, "../profiles").apply(createEmptyDraft("demo"));
+        const next = removeSprite("icons/sprite.svg").apply(draft);
+        expect(next.assets.size).toBe(0);
+        const taxonomy = materialize(
+            next.files.get("config/plugins/taxonomy.json")!,
+            () => undefined
+        );
+        expect(taxonomy["icons"]).toBeUndefined();
+        expect(removeSprite("icons/none.svg").apply(next)).toBe(next);
     });
 });
 

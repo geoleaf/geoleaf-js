@@ -78,6 +78,8 @@ interface PublishPlan {
     readonly orphans: readonly string[];
     /** The documents as published, `profile.json` naming the bundle. */
     readonly sources: ReadonlyMap<string, JsonObject>;
+    /** Data files the server already holds byte for byte: left in place, not sent. */
+    readonly unchanged: number;
 }
 
 function parse(bytes: Uint8Array | null): JsonObject | null {
@@ -193,6 +195,79 @@ async function placeAsset(
         : { path: asset.path, send: true };
 }
 
+/** The bytes of one file to write, and their media type. */
+type Payload = Map<string, { bytes: Uint8Array; type: string }>;
+
+/** What placing the data files leaves to the rest of the plan. */
+interface PlacedAssets {
+    /** The documents, their references to a renamed data file rewritten. */
+    readonly docs: Map<string, JsonObject>;
+    /** Old path → new path of each data file written under a new name. */
+    readonly renamed: Map<string, string>;
+    /** The bytes to send, data files first; the plan adds the documents to it. */
+    readonly payload: Payload;
+    /** The data files to send, in order. */
+    readonly dataSteps: string[];
+    /** Every path the new profile names once published; the plan adds the documents to it. */
+    readonly published: Set<string>;
+}
+
+/** Places each data file — kept, or written under a new name — and loads the bytes to send. */
+async function placeAssets(
+    assets: readonly DataAsset[],
+    served: Served | null,
+    sources: ReadonlyMap<string, JsonObject>,
+    deps: PublishDeps
+): Promise<PlacedAssets> {
+    const placed: PlacedAssets = {
+        docs: new Map(sources),
+        renamed: new Map(),
+        payload: new Map(),
+        dataSteps: [],
+        published: new Set(),
+    };
+    let docs = placed.docs;
+    for (const asset of assets) {
+        const place = await placeAsset(asset, served, deps);
+        placed.published.add(place.path);
+        if (place.path !== asset.path) {
+            placed.renamed.set(asset.path, place.path);
+            docs = renameDataReferences(docs, asset.path, place.path);
+        }
+        if (!place.send) continue;
+        const blob = await deps.store.get(asset.key);
+        if (!blob) throw new Error(`Missing bytes for ${asset.path}`);
+        placed.payload.set(place.path, {
+            bytes: new Uint8Array(await blob.arrayBuffer()),
+            type: asset.mediaType,
+        });
+        placed.dataSteps.push(place.path);
+    }
+    return { ...placed, docs };
+}
+
+/**
+ * A server that serves precompressed copies would keep serving the stale one: each file sent that
+ * has a `.gz` beside it gets its copy refreshed.
+ *
+ * @returns The files whose compressed copy is written.
+ */
+async function refreshCompressed(
+    paths: readonly string[],
+    payload: Payload,
+    deps: PublishDeps
+): Promise<string[]> {
+    const compressed: string[] = [];
+    for (const path of paths) {
+        if (!(await deps.transport.exists(`${path}.gz`))) continue;
+        const plain = payload.get(path);
+        if (!plain) continue;
+        payload.set(`${path}.gz`, { bytes: deps.gzip(plain.bytes), type: "application/gzip" });
+        compressed.push(path);
+    }
+    return compressed;
+}
+
 /**
  * Prepares a publication: reads what the destination serves, places each data file, rewrites the
  * references of the renamed ones, compiles the bundle, and orders the writes.
@@ -212,28 +287,9 @@ export async function planPublication(
     // Every path checked before the first request — a forged one never reaches the server.
     for (const path of [...sources.keys(), ...assets.map((a) => a.path)]) assertPublishable(path);
     const served = await readServed(deps.transport);
-    const renamed = new Map<string, string>();
-    const payload = new Map<string, { bytes: Uint8Array; type: string }>();
-    const dataSteps: string[] = [];
-    let docs = new Map(sources);
-    const published = new Set<string>();
-    for (const asset of assets) {
-        const place = await placeAsset(asset, served, deps);
-        published.add(place.path);
-        if (place.path !== asset.path) {
-            renamed.set(asset.path, place.path);
-            docs = renameDataReferences(docs, asset.path, place.path);
-        }
-        if (!place.send) continue;
-        const blob = await deps.store.get(asset.key);
-        if (!blob) throw new Error(`Missing bytes for ${asset.path}`);
-        payload.set(place.path, {
-            bytes: new Uint8Array(await blob.arrayBuffer()),
-            type: asset.mediaType,
-        });
-        dataSteps.push(place.path);
-    }
-    const compiled = await bundleSources(id, docs, deps.digest);
+    const placed = await placeAssets(assets, served, sources, deps);
+    const { payload, published, dataSteps } = placed;
+    const compiled = await bundleSources(id, placed.docs, deps.digest);
     const encoder = new TextEncoder();
     for (const [path, json] of compiled.sources) {
         payload.set(path, { bytes: encoder.encode(sourceText(json)), type: "application/json" });
@@ -244,15 +300,11 @@ export async function planPublication(
         type: "application/json",
     });
     published.add(compiled.bundleFile);
-    const compressed: string[] = [];
-    // A server that serves precompressed copies would keep serving the stale one: refresh it.
-    for (const path of [...dataSteps, ...compiled.sources.keys()]) {
-        if (!(await deps.transport.exists(`${path}.gz`))) continue;
-        const plain = payload.get(path);
-        if (!plain) continue;
-        payload.set(`${path}.gz`, { bytes: deps.gzip(plain.bytes), type: "application/gzip" });
-        compressed.push(path);
-    }
+    const compressed = await refreshCompressed(
+        [...dataSteps, ...compiled.sources.keys()],
+        payload,
+        deps
+    );
     const steps = publishOrder(
         dataSteps,
         [...compiled.sources.keys()],
@@ -265,9 +317,10 @@ export async function planPublication(
         otherProfile: served?.id && served.id !== id ? served.id : null,
         steps,
         payload,
-        renamed,
+        renamed: placed.renamed,
         orphans: await orphansOf(served, published, deps.transport),
         sources: compiled.sources,
+        unchanged: assets.length - dataSteps.length,
     };
 }
 

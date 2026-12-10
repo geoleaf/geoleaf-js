@@ -178,7 +178,18 @@ async function publishTo(
 ): Promise<void> {
     const transport = httpTransport(folder);
     const deps = { transport, store: host.bytes, digest: digestHex, gzip: gzipSync };
-    const plan = await planPublication(profile.id, profile.sources, profile.assets, deps);
+    let plan: Awaited<ReturnType<typeof planPublication>>;
+    try {
+        plan = await planPublication(profile.id, profile.sources, profile.assets, deps);
+    } catch (error) {
+        // Nothing was written: the server could not be read to plan the writes.
+        const reason = error instanceof Error ? error.message : String(error);
+        // The report of an earlier publication would sit under « nothing was written ».
+        delete state.published;
+        delete state.orphans;
+        host.say(labelWith("studio.publish.planFailed", { reason }));
+        return;
+    }
     if (plan.otherProfile !== null) {
         const replace = await confirmDialog({
             title: tLabel("studio.publish.otherTitle"),
@@ -189,7 +200,19 @@ async function publishTo(
         });
         if (!replace) return;
     }
-    const report = await runPublication(plan, transport);
+    const total = plan.steps.length;
+    host.say(labelWith("studio.publish.started", { total: String(total) }));
+    const milestones = progressMilestones(total);
+    const report = await runPublication(plan, transport, (_step, index) => {
+        if (milestones.has(index + 1)) {
+            host.say(
+                labelWith("studio.publish.progress", {
+                    done: String(index + 1),
+                    total: String(total),
+                })
+            );
+        }
+    });
     state.published = [
         ...report.done.map((s) => ({ path: s.path, ok: true })),
         ...(report.failed ? [{ path: report.failed.path, ok: false }] : []),
@@ -200,11 +223,26 @@ async function publishTo(
         await transport.read("profile.json").catch(() => null);
         host.published();
     }
+    const profileWritten = report.done.some((step) => step.role === "profile");
     host.say(
-        report.failed
-            ? labelWith("studio.publish.stopped", { path: report.failed.path })
-            : labelWith("studio.publish.done", { count: String(report.done.length) })
+        !report.failed
+            ? labelWith(plan.unchanged > 0 ? "studio.publish.doneKept" : "studio.publish.done", {
+                  count: String(report.done.length),
+                  kept: String(plan.unchanged),
+              })
+            : profileWritten
+              ? labelWith("studio.publish.stoppedAfterProfile", { path: report.failed.path })
+              : labelWith("studio.publish.stopped", { path: report.failed.path })
     );
+}
+
+/**
+ * The step counts at which a long publication says where it is: a quarter, a half, three
+ * quarters. A short one, done before a reader could hear them, says nothing in between.
+ */
+function progressMilestones(total: number): ReadonlySet<number> {
+    if (total < 8) return new Set();
+    return new Set([1, 2, 3].map((q) => Math.round((total * q) / 4)));
 }
 
 /** Asks before deleting files from the server: it cannot be undone. */

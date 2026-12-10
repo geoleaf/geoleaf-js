@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "studio-schema-findings",
+    "scope": ["packages/plugins/studio/src/services/schema-findings.ts"],
+    "verdicts": {
+        "packages/plugins/studio/src/services/schema-findings.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les erreurs des schémas compilés traduites en constats, une ligne par cause, branches oneOf/anyOf repliées",
+            "confidence": "haute",
+            "rationale": "Sortie de la validation séparée de son déclenchement : validate.ts reste sous son plafond, la traduction se teste seule."
+        }
+    }
+}

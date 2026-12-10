@@ -1,0 +1,7 @@
+# Findings of commits already made, that no later commit can remove. Each line is a gitleaks
+# fingerprint (commit:file:rule:line); the file it names no longer carries the finding.
+#
+# a6d089e9f (studio acceptance run, 10/12/2026): the bench host written in the run's shared
+# script. Read from scripts/lib/dev-backend.cjs since e7a4c6bce.
+a6d089e9f67d94b94a7059ed6195c792637db192:docs/recette/studio-finale/scripts/_studio.mjs:geoleaf-dev-backend-host:6
+a6d089e9f67d94b94a7059ed6195c792637db192:docs/recette/studio-finale/scripts/_studio.mjs:geoleaf-dev-backend-host:25

@@ -2,6 +2,8 @@
  * @geoleaf-plugins/studio — basemaps: the capabilities reader, the entries, the wizard
  * © 2026 Mattieu Pottier — MIT License
  */
+import { loadDescriptor } from "../services/descriptor.js";
+import { registerFormComponents } from "../ui/param-field.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchCapabilities } from "../adapters/http-probe.js";
@@ -66,14 +68,10 @@ describe("readCapabilities — what a service offers, read defensively", () => {
         });
     });
 
-    it("lists the feature types of a WFS", () => {
+    it("does not take a WFS for a basemap service: it serves features, not images", () => {
         const wfs = `<WFS_Capabilities xmlns="http://www.opengis.net/wfs/2.0"><FeatureTypeList>
             <FeatureType><Name>ns:sites</Name><Title>Sites</Title></FeatureType></FeatureTypeList></WFS_Capabilities>`;
-        expect(readCapabilities(wfs)).toMatchObject({
-            ok: true,
-            service: "WFS",
-            layers: [{ name: "ns:sites", title: "Sites" }],
-        });
+        expect(readCapabilities(wfs)).toEqual({ ok: false, reason: "studio.caps.unknown" });
     });
 
     it.each([
@@ -196,6 +194,8 @@ describe("the basemap wizard", () => {
         },
         flush: () => Promise.resolve(),
         forget: () => Promise.resolve(),
+        hold: () => undefined,
+        release: () => undefined,
     };
     const noop = (): void => undefined;
     let parts: ShellParts;
@@ -231,6 +231,52 @@ describe("the basemap wizard", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         document.body.replaceChildren();
+    });
+
+    it("gives a basemap added by its key the id the schema requires", async () => {
+        registerFormComponents();
+        await loadDescriptor();
+        open();
+        await settle();
+        const box = () => parts.panel.querySelector('fieldset[data-key="basemaps"]')!;
+        const input = box().querySelector<HTMLInputElement>('input[id$="-add-id"]')!;
+        input.value = "fond-recette";
+        input.form!.requestSubmit();
+        expect(written()["fond-recette"]).toEqual({ id: "fond-recette" });
+    });
+
+    it("shows a preset's terms in the author's language when the dictionary has them", () => {
+        const labels: Record<string, string> = {
+            "studio.basemap.terms": "{licence}",
+            "studio.basemap.licence.osm": "politique d'usage des tuiles",
+        };
+        vi.stubGlobal("GeoLeaf", {
+            ...(globalThis as { GeoLeaf?: object }).GeoLeaf,
+            I18n: { getLabel: (key: string) => labels[key] ?? key },
+        });
+        open();
+        const terms = () => parts.panel.querySelector("#gl-studio-bm-preset-terms")!.textContent;
+        expect(terms()).toBe("politique d'usage des tuiles");
+        // Without a translation, the data file's own text.
+        delete labels["studio.basemap.licence.osm"];
+        open();
+        expect(terms()).toContain("tile usage policy");
+    });
+
+    it("says a preset's terms in the author's language once it is added, too", async () => {
+        const labels: Record<string, string> = {
+            "studio.basemap.licence": "Conditions : {licence}",
+            "studio.basemap.licence.osm": "politique d'usage des tuiles",
+        };
+        vi.stubGlobal("GeoLeaf", {
+            ...(globalThis as { GeoLeaf?: object }).GeoLeaf,
+            I18n: { getLabel: (key: string) => labels[key] ?? key },
+        });
+        open();
+        parts.panel.querySelector<HTMLFormElement>("#gl-studio-bm-preset")!.requestSubmit();
+        await settle();
+        expect(parts.panel.textContent).toContain("Conditions : politique d'usage des tuiles");
+        expect(parts.panel.textContent).not.toContain("tile usage policy");
     });
 
     it("adds a preset with its attribution, and shows its terms first", async () => {

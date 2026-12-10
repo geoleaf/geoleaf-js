@@ -74,6 +74,18 @@ describe("readZip — the archive is read in a stream, against the bytes it prod
         expect(() => readZip(zipSync(files), LIMITS)).toThrow(/too-many-entries/);
     });
 
+    it("reads the profile's own ceiling of files, and refuses one more by its true reason", () => {
+        // Small files by the thousand: read whole, the streaming reader overflowed the stack near
+        // 2 500 entries and the archive was refused as unreadable.
+        const many = (n: number) =>
+            zipSync(
+                Object.fromEntries(Array.from({ length: n }, (_, i) => [`d/f${i}.txt`, enc("x")]))
+            );
+        const max = PROFILE_ZIP_LIMITS.maxEntries;
+        expect(readZip(many(max), PROFILE_ZIP_LIMITS)).toHaveLength(max);
+        expect(() => readZip(many(max + 1), PROFILE_ZIP_LIMITS)).toThrow(/too-many-entries/);
+    });
+
     it("refuses an entry that produces more than it declares", () => {
         const zip = lieAboutSize(zipSync({ "x.txt": new Uint8Array(3000).fill(66) }), 10);
         expect(() => readZip(zip, LIMITS)).toThrow(/size-mismatch/);
@@ -223,6 +235,37 @@ describe("openProfile — files to a draft", () => {
         const stored = await d.store.get(asset?.key ?? "");
         expect(new Uint8Array(await (stored as Blob).arrayBuffer())).toEqual(licence);
         expect(result.setAside).toEqual([{ path: "icons/sprite.svg", reason: "not-sanitized" }]);
+    });
+
+    it("summarizes the GeoJSON data it opens, as an import does, and nothing else", async () => {
+        const collection = {
+            type: "FeatureCollection",
+            features: [
+                {
+                    type: "Feature",
+                    geometry: { type: "Point", coordinates: [2, 48] },
+                    properties: { nom: "a" },
+                },
+            ],
+        };
+        const result = await openProfile(
+            [
+                { path: "profile.json", bytes: json({ id: "demo" }) },
+                { path: "layers/sites/sites_config.json", bytes: json({ id: "sites" }) },
+                { path: "layers/sites/data/sites.geojson", bytes: json(collection) },
+                { path: "layers/sites/data/broken.geojson", bytes: enc("{") },
+                { path: "LICENSE-DATA.md", bytes: enc("# Licence") },
+            ],
+            "fallback",
+            deps()
+        );
+        if (result.kind !== "opened") throw new Error("not opened");
+        const summary = result.draft.assets.get("layers/sites/data/sites.geojson")?.summary;
+        expect(summary?.["count"]).toBe(1);
+        expect(
+            result.draft.assets.get("layers/sites/data/broken.geojson")?.summary
+        ).toBeUndefined();
+        expect(result.draft.assets.get("LICENSE-DATA.md")?.summary).toBeUndefined();
     });
 
     it("takes the fallback identifier when profile.json declares none usable, as a change", async () => {

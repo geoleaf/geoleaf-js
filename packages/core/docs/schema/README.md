@@ -77,7 +77,11 @@ the table above names.
 ```ts
 import type { GeoLeafProfile } from "@geoleaf/core/schemas";
 
-const profile: GeoLeafProfile = { id: "my-profile", label: "My profile", map: { zoom: 6 } };
+const profile: GeoLeafProfile = {
+    id: "my-profile",
+    label: "My profile",
+    map: { center: [45, 5], zoom: 6 },
+};
 ```
 
 The types are an **upper bound** of the schemas: every file a schema accepts type-checks, the reverse

@@ -58,7 +58,11 @@ export function renderAddForm(
     const inputId = `gl-studio-new-${kind}`;
     const errorId = `${inputId}-error`;
     const input = textInput(inputId, tLabel(`studio.form.${kind}Id`), form);
-    const help = text("p", "gl-studio-help", tLabel("studio.form.idHelp"));
+    const help = text(
+        "p",
+        "gl-studio-help",
+        tLabel(kind === "module" ? "studio.form.moduleIdHelp" : "studio.form.idHelp")
+    );
     help.id = `${inputId}-help`;
     input.setAttribute("aria-describedby", help.id);
     if (kind === "module" && choices.modules.length) {

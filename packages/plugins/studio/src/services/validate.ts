@@ -16,6 +16,7 @@ import {
     checkAddresses,
     checkLayer,
     checkLayers,
+    checkStartView,
     checkWeight,
 } from "../domain/checks.js";
 import type { ProfileDraft } from "../domain/draft.js";
@@ -24,14 +25,9 @@ import { type JsonObject, type JsonValue, isJsonObject } from "../domain/json.js
 import { getAt, parsePointer } from "../domain/json-pointer.js";
 import { CORE_DIR, LAYERS_DIR, PLUGINS_DIR, PROFILE_FILE } from "../domain/paths.js";
 import { type Descriptor, type Param, pointerOf } from "./descriptor.js";
+import { type SchemaError, schemaFindings } from "./schema-findings.js";
 
 /** One error of a compiled validator, as AJV reports it. */
-interface SchemaError {
-    readonly instancePath: string;
-    readonly keyword: string;
-    readonly message?: string;
-}
-
 /** A compiled validator: `true` when valid, its errors on `.errors` otherwise. */
 export interface CompiledValidator {
     (data: unknown): boolean;
@@ -59,15 +55,7 @@ function checkSchemas(files: ReadonlyMap<string, JsonObject>, validators: Valida
         const name = schemaFor(path);
         const validate = name ? validators[name] : undefined;
         if (!validate || validate(json)) continue;
-        for (const error of validate.errors ?? []) {
-            out.push({
-                severity: "error",
-                key: "studio.check.schema",
-                path,
-                pointer: error.instancePath,
-                detail: error.message ?? error.keyword,
-            });
-        }
+        out.push(...schemaFindings(path, validate.errors ?? []));
     }
     return out;
 }
@@ -157,6 +145,7 @@ export function validate(
         ...layerIds(draft).flatMap((id) => checkLayer(id, files, draft.assets)),
         ...checkAddresses(files),
         ...checkWeight(draft.assets),
+        ...checkStartView(files, draft.assets),
     ];
     return {
         errors: findings.filter((f) => f.severity === "error"),

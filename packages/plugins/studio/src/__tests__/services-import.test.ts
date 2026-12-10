@@ -74,13 +74,13 @@ describe("importFile — what the map reads as it is", () => {
         expect(result).toEqual({ ok: false, reason: expect.objectContaining({ key }) });
     });
 
-    it("keeps a FlatGeobuf file byte for byte, and names the plugin it needs", async () => {
+    it("keeps a FlatGeobuf file byte for byte; the badge, not the import, names its plugin", async () => {
         const bytes = new Uint8Array([0x66, 0x67, 0x62, 0x03, 0x66, 0x67, 0x62, 0x00, 9, 9]);
         const { file } = dropped("routes.FGB", bytes);
         const result = await importFile(file, "layer", ROOMY, {});
         expect(result).toMatchObject({ ok: true, kind: "flatgeobuf", fileName: "routes.fgb" });
         expect(result.ok && [...result.bytes]).toEqual([...bytes]);
-        expect(result.ok && result.notices[0]?.params).toEqual({ plugin: "flatgeobuf" });
+        expect(result.ok && result.notices).toEqual([]);
     });
 
     it("refuses a .fgb that does not start like FlatGeobuf — a name is only a claim", async () => {
@@ -99,7 +99,7 @@ describe("importFile — converted, or refused with the reason", () => {
         ["a.pmtiles", "studio.import.refused.pmtiles"],
         ["a.zip", "studio.import.refused.archive"],
         ["a.xlsx", "studio.import.refused.unknown"],
-        ["noextension", "studio.import.refused.unknown"],
+        ["noextension", "studio.import.refused.noExtension"],
     ])("refuses %s without reading it", async (name, key) => {
         const { file, read } = dropped(name, "x");
         const result = await importFile(file, "layer", ROOMY, {});

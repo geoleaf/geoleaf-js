@@ -14,7 +14,7 @@ import { type DataAsset, layerDataDir } from "../assets.js";
 import { createFile, type DraftFile, type ProfileDraft } from "../draft.js";
 import { formatPointer, getAt, parsePointer } from "../json-pointer.js";
 import { type JsonObject, type JsonValue } from "../json.js";
-import { CORE_DIR, isIdentifier, layerConfigPath } from "../paths.js";
+import { CORE_DIR, isIdentifier, layerConfigPath, moduleFilePath } from "../paths.js";
 import { type SourceDecl, SOURCE_POINTERS, readsGeoJson, sourceEntries } from "../source.js";
 import { type Command, withAssets, withFiles } from "./command.js";
 import { fileWithValue, fileWithout } from "./override.js";
@@ -158,6 +158,33 @@ export function putAsset(asset: DataAsset, replacing?: string): Command {
 }
 
 /**
+ * Puts the profile's icon sprite, and points the taxonomy module at it — one step of the history,
+ * so undo takes both back. The module's file is created when the profile has none.
+ *
+ * @param asset - The sprite, under the icons folder.
+ * @param profilesBase - Where the application reads profiles from, relative to its page (the
+ *   host's profiles base path): the sprite's address is read by the page, not by the profile.
+ * @returns The command; it changes nothing when the sprite and the address are already there.
+ */
+export function useSprite(asset: DataAsset, profilesBase: string): Command {
+    const put = putAsset(asset, asset.path.slice(0, asset.path.indexOf("/")));
+    const path = moduleFilePath("taxonomy");
+    return {
+        labelKey: "studio.cmd.putAsset",
+        labelParams: { path: asset.path },
+        target: ["icons"],
+        apply: (draft) => {
+            const next = put.apply(draft);
+            const file = next.files.get(path) ?? createFile(path, {});
+            const url = `${profilesBase}/${next.id}/${asset.path}`;
+            const written = fileWithValue(file, "/icons/spriteUrl", url);
+            if (written === file && next.files.has(path)) return next;
+            return withFiles(next, [written]);
+        },
+    };
+}
+
+/**
  * Removes a data file.
  *
  * @param path - Its profile-relative path.
@@ -168,6 +195,54 @@ export function removeAsset(path: string): Command {
         labelKey: "studio.cmd.removeAsset",
         labelParams: { path },
         apply: (draft) => (draft.assets.has(path) ? withAssets(draft, [], [path]) : draft),
+    };
+}
+
+/**
+ * Takes a layer's data away: every source key of its configuration switched off, and the files of
+ * its data folder removed — one step of the history, so undo gives both back.
+ *
+ * @param layerId - The layer.
+ * @returns The command; it changes nothing when the layer has neither a source nor a data file.
+ */
+export function removeLayerData(layerId: string): Command {
+    const path = layerConfigPath(layerId);
+    const dataDir = `${layerDataDir(layerId)}/`;
+    return {
+        labelKey: "studio.cmd.removeLayerData",
+        labelParams: { id: layerId },
+        apply: (draft) => {
+            const file = draft.files.get(path);
+            if (!file) return draft;
+            let next = file;
+            for (const pointer of SOURCE_POINTERS) next = clearIfPresent(next, pointer);
+            const stale = [...draft.assets.keys()].filter((p) => p.startsWith(dataDir));
+            if (next === file && !stale.length) return draft;
+            const withConfig = next === file ? draft : withFiles(draft, [next]);
+            return stale.length ? withAssets(withConfig, [], stale) : withConfig;
+        },
+    };
+}
+
+/**
+ * Takes the icon sprite away, and the taxonomy module's address of it — the inverse of
+ * {@link useSprite}, in one step of the history.
+ *
+ * @param path - The sprite, under the icons folder.
+ * @returns The command; it changes nothing when the draft holds no such file.
+ */
+export function removeSprite(path: string): Command {
+    const taxonomy = moduleFilePath("taxonomy");
+    return {
+        labelKey: "studio.cmd.removeAsset",
+        labelParams: { path },
+        apply: (draft) => {
+            if (!draft.assets.has(path)) return draft;
+            const withoutFile = withAssets(draft, [], [path]);
+            const file = draft.files.get(taxonomy);
+            const next = file ? clearIfPresent(file, "/icons/spriteUrl") : undefined;
+            return file && next && next !== file ? withFiles(withoutFile, [next]) : withoutFile;
+        },
     };
 }
 

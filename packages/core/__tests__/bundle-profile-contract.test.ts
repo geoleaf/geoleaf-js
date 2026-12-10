@@ -81,7 +81,11 @@ const MINIMAL: Record<string, { ok: string; ko: string }> = {
         ok: `{ src: { mapping: { id: "id" } } }`,
         ko: `{ src: { mapping: { id: "id" }, mappin: {} } }`,
     },
-    profile: { ok: `{ id: "x" }`, ko: `{ id: "x", lable: "x" }` },
+    // The extent is required: the core creates no map without one.
+    profile: {
+        ok: `{ id: "x", map: { center: [45, 5], zoom: 6 } }`,
+        ko: `{ id: "x", map: { center: [45, 5], zoom: 6 }, lable: "x" }`,
+    },
     style: { ok: `{}`, ko: `{ stlye: {} }` },
     themes: { ok: `{}`, ko: `{ themez: [] }` },
     ui: { ok: `{}`, ko: `{ showLegnd: true }` },

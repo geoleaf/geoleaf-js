@@ -17,9 +17,10 @@ import type { DataAsset } from "./assets.js";
 import { readSummary } from "./inspect.js";
 import { type JsonObject, type JsonValue, isJsonObject } from "./json.js";
 import { formatPointer } from "./json-pointer.js";
-import { LAYERS_DIR, isIdentifier, layerConfigPath } from "./paths.js";
+import { LAYERS_DIR, PROFILE_FILE, isIdentifier, layerConfigPath } from "./paths.js";
 import { armedVectorTiles, flatgeobufPath, pluginsRequiredBy } from "./source.js";
-import { maskUrl } from "./url-policy.js";
+import { dataExtents, startMissesData } from "./start-view.js";
+import { hasKeyParam, maskUrl } from "./url-policy.js";
 
 /** How serious a finding is. */
 type Severity = "error" | "warning";
@@ -45,10 +46,6 @@ const HEAVY_PROFILE_BYTES = 50 * 1024 * 1024;
 
 /** Schemes that execute or embed rather than fetch: refused wherever an address is written. */
 const ACTIVE_SCHEME = /^\s*(?:javascript|vbscript|data|file):/i;
-
-/** Query parameter names that carry a credential (the rule of `url-policy.ts`). */
-const KEY_QUERY =
-    /[?&](?:api[-_]?key|key|token|access[-_]?token|auth|signature|sig|secret|password|client[-_]?secret)=/i;
 
 const LAYERS_FILE = "config/core/layers.json";
 
@@ -104,7 +101,7 @@ export function checkAddresses(files: ReadonlyMap<string, JsonObject>): Finding[
                 out.push(find("error", "studio.check.scheme", path, keys));
             else if (/^\s*http:\/\//i.test(text)) {
                 out.push(find("warning", "studio.check.http", path, keys, maskUrl(text.trim())));
-            } else if (/^\s*(?:https|wss):\/\//i.test(text) && KEY_QUERY.test(text)) {
+            } else if (/^\s*(?:https|wss):\/\//i.test(text) && hasKeyParam(text.trim())) {
                 out.push(find("warning", "studio.check.key", path, keys, maskUrl(text.trim())));
             }
         }
@@ -219,10 +216,16 @@ export function checkLayer(
     for (const plugin of pluginsRequiredBy(config)) {
         out.push(find("warning", "studio.check.plugin", path, undefined, plugin));
     }
+    out.push(...checkTitleField(path, config));
     const styles = asObject(config["styles"]);
     const summary = dataPath ? readSummary(assets.get(dataPath)?.summary) : null;
+    // An empty file says nothing of the fields: a plugin fills some layers at run time.
+    // The fields a join adds at load time are the layer's too: a style may class on them.
+    const joined = Object.keys(asObject(asObject(config["join"])["fields"]));
     const known =
-        summary && summary.fieldsOmitted === 0 ? new Set(summary.fields.map((f) => f.name)) : null;
+        summary && summary.count > 0 && summary.fieldsOmitted === 0
+            ? new Set([...summary.fields.map((f) => f.name), ...joined])
+            : null;
     asArray(styles["available"]).forEach((entry, i) => {
         const file = asObject(entry)["file"];
         if (typeof file !== "string") return;
@@ -244,7 +247,25 @@ export function checkLayer(
     return out;
 }
 
-/** The attributes a style's rules and label name that the data does not carry. */
+/**
+ * The title of an entity's card is a declared field: `attributes.titleField` names one of
+ * `attributes.fields[]` by its `field`, or the card opens without a title.
+ */
+function checkTitleField(path: string, config: JsonObject): Finding[] {
+    const attributes = asObject(config["attributes"]);
+    const title = attributes["titleField"];
+    if (typeof title !== "string" || !title) return [];
+    const bare = (f: string): string => f.replace(/^properties\./, "");
+    const declared = asArray(attributes["fields"]).some((entry) => {
+        const field = asObject(entry)["field"];
+        return typeof field === "string" && bare(field) === bare(title);
+    });
+    return declared
+        ? []
+        : [find("warning", "studio.check.title-field", path, ["attributes", "titleField"], title)];
+}
+
+/** The attributes a style's rules, label and classes name that the data does not carry. */
 function checkStyleFields(path: string, style: JsonObject, known: ReadonlySet<string>): Finding[] {
     const out: Finding[] = [];
     const absent = (field: JsonValue | undefined): field is string =>
@@ -252,6 +273,9 @@ function checkStyleFields(path: string, style: JsonObject, known: ReadonlySet<st
     const label = asObject(style["label"])["field"];
     if (absent(label))
         out.push(find("error", "studio.check.field", path, ["label", "field"], label));
+    const classed = asObject(style["classes"])["field"];
+    if (absent(classed))
+        out.push(find("error", "studio.check.field", path, ["classes", "field"], classed));
     asArray(style["styleRules"]).forEach((rule, i) => {
         const field = asObject(asObject(rule)["when"])["field"];
         if (absent(field))
@@ -260,6 +284,23 @@ function checkStyleFields(path: string, style: JsonObject, known: ReadonlySet<st
             );
     });
     return out;
+}
+
+/**
+ * Warns when the map starts on an extent that shows none of the data — a new profile starts where
+ * the host was looking, and data imported afterwards may lie elsewhere.
+ *
+ * @param files - The documents as they will be written, by path.
+ * @param assets - The data files.
+ * @returns A warning on `map.bounds`, or nothing.
+ */
+export function checkStartView(
+    files: ReadonlyMap<string, JsonObject>,
+    assets: ReadonlyMap<string, DataAsset>
+): Finding[] {
+    const profile = files.get(PROFILE_FILE);
+    if (!profile || !startMissesData(profile, dataExtents(assets.values()))) return [];
+    return [find("warning", "studio.check.start-view", PROFILE_FILE, ["map", "bounds"])];
 }
 
 /**

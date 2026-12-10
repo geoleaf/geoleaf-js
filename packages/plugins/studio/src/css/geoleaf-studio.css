@@ -12,8 +12,8 @@
    accessibility floor (visible focus, forced colours, reduced motion) targets
    the `gl-` classes. No rule here writes `outline: none`.
 
-   Field borders take the muted text colour, still a core token: the core's
-   strong border stays under the 3:1 a control's outline needs.
+   Field borders take the core's field border (`--gl-color-border-field`), the
+   one at 3:1 against its surface; the strong border is decoration, below it.
    ---------------------------------------------------------------------------- */
 
 .gl-form-modal-overlay:has(> .gl-studio-dialog) {
@@ -28,9 +28,8 @@
     border-radius: 0;
 }
 
-/* The "Open…" dialog lives outside the window: it takes the window's field border with it. */
+/* The "Open…" dialog lives outside the window. */
 .gl-form-modal-panel.gl-studio-open-dialog {
-    --gl-studio-field-border: var(--gl-color-text-muted);
     width: min(440px, calc(100vw - 2rem));
     padding: 1.25rem;
     color: var(--gl-color-text-main);
@@ -72,7 +71,6 @@
 }
 
 .gl-studio {
-    --gl-studio-field-border: var(--gl-color-text-muted);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -81,7 +79,9 @@
     font-family: var(--gl-font-family);
     font-size: 15px;
     line-height: 1.45;
-    background: var(--gl-color-bg-page);
+    /* The surface, not the page: the muted text of help, paths and the status line holds 4.5:1
+       against it in both themes, and not against the light page. */
+    background: var(--gl-color-bg-surface);
     color: var(--gl-color-text-main);
 }
 
@@ -93,7 +93,7 @@
     gap: 0.75rem;
     padding: 0.75rem 1rem;
     background: var(--gl-color-bg-surface);
-    border-bottom: 1px solid var(--gl-studio-field-border);
+    border-bottom: 1px solid var(--gl-color-border-field);
 }
 
 .gl-studio-title {
@@ -118,7 +118,7 @@
 .gl-studio-btn,
 .gl-studio-input {
     min-height: 32px;
-    border: 1px solid var(--gl-studio-field-border);
+    border: 1px solid var(--gl-color-border-field);
     border-radius: 6px;
     font: inherit;
 }
@@ -168,7 +168,7 @@
     gap: 0.5rem;
     margin: 0.5rem 1rem;
     padding: 0.6rem 0.8rem;
-    border: 1px solid var(--gl-studio-field-border);
+    border: 1px solid var(--gl-color-border-field);
     border-left: 6px solid var(--gl-color-text-muted);
     border-radius: 6px;
     background: var(--gl-color-bg-surface);
@@ -349,7 +349,7 @@
 .gl-studio-notice {
     margin: 0 0 0.5rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--gl-studio-field-border);
+    border: 1px solid var(--gl-color-border-field);
     border-left: 6px solid var(--gl-color-accent-text);
     border-radius: 6px;
     background: var(--gl-color-bg-surface);
@@ -428,7 +428,7 @@
 .gl-studio-badge {
     display: inline-block;
     padding: 0.05rem 0.45rem;
-    border: 1px solid var(--gl-studio-field-border);
+    border: 1px solid var(--gl-color-border-field);
     border-radius: 999px;
     font-size: 0.8rem;
     color: var(--gl-color-text-main);
@@ -454,6 +454,8 @@
     font: inherit;
     font-size: 0.85rem;
     text-decoration: underline;
+    /* Below the descenders: at the default offset the line hid an underscore of a path. */
+    text-underline-offset: 0.25em;
     cursor: pointer;
 }
 
@@ -531,7 +533,7 @@
     flex-direction: column;
     gap: 0.35rem;
     margin-top: 0.5rem;
-    background: var(--gl-color-bg-page);
+    background: var(--gl-color-bg-surface-muted);
 }
 
 .gl-studio-element__actions,

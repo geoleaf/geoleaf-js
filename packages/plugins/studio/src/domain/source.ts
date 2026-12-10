@@ -48,7 +48,8 @@ const REALTIME_PLUGIN = "realtime-layer";
 
 /**
  * Every key of a layer configuration that selects a source family or complements one. Declaring
- * a source switches all of them off before writing its own.
+ * a source switches off those present that it does not write itself — a GeoJSON source keeps its
+ * realtime complement.
  */
 export const SOURCE_POINTERS: readonly string[] = [
     "/plugin",

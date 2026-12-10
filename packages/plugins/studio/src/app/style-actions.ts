@@ -23,7 +23,7 @@ import type { ProfileDraft } from "../domain/draft.js";
 import { type FieldSummary, readSummary } from "../domain/inspect.js";
 import type { JsonValue } from "../domain/json.js";
 import { keyState } from "../domain/materialize.js";
-import { LAYERS_DIR, STYLES_DIR } from "../domain/paths.js";
+import { layerOfStylePath } from "../domain/paths.js";
 import {
     type ClassesRequest,
     categorizedRules,
@@ -63,19 +63,6 @@ export function assistRoute(path: string): string[] {
     return ["style-assist", path];
 }
 
-/**
- * The layer whose style a path names, if it is a style file.
- *
- * @param path - A profile-relative path.
- * @returns The layer id, or `null` for any other file.
- */
-function styleLayer(path: string): string | null {
-    const parts = path.split("/");
-    return parts.length === 4 && parts[0] === LAYERS_DIR && parts[2] === STYLES_DIR
-        ? (parts[1] ?? null)
-        : null;
-}
-
 /** The layer's imported data file that has a summary — what the assistants read. */
 function inspected(draft: ProfileDraft, layerId: string): DataAsset | undefined {
     return layerAssets(draft, layerId).find((a) => readSummary(a.summary) !== null);
@@ -94,7 +81,7 @@ export function styleAssistView(
     path: string,
     outcome: Pick<StyleAssistView, "report" | "busy">
 ): StyleAssistView | undefined {
-    const layerId = styleLayer(path);
+    const layerId = layerOfStylePath(path);
     const file = draft.files.get(path);
     if (!layerId || !file) return undefined;
     const asset = inspected(draft, layerId);
@@ -117,7 +104,7 @@ export function styleAssistView(
  */
 export function createStyleActions(host: StyleHost): StyleActions {
     const field = (path: string, name: string): FieldSummary | undefined => {
-        const layerId = styleLayer(path);
+        const layerId = layerOfStylePath(path);
         const asset = layerId ? inspected(host.draft(), layerId) : undefined;
         return readSummary(asset?.summary)?.fields.find((f) => f.name === name);
     };
@@ -132,6 +119,14 @@ export function createStyleActions(host: StyleHost): StyleActions {
             host.run(writeStyleRules(path, rules));
         },
         graduate(path, request) {
+            // Said under the assistant, never thrown: the block needs a field and a count.
+            const missing = !request.field.trim()
+                ? "studio.assist.fieldMissing"
+                : !Number.isFinite(request.count)
+                  ? "studio.assist.countMissing"
+                  : null;
+            if (missing)
+                return host.report(assistRoute(path), [{ key: missing, params: {} }], true);
             host.report(assistRoute(path), [], false);
             host.run(writeClasses(path, classesBlock(request)));
         },
@@ -145,7 +140,7 @@ export function createStyleActions(host: StyleHost): StyleActions {
 /** Freezes the block; the notices say why nothing was written, and are empty on success. */
 async function freezeNotices(host: StyleHost, path: string): Promise<Notice[]> {
     const draft = host.draft();
-    const layerId = styleLayer(path);
+    const layerId = layerOfStylePath(path);
     const file = draft.files.get(path);
     const asset = layerId ? inspected(draft, layerId) : undefined;
     if (!file || !asset) return [{ key: "studio.assist.freeze.noData", params: {} }];

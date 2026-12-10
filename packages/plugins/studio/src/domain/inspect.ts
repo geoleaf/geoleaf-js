@@ -7,8 +7,8 @@
 /**
  * The inspector reads a collection once, at import, and keeps a summary with the data file: its
  * features, the extent they cover, their geometry types, and for each attribute its type and its
- * first distinct values. The style assistants and the attribute pickers read the summary, never
- * the data again.
+ * first distinct values. The style assistants and the attribute pickers read the summary; only
+ * freezing a graduated style and the map preview read the data again.
  *
  * Every count is bounded: a collection of a million features with a free-text field yields the
  * same small summary as a sample would — the bounds say what was left out.
