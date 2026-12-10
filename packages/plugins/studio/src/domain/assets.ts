@@ -15,6 +15,7 @@
  */
 
 import { type JsonObject } from "./json.js";
+import { profileFileKind } from "./profile-tree.js";
 import { LAYERS_DIR, isIdentifier, isSafeProfilePath } from "./paths.js";
 
 /** Largest data file accepted, in bytes — checked on its declared size, before any read. */
@@ -146,15 +147,13 @@ function isPlainObject(value: unknown): boolean {
 }
 
 /**
- * Tells whether a path can hold a data file: directly in a layer's data folder, or in the icons
- * folder.
+ * Tells whether a path can hold bytes of the store: a layer's data file, the icon sprite, or a
+ * companion file kept with the profile — the list `profileFileKind` holds.
  *
  * @param path - A safe profile-relative path.
- * @returns `true` for `layers/<id>/data/<name>` and `icons/<name>`.
+ * @returns `true` for a data or companion path of a profile.
  */
 function isAssetPath(path: string): boolean {
-    const parts = path.split("/");
-    if (parts.length === 2) return parts[0] === ICONS_DIR;
-    const [top, id, folder] = parts;
-    return parts.length === 4 && top === LAYERS_DIR && isIdentifier(id ?? "") && folder === "data";
+    const kind = profileFileKind(path);
+    return kind === "data" || kind === "companion";
 }

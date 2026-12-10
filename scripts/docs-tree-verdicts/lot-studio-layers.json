@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "studio-layers",
+    "scope": [
+        "packages/plugins/studio/src/css/geoleaf-studio-layers.css",
+        "packages/plugins/studio/src/domain/layer-files.ts",
+        "packages/plugins/studio/src/ui/add-form.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/studio/src/css/geoleaf-studio-layers.css": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Feuille des onglets de couche et de style, en jetons du core",
+            "confidence": "haute",
+            "rationale": "La feuille de la fenêtre dépasse 500 lignes ; celle-ci tient ce qui n'apparaît qu'avec les couches et leurs styles."
+        },
+        "packages/plugins/studio/src/domain/layer-files.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Entrées d'une couche dans le registre des couches et dans les thèmes, fonctions pures",
+            "confidence": "haute",
+            "rationale": "Ajouter ou retirer une couche touche trois fichiers ; leur lecture et leur réécriture vivent ici, hors des commandes."
+        },
+        "packages/plugins/studio/src/ui/add-form.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Formulaire de l'onglet « + » : identifiant, et pour une couche son nom et ses thèmes",
+            "confidence": "haute",
+            "rationale": "Sorti du contenu des onglets quand la couche a reçu son nom et ses thèmes."
+        }
+    }
+}

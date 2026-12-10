@@ -9,6 +9,7 @@
 import { getPluginConfig, type PluginConfig } from "./config.js";
 import { getClientId, clearClientId } from "./client-id.js";
 import { startEmission, stopEmission, toggleEmission, isEmitting } from "./emitter.js";
+import { getStatus, type EmitterStatus } from "./emitter-status.js";
 import { showOthers } from "./receive.js";
 import { registerTransport, registeredTransports } from "./transports/registry.js";
 import type { PositionTransportFactory } from "./transports/registry.js";
@@ -17,7 +18,10 @@ import type { PositionTransportFactory } from "./transports/registry.js";
 export interface PositionSharePublicApi {
     /** The merged `modules.position-share` configuration. */
     getConfig(): PluginConfig;
-    /** The stable identifier labelling every sample this browser emits. */
+    /**
+     * The stable identifier labelling every sample this browser emits — minted and kept on first
+     * call, even when the profile sends none (`sendClientId: false`): call it only to read it.
+     */
     getClientId(): string;
     /** Forgets the identifier (storage + cache) — the right-to-erasure primitive (RGPD art. 17). */
     clearClientId(): void;
@@ -29,6 +33,12 @@ export interface PositionSharePublicApi {
     toggle(): boolean;
     /** Whether the emission loop is running. */
     isEmitting(): boolean;
+    /**
+     * The emitter's state — `idle`, `waiting`, `sending`, `hidden` or `stopped` with its reason —
+     * and the time of the last sample the server accepted. Each change is also dispatched as
+     * `geoleaf:position-share:status`.
+     */
+    getStatus(): EmitterStatus;
     /** Shows or hides the other users, by delegating to the `realtime-layer` plugin. */
     showOthers(visible: boolean): boolean;
     /** Registers a transport factory under `key`. Must run before the first send. */
@@ -51,6 +61,7 @@ export function buildPublicApi(): PositionSharePublicApi {
         stop: (): void => stopEmission(),
         toggle: (): boolean => toggleEmission(),
         isEmitting: (): boolean => isEmitting(),
+        getStatus: (): EmitterStatus => getStatus(),
         showOthers: (visible: boolean): boolean => showOthers(visible),
         registerTransport: (key: string, factory: PositionTransportFactory): void =>
             registerTransport(key, factory),

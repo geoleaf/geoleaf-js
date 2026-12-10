@@ -131,6 +131,7 @@ describe("STM-06 — a dangerous address typed for a source or a basemap", () =>
     beforeEach(() => {
         parts = buildShell(document.body, {
             newProfile: noop,
+            openProfile: noop,
             undo: noop,
             redo: noop,
             close: noop,
@@ -246,6 +247,7 @@ describe("STM-09 — an address that carries a key", () => {
         );
         const parts = buildShell(document.body, {
             newProfile: noop,
+            openProfile: noop,
             undo: noop,
             redo: noop,
             close: noop,
@@ -277,10 +279,17 @@ describe("STM-09 — an address that carries a key", () => {
             (b) => b.textContent === "studio.source.test"
         )!;
         test.click();
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        // The test is over when its outcome is shown and the form no longer busy: a submit sent
+        // while it runs is not the declaration this case is about.
+        await vi.waitFor(() => {
+            const form = parts.panel.querySelector("#gl-studio-src-sites");
+            const outcome = parts.panel.querySelector("#gl-studio-src-sites-outcome");
+            expect(form?.hasAttribute("aria-busy")).toBe(false);
+            expect(outcome?.textContent).not.toBe("");
+        });
         fill().requestSubmit();
-        await new Promise((resolve) => setTimeout(resolve, 10));
-        expect(parts.panel.textContent).toContain("studio.url.apiKey");
+        // Polled, not slept: a fixed delay ran short under the coverage run.
+        await vi.waitFor(() => expect(parts.panel.textContent).toContain("studio.url.apiKey"));
         expect(parts.panel.textContent).not.toContain(SECRET);
         expect(JSON.stringify(logged.map(String))).not.toContain(SECRET);
     });

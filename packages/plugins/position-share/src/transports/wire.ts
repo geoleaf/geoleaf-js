@@ -25,7 +25,7 @@ import type { PositionPayload } from "./contract.js";
 export function toWire(payload: PositionPayload, cfg: PluginConfig): Record<string, unknown> {
     const { clientId, lng, ...rest } = payload;
     return {
-        ...(cfg.sendClientId === false ? {} : { clientId }),
+        ...(cfg.sendClientId === false || clientId === undefined ? {} : { clientId }),
         ...rest,
         [cfg.longitudeField === "lon" ? "lon" : "lng"]: lng,
     };

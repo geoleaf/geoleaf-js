@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "profile-bundle",
+    "scope": [
+        "packages/libs/profile-bundle",
+        "packages/libs/profile-bundle/src",
+        "packages/libs/profile-bundle/src/index.ts"
+    ],
+    "verdicts": {
+        "packages/libs/profile-bundle": {
+            "kind": "dir",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Lib interne privée : l'assemblage du bundle d'un profil modulaire",
+            "confidence": "haute",
+            "rationale": "Un seul assemblage pour deux appelants — le compilateur du déploiement (`scripts/lib/bundle-profiles.cjs`, qui garde `fs`) et le studio, qui compile un brouillon dans le navigateur. Rangée sous `packages/libs/` comme `host-runtime` et `field-renderer` : privée, sans publication, consommée par source ou par `dist/`."
+        },
+        "packages/libs/profile-bundle/src": {
+            "kind": "dir",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les sources de la lib : une entrée et ses tests",
+            "confidence": "haute",
+            "rationale": "Un module unique, pur (lecteur injecté) ; ses tests sous `__tests__/`, comme les autres libs."
+        },
+        "packages/libs/profile-bundle/src/index.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "A modular profile spreads its configuration over a dozen JSON files…",
+            "confidence": "haute",
+            "rationale": "L'assemblage déplacé de `scripts/lib/bundle-profiles.cjs`, à l'identique des octets produits (les bundles du déployé n'ont pas bougé). Un seul fichier tant qu'il tient sous le plafond : le parcours des références et l'ordre des clés vont ensemble."
+        }
+    }
+}

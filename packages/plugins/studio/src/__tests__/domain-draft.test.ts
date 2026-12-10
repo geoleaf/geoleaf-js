@@ -20,6 +20,7 @@ import {
     layerIds,
     moduleIds,
 } from "../domain/draft.js";
+import { materialize } from "../domain/materialize.js";
 import { isIdentifier, isSafeProfilePath } from "../domain/paths.js";
 
 describe("paths — traversal", () => {
@@ -54,15 +55,18 @@ describe("paths — traversal", () => {
         expect(() => createFile("../profile.json", {})).toThrow(/Unsafe profile path/);
     });
 
-    it.each(["road-works", "a", "0", "x".repeat(64)])("accepts the identifier %j", (id) => {
-        expect(isIdentifier(id)).toBe(true);
-    });
+    it.each(["road-works", "road_works", "a_", "a", "0", "x".repeat(64)])(
+        "accepts the identifier %j",
+        (id) => {
+            expect(isIdentifier(id)).toBe(true);
+        }
+    );
 
     it.each([
         "",
         "-a",
         "A",
-        "a_b",
+        "_a",
         "a.b",
         "a/b",
         "../x",
@@ -102,9 +106,55 @@ describe("layer and module commands", () => {
     it("adds a layer through its configuration file, shares the untouched files", () => {
         const next = addLayer("sites").apply(empty);
         expect(layerIds(next)).toEqual(["sites"]);
-        expect(next.files.get("layers/sites/sites_config.json")?.base).toEqual({ id: "sites" });
+        expect(next.files.get("layers/sites/sites_config.json")?.base).toEqual({
+            id: "sites",
+            label: "sites",
+            styles: {
+                directory: "styles",
+                default: "default.json",
+                available: [{ id: "default", label: "default", file: "default.json" }],
+            },
+        });
+        expect(next.files.get("layers/sites/styles/default.json")?.base).toEqual({
+            id: "default",
+            style: {},
+        });
         expect(next.files.get("profile.json")).toBe(empty.files.get("profile.json"));
         expect(empty.files.size).toBe(6);
+    });
+
+    it("registers a new layer, and shows it in the chosen themes only", () => {
+        const themes = createFile("config/core/themes.json", {
+            themes: [
+                { id: "base", layers: [{ id: "roads", visible: true, style: "default" }] },
+                { id: "winter", layers: [] },
+            ],
+        });
+        const draft = { ...empty, files: new Map([...empty.files, [themes.path, themes]]) };
+        const next = addLayer("sites", { label: " Sites ", themes: ["base", "nope"] }).apply(draft);
+        const json = (path: string) => materialize(next.files.get(path)!, () => undefined);
+        expect(json("config/core/layers.json")).toEqual({
+            layers: [{ id: "sites", configFile: "layers/sites/sites_config.json" }],
+        });
+        expect(json("config/core/themes.json")["themes"]).toEqual([
+            {
+                id: "base",
+                layers: [
+                    { id: "roads", visible: true, style: "default" },
+                    { id: "sites", visible: true, style: "default" },
+                ],
+            },
+            { id: "winter", layers: [] },
+        ]);
+        expect(json("layers/sites/sites_config.json")["label"]).toBe("Sites");
+        expect(json("layers/sites/sites_config.json")["label"]).toBe("Sites");
+        const back = removeLayer("sites").apply(next);
+        expect(materialize(back.files.get("config/core/layers.json")!, () => undefined)).toEqual({
+            layers: [],
+        });
+        expect(
+            materialize(back.files.get("config/core/themes.json")!, () => undefined)["themes"]
+        ).toEqual(materialize(themes, () => undefined)["themes"]);
     });
 
     it("returns the same draft when there is nothing to change", () => {

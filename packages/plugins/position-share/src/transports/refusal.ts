@@ -2,7 +2,7 @@
  * @geoleaf-plugins/position-share — A refused sample
  *
  * What the HTTP transport throws when the server answers non-2xx: the status, and the refusal
- * code its body declares — read so that the emitter can stop on the codes the profile names
+ * code its body declares — at a path the profile may name, or at its first level — read so that the emitter can stop on the codes the profile names
  * (`stopOnRefusal`), such as « sharing turned off ».
  *
  * © 2026 Mattieu Pottier — MIT License
@@ -71,14 +71,42 @@ async function _text(res: Response): Promise<string | null> {
     }
 }
 
+/** Past this many segments a refusal path is not followed: a refusal nests a code, not a tree. */
+const PATH_MAX_SEGMENTS = 8;
+
+/** The non-empty string at a dotted `path` of `body`, or `undefined`. */
+function _at(body: unknown, path: string): string | undefined {
+    const segments = path.split(".");
+    if (segments.length > PATH_MAX_SEGMENTS || segments.some((s) => s === "")) return undefined;
+    let node: unknown = body;
+    for (const segment of segments) {
+        if (typeof node !== "object" || node === null || Array.isArray(node)) return undefined;
+        if (!Object.prototype.hasOwnProperty.call(node, segment)) return undefined;
+        node = (node as Record<string, unknown>)[segment];
+    }
+    return typeof node === "string" && node !== "" ? node : undefined;
+}
+
 /**
- * The refusal code a non-2xx answer declares: the `code`, else the `error` member of its JSON
- * body — problem details (RFC 9457) or plain JSON —, when it is a non-empty string.
+ * The refusal code a non-2xx answer declares: the string at `path` when one is given (a server
+ * that nests its refusal, `{"error": {"code": "…"}}`, is read with `"error.code"`), else the
+ * `code`, else the `error` member of its JSON body — problem details (RFC 9457) or plain JSON —,
+ * when it is a non-empty string.
+ *
+ * The body is read under the same bounds whatever the path: 16 384 characters and 3 seconds at
+ * most; a path of more than 8 segments, or with an empty one, is not followed.
  *
  * @param res - The answer, its body not yet read.
+ * @param path - A dotted path to the code inside the body, tried before `code` and `error`.
  * @returns The code, or `undefined` when the body declares none, is not JSON, or does not arrive.
+ *
+ * @example
+ * ```ts
+ * // body: {"error": {"code": "sharing_disabled", "message": "…"}}
+ * await refusalCodeOf(res, "error.code"); // → "sharing_disabled"
+ * ```
  */
-export async function refusalCodeOf(res: Response): Promise<string | undefined> {
+export async function refusalCodeOf(res: Response, path?: string): Promise<string | undefined> {
     const text = await _text(res);
     if (text === null) return undefined;
     let body: unknown;
@@ -88,6 +116,8 @@ export async function refusalCodeOf(res: Response): Promise<string | undefined> 
         return undefined;
     }
     if (typeof body !== "object" || body === null || Array.isArray(body)) return undefined;
+    const nested = path === undefined ? undefined : _at(body, path);
+    if (nested !== undefined) return nested;
     for (const key of ["code", "error"]) {
         const value = (body as Record<string, unknown>)[key];
         if (typeof value === "string" && value !== "") return value;

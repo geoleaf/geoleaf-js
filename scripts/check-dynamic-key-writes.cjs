@@ -137,6 +137,11 @@ const ALLOWLIST = new Map([
             "prototype, so no key — `__proto__` included — can reach one; the write only ever " +
             "creates an own property. The column names come from the profile's join declaration",
     ],
+    [
+        "packages/libs/profile-bundle/src/index.ts|assembleBundle|key",
+        "`key` is the first member of a pair of the hardcoded SECTIONS list, typed as the union " +
+            '"themes" | "basemaps" | "ui" | "features" | "mapping" — never a key read from a profile',
+    ],
 ]);
 
 /**

@@ -5,13 +5,22 @@
  */
 
 /**
- * A layer and a module each exist through a file, so adding one adds its file and removing one
- * removes every file under it. Identifiers are checked here, before any path is built from them:
+ * A module exists through its file; a layer through its folder, and through the entries that
+ * name it in the layer registry and the themes. Adding one writes all of them; removing one
+ * removes them all. Identifiers are checked here, before any path is built from them:
  * the path is what a server will eventually be asked to write.
  */
 
 import { createFile, layerIds, moduleIds, type ProfileDraft } from "../draft.js";
-import { LAYERS_DIR, isIdentifier, layerConfigPath, moduleFilePath } from "../paths.js";
+import { DEFAULT_STYLE_ID, registerLayer, unregisterLayer } from "../layer-files.js";
+import {
+    LAYERS_DIR,
+    STYLES_DIR,
+    isIdentifier,
+    layerConfigPath,
+    layerStylePath,
+    moduleFilePath,
+} from "../paths.js";
 import { type Command, withAssets, withFiles } from "./command.js";
 
 /** Why an identifier was refused, as a translation key. */
@@ -41,26 +50,65 @@ export function checkNewModuleId(draft: ProfileDraft, id: string): IdentifierPro
     return moduleIds(draft).includes(id) ? "studio.id.taken" : null;
 }
 
+/** What a new layer is created with, besides its identifier. */
+export interface NewLayer {
+    /** The name shown in the layer manager; the identifier when absent or blank. */
+    readonly label?: string;
+    /** The name of its default style, shown by the style selector. */
+    readonly styleLabel?: string;
+    /** The themes that show it, by id. */
+    readonly themes?: readonly string[];
+}
+
 /**
- * Adds a layer: its configuration file, holding its identifier.
+ * Adds a layer where the map looks for it: its configuration file, which declares its styles
+ * folder and its default style; that style, empty, so the layer draws on the map's defaults;
+ * its entry in the layer registry; and an entry in each chosen theme.
  *
  * @param id - An identifier accepted by {@link checkNewLayerId}; any other string is refused
  *   with an error, before a command exists.
- * @returns The command.
+ * @param options - Its name, its default style's name, the themes that show it.
+ * @returns The command; it changes nothing when the layer exists.
+ * @example
+ * addLayer("sites", { label: "Sites", themes: ["base"] }).apply(draft);
  */
-export function addLayer(id: string): Command {
+export function addLayer(id: string, options: NewLayer = {}): Command {
     const path = layerConfigPath(guard(id));
+    const label = options.label?.trim() || id;
+    const styleFile = `${DEFAULT_STYLE_ID}.json`;
+    const style = { id: DEFAULT_STYLE_ID, label: options.styleLabel?.trim() || DEFAULT_STYLE_ID };
+    const config = {
+        id,
+        label,
+        styles: {
+            directory: STYLES_DIR,
+            default: styleFile,
+            available: [{ ...style, file: styleFile }],
+        },
+    };
     return {
         labelKey: "studio.cmd.addLayer",
         labelParams: { id },
         target: ["layers", id],
         apply: (draft) =>
-            draft.files.has(path) ? draft : withFiles(draft, [createFile(path, { id })]),
+            draft.files.has(path)
+                ? draft
+                : withFiles(draft, [
+                      createFile(path, config),
+                      // No `label` in the style file: as a string it is the style's name, which
+                      // `styles.available` already holds, and it would bar the label block.
+                      createFile(layerStylePath(id, DEFAULT_STYLE_ID), {
+                          id: DEFAULT_STYLE_ID,
+                          style: {},
+                      }),
+                      ...registerLayer(draft, id, options.themes ?? []),
+                  ]),
     };
 }
 
 /**
- * Removes a layer and every file under its folder — its data files included.
+ * Removes a layer: every file under its folder — its data files included — and every entry
+ * that names it, in the layer registry and in the themes.
  *
  * @param id - The layer identifier; a string that is not an identifier is refused with an error.
  * @returns The command.
@@ -73,8 +121,9 @@ export function removeLayer(id: string): Command {
         apply: (draft) => {
             const gone = [...draft.files.keys()].filter((path) => path.startsWith(prefix));
             const data = [...draft.assets.keys()].filter((path) => path.startsWith(prefix));
-            if (!gone.length && !data.length) return draft;
-            return withAssets(withFiles(draft, [], gone), [], data);
+            const entries = unregisterLayer(draft, id);
+            if (!gone.length && !data.length && !entries.length) return draft;
+            return withAssets(withFiles(draft, entries, gone), [], data);
         },
     };
 }

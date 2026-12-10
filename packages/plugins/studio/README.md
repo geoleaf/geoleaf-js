@@ -7,9 +7,10 @@ the draft in the browser between two visits.
 
 It mounts `GeoLeaf.Studio` and registers itself with the core at load time.
 
-> **Early state.** This version holds the plugin's frame: the window, the tabs, adding and
-> removing a layer or a plugin, undo and redo, and the saved draft. Editing the content of a
-> file, validating and exporting the profile come in later versions.
+An author can start a profile or open an existing one (a zip archive, or a profile the
+application serves), edit its files, layers and styles with a preview on the map, validate it,
+and take it out of the browser: as a zip to drop under `profiles/`, or published file by file to
+the server the application reads its profiles from.
 
 ## Installation
 
@@ -39,6 +40,43 @@ The draft is saved in the browser's IndexedDB, in a database named `geoleaf-stud
 after each change and when the page is hidden. It holds the profile's files and nothing else: no
 token, no key, no credential is ever written there. Where IndexedDB is unavailable (a private
 window in some browsers), the studio works and keeps the draft as long as the page lives.
+
+## Taking a profile out of the studio
+
+**Validate** judges the profile as it will be written: each file against the profile schemas
+shipped in `profiles/schemas/` (compiled at build time, loaded on the first validation), each
+plugin file against its declared parameters, the references between files, the addresses
+(`javascript:`, `data:`, `file:` refused; `http:` and access keys flagged), the identifiers and
+the weight. An error blocks the export and the publication; a warning does not.
+
+**Download the zip** gives `<id>.zip`: a `<id>/` folder holding every file of the profile, the
+compiled bundle named by its content (`profile-bundle.<16 hex digits>.json`, which
+`profile.json` names) and a `README.md` telling where to drop the folder and which plugins the
+profile needs. Dropped under the application's `profiles/` and named in `geoleaf.config.json`,
+the profile boots as it is.
+
+**Publish to the server** writes the same files, one request each, to the folder the
+application reads the profile from. It is offered only when that folder is on the page's own
+origin; profiles served by another server are deployed from the zip.
+
+### What publishing asks of the server
+
+The studio holds no credential and adds none: each request goes to the page's own origin with
+the page's own authentication (session cookie, HTTP authentication, a token the page already
+attaches). **The server alone decides who may write**, and it must:
+
+- accept `PUT` and `DELETE` under the profiles folder, and nowhere else — the studio only writes
+  the files of a profile's structure (`profile.json`, `config/`, `layers/`, `icons/`, the bundle,
+  the companion `.md`, `.txt` and `.qml` files), and refuses any other path before sending;
+- refuse those methods to anyone not allowed to change the application's profiles;
+- serve `profile.json` with `Cache-Control: no-cache`, so a reload sees the publication.
+
+The order makes a cut at any request harmless: data files first — a file the published profile
+still reads is never overwritten, its new content gets a name of its own (`<name>-<8 hex
+digits>.<ext>`) —, then the source files, the new bundle, and `profile.json` last. Until
+`profile.json` is written, the application keeps reading the profile it had. A precompressed
+copy (`<file>.gz`) the server holds is rewritten after its file. Files the new profile no longer
+reads are listed afterwards, and deleted only on confirmation.
 
 ## Configuration (`modules.studio.*`)
 

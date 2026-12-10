@@ -386,8 +386,18 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // wizard and its GetCapabilities reader (11.7 KB of code), and their labels in two languages
     // (≈ 6.5 KB of the chunk). All of it is in the application chunk, fetched on opening; the
     // descriptor (15.4) and `boot` are unchanged.
-    // `ceil(×1.15)` and `ceil(×1.30)` render 72 and 81.
-    studio: { boot: { warn: 2, fail: 3 }, total: { warn: 72, fail: 81 } }, // 1.3 / 62.2
+    // 🛑 **RE-ANCHORED 62.2 → 74.2 on 2026-12-09, decided by Mattieu** — layers and styles: the
+    // layer and style tabs, the categorized and graduated assistants, the multiple-styles tab, the
+    // live preview on the host map and the attribute-name suggestions, with their labels in two
+    // languages (application chunk 46.8 → 54.7), and the descriptor grown by the element keys
+    // derived from the schemas (15.4 → 18.2). `boot` unchanged.
+    // 🛑 **RE-ANCHORED 74.2 → 144.8 on 2026-12-09, decided by Mattieu** — opening, validating,
+    // exporting and publishing a profile: the zip reader and writer (fflate), the bundle compiler
+    // shared with the deploy script, the checks, the publication and their labels in two languages
+    // (application chunk 54.7 → 76.1), and the profile schemas compiled by AJV at build time, a
+    // chunk of their own fetched on the first « Validate » (49.2). Descriptor and `boot` unchanged.
+    // Decided at 168 and 190, one above `ceil(×1.15)` and `ceil(×1.30)` (167 and 189).
+    studio: { boot: { warn: 2, fail: 3 }, total: { warn: 168, fail: 190 } }, // 1.3 / 144.8
     // ⚠️ `navigation` re-anchored 1.49 → 6.90 on 2026-08-21, and it BIT to make it
     // happen: the guidance engine landed there (projection, progression, hysteresis,
     // state machine), the three platform adapters, the maneuver UI and the camera —
@@ -469,7 +479,10 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // forgotten" case this table exists to close.
     // Re-anchored 4.4 → 5.1 on 2026-12-02 (its four dictionaries, decided by Mattieu): the warn
     // fired. `ceil(×1.15)` and `ceil(×1.30)` render 6 and 7.
-    "position-share": { boot: { warn: 6, fail: 7 }, total: { warn: 6, fail: 7 } }, // 5.1
+    // Re-anchored 5.1 → 7.6 on 2026-12-09, decided by Mattieu: 1.2.0 adds a position source of
+    // its own (`navigator.geolocation` watch), the emitter's status and its event, and the checks
+    // of five profile keys — the fail fired. `ceil(×1.15)` and `ceil(×1.30)` render 9 and 10.
+    "position-share": { boot: { warn: 9, fail: 10 }, total: { warn: 9, fail: 10 } }, // 7.6
 };
 // Plugins to scan — derived from package.json#workspaces, not typed
 // out. The BUDGETS above stay hand-written on purpose: they are data (a measured

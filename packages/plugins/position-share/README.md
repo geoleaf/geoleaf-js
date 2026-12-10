@@ -51,22 +51,27 @@ start sending on its own.
 
 ## Configuration — `modules.position-share`
 
-| Key               | Type                          | Default  | Role                                                   |
-| ----------------- | ----------------------------- | -------- | ------------------------------------------------------ |
-| `enabled`         | `boolean`                     | `false`  | hard opt-in                                            |
-| `mode`            | `"auto" \| "manual" \| "off"` | `"off"`  | emit at boot · on user action · never                  |
-| `transport`       | `string`                      | `"http"` | `"http"`, `"websocket"`, or a registered key           |
-| `endpoint`        | `string`                      | —        | POST URL — required when `transport: "http"`           |
-| `channel`         | `string`                      | —        | channel — required when `transport: "websocket"`       |
-| `intervalMs`      | `number`                      | `30000`  | emission period                                        |
-| `minDistanceM`    | `number`                      | `10`     | below this movement, nothing is sent                   |
-| `showButton`      | `boolean`                     | `true`   | toolbar button (`manual` mode)                         |
-| `receive.enabled` | `boolean`                     | `false`  | display the other users                                |
-| `receive.layerId` | `string`                      | —        | target layer, delegated to `realtime-layer`            |
-| `longitudeField`  | `"lng" \| "lon"`              | `"lng"`  | name of the longitude in what is sent (1.1.0)          |
-| `sendClientId`    | `boolean`                     | `true`   | `false`: the sample leaves without `clientId` (1.1.0)  |
-| `resendAfterMs`   | `number`                      | —        | resend a still position after this delay (1.1.0)       |
-| `stopOnRefusal`   | `string[]`                    | —        | refusal codes of a `403` that stop the emitter (1.1.0) |
+| Key                   | Type                          | Default     | Role                                                     |
+| --------------------- | ----------------------------- | ----------- | -------------------------------------------------------- |
+| `enabled`             | `boolean`                     | `false`     | hard opt-in                                              |
+| `mode`                | `"auto" \| "manual" \| "off"` | `"off"`     | emit at boot · on user action · never                    |
+| `transport`           | `string`                      | `"http"`    | `"http"`, `"websocket"`, or a registered key             |
+| `endpoint`            | `string`                      | —           | POST URL — required when `transport: "http"`             |
+| `channel`             | `string`                      | —           | channel — required when `transport: "websocket"`         |
+| `intervalMs`          | `number`                      | `30000`     | emission period                                          |
+| `minDistanceM`        | `number`                      | `10`        | below this movement, nothing is sent                     |
+| `showButton`          | `boolean`                     | `true`      | toolbar button (`manual` mode)                           |
+| `receive.enabled`     | `boolean`                     | `false`     | display the other users                                  |
+| `receive.layerId`     | `string`                      | —           | target layer, delegated to `realtime-layer`              |
+| `longitudeField`      | `"lng" \| "lon"`              | `"lng"`     | name of the longitude in what is sent (1.1.0)            |
+| `sendClientId`        | `boolean`                     | `true`      | `false`: the sample leaves without `clientId` (1.1.0)    |
+| `resendAfterMs`       | `number`                      | —           | resend a still position after this delay (1.1.0)         |
+| `stopOnRefusal`       | `string[]`                    | —           | refusal codes of a `403` that stop the emitter (1.1.0)   |
+| `stopOnRefusalStatus` | `number[]`                    | `[403]`     | statuses `stopOnRefusal` applies to (1.2.0)              |
+| `refusalCodePath`     | `string`                      | —           | dotted path of the refusal code in a nested body (1.2.0) |
+| `positionSource`      | `"control" \| "watch"`        | `"control"` | where the position is read (1.2.0)                       |
+| `showBadge`           | `boolean`                     | `true`      | the « sharing » badge and its announcements (1.2.0)      |
+| `showMessages`        | `boolean`                     | `true`      | the plugin's notifications (1.2.0)                       |
 
 ### What is sent, and when it stops (1.1.0)
 
@@ -89,6 +94,46 @@ start sending on its own.
 - **Stopping forgets the last position**: a restart sends the position of its own moment, never
   one a previous run left behind.
 
+### For a host that shows the sharing state itself (1.2.0)
+
+Every default is unchanged; each key below is opt-in.
+
+- **A refusal in a nested body.** A server that answers `{"error": {"code": "…", "message": "…"}}`
+  is read with `refusalCodePath: "error.code"`, tried before the first-level `code` and `error`,
+  under the same bounds (16 384 characters, 3 seconds; 8 segments at most).
+- **Which statuses stop.** `stopOnRefusalStatus` lists the statuses `stopOnRefusal` applies to —
+  `[403]` by default; a server that refuses for good with a `422` is followed with `[403, 422]`.
+  `geoleaf:position-share:refused` carries the actual status.
+- **A position source of the plugin's own.** By default the position comes from the core's
+  geolocation control, started by a click on it — which also centres the map, and which the user
+  can switch off without knowing it feeds the sharing. `positionSource: "watch"` runs a
+  `navigator.geolocation` watch of the plugin's own, started and stopped with the emission,
+  touching neither the control nor the map, and without needing the geolocation capability. A
+  refused permission stops the emitter (`stopped`, reason `permission-denied`); any other error
+  leaves it waiting for the next fix. In `auto` mode the emission starts at `geoleaf:app:ready`,
+  with no grace period. ⚠️ The toolbar button is declared with the geolocation capability as a
+  requirement: without it, drive the emission with `start()` and `stop()`.
+- **No identifier when none is sent.** With `sendClientId: false` the identifier is neither minted
+  nor kept in the browser's storage, and the payload a transport of your own receives has no
+  `clientId`. `getClientId()` still mints one if you call it.
+- **The plugin's own UI, switched off piece by piece.** `showButton: false` hides the toolbar
+  button, `showBadge: false` the « sharing my position » badge and its announcements,
+  `showMessages: false` the plugin's notifications (a start refused, a server refusal). The
+  console logs stay.
+- **The state, as events.** `geoleaf:position-share:status` is dispatched on `document` at each
+  change of the emitter's state, and at each sample the server accepted; its detail carries no
+  position and no identifier. `GeoLeaf.PositionShare.getStatus()` returns the same object at any
+  time, for a host that loads after the start.
+
+```js
+document.addEventListener("geoleaf:position-share:status", (e) => {
+    const { state, reason, lastSentAt } = e.detail;
+    // state: "idle" | "waiting" | "sending" | "hidden" | "stopped"
+    // reason (stopped only): "user" | "refused" | "permission-denied" | "unmounted"
+    // lastSentAt: epoch ms of the last accepted sample, or null
+});
+```
+
 ---
 
 ## Writing your own transport
@@ -108,9 +153,10 @@ registerTransport("my-backend", (cfg) => ({
 
 A rejected `send()` means **this sample is lost**, not "retry later": the plugin keeps no
 queue, because replaying a stale position publishes a false fact about where someone is. A
-rejection that carries `status: 403` and a `code` listed in `stopOnRefusal` stops the emitter, as
-the built-in HTTP transport's does (1.1.0). Your transport receives the canonical payload —
-`longitudeField` and `sendClientId` shape the built-in transports' wire only.
+rejection that carries a `status` listed in `stopOnRefusalStatus` (`403` by default) and a `code`
+listed in `stopOnRefusal` stops the emitter, as the built-in HTTP transport's does (1.1.0). Your
+transport receives the canonical payload — `longitudeField` shapes the built-in transports' wire
+only; with `sendClientId: false` the payload itself has no `clientId` (1.2.0).
 
 ---
 

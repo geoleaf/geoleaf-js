@@ -42,6 +42,10 @@ interface FormView {
     readonly filters: FilterState;
     /** Keys the studio maintains itself, shown read-only. */
     readonly readOnly?: (param: Param) => boolean;
+    /** Keys another tab edits, not drawn here. */
+    readonly hidden?: (param: Param) => boolean;
+    /** What to offer while a key is typed — the attribute names, for a key that names one. */
+    readonly suggest?: (key: string) => readonly string[] | null;
 }
 
 /**
@@ -53,7 +57,7 @@ interface FormView {
  */
 export function renderFileForm(view: FormView, intents: FormIntents): HTMLElement {
     const root = createEl("div", "gl-studio-form-file");
-    const top = topLevel(view.entry.params);
+    const top = topLevel(view.entry.params).filter((p) => !view.hidden?.(p));
     if (pendingReload(view.file, top)) {
         root.append(textEl("p", "gl-studio-notice", tLabel("studio.param.reloadNotice")));
     }
@@ -75,6 +79,12 @@ function topLevel(params: readonly Param[]): Param[] {
     );
 }
 
+/** Marks a row with the key it edits — what a validation finding leads to. */
+function byPointer(pointer: string, row: HTMLElement): HTMLElement {
+    row.dataset["glPointer"] = pointer;
+    return row;
+}
+
 function fillList(
     list: HTMLElement,
     count: HTMLElement,
@@ -91,29 +101,45 @@ function fillList(
         const readOnly = view.readOnly?.(param) ?? false;
         if (param.widget === "collection") {
             rows.push(
-                renderCollection({
-                    id,
-                    param,
-                    under: view.entry.params.filter((p) => p.key.startsWith(`${param.key}[]`)),
-                    state,
-                    readOnly,
-                    commit: (next, focusId) => intents.set(pointer, next, focusId),
-                    off: () => intents.off(pointer, `${id}-on`),
-                    visible: (child) =>
-                        matches(child, false, { ...view.filters, query: "", modifiedOnly: false }),
-                })
+                byPointer(
+                    pointer,
+                    renderCollection({
+                        id,
+                        param,
+                        under: view.entry.params.filter((p) => p.key.startsWith(`${param.key}[]`)),
+                        state,
+                        readOnly,
+                        commit: (next, focusId) => intents.set(pointer, next, focusId),
+                        off: () => intents.off(pointer, `${id}-on`),
+                        visible: (child) =>
+                            matches(child, false, {
+                                ...view.filters,
+                                query: "",
+                                modifiedOnly: false,
+                            }),
+                        ...(view.suggest ? { suggest: view.suggest } : {}),
+                    })
+                )
             );
             return;
         }
         rows.push(
-            renderParam(
-                param,
-                state,
-                {
-                    set: (value) => intents.set(pointer, value),
-                    off: () => intents.off(pointer, `${id}-on`),
-                },
-                { id, label: param.key, readOnly }
+            byPointer(
+                pointer,
+                renderParam(
+                    param,
+                    state,
+                    {
+                        set: (value) => intents.set(pointer, value),
+                        off: () => intents.off(pointer, `${id}-on`),
+                    },
+                    {
+                        id,
+                        label: param.key,
+                        readOnly,
+                        suggestions: view.suggest?.(param.key) ?? null,
+                    }
+                )
             )
         );
     });

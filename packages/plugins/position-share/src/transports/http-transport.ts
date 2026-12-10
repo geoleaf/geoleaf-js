@@ -32,7 +32,8 @@ const TIMEOUT_MS = 10000;
  *
  * @param cfg - The merged plugin configuration; `cfg.endpoint` must be set.
  * @returns A transport whose `send` rejects on any non-2xx — with an error named `PositionRefusedError`
- *   carrying the status and the refusal code the body declared — or transport failure.
+ *   carrying the status and the refusal code the body declared (at `cfg.refusalCodePath` when the
+ *   profile names one) — or transport failure.
  */
 export function createHttpTransport(cfg: PluginConfig): IPositionTransport {
     return {
@@ -59,7 +60,11 @@ export function createHttpTransport(cfg: PluginConfig): IPositionTransport {
             );
 
             if (!res.ok) {
-                throw positionRefused(res.status, res.statusText, await refusalCodeOf(res));
+                throw positionRefused(
+                    res.status,
+                    res.statusText,
+                    await refusalCodeOf(res, cfg.refusalCodePath)
+                );
             }
         },
     };

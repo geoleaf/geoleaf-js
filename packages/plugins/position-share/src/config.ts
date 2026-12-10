@@ -14,6 +14,12 @@ import { coreConfigGet } from "@geoleaf/host-runtime";
 /** Emission mode: at boot, on user action, or never. */
 export type PositionShareMode = "auto" | "manual" | "off";
 
+/**
+ * Where the emitter reads the position: the core's geolocation control (`"control"`, default), or
+ * a `navigator.geolocation` watch of the plugin's own (`"watch"`).
+ */
+export type PositionSource = "control" | "watch";
+
 /** Receive-side options — delegated wholesale to the `realtime-layer` plugin. */
 export interface ReceiveConfig {
     enabled: boolean;
@@ -55,11 +61,34 @@ export interface PluginConfig {
      */
     resendAfterMs?: number;
     /**
-     * Refusal codes that stop the emitter: a `403` whose body declares one of them (its `code`, or
-     * its `error`) stops it, emits `geoleaf:position-share:refused`, and no new attempt follows
+     * Refusal codes that stop the emitter: a `403` (or a status of `stopOnRefusalStatus`) whose
+     * body declares one of them (at `refusalCodePath`, its `code`, or its `error`) stops it, emits `geoleaf:position-share:refused`, and no new attempt follows
      * until someone starts it again. Absent: a refusal drops the sample, as any other failure.
      */
     stopOnRefusal?: string[];
+    /**
+     * The HTTP statuses that `stopOnRefusal` applies to. Default `[403]`; a server that refuses
+     * for good with a `422` lists it here. A status outside the list drops the sample, whatever
+     * its code.
+     */
+    stopOnRefusalStatus?: number[];
+    /**
+     * A dotted path to the refusal code inside the body of a refused sample, for a server that
+     * nests it — `"error.code"` reads `{"error": {"code": "…"}}`. Tried before the first-level
+     * `code` and `error`, which stay read when the path finds nothing.
+     */
+    refusalCodePath?: string;
+    /**
+     * Where the position is read. `"control"` (default): the core's geolocation control, started
+     * by a click on it — which also centres the map on the user. `"watch"`: a
+     * `navigator.geolocation` watch of the plugin's own, started and stopped with the emission,
+     * touching neither the control nor the map; a refused permission stops the emitter.
+     */
+    positionSource?: PositionSource;
+    /** Whether the plugin shows its « sharing » badge and says its changes. Default `true`. */
+    showBadge?: boolean;
+    /** Whether the plugin shows its own notifications (a start refused, a stop). Default `true`. */
+    showMessages?: boolean;
     [key: string]: unknown;
 }
 
@@ -83,6 +112,13 @@ const DEFAULTS: PluginConfig = {
     // The wire of the built-in transports, as it always was: `lng`, and the client id sent.
     longitudeField: "lng",
     sendClientId: true,
+
+    // 1.2.0 — the host-facing keys, at what every earlier release did: stop on a `403` only, read
+    // the core's geolocation control, show the badge and the notifications.
+    stopOnRefusalStatus: [403],
+    positionSource: "control",
+    showBadge: true,
+    showMessages: true,
 };
 
 /** Reported by {@link validateConfig} when the profile cannot produce a working transport. */
@@ -94,8 +130,9 @@ export interface ConfigProblem {
 /**
  * Checks the cross-field requirements that a JSON schema cannot express: each built-in
  * transport needs one companion key, and which one depends on `transport`. It also checks the
- * shape of `longitudeField`, `sendClientId`, `resendAfterMs` and `stopOnRefusal`: the profile
- * block is open, and a malformed value would otherwise be ignored in silence.
+ * shape of `longitudeField`, `sendClientId`, `resendAfterMs`, `stopOnRefusal`,
+ * `stopOnRefusalStatus`, `refusalCodePath`, `positionSource`, `showBadge` and `showMessages`: the
+ * profile block is open, and a malformed value would otherwise be ignored in silence.
  *
  * An UNKNOWN `transport` is NOT a problem here. A third-party transport registers itself
  * at runtime, possibly after the profile is read, so availability is a question of *moment*,
@@ -152,6 +189,39 @@ function _payloadProblems(cfg: PluginConfig): ConfigProblem[] {
         Array.isArray(codes) && codes.every((c) => typeof c === "string" && c.trim() !== "");
     if (codes !== undefined && !isCodes) {
         say("stopOnRefusal", "must be a list of non-empty refusal codes");
+    }
+    problems.push(..._hostProblems(cfg));
+    return problems;
+}
+
+/** Whether `v` is an HTTP error status: an integer from 400 to 599. */
+function _isErrorStatus(v: unknown): boolean {
+    return typeof v === "number" && Number.isInteger(v) && v >= 400 && v <= 599;
+}
+
+/** The checks of the 1.2.0 keys — each one optional, each one refused when malformed. */
+function _hostProblems(cfg: PluginConfig): ConfigProblem[] {
+    const problems: ConfigProblem[] = [];
+    const say = (key: string, rule: string): void => {
+        problems.push({ key, message: `modules.position-share.${key} ${rule}` });
+    };
+    const statuses = cfg.stopOnRefusalStatus;
+    if (
+        statuses !== undefined &&
+        !(Array.isArray(statuses) && statuses.length > 0 && statuses.every(_isErrorStatus))
+    ) {
+        say("stopOnRefusalStatus", "must be a non-empty list of HTTP statuses from 400 to 599");
+    }
+    const path = cfg.refusalCodePath;
+    const isPath = typeof path === "string" && path.split(".").every((segment) => segment !== "");
+    if (path !== undefined && !isPath) {
+        say("refusalCodePath", 'must be a dotted path such as "error.code"');
+    }
+    if (cfg.positionSource !== undefined && !["control", "watch"].includes(cfg.positionSource)) {
+        say("positionSource", 'must be "control" or "watch"');
+    }
+    for (const key of ["showBadge", "showMessages"] as const) {
+        if (cfg[key] !== undefined && typeof cfg[key] !== "boolean") say(key, "must be a boolean");
     }
     return problems;
 }

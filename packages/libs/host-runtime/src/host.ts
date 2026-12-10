@@ -187,6 +187,14 @@ export interface GeoLeafHost {
         getLayerById?(id: string): unknown;
         getAllLayers?(): unknown;
         getLayerData?(id: string): unknown;
+        /** Removes a layer from the map and the layer store; an unknown id does nothing. */
+        removeLayer?(layerId: string): void;
+        /**
+         * Restyles a layer in place. Takes a FLAT style — paint keys at the root, `styleRules`
+         * alongside — not a style document, and does not resolve a `classes` block. `false`
+         * when the layer is unknown or no map adapter can apply the style.
+         */
+        setLayerStyle?(layerId: string, style: Record<string, unknown>): boolean;
         // `addData` was named here and the façade never carried it: the core withdrew it
         // from its own declaration on 09/08/2026, this copy kept it. A contract member for a
         // thing the runtime does not mount — writing data goes through `Layers.setData`.

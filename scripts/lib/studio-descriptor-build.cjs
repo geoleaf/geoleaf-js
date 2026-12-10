@@ -23,7 +23,7 @@
 "use strict";
 
 const { parseStated, canon } = require("./config-defaults-read.cjs");
-const { splitKey, locate } = require("./studio-descriptor-schema.cjs");
+const { splitKey, locate, refuses, elementKeys } = require("./studio-descriptor-schema.cjs");
 
 /**
  * @typedef {import("./config-inventory-read.cjs").InventoryRecord} InventoryRecord
@@ -387,12 +387,55 @@ function withCollections(list, schema) {
 }
 
 /**
- * Builds the descriptor. Rows of a migration archive are not live keys and are skipped.
+ * Adds, after a collection the inventory names WITHOUT its elements' keys (`table.columns`,
+ * `attributes.fields` — the inventory deliberately stops at the array, the schema holds the
+ * item), the keys the schema declares for one element. Without them the form would draw each
+ * element empty, editable only by removing it. Their help is the schema's description; their
+ * status is the collection's.
+ *
+ * @param {Param[]} list - The parameters of one file or module, collections already added.
+ * @param {Record<string, any>} schema - Its schema, keys relative to the same root.
+ * @returns {Param[]}
+ */
+function withElementKeys(list, schema) {
+    /** @type {Param[]} */
+    const out = [];
+    for (const p of list) {
+        out.push(p);
+        if (p.widget !== "collection") continue;
+        if (list.some((o) => o.key.startsWith(`${p.key}[]`))) continue;
+        for (const leaf of elementKeys(schema, splitKey(p.key))) {
+            const key = `${p.key}[].${leaf.key}`;
+            const at = locate(schema, splitKey(key));
+            if (!at) continue;
+            const type = primaryType(at.types);
+            /** @type {Param} */
+            const param = {
+                key,
+                type,
+                widget: widgetOf(key, type, at),
+                help: helpText(leaf.description),
+                status: p.status,
+            };
+            if (at.enum) param.enum = at.enum;
+            if (at.min !== undefined) param.min = at.min;
+            if (at.max !== undefined) param.max = at.max;
+            if (at.collection) param.collection = at.collection;
+            out.push(param);
+        }
+    }
+    return out;
+}
+
+/**
+ * Builds the descriptor. Rows of a migration archive are not live keys and are skipped, and so
+ * are the keys the schema of their file refuses.
  *
  * @param {DescriptorSources} src
  * @returns {{ descriptor: { files: Record<string, Param[]>,
  *   modules: Record<string, { origin: string, params: Param[] }>, outside: string[] },
- *   errors: string[] }}
+ *   errors: string[], refused: string[] }} `refused` names the keys a file's schema refuses,
+ *   left out of the descriptor.
  */
 function buildDescriptor(src) {
     /** @type {string[]} */
@@ -403,8 +446,8 @@ function buildDescriptor(src) {
     const modules = {};
     /** @type {string[]} */
     const outside = [];
-    /** @type {{ id: string, param: Param }[]} */
-    const all = [];
+    /** @type {string[]} */
+    const refused = [];
     for (const r of src.records) {
         if (r.archived) continue;
         const place = placeOf(r);
@@ -412,10 +455,18 @@ function buildDescriptor(src) {
             outside.push(place.outside);
             continue;
         }
+        if (
+            "target" in place &&
+            refuses(src.schemas[TARGETS[place.target]], splitKey(unticked(r.cle)))
+        ) {
+            // A key the file's schema refuses (a retired or code-only key the inventory keeps
+            // for its history) gets no field: writing it would make the profile invalid.
+            refused.push(`${place.target}:${unticked(r.cle)}`);
+            continue;
+        }
         const param = buildParam(r, place, src, errors);
         if ("target" in place) {
             files[place.target].push(param);
-            all.push({ id: place.target, param });
         } else {
             const m = (modules[place.module] ??= {
                 origin: originOf(place.module, src),
@@ -423,14 +474,25 @@ function buildDescriptor(src) {
             });
             param.key = param.key.split(".").slice(2).join(".");
             m.params.push(param);
-            all.push({ id: `modules/${place.module}`, param });
         }
     }
     for (const [target, list] of Object.entries(files)) {
-        files[target] = withCollections(list, src.schemas[TARGETS[target]]);
+        const schema = src.schemas[TARGETS[target]];
+        files[target] = withElementKeys(withCollections(list, schema), schema);
     }
+    for (const [id, m] of Object.entries(modules)) {
+        const cs = src.capabilities[id];
+        if (cs) m.params = withElementKeys(m.params, { type: "object", properties: cs });
+    }
+    // Applied once every key exists, the ones derived from a schema included.
+    const all = [
+        ...Object.entries(files).flatMap(([id, list]) => list.map((param) => ({ id, param }))),
+        ...Object.entries(modules).flatMap(([id, m]) =>
+            m.params.map((param) => ({ id: `modules/${id}`, param }))
+        ),
+    ];
     applyEditorial(all, src.editorial, errors);
-    return { descriptor: { files, modules: sortKeys(modules), outside }, errors };
+    return { descriptor: { files, modules: sortKeys(modules), outside }, errors, refused };
 }
 
 /**

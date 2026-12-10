@@ -28,6 +28,49 @@
     border-radius: 0;
 }
 
+/* The "Open…" dialog lives outside the window: it takes the window's field border with it. */
+.gl-form-modal-panel.gl-studio-open-dialog {
+    --gl-studio-field-border: var(--gl-color-text-muted);
+    width: min(440px, calc(100vw - 2rem));
+    padding: 1.25rem;
+    color: var(--gl-color-text-main);
+}
+
+.gl-studio-open-dialog__title {
+    margin: 0 0 0.4rem;
+    font-size: 1.15rem;
+}
+
+/* One choice per line: their number is the application's, a row ran out of the dialog. */
+.gl-studio-open-dialog__choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 1rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gl-studio-open-dialog__choices .gl-studio-btn {
+    width: 100%;
+    min-height: 44px;
+    text-align: start;
+}
+
+/* The files an opening set aside: a list that scrolls rather than pushing the button away. */
+.gl-studio-open-dialog__report {
+    max-height: 50vh;
+    margin: 0.75rem 0 1rem;
+    padding-inline-start: 1.25rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.gl-studio-open-dialog__footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
 .gl-studio {
     --gl-studio-field-border: var(--gl-color-text-muted);
     display: flex;
@@ -412,6 +455,45 @@
     font-size: 0.85rem;
     text-decoration: underline;
     cursor: pointer;
+}
+
+/* Validation findings: the severity is written out, never told by colour alone. */
+.gl-studio-findings {
+    margin: 0.75rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gl-studio-finding {
+    padding: 0.35rem 0.5rem;
+    border-inline-start: 4px solid var(--gl-color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.gl-studio-finding + .gl-studio-finding {
+    margin-top: 0.25rem;
+}
+
+.gl-studio-finding--error {
+    border-inline-start-color: var(--gl-color-danger);
+}
+
+.gl-studio-finding__severity {
+    margin-inline-end: 0.4rem;
+    font-weight: 600;
+}
+
+.gl-studio-finding--error .gl-studio-finding__severity {
+    color: var(--gl-color-danger);
+}
+
+.gl-studio-report {
+    margin: 0.75rem 0;
+}
+
+.gl-studio-report > summary {
+    cursor: pointer;
+    font-weight: 600;
 }
 
 .gl-studio-json__text {

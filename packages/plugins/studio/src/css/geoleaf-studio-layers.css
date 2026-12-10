@@ -1,0 +1,58 @@
+/*!
+ * @geoleaf-plugins/studio — the layer and style tabs
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/* Core tokens only (`--gl-*`), and the studio's own alias of one of them, set on the window by
+   `geoleaf-studio.css`: the studio follows the host's light or dark theme and has none of its own. */
+
+.gl-studio-fieldset {
+    margin: 0.75rem 0;
+    padding: 0.5rem 0.75rem 0.75rem;
+    border: 1px solid var(--gl-studio-field-border);
+    border-radius: 4px;
+}
+
+.gl-studio-fieldset > legend {
+    padding: 0 0.25rem;
+    font-weight: 600;
+}
+
+/* One choice per line, the box before its text; the whole line is the click target. */
+.gl-studio-check {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2rem;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+/* The styles of a layer: one line each, its name, its file, then its state or its actions. */
+.gl-studio-style-list {
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gl-studio-style-list__item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    align-items: center;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--gl-studio-field-border);
+    overflow-wrap: anywhere;
+}
+
+.gl-studio-style-list__name {
+    font-weight: 600;
+}
+
+.gl-studio-style-list__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: auto;
+}

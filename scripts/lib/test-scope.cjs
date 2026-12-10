@@ -87,6 +87,7 @@ const EXCLUDED_FROM_ROOT_RUN = {
     "@geoleaf-plugins/editor": "tourne en autonome via son propre `npm test`",
     "@geoleaf-plugins/measure": "tourne en autonome via son propre `npm test`",
     "@geoleaf/host-runtime": "tourne en autonome via son propre `npm test`",
+    "@geoleaf/profile-bundle": "tourne en autonome via son propre `npm test`",
     "@geoleaf/build-config": "package de configuration — aucun test propre",
 };
 

@@ -5,6 +5,8 @@
  */
 import { pluginStack, readPackageJson } from "@geoleaf/build-config/rollup.mjs";
 
+import { studioValidators } from "./tools/validators.mjs";
+
 const pkg = readPackageJson(import.meta.url);
 
 export default {
@@ -34,21 +36,30 @@ export default {
     // The `$` anchor keeps only the root package external (the host loads it); a subpath would
     // be written as a bare specifier no browser resolves.
     external: [/^@geoleaf\/core$/, "maplibre-gl"],
-    plugins: pluginStack({
-        resolve: { preferBuiltins: false },
-        commonjs: true,
-        // The settings descriptor is JSON, generated from the inventory and the schemas; the
-        // application fetches it by `import()` when the first form opens.
-        json: true,
-        version: pkg.version,
-        pkg,
-        css: true,
-        typescript: { compilerOptions: { paths: {} } },
-        // Bundled from its sources, module by module: built, host-runtime is ONE module, shared by
-        // the entry and the application, so the whole of it — modal, focus trap, announcer,
-        // confirmation dialog — landed in the entry every page loads. From source, the entry
-        // keeps the three helpers it calls and the rest goes with the application chunk.
-        fromSource: ["@geoleaf/host-runtime", "@geoleaf/field-renderer"],
-        minify: true,
-    }),
+    // First: the profile schemas, compiled into `virtual:studio-validators` — a lazy chunk the
+    // validation loads (`tools/validators.mjs`).
+    plugins: [
+        studioValidators(),
+        ...pluginStack({
+            resolve: { preferBuiltins: false },
+            commonjs: true,
+            // The settings descriptor is JSON, generated from the inventory and the schemas; the
+            // application fetches it by `import()` when the first form opens.
+            json: true,
+            version: pkg.version,
+            pkg,
+            css: true,
+            typescript: { compilerOptions: { paths: {} } },
+            // Bundled from its sources, module by module: built, host-runtime is ONE module, shared by
+            // the entry and the application, so the whole of it — modal, focus trap, announcer,
+            // confirmation dialog — landed in the entry every page loads. From source, the entry
+            // keeps the three helpers it calls and the rest goes with the application chunk.
+            fromSource: [
+                "@geoleaf/host-runtime",
+                "@geoleaf/field-renderer",
+                "@geoleaf/profile-bundle",
+            ],
+            minify: true,
+        }),
+    ],
 };

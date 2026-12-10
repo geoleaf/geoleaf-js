@@ -44,7 +44,13 @@ async function pick(name: string, content: string): Promise<void> {
 }
 
 beforeEach(() => {
-    parts = buildShell(document.body, { newProfile: noop, undo: noop, redo: noop, close: noop });
+    parts = buildShell(document.body, {
+        newProfile: noop,
+        openProfile: noop,
+        undo: noop,
+        redo: noop,
+        close: noop,
+    });
     const memory = createMemoryAssetStore();
     const keys: string[] = [];
     bytes = {

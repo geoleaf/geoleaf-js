@@ -1123,6 +1123,21 @@ const ALLOWLIST = {
     // outside this repository by construction, so no import will ever appear here. Exported so
     // the published declarations and the TypeDoc reference name the error `ready` documents.
     "app/mount.ts": ["MountContext", "MountController", "GeoLeafMountError", "MountFailureReason"],
+
+    // ── The entry of a lib whose first consumer is a CommonJS script ─────────────────────────
+    //
+    // `@geoleaf/profile-bundle` holds the assembly of a profile's bundle. The deploy compiler,
+    // `scripts/lib/bundle-profiles.cjs`, calls `assembleBundle` and names `BUNDLE_FILENAME`
+    // through an `import()` made in `scripts/build-deploy.cjs` — and `scripts/` is not in this
+    // gate's consumer corpus, which reads the packages' `src/` only. The three types are the
+    // contract of that call: the reader the caller implements, and what it gets back.
+    "packages/libs/profile-bundle/src/index.ts": [
+        "JsonRecord",
+        "ProfileFileReader",
+        "BUNDLE_FILENAME",
+        "ProfileBundle",
+        "assembleBundle",
+    ],
 };
 
 /** `"*"` | tableau de symboles | undefined. */
@@ -1248,11 +1263,12 @@ function checkAllowlistUnique() {
         );
 }
 
-function checkAllowlistFresh(coreFiles, exportsByFile) {
+function checkAllowlistFresh(candidateFiles, exportsByFile) {
     const stale = [];
     for (const [rel, value] of Object.entries(ALLOWLIST)) {
-        const abs = path.join(CORE_SRC, rel);
-        if (!coreFiles.includes(abs)) {
+        // Keys follow `relOf`: core files relative to its `src/`, the others to the repo root.
+        const abs = rel.startsWith("packages/") ? path.join(ROOT, rel) : path.join(CORE_SRC, rel);
+        if (!candidateFiles.includes(abs)) {
             stale.push(`${rel} — fichier introuvable`);
             continue;
         }
@@ -1561,7 +1577,7 @@ function main() {
     }
 
     // A rotting allowlist exempts silently — verify it BEFORE any verdict.
-    const stale = checkAllowlistFresh(coreFiles, exportsByFile);
+    const stale = checkAllowlistFresh([...coreFiles, ...extendedFiles], exportsByFile);
     if (stale.length > 0) {
         console.error(
             `✖ check-orphan-exports: ${stale.length} entrée(s) d'allowlist obsolète(s) —\n`

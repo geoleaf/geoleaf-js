@@ -131,6 +131,34 @@ export function sourceEntries(layerId: string, decl: SourceDecl): Array<[string,
 }
 
 /**
+ * The profile file a FlatGeobuf layer reads: its `data.url` when relative, which the plugin
+ * resolves from the profile's root. An address — absolute, `data:`, or rooted at the server — is
+ * no file of the profile.
+ *
+ * @param config - The layer configuration.
+ * @returns The profile-relative path, or `null`.
+ * @example
+ * flatgeobufPath({ plugin: "flatgeobuf", data: { url: "layers/z/data/z.fgb" } }); // "layers/z/data/z.fgb"
+ */
+export function flatgeobufPath(config: JsonObject): string | null {
+    if (config.plugin !== "flatgeobuf" || !isObject(config.data)) return null;
+    const url = config.data.url;
+    if (typeof url !== "string" || !url || url.startsWith("/")) return null;
+    return /^[a-z][a-z0-9+.-]*:/i.test(url) ? null : url;
+}
+
+/**
+ * Whether a layer's `data` arms vector tiles. The map reads them only under `enabled: true`: a
+ * block without it, or with `false`, is a disarmed promise and the layer loads its file.
+ *
+ * @param data - The layer's `data` object.
+ * @returns `true` when the vector tiles are armed.
+ */
+export function armedVectorTiles(data: JsonObject): boolean {
+    return isObject(data.vectorTiles) && data.vectorTiles.enabled === true;
+}
+
+/**
  * Reads which source family a layer configuration declares — in the order the map applies, so
  * that what is shown is what the map will load.
  *
@@ -142,7 +170,7 @@ export function sourceKindOf(config: JsonObject): SourceDecl["kind"] | null {
     if (typeof config.plugin === "string" && config.plugin) {
         return config.plugin === "flatgeobuf" ? "flatgeobuf" : null;
     }
-    if (isObject(data.vectorTiles)) return "vectorTiles";
+    if (armedVectorTiles(data)) return "vectorTiles";
     if (isObject(data.ogcApi)) return "ogcApi";
     if (typeof data.file === "string" && data.file) {
         return /^https:\/\//i.test(data.file) ? "httpsFile" : "file";

@@ -10,9 +10,13 @@
 import "@geoleaf/build-config/vitest/ensure-tsx-node-options.mjs";
 import { packageConfig } from "@geoleaf/build-config/vitest/base.mjs";
 
+import { studioValidators } from "./tools/validators.mjs";
+
 export default packageConfig({
     configUrl: import.meta.url,
     name: "@geoleaf-plugins/studio",
+    // The validators the build compiles from the profile schemas, served to the suites alike.
+    plugins: [studioValidators()],
     coverageExclude: ["src/entry.ts", "src/public-api.ts", "src/lang/**", "src/__tests__/**"],
     // Set at the first measure of the package, about 2 pts under it, like `editor`: the margin
     // absorbs turbo's parallel load, not noise (nil under istanbul). Ratchet up, NEVER down.

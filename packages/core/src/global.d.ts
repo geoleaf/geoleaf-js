@@ -1383,6 +1383,18 @@ declare global {
              * `TypeError` on any value other than a non-blank string or `null`.
              */
             setWorkerUrl?(url: string | null): void;
+            /**
+             * Removes a layer from the map and from the layer store. An unknown id logs a
+             * warning and does nothing.
+             */
+            removeLayer?(layerId: string): void;
+            /**
+             * Restyles an existing layer in place. Takes a FLAT style — the paint keys at the
+             * root, with `styleRules` alongside (`{ ...doc.style, styleRules: doc.styleRules }`),
+             * not a style document — and does not resolve a `classes` block. `false` when the
+             * layer is unknown or no map adapter can apply the style.
+             */
+            setLayerStyle?(layerId: string, style: Record<string, unknown>): boolean;
             // ⚠️ `addData` was DECLARED HERE and NEVER existed on this facade
             // (removed on 09/08/2026). `kernel/geojson/core.ts` does not carry it, and
             // the post-boot oracle `namespace-surface.mjs` does not list it. Since

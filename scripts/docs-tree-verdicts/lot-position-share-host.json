@@ -1,0 +1,38 @@
+{
+    "schemaVersion": 2,
+    "lot": "position-share-host",
+    "scope": [
+        "packages/plugins/position-share/src/emitter-status.ts",
+        "packages/plugins/position-share/src/position-source.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/position-share/src/emitter-status.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "État de l'émetteur (idle, waiting, sending, hidden, stopped et sa raison) et heure du dernier envoi réussi, émis par geoleaf:position-share:status et lus par getStatus()",
+            "confidence": "haute",
+            "rationale": "Un état et son événement, séparés de la boucle d'émission qui les pose : l'hôte qui montre l'état lui-même lit ce module, sans position ni identifiant"
+        },
+        "packages/plugins/position-share/src/position-source.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Source de la position : le contrôle de géolocalisation du core (défaut) ou une veille navigator.geolocation propre au greffon, démarrée et arrêtée avec l'émission",
+            "confidence": "haute",
+            "rationale": "Deux sources derrière une forme commune lue par l'émetteur ; la veille propre ne touche ni le contrôle ni la carte et rapporte un refus de permission"
+        }
+    }
+}

@@ -54,6 +54,7 @@ beforeEach(() => {
     saved.length = 0;
     parts = buildShell(document.body, {
         newProfile: noop,
+        openProfile: noop,
         undo: () => controller.undo(),
         redo: () => controller.redo(),
         close: noop,
@@ -78,6 +79,8 @@ describe("tabs mirror the profile tree", () => {
             "plugins",
             "layers",
             "icons",
+            "studio.tab.validation",
+            "studio.tab.export",
         ]);
         expect(tabs(0).filter((t) => t.tabIndex === 0)).toHaveLength(1);
         expect(parts.panel.getAttribute("aria-labelledby")).toBe(tabs(0)[0]?.id);
@@ -158,7 +161,7 @@ describe("keyboard — WAI-ARIA tabs", () => {
         expect(selected(0)).toBe("core");
         expect(document.activeElement?.textContent).toBe("core");
         press(document.activeElement as HTMLElement, "End");
-        expect(selected(0)).toBe("icons");
+        expect(selected(0)).toBe("studio.tab.export");
         press(document.activeElement as HTMLElement, "ArrowRight");
         expect(selected(0)).toBe("studio.tab.profile");
         press(document.activeElement as HTMLElement, "Home");
@@ -197,6 +200,8 @@ describe("keyboard — WAI-ARIA tabs", () => {
             "plugins",
             "layers",
             "icons",
+            "_validation",
+            "_export",
         ]);
         select.value = "plugins";
         select.dispatchEvent(new Event("change"));

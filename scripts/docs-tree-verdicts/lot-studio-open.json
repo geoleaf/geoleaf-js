@@ -1,0 +1,113 @@
+{
+    "schemaVersion": 2,
+    "lot": "studio-open",
+    "scope": [
+        "packages/plugins/studio/src/adapters/served-profile.ts",
+        "packages/plugins/studio/src/adapters/zip.ts",
+        "packages/plugins/studio/src/app/open-actions.ts",
+        "packages/plugins/studio/src/domain/open-draft.ts",
+        "packages/plugins/studio/src/domain/profile-tree.ts",
+        "packages/plugins/studio/src/services/open.ts",
+        "packages/plugins/studio/src/ui/open-dialog.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/studio/src/adapters/served-profile.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Reads the files of a profile from where the application reads it…",
+            "confidence": "haute",
+            "rationale": "Le parcours que fait le cœur (Files.*, configurations, styles, données, sprite), rangé dans adapters/ : c'est la seule surface réseau de l'ouverture ; refuse toute adresse hors du dossier du profil avant la requête."
+        },
+        "packages/plugins/studio/src/adapters/zip.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Reads the zip archive of a profile…",
+            "confidence": "haute",
+            "rationale": "Seul module qui touche fflate : la lecture en flux et ses gardes (taille déclarée contre produite, entrées, plafonds, taux) restent locales au studio, la garde du KMZ étant privée à file-import et d'une autre politique."
+        },
+        "packages/plugins/studio/src/app/open-actions.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "The \"Open…\" action…",
+            "confidence": "haute",
+            "rationale": "Orchestration de l'action d'ouverture (choix, confirmation, rapport), sortie de studio-app.ts et du contrôleur comme les autres app/*-actions.ts pour tenir leurs plafonds."
+        },
+        "packages/plugins/studio/src/domain/open-draft.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Opening a profile — from an archive or from the server that serves it…",
+            "confidence": "haute",
+            "rationale": "Pur : fichiers vers brouillon, partagé par le zip et le profil servi ; séparé de profile-tree.ts qui ne décide que de la structure."
+        },
+        "packages/plugins/studio/src/domain/profile-tree.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "The structure of a profile as a closed list…",
+            "confidence": "haute",
+            "rationale": "La liste blanche de l'arborescence d'un profil, lue par l'ouverture et par assets.ts ; un seul endroit dit ce qu'un profil peut contenir."
+        },
+        "packages/plugins/studio/src/services/open.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Opens a profile from the files of an archive…",
+            "confidence": "haute",
+            "rationale": "Service qui enchaîne lecture du zip, dossier racine accepté et construction du brouillon ; la couche services/ orchestre, le domaine reste pur."
+        },
+        "packages/plugins/studio/src/ui/open-dialog.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Asks where a profile comes from…",
+            "confidence": "haute",
+            "rationale": "Les deux modales de l'ouverture (source, fichiers écartés), sur le shell modal de host-runtime ; dans ui/ avec les autres vues du studio."
+        }
+    }
+}

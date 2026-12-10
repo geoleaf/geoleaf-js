@@ -16,6 +16,7 @@ import "../css/geoleaf-studio.css";
 
 import {
     Log,
+    announce,
     confirmDialog,
     createModalShell,
     getGeoLeaf,
@@ -38,7 +39,9 @@ import {
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell, showResumeBanner, type ShellParts } from "../ui/shell.js";
 
+import { clearPreviews } from "../adapters/preview.js";
 import { createController, type Controller } from "./controller.js";
+import { openAction } from "./open-actions.js";
 
 /** Identifier given to a profile created from nothing — renamed in the profile tab. */
 const NEW_PROFILE_ID = "profil";
@@ -86,6 +89,7 @@ export async function openStudio(): Promise<void> {
         fill(panel) {
             parts = buildShell(panel, {
                 newProfile: () => void newProfile(),
+                openProfile: () => void openProfile(),
                 undo: () => current?.controller.undo(),
                 redo: () => current?.controller.redo(),
                 close: () => void closeStudio(),
@@ -95,7 +99,11 @@ export async function openStudio(): Promise<void> {
     });
     if (!parts) throw new Error("The studio window was not built.");
     const controller = createController(parts, autosave, bytes, createEmptyDraft(NEW_PROFILE_ID));
-    const onPageHide = (): void => void autosave.flush();
+    // The page going away takes the temporary layers with it, as closing does.
+    const onPageHide = (): void => {
+        clearPreviews();
+        void autosave.flush();
+    };
     window.addEventListener("pagehide", onPageHide);
     current = { shell, parts, autosave, bytes, controller, onPageHide };
     if (saved) offerResume(current, saved);
@@ -112,6 +120,8 @@ export async function closeStudio(): Promise<void> {
     if (!open) return;
     current = null;
     window.removeEventListener("pagehide", open.onPageHide);
+    // No temporary layer outlives the studio: the map is the host's again.
+    clearPreviews();
     open.shell.close();
     await open.autosave.flush();
 }
@@ -146,6 +156,29 @@ async function newProfile(): Promise<void> {
     open.controller.load(draft);
     open.autosave.schedule(draft);
     pruneBytes(open.bytes, draft);
+}
+
+async function openProfile(): Promise<void> {
+    const open = current;
+    if (!open || open.parts.open.getAttribute("aria-disabled") === "true") return;
+    await openAction({
+        hasHistory: () => open.controller.hasHistory(),
+        load(draft) {
+            if (current !== open) return;
+            open.controller.load(draft);
+            open.autosave.schedule(draft);
+            pruneBytes(open.bytes, draft);
+        },
+        bytes: open.bytes,
+        busy(on) {
+            open.parts.open.setAttribute("aria-disabled", String(on));
+            open.parts.root.setAttribute("aria-busy", String(on));
+        },
+        say(message) {
+            open.parts.statusLine.textContent = message;
+            announce(message);
+        },
+    });
 }
 
 /**

@@ -1363,8 +1363,10 @@ function filterProfilePluginConfigs(profileDest, profileId, moduleFlags) {
 /**
  * @param {typeof import("../packages/core/tools/sw-precache.mjs")} swPrecache The published
  *   pre-cache tool.
+ * @param {typeof import("@geoleaf/profile-bundle")} bundleLib The profile bundle assembly,
+ *   shared with the studio.
  */
-function main({ fingerprint, patchServiceWorker }) {
+function main({ fingerprint, patchServiceWorker }, bundleLib) {
     const mode = BUILD_ALL_VARIANTS
         ? "all variants (deploy-core, deploy-full)"
         : `plugins=${PLUGIN_MODE}`;
@@ -1898,7 +1900,11 @@ function main({ fingerprint, patchServiceWorker }) {
             patchTaxonomySpriteUrl(path.join(profileDest, "config", "plugins", "taxonomy.json"));
 
             try {
-                const { bundleSize, layerCount } = bundler.bundleProfile(profileDest, profileId);
+                const { bundleSize, layerCount } = bundler.bundleProfile(
+                    profileDest,
+                    profileId,
+                    bundleLib
+                );
                 if (bundleSize > 0) {
                     log.ok(
                         `profiles/${profileId}/profile-bundle.json — ${layerCount} layer configs, ${(bundleSize / 1024).toFixed(1)} KB`
@@ -2665,14 +2671,17 @@ function main({ fingerprint, patchServiceWorker }) {
 // is exported below so `probe-gate-visibility.cjs` can mutation-test it in isolation
 // without triggering an actual deploy build.
 //
-// The published pre-cache tool is an ES module: loaded first, from its source, which is the file
-// the build copies to `dist/tools/`. Everything else here stays synchronous.
+// The published pre-cache tool and the profile bundle assembly are ES modules: loaded first —
+// the tool from its source, which is the file the build copies to `dist/tools/`, the assembly
+// from its built package. Everything else here stays synchronous.
 if (require.main === module) {
     const tool = path.join(distOf("@geoleaf/core"), "..", "tools", "sw-precache.mjs");
-    import(pathToFileURL(tool).href).then(main).catch((error) => {
-        console.error(error);
-        process.exit(1);
-    });
+    Promise.all([import(pathToFileURL(tool).href), import("@geoleaf/profile-bundle")])
+        .then(([swPrecache, bundleLib]) => main(swPrecache, bundleLib))
+        .catch((error) => {
+            console.error(error);
+            process.exit(1);
+        });
 }
 
 // `DEV_CONNECTOR_MARKERS` is exported so `verify-app-template.cjs` holds

@@ -32,6 +32,13 @@ function startAuto(): void {
     const cfg = getPluginConfig();
     if (cfg.enabled !== true || cfg.mode !== "auto") return;
 
+    // The plugin's own watch asks for the permission itself, and stops the emitter on a refusal:
+    // no click on the control, no grace period to wait out.
+    if (cfg.positionSource === "watch") {
+        startEmission();
+        return;
+    }
+
     ensureWatch();
 
     // The watch turns active asynchronously — the browser prompt sits between the click and the
@@ -103,7 +110,8 @@ export function initLifecycle(): void {
  * watch was active, `isEmitting()` answering `true` all along, and the badge stayed in the
  * container of a map that no longer existed.
  *
- * Stops the loop and its transport, removes the badge, cancels the pending grace period of
+ * Stops the loop, its position source and its transport (status `stopped`, reason `unmounted`,
+ * when it ran), removes the badge, cancels the pending grace period of
  * `auto`, stops the reception this plugin started, and releases the two guards so the next
  * application's `geoleaf:app:ready` starts `auto` and the reception again. Emission started by
  * hand is NOT resumed: the user turns it on, on the application in front of them.
@@ -113,7 +121,7 @@ export function destroyLifecycle(): void {
         clearTimeout(_graceTimer);
         _graceTimer = null;
     }
-    stopEmission();
+    stopEmission("unmounted");
     stopReceive();
     _ran = false;
 }

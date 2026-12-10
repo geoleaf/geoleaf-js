@@ -26,6 +26,8 @@
  * profile is read.
  *
  * Run: node scripts/validate-profiles.cjs   |   npm run validate:profiles
+ *      node scripts/validate-profiles.cjs --root <dir>   — only the profiles under <dir> (one
+ *      folder per profile), e.g. an archive the studio exported, once extracted.
  * Exits 1 on any violation — used as a pre-commit gate (CI frozen).
  */
 "use strict";
@@ -41,6 +43,14 @@ const {
 } = require("./lib/profile-schemas.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
+
+/** `--root <dir>`: validate the profiles under that folder only, nothing of the repository. */
+const ROOT_FLAG = process.argv.indexOf("--root");
+const ONLY_ROOT = ROOT_FLAG === -1 ? null : process.argv[ROOT_FLAG + 1];
+if (ROOT_FLAG !== -1 && (!ONLY_ROOT || !fs.existsSync(ONLY_ROOT))) {
+    console.error(`\u2717 --root attend un dossier existant (reçu : ${ONLY_ROOT ?? "rien"}).`);
+    process.exit(1);
+}
 
 const ajv = new Ajv({ allErrors: true, allowUnionTypes: true, strict: true });
 // ajv-formats is optional: the contract schemas use no "format" keyword that
@@ -119,6 +129,11 @@ const DEPLOY_DIR = path.join(ROOT, "deploy");
  * @returns {{label: string, dir: string, config: string}[]} Roots to walk.
  */
 function collectRoots() {
+    if (ONLY_ROOT) {
+        return [
+            { label: `${ONLY_ROOT}/`, dir: path.resolve(ONLY_ROOT), config: "geoleaf.config.json" },
+        ];
+    }
     const roots = [{ label: "profiles/", dir: PROFILES_DIR, config: "geoleaf.config.json" }];
     for (const variant of listDirs(DEPLOY_DIR)) {
         const dir = path.join(DEPLOY_DIR, variant, "profiles");
@@ -210,13 +225,13 @@ for (const root of roots) {
 // silent zero there would be a green obtained having read nothing.
 if (profilesChecked === 0) {
     console.error(
-        "\n\u2717 Aucun profil scanné \u2014 `profiles/` est vide ou introuvable. Une gate qui ne " +
+        "\n\u2717 Aucun profil scanné \u2014 la racine est vide ou introuvable. Une gate qui ne " +
             "lit rien sort verte en n'ayant rien gardé : elle refuse de conclure."
     );
     process.exit(1);
 }
 
-if (roots.length === 1) {
+if (roots.length === 1 && !ONLY_ROOT) {
     console.log(
         "\n\u23ed\ufe0f  Aucune variante déployée sous `deploy/` \u2014 cette moitié n'a rien contrôlé.\n" +
             "    Ce n'est PAS un vert du contrat déployé : `deploy/` est git-ignoré, donc absent\n" +

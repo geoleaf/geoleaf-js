@@ -941,10 +941,33 @@ interface GeoLeafConnectorLinkRequestDetail {
  * It carries no position, no client id and nothing of the server's body but its code.
  */
 interface GeoLeafPositionShareRefusedDetail {
-    /** HTTP status of the refusal — `403`. */
+    /** HTTP status of the refusal — `403`, or one listed in `stopOnRefusalStatus`. */
     status: number;
     /** The refusal code read in the body, one of `stopOnRefusal`. */
     code: string;
+}
+
+/**
+ * Detail payload for `geoleaf:position-share:status` (position-share 1.2.0) — the state of the
+ * emitter, for a host that shows it itself. Dispatched at each change of state, and at each
+ * sample the server accepted (`lastSentAt` moves).
+ *
+ * It carries no position and no client id.
+ */
+interface GeoLeafPositionShareStatusDetail {
+    /**
+     * `idle` (never started), `waiting` (running, no fix), `sending`, `hidden` (running, held
+     * while the page is hidden) or `stopped`.
+     */
+    state: "idle" | "waiting" | "sending" | "hidden" | "stopped";
+    /** Why it stopped, when `state` is `stopped`. */
+    reason?: "user" | "refused" | "permission-denied" | "unmounted";
+    /** HTTP status of the refusal, when `reason` is `refused`. */
+    status?: number;
+    /** The refusal code, when `reason` is `refused`. */
+    code?: string;
+    /** Epoch milliseconds of the last sample the server accepted, `null` before the first. */
+    lastSentAt: number | null;
 }
 
 // ── Event map ────────────────────────────────────────────────────────────────
@@ -1255,6 +1278,11 @@ export interface GeoLeafEventMap {
      * side, typically. No new attempt follows until someone starts it again.
      */
     "geoleaf:position-share:refused": GeoLeafPositionShareRefusedDetail;
+    /**
+     * The position-share emitter changed state — waiting, sending, hidden, stopped and why — or
+     * a sample reached the server. Also readable at any time: `GeoLeaf.PositionShare.getStatus()`.
+     */
+    "geoleaf:position-share:status": GeoLeafPositionShareStatusDetail;
 }
 
 // ── Raw event map (DOM-carrying seams) ───────────────────────────────────────

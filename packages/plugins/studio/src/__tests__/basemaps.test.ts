@@ -210,6 +210,7 @@ describe("the basemap wizard", () => {
         saved = null;
         parts = buildShell(document.body, {
             newProfile: noop,
+            openProfile: noop,
             undo: noop,
             redo: noop,
             close: noop,

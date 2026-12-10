@@ -39,6 +39,7 @@ describe("a hostile name in the draft", () => {
         const noop = (): void => undefined;
         const parts = buildShell(document.body, {
             newProfile: noop,
+            openProfile: noop,
             undo: noop,
             redo: noop,
             close: noop,
@@ -63,9 +64,9 @@ describe("a hostile name in the draft", () => {
         expect(tabTexts).toContain(`${HOSTILE}.json`);
         const options = [...parts.tabs.querySelectorAll("option")].map((o) => o.textContent);
         expect(options).toContain(`${HOSTILE}.json`);
-        expect([...parts.panel.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
-            `${HOSTILE}.json`,
-        ]);
+        // The « all styles » tab lists the hostile file too, undeclared, its name as text.
+        const names = [...parts.panel.querySelectorAll("li code")].map((c) => c.textContent);
+        expect(names).toEqual(["default.json", `${HOSTILE}.json`]);
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect((globalThis as { __studioPwned?: number }).__studioPwned).toBeUndefined();
     });

@@ -4,8 +4,8 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: en construction — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 79af5bec5
-date: 08 décembre 2026
+verifie_contre: cf85b2bba
+date: 09 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
@@ -13,7 +13,9 @@ date: 08 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **Ce que l'estampille du 08/12/2026 couvre (jointure, core 3.25.0).** `79af5bec5` régénère le descripteur : les six clés `classes.*` d'un style y entrent (méthode en liste, nombre de classes borné de 2 à 9, couleur « sans donnée »), dérivées du schéma et de l'inventaire. Aucun code du greffon ne change.
+> ⚠️ **Ce que l'estampille sur `3766ba603` couvre (09/12/2026).** Le seul fichier du studio touché est `src/generated/descriptor.json`, régénéré : les cinq clés de position-share 1.2.0 y entrent sans une ligne du studio, comme §Les formulaires de paramètres le dit. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 09/12/2026 couvre.** `9ec10d1d7` ouvre un profil, archive zip ou profil servi ; `b48c23562` le valide et l'exporte en zip compilé ; `26f560bdd` éprouve l'aller-retour ; `e6bd83b26` le publie sur le serveur de l'application (§Ouvrir, valider, sortir le profil). L'estampille précédente couvrait la création d'une couche, son style, ses assistants et ses styles multiples (§Les couches).
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -29,9 +31,9 @@ date: 08 décembre 2026
 
 > **Fiche en construction.** Elle décrit le socle du plugin — fenêtre, onglets, ajout et retrait
 > d'une couche ou d'un plugin, annuler et rétablir, brouillon gardé dans le navigateur —, les
-> formulaires de paramètres du profil, des fichiers du cœur et des modules, et les données d'une
-> couche : fichier importé, source distante, fonds de carte. Les styles, la validation et l'export
-> du profil s'y ajouteront avec le code qui les porte.
+> formulaires de paramètres du profil, des fichiers du cœur et des modules, les couches, leurs
+> styles et leur aperçu, leurs données, et le cycle complet d'un profil : l'ouvrir, le valider,
+> le sortir en zip ou le publier. Ce qui viendra ensuite s'y ajoutera avec le code qui le porte.
 
 ## Périmètre
 
@@ -41,19 +43,25 @@ date: 08 décembre 2026
   forme d'onglets calqués sur ses fichiers : `profile.json`, les fichiers du cœur, un onglet par
   plugin, un par couche.
 - Ajoute et retire une couche ou un plugin ; un identifiant refusé ou déjà pris est dit à côté du
-  champ, et rien n'est ajouté.
+  champ, et rien n'est ajouté. Une couche s'ajoute avec son nom, son style par défaut, son entrée
+  au registre des couches et sa place dans les thèmes choisis ; sa configuration et son style
+  s'éditent par le formulaire du descripteur (§Les couches).
 - Rend chaque paramètre de `profile.json`, des fichiers du cœur et des fichiers de module éditable,
   par des formulaires générés (§Les formulaires de paramètres).
 - Annule et rétablit chaque changement (boutons, `Ctrl+Z`, `Ctrl+Y` hors d'un champ de saisie).
 - Garde le brouillon dans le navigateur et le repropose à l'ouverture suivante.
+- Montre un style sur la carte de l'application, par le moteur qui la dessine (§L'aperçu sur la
+  carte).
 - Donne ses données à une couche — un fichier importé ou une source distante — et ajoute des fonds
   de carte (§Les données d'une couche).
+- Ouvre un profil existant — une archive zip ou un profil que sert l'application —, le valide, le
+  sort en zip compilé ou le publie sur le serveur de l'application (§Ouvrir, valider, sortir le
+  profil).
 
 ### Ce qu'il ne fait pas, à ce stade
 
-Il n'édite pas encore la configuration d'une couche ni ses styles — l'onglet en montre le chemin —,
-ne valide pas le profil et ne l'exporte pas. Il n'importe ni Shapefile, ni GeoPackage, ni raster en
-couche : il dit pourquoi.
+Il n'importe ni Shapefile, ni GeoPackage, ni raster en couche : il dit pourquoi. Il ne publie pas
+sur un serveur d'une autre origine que la page : le zip y pourvoit.
 
 ---
 
@@ -122,7 +130,9 @@ défaut, l'aide et le statut, les schémas de `profiles/schemas/` pour le type, 
 et les bornes, le `configSchema` de chaque capacité et la table de défauts de chaque plugin pour les
 modules. Deux sources qui se contredisent font échouer la génération au lieu d'être départagées.
 La seule saisie à la main est `src/editorial.json` : les clés qui s'appliquent **en direct** et
-celles dites **avancées** ; une ligne qui ne désigne plus aucune clé est refusée.
+celles dites **avancées** ; une ligne qui ne désigne plus aucune clé est refusée. Une clé que le
+schéma de son fichier refuse — retirée du schéma, ou que seul le code lit — n'a pas de champ : la
+génération l'écarte et imprime leur compte, car l'écrire rendrait le profil invalide.
 `npm run verify:config-coverage` tient le descripteur égal à ses sources, dans `ci:local` comme
 dans la CI.
 
@@ -142,7 +152,12 @@ collection rangée par nom, `join.where` par le repli JSON, le reste en champs s
 - **Les collections** — une liste d'objets (thèmes, sections, colonnes), ou des objets rangés par
   identifiant (fonds de carte) — sont des groupes répétables : ajouter, retirer, monter, descendre.
   La collection est écrite entière à chaque geste, ce qui emporte les clés inconnues de ses
-  éléments.
+  éléments. Quand l'inventaire nomme une collection sans les clés de ses éléments
+  (`attributes.fields`, `table.columns`, `join.fields`, les sections du gestionnaire de couches,
+  les conditions `all` d'une règle, les champs du filtre), la génération les tire du schéma de
+  l'élément, avec la description du schéma pour aide : sans elles, chaque élément serait vide. Une
+  définition récursive n'est suivie qu'une fois. Les options propres à un widget d'attribut
+  (`attributes.fields[].options`, `edit.options`) sont avancées.
 - **Le repli JSON** sert ce qu'aucun formulaire ne décrit (une clé polymorphe, un objet ouvert) ;
   le texte est assaini à la lecture, comme un brouillon relu.
 - **Ce que le studio tient lui-même** — la liste `Files.*` et `bundleFile` de `profile.json` — est
@@ -165,6 +180,102 @@ collection rangée par nom, `join.where` par le repli JSON, le reste en champs s
   plugins ; un module lu par un plugin dit lequel installer.
 
 ---
+
+## Les couches
+
+L'onglet « + » de `layers` demande un identifiant, un nom affiché et les thèmes qui montreront la
+couche. L'ajout écrit, en une seule étape de l'historique :
+
+| Fichier                           | Ce qui y est écrit                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| `layers/<id>/<id>_config.json`    | `id`, `label`, et `styles` : dossier `styles`, défaut `default.json`, sa déclaration |
+| `layers/<id>/styles/default.json` | `id` et un `style` vide : la couche se dessine sur les défauts de la carte           |
+| `layers.json` du cœur             | une entrée `{ id, configFile }`                                                      |
+| `themes.json` du cœur             | dans chaque thème coché, `{ id, visible: true, style: "default" }`                   |
+
+L'entrée du registre ne porte pas de `label` : le schéma en fait une surcharge facultative du nom
+que porte la configuration, et l'écrire aux deux endroits laisserait deux noms à tenir égaux. Le
+retrait d'une couche efface son dossier et toute entrée qui la nomme, au registre et dans les
+thèmes.
+
+L'onglet **Config** montre le formulaire de la configuration, tiré du descripteur comme les autres
+(§Les formulaires de paramètres), à deux exceptions près : les clés de source (`data.*`,
+`inlineData.*`, `plugin`) restent à l'onglet Données, qui n'écrit qu'une famille de source par
+couche ; `id` et `styles.*` sont en lecture seule, le studio les tenant égaux aux fichiers qu'il
+écrit.
+
+Les clés qui nomment un attribut proposent, à la frappe, les attributs que l'inspecteur a gardés
+des données importées de la couche — une suggestion, jamais une contrainte : une couche à source
+distante n'en a pas, et toute saisie reste acceptée. Chaque clé reçoit la forme que la carte lit
+pour elle (`src/domain/field-hints.ts`) :
+
+| Forme                | Clés                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `properties.<champ>` | `attributes.titleField`, `attributes.fields[].field`, `table.columns[].field`, `table.searchFields`, `table.defaultSort.field` |
+| `<champ>`            | `searchable.fields` ; dans un style, `label.field`, `classes.field`, `styleRules[].when.field`                                 |
+
+Un nom d'attribut vient d'un fichier tiers : il n'est jamais qu'une valeur d'option. Ces clés
+s'appliquent au rechargement du profil, comme toute la configuration d'une couche, et l'avis en
+tête du fichier le dit.
+
+Le nom du style par défaut vit dans `styles.available` de la configuration, pas dans le fichier du
+style : là, `label` est soit une chaîne, soit le bloc des étiquettes, et le schéma refuse d'avoir
+les deux.
+
+L'onglet d'un **style** montre le formulaire de `styles/<id>.json` : remplissage, contour, hachure,
+liseré, extrusion, étiquettes (`label.*`), échelles et légende. Les échelles sont des
+dénominateurs (`scaleConfig`, `labelScale`), comme dans le fichier. `id` y est en lecture seule.
+Deux exclusions du schéma sont tenues à l'écran — la clé barrée passe en lecture seule et un
+message dit pourquoi :
+
+- un `label` écrit comme une chaîne bloque le bloc `label.*` ;
+- `classes` et `styleRules` s'excluent : celui qui est allumé bloque l'autre.
+
+Les règles s'éditent par le formulaire du descripteur : seize opérateurs, conditions `all`, ordre,
+légende par règle. Au-dessus, deux **assistants**, chacun en une étape que l'annulation défait :
+
+| Assistant           | Ce qu'il écrit                                                                                                                         | Ce qu'il lit                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Catégorisé          | `styleRules` : une règle `==` par valeur, 50 au plus (au-delà, il le dit), couleur tirée d'une palette, libellé et légende = la valeur | les valeurs que l'inspecteur a gardées du fichier importé          |
+| Gradué              | `classes` : champ, méthode (`quantile`, `jenks`, `equal`), 2 à 9 classes, deux couleurs ; `styleRules` retiré                          | les champs numériques de l'inspecteur, ou un nom saisi sans import |
+| « Figer en règles » | `styleRules` : « sans valeur » d'abord, puis une règle `between` par classe ; `classes` retiré                                         | les octets importés, classés par `GeoLeaf.Join.classify`           |
+
+Une couche a **plusieurs styles**. L'onglet « + » des styles demande un identifiant et un nom, et
+écrit le fichier vide et sa déclaration dans `styles.available`. L'onglet « Tous les styles » les
+liste avec leur fichier : le style par défaut y est marqué et ne se retire pas ; un autre se fait
+style par défaut ou se retire — son fichier, sa déclaration, et les thèmes qui le nommaient
+dessinent alors la couche avec le style par défaut. Le même onglet choisit, dans chaque thème qui
+montre la couche, le style qu'il emploie (`themes[].layers[].style`), dans une liste fermée aux
+styles déclarés. Un fichier de style qu'aucune déclaration ne nomme, dans un profil ouvert, est
+montré comme tel, sans action : la carte ne le charge pas.
+
+Un bloc `classes` n'est dessiné que là où la capacité de jointure est chargée : l'assistant dit si
+elle l'est ici. Sans elle, ou sans données importées, « Figer en règles » est désactivé et dit
+pourquoi. Noms et valeurs d'attributs viennent d'un fichier tiers : ils ne sont jamais rendus
+comme du balisage.
+
+### L'aperçu sur la carte
+
+L'onglet d'un style porte « Voir sur la carte ». Le studio ajoute alors à la carte de l'application
+une couche temporaire, `studio-preview-<couche>`, qui dessine les données importées de la couche
+dans ce style, et cadre leur emprise. Un seul style est montré à la fois. Chaque changement du
+brouillon, annulation comprise, le redessine ; un style ou des données retirés retirent l'aperçu.
+
+- Le moteur reçoit ce que `GeoLeaf.GeoJSON.setLayerStyle` prend : le remplissage, le contour et
+  les règles. Un bloc `classes` est résolu par le studio, par `GeoLeaf.Join.classify` sur les
+  octets importés, comme la carte le résout au chargement ; sans la capacité de jointure, aucune
+  règle de classe n'est dessinée. Les étiquettes, les échelles et la légende s'appliquent au
+  rechargement du profil : l'onglet le dit tant que l'aperçu est montré.
+- Sans données importées (une source distante), l'aperçu n'est pas créé, et l'onglet dit pourquoi.
+- Un identifiant d'aperçu déjà porté par une couche de l'application est refusé, jamais remplacé.
+- Fermer le studio, ou quitter la page, retire toutes les couches temporaires.
+
+Les appels à la carte passent par `adapters/preview.ts`. `GeoJSON.setLayerStyle` et
+`GeoJSON.removeLayer` viennent du type de l'hôte (`GeoLeafHost`, core ≥ 3.26.0) ; l'adaptateur
+ne type pour lui seul que ce que ce type laisse à sa traîne (`Layers.create`, `fitBounds`). Le
+rendu de l'aperçu est celui du profil rechargé : `e2e/126-studio-preview-matches-reload.spec.js`
+le compare, couche moteur par couche moteur, sur la variante `deploy-local`, seule à embarquer le
+studio.
 
 ## Les données d'une couche
 
@@ -239,6 +350,111 @@ plafonnée — en octets dès la lecture réseau, même sans longueur annoncée 
 entités refusés avant l'analyse, seuls les nœuds attendus lus, liste des couches bornée. Des
 couches lues à une adresse ne s'écrivent jamais sous une autre. L'entrée ajoutée se règle ensuite
 dans le formulaire, comme toute autre.
+
+---
+
+## Ouvrir, valider, sortir le profil
+
+### Ouvrir
+
+« Ouvrir… » propose une archive zip ou un profil que sert l'application (l'actif, et ceux de
+`data.availableProfiles`) ; il remplace le brouillon après confirmation s'il a un historique.
+
+- **Une archive est une entrée hostile** (`services/open.ts`, `adapters/zip.ts`) : nombre
+  d'entrées, taille déclarée **et** réelle de chaque fichier, taux de compression et total
+  décompressé sont plafonnés avant d'en lire un octet de plus ; une taille déclarée fausse fait
+  refuser l'archive entière. Un profil rangé sous un dossier racine (`<id>/profile.json`) est
+  accepté.
+- **Seule la structure d'un profil entre** (`domain/profile-tree.ts`) : `profile.json`,
+  `config/core/`, `config/plugins/`, `layers/<id>/` (configuration, `data/`, `styles/`), `icons/`.
+  Les fichiers d'accompagnement `.md`, `.txt` et `.qml` sont gardés à l'octet, jamais lus ni
+  rendus, comptés dans les plafonds et ressortis tels quels. Tout autre fichier — `.htaccess`,
+  `.html`, `.js`, un chemin hors du profil, un JSON illisible, un doublon — est écarté, et la liste
+  des fichiers écartés est montrée avec leur motif. Le bundle compilé n'est jamais lu comme
+  source : il se recalcule à l'écriture. Une icône SVG est nettoyée par le cœur ; non nettoyable,
+  elle est écartée. Un JSON est relu comme le brouillon (`__proto__` et ses pareils retirés).
+- **Un profil servi se lit par ses références** (`adapters/served-profile.ts`) : `profile.json`,
+  `Files.*`, configurations de couche, styles, données (`data.file`, et `data.url` relative d'une
+  couche FlatGeobuf), sprite. La base et chaque chemin sont résolus comme le cœur les résout ; une
+  donnée en `https://` reste une adresse ; une donnée nommée hors de la structure d'un profil
+  (`dataFile` hors de `data/`, `../`) n'est pas téléchargée et figure parmi les fichiers écartés.
+  ⚠️ Un serveur ne liste pas ses dossiers : les fichiers
+  d'accompagnement d'un profil servi, que rien ne référence, ne s'ouvrent qu'avec son zip.
+
+### Valider
+
+« Valider », dans l'onglet **Validation**, juge le profil tel qu'il sera écrit
+(`services/validate.ts`, `domain/checks.ts`). Chaque constat mène à l'onglet de son fichier, le
+focus sur son champ.
+
+- **Erreurs**, qui bloquent la sortie : un fichier non conforme à son schéma de
+  `profiles/schemas/` ; une clé de module hors de son type, de sa liste ou de ses bornes ; un
+  fichier référencé absent (configuration, style, donnée, sprite) ; deux familles de source dans
+  une couche ; un identifiant invalide ou en double ; un attribut de style absent des données
+  inspectées ; une adresse en `javascript:`, `data:` ou `file:`.
+- **Avertissements** : un plugin requis ; une clé d'accès dans une adresse (masquée dans le
+  constat) ; une adresse en `http:` ; un chemin en `/` vers le serveur de l'application ; un fichier
+  lourd ou un profil lourd.
+
+Un bloc `vectorTiles` sans `enabled: true` n'est pas une source, comme pour le cœur ; des tuiles
+armées gardent le fichier en repli, et les deux ne comptent que pour une famille. Les identifiants
+admettent le tiret bas (`^[a-z0-9][a-z0-9_-]{0,63}$`).
+
+Les schémas sont compilés au build du studio par AJV, aux mêmes options que `validate:profiles`
+(`tools/validators.mjs`, module virtuel jamais commité), dans un morceau chargé au premier
+« Valider » : les deux jugent avec le même code. Poids : `npm run size:plugins`.
+
+### Exporter
+
+« Télécharger le zip », dans l'onglet **Export** (`services/compile.ts`, `services/export.ts`),
+valide, écrit chaque fichier (`Files.*` dérivé des fichiers présents), compile le bundle par
+`@geoleaf/profile-bundle` — le même code que le déploiement — et le nomme par son contenu
+(`profile-bundle.<16 hex>.json`, que `profile.json` nomme), ajoute un `README.md` (plugins requis,
+où déposer le dossier), et télécharge `<id>.zip`. Bloqué par une erreur, le bouton reste
+focalisable et dit pourquoi. Chaque chemin est revérifié au moment d'entrer dans l'archive.
+
+La promesse — un zip déposé sous `profiles/` démarre l'application sans retouche — est tenue par
+`e2e/127-studio-export-boots.spec.js` (le bundle demandé une fois, aucun fichier de la cascade) et
+par l'aller-retour des profils du dépôt (`src/__tests__/round-trip.test.ts`, extrait passé à
+`node scripts/validate-profiles.cjs --root <dossier>`).
+
+### Publier
+
+« Publier sur le serveur » (`services/publish.ts`, `domain/publish-plan.ts`,
+`adapters/publish-http.ts`) écrit le profil fichier par fichier dans le dossier d'où l'application
+le lit. Le contrat demandé au serveur est au README du paquet, qui part avec lui.
+
+- **Même origine, aucun identifiant propre.** Le bouton n'est offert que si ce dossier est sur
+  l'origine de la page — une base absolue de même origine compte. Les requêtes passent par le
+  `fetch` de la page, `credentials: "same-origin"`, sans en-tête d'authentification : le serveur
+  décide qui écrit, avec ce qui authentifie déjà la page.
+- **Une coupure à n'importe quelle requête est sans danger.** Ordre : données, sources, bundle,
+  `profile.json` en dernier, puis les copies `.gz` que le serveur tient. Le profil servi est relu
+  d'abord ; une donnée que son bundle lit n'est jamais écrasée : relue et comparée par empreinte,
+  elle n'est pas renvoyée si elle est inchangée, et sinon s'écrit sous un nom neuf
+  (`<nom>-<8 hex>.<ext>`), la configuration de sa couche réécrite. Arrêt au premier refus, compte
+  rendu fichier par fichier.
+- **Un autre profil servi au même endroit** fait demander confirmation. Les fichiers que le
+  nouveau profil ne lit plus, et leur `.gz`, sont listés, et supprimés seulement après
+  confirmation. Ce que le profil servi référence se connaît en rejouant sur lui l'assemblage du
+  bundle (`@geoleaf/profile-bundle`) : configurations, styles et données d'une couche retirée en
+  font partie. Sans bundle servi, seuls `Files.*` et le bundle sont connus.
+- **Chaque chemin est vérifié avant la première requête** : un chemin forgé ou hors de la
+  structure d'un profil fait refuser la publication entière, rien n'étant envoyé.
+- ⚠️ Un profil servi **sans** bundle (lu en cascade) voit ses sources réécrites en place : une
+  coupure entre elles et `profile.json` le laisse mêlé. La garantie tient pour un profil servi
+  compilé, le cas de tout profil publié par le studio.
+
+### Menaces traitées
+
+| Menace                                                        | Traitement                                                  | Éprouvé par                                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| STM-02 — archive hostile (bombe, taille mensongère)           | plafonds déclarés et réels avant lecture                    | `src/__tests__/open.guard.test.ts`                                        |
+| STM-03 — chemin hors du profil dans une archive               | liste blanche de la structure, chemin sûr                   | `src/__tests__/open.guard.test.ts`                                        |
+| STM-10 — identifiant dans le zip, le brouillon ou une requête | aucun identifiant détenu ; même origine, sans en-tête       | `src/__tests__/publish-http.guard.test.ts`                                |
+| STM-11 — publication coupée laissant un profil mêlé           | ordre, noms neufs, `profile.json` en dernier                | `src/__tests__/publish.guard.test.ts`                                     |
+| STM-12 — chemin forgé publié                                  | vérification de chaque chemin avant toute requête           | `src/__tests__/publish.guard.test.ts`                                     |
+| STM-16 — fichier actif publié sur l'origine de l'application  | liste blanche à l'ouverture, à l'export et à la publication | `src/__tests__/open.guard.test.ts`, `src/__tests__/publish.guard.test.ts` |
 
 ---
 

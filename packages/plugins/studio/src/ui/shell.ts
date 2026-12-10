@@ -17,6 +17,7 @@ import { actionButton, textEl as text } from "./dom.js";
 /** The actions of the header. */
 interface ShellActions {
     readonly newProfile: () => void;
+    readonly openProfile: () => void;
     readonly undo: () => void;
     readonly redo: () => void;
     readonly close: () => void;
@@ -30,6 +31,8 @@ export interface ShellParts {
     readonly title: HTMLElement;
     readonly profile: HTMLElement;
     readonly status: HTMLElement;
+    /** The "Open…" button — marked busy while a profile is read. */
+    readonly open: HTMLButtonElement;
     readonly undo: HTMLButtonElement;
     readonly redo: HTMLButtonElement;
     readonly resume: HTMLElement;
@@ -63,7 +66,8 @@ export function buildShell(host: HTMLElement, actions: ShellActions): ShellParts
     const nav = createEl("nav", "gl-studio-header__actions", {
         "aria-label": tLabel("studio.actions"),
     });
-    nav.append(button("studio.action.new", actions.newProfile), undo, redo);
+    const open = button("studio.action.open", actions.openProfile);
+    nav.append(button("studio.action.new", actions.newProfile), open, undo, redo);
     nav.append(button("studio.action.close", actions.close));
     const header = createEl("header", "gl-studio-header");
     header.append(heading, nav);
@@ -84,7 +88,7 @@ export function buildShell(host: HTMLElement, actions: ShellActions): ShellParts
     root.append(header, resume, tabs, panel, statusLine);
     host.append(root);
     root.addEventListener("keydown", (event) => onShortcut(event, actions));
-    return { root, title, profile, status, undo, redo, resume, tabs, panel, statusLine };
+    return { root, title, profile, status, open, undo, redo, resume, tabs, panel, statusLine };
 }
 
 /**

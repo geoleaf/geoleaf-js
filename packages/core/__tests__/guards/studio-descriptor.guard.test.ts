@@ -53,9 +53,9 @@ interface Sources {
 
 const {
     buildDescriptor,
-}: { buildDescriptor(src: Sources): { descriptor: Descriptor; errors: string[] } } = requireCjs(
-    "../../../../scripts/lib/studio-descriptor-build.cjs"
-);
+}: {
+    buildDescriptor(src: Sources): { descriptor: Descriptor; errors: string[]; refused: string[] };
+} = requireCjs("../../../../scripts/lib/studio-descriptor-build.cjs");
 const {
     readPropertyLiteral,
 }: {
@@ -184,6 +184,34 @@ describe("descripteur du studio — fusion des sources", () => {
         expect(errors[0]).toMatch(/défaut false à l'inventaire, true dans le code/);
     });
 
+    it("écarte une clé que le schéma de son fichier refuse, et garde une clé laissée au code", () => {
+        const closed = {
+            type: "object",
+            properties: {
+                ui: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: { theme: { type: "string" }, extra: { type: "object" } },
+                },
+            },
+        };
+        const { descriptor, refused } = buildDescriptor(
+            sources({
+                schemas: { "ui.schema.json": closed },
+                records: [
+                    row("B3", "ui.json", "ui.retired", "string"),
+                    row("B3", "ui.json", "ui.extra.free", "string"),
+                    row("B3", "ui.json", "ui.theme", "string"),
+                ],
+            })
+        );
+        expect(refused).toEqual(["config/core/ui.json:ui.retired"]);
+        expect(descriptor.files["config/core/ui.json"]?.map((p) => p.key)).toEqual([
+            "ui.extra.free",
+            "ui.theme",
+        ]);
+    });
+
     it("range une ligne de `geoleaf.config.json` hors profil, sans champ", () => {
         const { descriptor } = buildDescriptor(
             sources({ records: [row("B1", "geoleaf.config.json", "debug", "boolean")] })
@@ -249,6 +277,108 @@ describe("descripteur du studio — table éditoriale", () => {
         expect(errors).toEqual([
             "table éditoriale : « config/core/ui.json:ui.gone » (advanced) ne désigne aucune clé.",
         ]);
+    });
+});
+
+describe("descripteur du studio — clés d'élément tirées du schéma", () => {
+    /** A collection the inventory names without its elements, its item described by the schema. */
+    const LIST_SCHEMA = {
+        type: "object",
+        definitions: {
+            column: {
+                type: "object",
+                properties: {
+                    field: { type: "string", description: "The path. Read at load." },
+                    kind: { type: "string", enum: ["a", "b"] },
+                    shown: {
+                        type: "object",
+                        properties: { width: { type: "number", minimum: 0 } },
+                    },
+                    _comment: {},
+                },
+                // Constrains the properties beside it; never replaces them.
+                anyOf: [{ required: ["field"] }, { required: ["kind"] }],
+            },
+            condition: {
+                type: "object",
+                properties: {
+                    field: { type: "string" },
+                    all: { type: "array", items: { $ref: "#/definitions/condition" } },
+                },
+            },
+        },
+        properties: {
+            ui: {
+                type: "object",
+                properties: {
+                    columns: { type: "array", items: { $ref: "#/definitions/column" } },
+                    when: { type: "array", items: { $ref: "#/definitions/condition" } },
+                },
+            },
+        },
+    };
+    const keys = (d: Descriptor) => d.files["config/core/ui.json"]!.map((p) => p.key);
+
+    it("ajoute après la collection les clés de son élément, propriétés à côté d'un anyOf comprises", () => {
+        const { descriptor, errors } = buildDescriptor(
+            sources({
+                records: [row("B3", "ui.json", "ui.columns", "array")],
+                schemas: { "ui.schema.json": LIST_SCHEMA },
+            })
+        );
+        expect(errors).toEqual([]);
+        expect(keys(descriptor)).toEqual([
+            "ui.columns",
+            "ui.columns[].field",
+            "ui.columns[].kind",
+            "ui.columns[].shown.width",
+        ]);
+        expect(param(descriptor, "config/core/ui.json", "ui.columns[].kind")).toMatchObject({
+            widget: "dropdown",
+            enum: ["a", "b"],
+            status: "used",
+        });
+        expect(param(descriptor, "config/core/ui.json", "ui.columns[].shown.width")).toMatchObject({
+            widget: "number",
+            min: 0,
+        });
+        expect(param(descriptor, "config/core/ui.json", "ui.columns[].field")?.help).toBe(
+            "The path."
+        );
+    });
+
+    it("n'entre pas deux fois dans une définition récursive", () => {
+        const { descriptor } = buildDescriptor(
+            sources({
+                records: [row("B3", "ui.json", "ui.when", "array")],
+                schemas: { "ui.schema.json": LIST_SCHEMA },
+            })
+        );
+        expect(keys(descriptor)).toEqual(["ui.when", "ui.when[].field"]);
+    });
+
+    it("ne touche pas une collection dont l'inventaire nomme déjà les éléments", () => {
+        const { descriptor } = buildDescriptor(
+            sources({
+                records: [row("B3", "ui.json", "ui.columns[].field", "string")],
+                schemas: { "ui.schema.json": LIST_SCHEMA },
+            })
+        );
+        expect(keys(descriptor)).toEqual(["ui.columns", "ui.columns[].field"]);
+    });
+
+    it("marque une clé dérivée par la table éditoriale", () => {
+        const { descriptor, errors } = buildDescriptor(
+            sources({
+                records: [row("B3", "ui.json", "ui.columns", "array")],
+                schemas: { "ui.schema.json": LIST_SCHEMA },
+                editorial: { live: [], advanced: ["config/core/ui.json:ui.columns[].shown*"] },
+            })
+        );
+        expect(errors).toEqual([]);
+        expect(param(descriptor, "config/core/ui.json", "ui.columns[].shown.width")).toMatchObject({
+            advanced: true,
+        });
     });
 });
 

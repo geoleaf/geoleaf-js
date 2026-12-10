@@ -178,7 +178,12 @@ const BY_NAME = {
     },
     "@geoleaf-plugins/position-share": PLUGIN_WITH_API,
     "@geoleaf-plugins/isochrone": PLUGIN_WITH_API_IMPORTS_CORE,
-    "@geoleaf-plugins/studio": PLUGIN_WITH_API_IMPORTS_CORE,
+    // The studio's build plugin is a root of its own: it compiles the profile schemas with ajv.
+    "@geoleaf-plugins/studio": {
+        ...PLUGIN_WITH_API_IMPORTS_CORE,
+        entry: [...PLUGIN_WITH_API.entry, "tools/validators.mjs"],
+        project: ["src/**/*.ts", "tools/**/*.mjs"],
+    },
 
     // The deployable application (T2). Its files are loaded by `index.html` through
     // `<script type="module">`, so nothing in the JS graph ever imports them — without
@@ -199,6 +204,7 @@ const BY_NAME = {
     // Internal libraries.
     "@geoleaf/field-renderer": LIB_BASE,
     "@geoleaf/host-runtime": LIB_BASE,
+    "@geoleaf/profile-bundle": LIB_BASE,
 };
 
 // ─── Guard: no other knip config may exist ────────────────────────────────────

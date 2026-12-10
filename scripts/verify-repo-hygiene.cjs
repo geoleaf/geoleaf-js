@@ -893,6 +893,10 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     // happen to live there.
     "packages/core/tools/sw-precache.mjs",
     "packages/core/tools/sw-precache-cli.mjs",
+    // The studio's build plugin: compiles the profile schemas into the validators the studio
+    // ships, at its build and under its tests (`rollup.config.mjs`, `vitest.config.ts`). A module
+    // of the package's build, not a script that happens to live there.
+    "packages/plugins/studio/tools/validators.mjs",
     "packages/build-config/csp-style-inject.mjs",
     "packages/build-config/vitest/base.mjs",
     "packages/build-config/vitest/ensure-tsx-node-options.mjs",

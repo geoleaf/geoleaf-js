@@ -37,6 +37,8 @@ interface CollectionOptions {
     /** Whether an element's key is drawn — the advanced and deprecated keys stay hidden until
      * the filter bar asks for them, inside an element as at the root. Every key when absent. */
     readonly visible?: (param: Param) => boolean;
+    /** What to offer while a key is typed, by its full key. */
+    readonly suggest?: (key: string) => readonly string[] | null;
 }
 
 /**
@@ -155,7 +157,12 @@ function renderElement(
                     set: (v) => replace(setAt(element, keys, v)),
                     off: () => replace(removeAt(element, keys), `${childId}-on`),
                 },
-                { id: childId, label: rest, readOnly }
+                {
+                    id: childId,
+                    label: rest,
+                    readOnly,
+                    suggestions: options.suggest?.(child.key) ?? null,
+                }
             )
         );
     });

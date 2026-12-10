@@ -252,7 +252,13 @@ const SEAMS = [
             "moteur pour qu'une écriture en file ne parte que sous son profil. Aucun plugin ne " +
             "route la file : les porter côté hôte élargirait `GeoLeafHost` sans lecteur. RELU " +
             "avant ré-épinglage : `git diff` n'est qu'un ajout en fin de fichier, `coreConfigGet` " +
-            "est inchangée, corps compris, et `host.ts` n'a aucun diff.",
+            "est inchangée, corps compris, et `host.ts` n'a aucun diff. " +
+            "⚠️ 09/12/2026 — DIXIÈME fois, sur des TYPES : `GeoLeafHost.GeoJSON` nomme " +
+            "`setLayerStyle` et `removeLayer` (core 3.26.0), montés depuis toujours sur la façade " +
+            "et retypés localement par le studio faute de déclaration. RELU avant ré-épinglage : " +
+            "`git diff` ne rend que ces deux membres optionnels et leurs commentaires, aucune des " +
+            "TROIS fonctions appariées n'est touchée, et les deux existent sur " +
+            "`GeoLeafGlobal.GeoJSON` : l'hôte reste plus étroit que le core, ce que HOST-03 exige.",
         files: [
             {
                 pkg: "core",
@@ -310,7 +316,7 @@ const SEAMS = [
                 // exclusive-mode flag on the engine map. `git diff` renders those three members
                 // and their comments only (10 lines added); the three paired functions did not
                 // move, and the host stays narrower than the core. Targeted re-pin, this one hash.
-                hash: "8fbcfba7d526a654cbc126cdab1c08e93601fc2610c01c803c087d104bbf7f9a",
+                hash: "c5437815c68632c6fdea2e6788df21d0b1780184cc5e041e1316492d30fa3e1c",
             },
         ],
     },

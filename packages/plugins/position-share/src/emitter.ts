@@ -6,7 +6,8 @@
  * rest to the resolved transport. Nothing leaves while the page is hidden. A rejected send DROPS
  * the sample: there is no queue anywhere in this plugin, because a position is perishable and
  * replaying a stale one publishes a false fact about where someone is. A refusal whose code the
- * profile lists in `stopOnRefusal` stops the loop instead.
+ * profile lists in `stopOnRefusal` stops the loop instead. Each change of state is dispatched
+ * (`emitter-status.ts`), for a host that shows the state itself.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -23,23 +24,19 @@ import {
 import { getPluginConfig, validateConfig, type PluginConfig } from "./config.js";
 import { getClientId } from "./client-id.js";
 import { hasMovedEnough, type LatLng } from "./distance.js";
+import { markSent, setState, type StopReason } from "./emitter-status.js";
 import { setIndicator } from "./indicator.js";
-import { ensureWatch } from "./gps-watch.js";
+import { notifyDeniedOnce } from "./gps-watch.js";
+import { createFixSource, hasBrowserGeolocation, type FixSource } from "./position-source.js";
 import { registerBuiltinTransports } from "./transports/builtins.js";
 import { resolveTransport } from "./transports/registry.js";
 import type { IPositionTransport, PositionPayload } from "./transports/contract.js";
 import type { PositionRefusal } from "./transports/refusal.js";
 
-/** The slice of `GeoLeaf.Geolocation` this module reads — late, never imported. */
-interface GeolocationSurface {
-    getState?: () => {
-        active: boolean;
-        userPosition: { lat: number; lng: number; accuracy?: number; timestamp?: number } | null;
-    };
-}
-
 let _timer: ReturnType<typeof setInterval> | null = null;
 let _transport: IPositionTransport | null = null;
+/** Where the fixes come from while the loop runs — stopped with it. */
+let _source: FixSource | null = null;
 let _lastSent: LatLng | null = null;
 /** When the last sample reached the backend — what `resendAfterMs` counts from. */
 let _lastSentAt: number | null = null;
@@ -52,22 +49,19 @@ export function isEmitting(): boolean {
     return _timer !== null;
 }
 
-/** Reads one fix, or `null` when the capability is absent or the watch is off. */
-function readFix(): PositionPayload | null {
-    const geo = getGeoLeaf()?.Geolocation as GeolocationSurface | undefined;
-    const state = geo?.getState?.();
+/** Reads one fix, or `null` when the source has none. */
+function readFix(cfg: PluginConfig): PositionPayload | null {
+    const p = _source?.read() ?? null;
+    if (p === null) return null;
 
-    if (!state || state.active !== true || state.userPosition == null) {
-        return null;
-    }
-
-    const p = state.userPosition;
     const payload: PositionPayload = {
-        clientId: getClientId(),
         lat: p.lat,
         lng: p.lng,
         timestamp: p.timestamp ?? Date.now(),
     };
+    // 🛑 Not even READ when it is not sent: `getClientId()` mints the identifier and keeps it in
+    // the browser's storage — personal data a profile that sends none has not asked for.
+    if (cfg.sendClientId !== false) payload.clientId = getClientId();
     // Assigned only when the browser reported it: under `exactOptionalPropertyTypes`, writing
     // `accuracy: undefined` is a different thing from leaving the key out — and the backend
     // would receive an explicit null rather than a silent absence.
@@ -101,12 +95,16 @@ async function tick(cfg: PluginConfig): Promise<void> {
     // 🛑 Nothing leaves while the page is hidden: a position shared without anyone seeing the
     // page that shares it is not one the user is watching. The badge stays as it is — the page
     // that comes back sends at once.
-    if (_hidden()) return;
-    const fix = readFix();
+    if (_hidden()) {
+        setState("hidden");
+        return;
+    }
+    const fix = readFix(cfg);
     if (!fix) {
         // 🛑 Nothing leaves, so the badge says nothing leaves: raised with a fix, it stayed up
         // once the GPS was switched off from the core's control.
         setIndicator(false);
+        setState("waiting");
         // Not an error: the user may simply not have started the GPS watch. Said once, so a
         // 30-second loop cannot turn a normal state into a wall of console noise.
         if (!_inactiveWarned) {
@@ -116,8 +114,10 @@ async function tick(cfg: PluginConfig): Promise<void> {
         return;
     }
     _inactiveWarned = false;
-    // The badge says a position is LEAVING: raised with the first fix, not with the loop.
-    setIndicator(true);
+    // The badge says a position is LEAVING: raised with the first fix, not with the loop — unless
+    // the host shows that state itself (`showBadge: false`).
+    if (cfg.showBadge !== false) setIndicator(true);
+    setState("sending");
 
     const due = _due(fix, cfg);
     const transport = _transport;
@@ -129,6 +129,7 @@ async function tick(cfg: PluginConfig): Promise<void> {
         if (_transport !== transport) return;
         _lastSent = { lat: due.lat, lng: due.lng };
         _lastSentAt = Date.now();
+        markSent(_lastSentAt);
     } catch (err) {
         if (_transport === transport && _stopsOn(err, cfg)) return;
         // The sample is DROPPED, deliberately — no queue, no retry. A position is
@@ -140,40 +141,62 @@ async function tick(cfg: PluginConfig): Promise<void> {
 }
 
 /**
- * Stops the loop when `err` is a `403` whose code `stopOnRefusal` lists — the user turned sharing
- * off on the server's side —, tells the user and the host, and makes no new attempt.
+ * Stops the loop when `err` carries a status of `stopOnRefusalStatus` (`403` by default) and a
+ * code `stopOnRefusal` lists — the user turned sharing off on the server's side —, tells the user
+ * and the host, and makes no new attempt.
  *
  * @returns `true` when it stopped.
  */
 function _stopsOn(err: unknown, cfg: PluginConfig): boolean {
     // Read by shape, not by class: the HTTP transport rejects with a `PositionRefusedError`, and a
     // transport of the integrator's own stops the loop the same way by rejecting with an error
-    // that carries `status: 403` and the `code`.
+    // that carries the `status` and the `code`.
     const refusal = err as Partial<Pick<PositionRefusal, "status" | "code">> | null;
-    if (typeof refusal !== "object" || refusal === null || refusal.status !== 403) return false;
+    if (typeof refusal !== "object" || refusal === null) return false;
+    const status = refusal.status;
+    const statuses = cfg.stopOnRefusalStatus ?? [403];
+    if (typeof status !== "number" || !statuses.includes(status)) return false;
     const code = refusal.code;
     if (typeof code !== "string" || !cfg.stopOnRefusal?.includes(code)) return false;
-    stopEmission();
-    Log.info(`[PositionShare] stopped: the server refused with "${code}"`);
-    getUINotifications()?.warning(
-        tLabel(
-            "position-share.error.refused",
-            "The server refused the position: sharing has stopped."
-        )
+    stopEmission("refused", { status, code });
+    Log.info(`[PositionShare] stopped: the server refused with ${status} "${code}"`);
+    _say(
+        cfg,
+        "position-share.error.refused",
+        "The server refused the position: sharing has stopped."
     );
     if (typeof document !== "undefined") {
         document.dispatchEvent(
             new CustomEvent("geoleaf:position-share:refused", {
-                detail: { status: 403, code },
+                detail: { status, code },
             })
         );
     }
     return true;
 }
 
+/** Shows one of the plugin's notifications — unless the host speaks for it (`showMessages`). */
+function _say(cfg: PluginConfig, key: string, fallback: string): void {
+    if (cfg.showMessages !== false) getUINotifications()?.warning(tLabel(key, fallback));
+}
+
 /** Tells the user why a start they asked for did not happen. Silent for a start by program. */
-function _refuse(fromUser: boolean, key: string, fallback: string): false {
-    if (fromUser) getUINotifications()?.warning(tLabel(key, fallback));
+function _refuse(cfg: PluginConfig, fromUser: boolean, key: string, fallback: string): false {
+    if (fromUser) _say(cfg, key, fallback);
+    return false;
+}
+
+/** The `watch` source met a refused permission: the emitter stops, and says why. */
+function _denied(): void {
+    notifyDeniedOnce();
+    stopEmission("permission-denied");
+}
+
+/** Whether the source the profile names can give a position at all. */
+function _sourceAvailable(cfg: PluginConfig): boolean {
+    if (cfg.positionSource === "watch") return hasBrowserGeolocation();
+    if (isCapabilityOn("geolocation")) return true;
+    warnCapabilityMissing("position-share", "geolocation");
     return false;
 }
 
@@ -189,9 +212,14 @@ function _channelReady(cfg: PluginConfig): boolean {
  *
  * 🛑 **It refuses what it cannot carry out, and says so** — it used to start, raise the badge
  * « Partage de ma position en cours » and send nothing: without the geolocation capability (no fix
- * is ever read), and with the websocket transport before `GeoLeaf.Ws` is connected (every sample
- * dropped). A start by the user's button is told the reason on screen; a start by program
- * (`auto`) only logs it.
+ * is ever read) — or, with `positionSource: "watch"`, without the browser's geolocation API —,
+ * and with the websocket transport before `GeoLeaf.Ws` is connected (every sample dropped). A
+ * start by the user's button is told the reason on screen, unless `showMessages` is `false`; a
+ * start by program (`auto`) only logs it.
+ *
+ * The position source starts with the loop: with `"control"` (default) the button clicks the
+ * core's geolocation control, which also centres the map; with `"watch"` the plugin's own watch
+ * starts, and neither the control nor the map is touched.
  *
  * ⚠️ **`enabled` gates the start by program, not the button** (`APP_SHELL.md`, table of what
  * `enabled` governs): for this plugin it means « emit from the boot ». The shipped profile carries
@@ -208,13 +236,17 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
     const fromUser = opts.fromUser === true;
 
     if (cfg.mode === "off") {
-        return _refuse(fromUser, "position-share.error.modeOff", "Position sharing is off.");
+        return _refuse(cfg, fromUser, "position-share.error.modeOff", "Position sharing is off.");
     }
     if (cfg.enabled !== true && !fromUser) return false;
 
-    if (!isCapabilityOn("geolocation")) {
-        warnCapabilityMissing("position-share", "geolocation");
-        return _refuse(fromUser, "position-share.error.noGeolocation", "Geolocation is missing.");
+    if (!_sourceAvailable(cfg)) {
+        return _refuse(
+            cfg,
+            fromUser,
+            "position-share.error.noGeolocation",
+            "Geolocation is missing."
+        );
     }
 
     const problems = validateConfig(cfg);
@@ -238,12 +270,18 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
                 "GeoLeaf.Ws.init() first; this plugin deliberately does not initialise it"
         );
         _transport = null;
-        return _refuse(fromUser, "position-share.error.noChannel", "The channel is not connected.");
+        return _refuse(
+            cfg,
+            fromUser,
+            "position-share.error.noChannel",
+            "The channel is not connected."
+        );
     }
 
-    // The button asks for the GPS itself: without a watch running, there is no fix to send, and
-    // the loop would turn in silence. `auto` asks for it at boot (`lifecycle.ts`).
-    if (fromUser) ensureWatch();
+    // `control`: the button asks for the core's GPS itself — without a watch running, the loop
+    // would turn in silence. `watch`: the plugin's own watch starts here, and stops with the loop.
+    _source = createFixSource(cfg.positionSource, _denied);
+    _source.start(fromUser);
 
     _timer = setInterval(() => {
         void tick(cfg);
@@ -264,16 +302,26 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
 }
 
 /**
- * Stops the loop and releases the transport. Idempotent.
+ * Stops the loop, its position source and its transport. Idempotent: only a running loop says
+ * `stopped`.
  *
  * The last position sent is forgotten: a restart sends the position of its own moment, never the
  * one this run left behind.
+ *
+ * @param reason - Why it stops, carried by `geoleaf:position-share:status`. Default `"user"`.
+ * @param refusal - The status and code of the refusal, when `reason` is `"refused"`.
  */
-export function stopEmission(): void {
+export function stopEmission(
+    reason: StopReason = "user",
+    refusal: { status?: number; code?: string } = {}
+): void {
+    const running = _timer !== null;
     if (_timer) {
         clearInterval(_timer);
         _timer = null;
     }
+    _source?.stop();
+    _source = null;
     if (_onVisible && typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", _onVisible);
     }
@@ -284,6 +332,7 @@ export function stopEmission(): void {
     _lastSentAt = null;
     _inactiveWarned = false;
     setIndicator(false);
+    if (running) setState("stopped", { reason, ...refusal });
 }
 
 /**

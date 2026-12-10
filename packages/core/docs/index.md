@@ -31,28 +31,35 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.24.0 <Badge type="tip" text="2026-12-09" />
+## Release v3.25.0 <Badge type="tip" text="2026-12-09" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf/field-renderer` 1.5.0,
-`@geoleaf-plugins/editor` 1.7.0, `@geoleaf-plugins/position-share` 1.1.0 and
-`@geoleaf-plugins/realtime-layer` 1.0.11.
+A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/table` 1.2.6. Its subject is
+the **join**: a layer of outlines receives the values of a table without geometry — a CSV or JSON
+of statistics — matched on a shared code.
 
 **Highlights:**
 
-- **Added** — a line is clicked beside its stroke, through a transparent hit band
-  (`interaction.lineHitTolerance`, else `ui.lineHitTolerance`, 6 px by default).
-- **Added** — `field-renderer` 1.5.0: a `color` field, kept as typed, with a native picker; the
-  editor 1.7.0 gives it to every layer field declared `type: "color"`.
-- **Added** — `position-share` 1.1.0: the payload a server expects (`longitudeField`,
-  `sendClientId`), a still position resent (`resendAfterMs`), and a stop on a named refusal
-  (`stopOnRefusal`, `geoleaf:position-share:refused`). It sends nothing while the page is hidden.
-- **Fixed** — a map that could not be built no longer starts what depends on it: no layer is
-  requested for a map that does not exist.
-- **Fixed** — `GeoLeaf.mount(el)` accepts a container created by another window, such as a page
-  editor's iframe.
-- **Fixed** — a near-world `map.bounds` under `map.positionFixed` boots again with MapLibre 6.
+- **Added** — a `join` block in a layer definition: the table, the key on each side, the rows to
+  keep (`where`), the fields to add, typed; keys normalized by an explicit, literal declaration.
+- **Added** — every join says what it joined: a report (`complete`, `partial`, `empty`,
+  `table-unavailable`) in the console, through `geoleaf:join:report` and `GeoLeaf.Join.getReport`.
+- **Added** — a style can declare `classes` (quantiles, natural breaks, equal intervals) instead of
+  rules; the legend names the method, and classes on a count are flagged.
+- **Added** — a field can say it is empty (`display.emptyText`) and show its label beside its
+  value (`display.presentation.label`); a joined layer's table follows its offline regime.
+- **Fixed** — the filter counts the shown layers only, a range filter no longer keeps a feature
+  without a value, and a number is written in the active language in the popup and the panel.
+- **Fixed** — `table` 1.2.6: empty cells sort last in both directions, and a numeric header is
+  right-aligned.
 
-See the [changelog](CHANGELOG) for the complete list.
+See [the join capability](https://github.com/geoleaf/geoleaf-js/blob/main/docs/specs/capacites/join.md)
+and the [changelog](CHANGELOG) for the complete list.
+
+Release v3.24.0 (2026-12-09) — a minor release of `@geoleaf/core`, published with
+`@geoleaf/field-renderer` 1.5.0, `@geoleaf-plugins/editor` 1.7.0, `@geoleaf-plugins/position-share`
+1.1.0 and `@geoleaf-plugins/realtime-layer` 1.0.11: a line clicked beside its stroke, a colour field,
+the payload a position server expects, and a map that could not be built no longer starts what
+depends on it.
 
 Release v3.23.1 (2026-12-07) — a patch release of `@geoleaf/core`, published with
 `@geoleaf-plugins/routing` 1.1.4 and `@geoleaf-plugins/position-share` 1.0.6: the offline retry

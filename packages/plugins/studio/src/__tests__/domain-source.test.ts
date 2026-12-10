@@ -38,9 +38,17 @@ function withLayer(): ProfileDraft {
     return addLayer("sites").apply(createEmptyDraft("demo"));
 }
 
-/** The layer configuration as it will be written, no default applied. */
+/**
+ * The layer configuration as it will be written, no default applied — without the name and the
+ * styles block every new layer is created with, which no source command touches.
+ */
 function config(draft: ProfileDraft) {
-    return materialize(draft.files.get(CONFIG)!, () => undefined);
+    const {
+        label: _label,
+        styles: _styles,
+        ...rest
+    } = materialize(draft.files.get(CONFIG)!, () => undefined);
+    return rest;
 }
 
 describe("assets — names, paths, sizes", () => {

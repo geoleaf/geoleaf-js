@@ -336,6 +336,7 @@ describe("the window's forms, through the controller", () => {
         const noop = (): void => undefined;
         const parts = buildShell(document.body, {
             newProfile: noop,
+            openProfile: noop,
             undo: noop,
             redo: noop,
             close: noop,

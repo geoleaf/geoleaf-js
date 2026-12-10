@@ -41,6 +41,10 @@ export interface TabNode {
 export const ADD_TAB = "_add";
 /** Id of the tab that lists all the items of a folder. */
 export const OVERVIEW_TAB = "_all";
+/** Id of the validation tab; a top-level id that names no file of the profile. */
+export const VALIDATION_TAB = "_validation";
+/** Id of the export tab. */
+export const EXPORT_TAB = "_export";
 
 const TOP_LEVEL: readonly TabNode[] = [
     { id: "profile", label: { key: "studio.tab.profile" }, path: PROFILE_FILE },
@@ -48,6 +52,9 @@ const TOP_LEVEL: readonly TabNode[] = [
     { id: "plugins", label: { text: "plugins" }, path: `${PLUGINS_DIR}/` },
     { id: "layers", label: { text: "layers" }, path: `${LAYERS_DIR}/` },
     { id: "icons", label: { text: "icons" }, path: "icons/" },
+    // The two tabs that look at the whole profile, after the profile's own.
+    { id: VALIDATION_TAB, label: { key: "studio.tab.validation" }, path: "" },
+    { id: EXPORT_TAB, label: { key: "studio.tab.export" }, path: "" },
 ];
 
 /**
@@ -89,6 +96,30 @@ export function normalizeRoute(draft: ProfileDraft, route: readonly string[]): s
         const wanted = route[out.length];
         out.push(tabs.some((t) => t.id === wanted) ? (wanted as string) : first.id);
     }
+}
+
+/**
+ * The route of the tab that edits a file — or, for a file no tab edits (a data file), of the
+ * folder tab that holds it.
+ *
+ * @param draft - The draft.
+ * @param path - The file, by profile-relative path.
+ * @returns The route, or `null` when no tab leads to the file.
+ */
+export function routeOf(draft: ProfileDraft, path: string): string[] | null {
+    let folder: string[] | null = null;
+    const walk = (prefix: string[]): string[] | null => {
+        for (const tab of childrenOf(draft, prefix)) {
+            const route = [...prefix, tab.id];
+            if (tab.path === path) return route;
+            if (!tab.path.endsWith("/") || !path.startsWith(tab.path)) continue;
+            folder = route;
+            const found = walk(route);
+            if (found) return found;
+        }
+        return null;
+    };
+    return walk([]) ?? folder;
 }
 
 function coreTabs(draft: ProfileDraft): TabNode[] {
@@ -138,5 +169,9 @@ function styleTabs(draft: ProfileDraft, layerId: string): TabNode[] {
         const name = path.slice(prefix.length);
         if (!name.includes("/")) tabs.push({ id: name.slice(0, -5), label: { text: name }, path });
     }
-    return [{ id: OVERVIEW_TAB, label: { key: "studio.tab.allStyles" }, path: "" }, ...tabs];
+    return [
+        { id: OVERVIEW_TAB, label: { key: "studio.tab.allStyles" }, path: "" },
+        ...tabs,
+        { id: ADD_TAB, label: { key: "studio.tab.addStyle" }, path: "", add: true },
+    ];
 }

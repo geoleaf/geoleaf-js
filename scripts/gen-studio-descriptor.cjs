@@ -57,7 +57,8 @@ function readJson(file) {
  *
  * @param {{ inventory?: string }} [opts] - `inventory` replaces the inventory document (the
  *   coverage gate passes the one it was pointed at).
- * @returns {{ text: string, errors: string[], unparsed: string[], count: number, outside: number }}
+ * @returns {{ text: string, errors: string[], unparsed: string[], count: number, outside: number,
+ *   refused: number }}
  */
 function render(opts = {}) {
     const md = fs.readFileSync(opts.inventory ?? INVENTORY, "utf8");
@@ -65,7 +66,7 @@ function render(opts = {}) {
         (o) => `l.${o.line} — [${o.family}] ${o.heading}`
     );
     const plugins = readPluginDefaults({ tag: "STUDIO-DESCRIPTOR" });
-    const { descriptor, errors } = buildDescriptor({
+    const { descriptor, errors, refused } = buildDescriptor({
         records: parseInventory(md),
         schemas: Object.fromEntries(
             [...new Set(Object.values(TARGETS))].map((f) => [f, readJson(path.join(SCHEMA_DIR, f))])
@@ -84,6 +85,7 @@ function render(opts = {}) {
         unparsed,
         count,
         outside: descriptor.outside.length,
+        refused: refused.length,
     };
 }
 
@@ -116,13 +118,15 @@ function main() {
             process.exit(1);
         }
         console.log(
-            `✅ [STUDIO-DESCRIPTOR] à jour — ${r.count} paramètres, ${r.outside} hors profil.`
+            `✅ [STUDIO-DESCRIPTOR] à jour — ${r.count} paramètres, ${r.outside} hors profil, ${r.refused} refusés par leur schéma.`
         );
         return;
     }
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     fs.writeFileSync(OUT, r.text, "utf8");
-    console.log(`✓ ${r.count} paramètres → ${rel} (${r.outside} hors profil)`);
+    console.log(
+        `✓ ${r.count} paramètres → ${rel} (${r.outside} hors profil, ${r.refused} refusés par leur schéma)`
+    );
 }
 
 if (require.main === module) main();

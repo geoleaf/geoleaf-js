@@ -3,9 +3,9 @@
  *
  * ## The trap this guard exists for
  *
- * `_readLayerConfigs` filters on `typeof l.configFile === "string"`. Every `layerTemplates`
- * INSTANCE is excluded by that filter — instances carry only `{id, label, dataFile}` and
- * inherit their styles from the template. An aggregation written on that patron returns the
+ * The static-layer walk of the assembly (`staticLayersOf`) keeps the layers carrying a
+ * `configFile`, so every `layerTemplates` INSTANCE is excluded by that filter — instances carry
+ * only `{id, label, dataFile}` and inherit their styles from the template. An aggregation written on that patron returns the
  * static layers only: on `tourism` that is 20 documents out of 44, a plausible weight, and a
  * green test.
  *
@@ -16,9 +16,14 @@
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "../../../..");
+// `packages.cjs` THROWS when a package is not found — no `packages/<name>` path written by hand.
+const packages = createRequire(import.meta.url)(path.join(ROOT, "scripts/lib/packages.cjs"));
+/** The bundle assembly, shared by the deploy script and the studio. */
+const COMPILER = path.join(packages.byName("@geoleaf/profile-bundle").absDir, "src/index.ts");
 const PROFILE = "tourism";
 const SRC = path.join(ROOT, "profiles", PROFILE);
 const BUNDLE = path.join(ROOT, "deploy", "deploy-core", "profiles", PROFILE, "profile-bundle.json");
@@ -87,10 +92,7 @@ describe("profile bundle — layerStyleDocuments", () => {
         // `layerStyles` there maps a layer to its SELECTED style id — a different shape under
         // the same name would be a confusion for whoever reads the subsystem next.
         expect(storage).toContain("layerStyles");
-        const compiler = fs.readFileSync(
-            path.join(ROOT, "scripts/lib/bundle-profiles.cjs"),
-            "utf-8"
-        );
+        const compiler = fs.readFileSync(COMPILER, "utf-8");
         expect(compiler).toContain("layerStyleDocuments");
         expect(compiler).not.toMatch(/bundle\.layerStyles\b/);
     });

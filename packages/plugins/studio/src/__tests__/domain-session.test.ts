@@ -62,8 +62,11 @@ describe("session — what is modified", () => {
         session = execute(session, addLayer("new"));
         session = execute(session, removeLayer("old"));
         expect([...modifiedPaths(session)].sort()).toEqual([
+            "config/core/layers.json",
             "layers/new/new_config.json",
+            "layers/new/styles/default.json",
             "layers/old/old_config.json",
+            "layers/old/styles/default.json",
         ]);
     });
 
@@ -82,6 +85,8 @@ describe("tree — the tabs mirror the files", () => {
             "plugins",
             "layers",
             "icons",
+            "_validation",
+            "_export",
         ]);
         expect(childrenOf(draft, ["core"]).map((t) => t.id)).toEqual([
             "basemaps",
@@ -114,6 +119,7 @@ describe("tree — the tabs mirror the files", () => {
         expect(childrenOf(draft, ["layers", "sites", "styles"]).map((t) => t.id)).toEqual([
             OVERVIEW_TAB,
             "default",
+            ADD_TAB,
         ]);
         expect(childrenOf(draft, ["layers", "gone"])).toEqual([]);
         expect(childrenOf(draft, ["layers", "sites", "config"])).toEqual([]);
@@ -139,7 +145,9 @@ describe("snapshot — what is stored and read back", () => {
         const back = fromSnapshot(JSON.parse(JSON.stringify(toSnapshot(draft))));
         expect(back?.id).toBe("demo");
         expect([...back!.files.keys()]).toEqual([...draft.files.keys()]);
-        expect(back!.files.get("layers/sites/sites_config.json")?.base).toEqual({ id: "sites" });
+        expect(back!.files.get("layers/sites/sites_config.json")?.base).toEqual(
+            draft.files.get("layers/sites/sites_config.json")?.base
+        );
     });
 
     it("round-trips the overrides", () => {

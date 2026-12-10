@@ -15,7 +15,7 @@
 
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,10 +26,13 @@ const { ProfileLoader } = await import("../../src/kernel/config/profile-loader.t
 // 🛑 The expected version comes from the PRODUCER, never the reader.
 // Rereading it from the reader would amount to exercising it against its own
 // constant — a test that would pass whatever the real agreement between
-// build and runtime, i.e. the only thing to verify here.
-const { BUNDLE_VERSION } = createRequire(import.meta.url)(
-    path.join(REPO, "scripts/lib/bundle-profiles.cjs")
-);
+// build and runtime, i.e. the only thing to verify here. The producer is the shared
+// assembly (`@geoleaf/profile-bundle`), read from its SOURCE so no build stands between.
+// `packages.cjs` THROWS when a package is not found — no `packages/<name>` path written by hand.
+const packages = createRequire(import.meta.url)(path.join(REPO, "scripts/lib/packages.cjs"));
+const { BUNDLE_VERSION } = (await import(
+    pathToFileURL(path.join(packages.byName("@geoleaf/profile-bundle").absDir, "src/index.ts")).href
+)) as { BUNDLE_VERSION: string };
 
 /** Minimal payload: enough shape for `_processBundle` to run to completion. */
 const bundleWith = (version?: string) => ({

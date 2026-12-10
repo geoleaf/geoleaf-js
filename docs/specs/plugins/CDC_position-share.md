@@ -4,14 +4,16 @@ title: position-share — la position du terrain qui remonte, et celle des autre
 plugin_id: position-share
 package: "@geoleaf-plugins/position-share"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 1e6143fa0
-date: 08 décembre 2026
+verifie_contre: 3766ba603
+date: 09 décembre 2026
 ---
 
 # position-share — la position du terrain qui remonte, et celle des autres qui s'affiche
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/position-share` ·
 **Code :** `packages/plugins/position-share/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 09/12/2026 couvre** — position-share 1.2.0, `3766ba603` : code de refus imbriqué (PS-17), statuts d'arrêt (PS-18), source de position propre (PS-19), aucun identifiant sans envoi (PS-20), badge, messages et état pour un hôte qui l'affiche (PS-21). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (revue finale de la recette)** — position-share 1.0.6. `984f7eb7b` : l'indicateur descend quand un cycle n'a plus de point et n'est plus levé avant le premier (PS-10). Relu et inchangé : le reste.
 
@@ -132,6 +134,7 @@ exactement comme `packages/plugins/table/src/entry.ts`.
 | `start()` / `stop()`              | Démarre / arrête la boucle. `start` rend `false` si la config l'interdit         |
 | `toggle()`                        | Bascule, et rend l'état après l'appel — ce que pilote la pastille                |
 | `isEmitting()`                    | La boucle tourne-t-elle                                                          |
+| `getStatus()`                     | L'état de l'émetteur et l'heure du dernier envoi réussi (PS-21, 1.2.0)           |
 | `showOthers(visible)`             | Délègue à `RealtimeLayer.start` / `stop`                                         |
 | `registerTransport(key, factory)` | Point d'extension — **avant** le premier envoi                                   |
 | `listTransports()`                | Les clés enregistrées, pour le diagnostic                                        |
@@ -158,6 +161,11 @@ exactement comme `packages/plugins/table/src/entry.ts`.
 | **PS-14** | Rien ne part page masquée (1.1.0)           | Aucun envoi tant que `document.visibilityState` vaut `hidden`, renvoi compris, **pour tous et sans réglage** ; la page qui revient envoie aussitôt. Changement de défaut assumé : une position partagée sans qu'on voie la page qui la partage n'est plus envoyée. L'écoute de la visibilité est posée au démarrage et retirée à l'arrêt                                                                                                                                                                                                                                                                            |
 | **PS-15** | Arrêt sur refus (1.1.0)                     | `stopOnRefusal` : un `403` dont le corps déclare l'un de ces codes (`code`, sinon `error` ; JSON simple ou problem details, lu borné par `transports/refusal.ts`) arrête l'émetteur, prévient l'utilisateur (`position-share.error.refused`, six langues) et émet `geoleaf:position-share:refused` `{ status, code }` — ni position ni identifiant. Aucune nouvelle tentative avant un nouveau démarrage ; le mode `auto` ne démarre qu'au boot. Tout autre refus perd l'échantillon, comme avant                                                                                                                   |
 | **PS-16** | L'arrêt efface la dernière position (1.1.0) | `stopEmission` oublie la dernière position envoyée et son heure ; un échantillon encore en vol au moment de l'arrêt ne marque pas la reprise. Une reprise envoie la position de son propre moment, jamais celle d'un tour précédent                                                                                                                                                                                                                                                                                                                                                                                 |
+| **PS-17** | Code de refus imbriqué (1.2.0)              | `refusalCodePath` : chemin pointé (`"error.code"`) lu dans le corps d'un refus avant `code` et `error`, par le même lecteur borné (16 384 caractères, 3 s) ; au plus 8 segments, aucun segment hérité. Un chemin qui ne trouve rien retombe sur la lecture d'avant                                                                                                                                                                                                                                                                                                                                                  |
+| **PS-18** | Statuts d'arrêt (1.2.0)                     | `stopOnRefusalStatus` (`[403]` par défaut) : les statuts auxquels `stopOnRefusal` s'applique. `geoleaf:position-share:refused` porte le statut réel                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **PS-19** | Source de position propre (1.2.0)           | `positionSource: "watch"` (`position-source.ts`) : une veille `navigator.geolocation` du greffon, démarrée et arrêtée avec la boucle ; ni clic sur le contrôle, ni recentrage, ni exigence de la capacité `geolocation`. Un refus de permission arrête l'émetteur (raison `permission-denied`) ; toute autre erreur le laisse attendre. En `auto`, démarrage direct à `geoleaf:app:ready`. Défaut `"control"`, inchangé                                                                                                                                                                                             |
+| **PS-20** | Aucun identifiant sans envoi (1.2.0)        | `sendClientId: false` : `getClientId()` n'est plus appelé par la boucle — rien n'est créé ni gardé dans le stockage —, et `PositionPayload.clientId` est absent pour un transport tiers (le champ devient optionnel)                                                                                                                                                                                                                                                                                                                                                                                                |
+| **PS-21** | L'état pour un hôte qui l'affiche (1.2.0)   | `showBadge: false` coupe le badge et ses annonces, `showMessages: false` les notifications du greffon, indépendamment de `showButton`. `geoleaf:position-share:status` (`emitter-status.ts`) part à chaque changement d'état — `waiting`, `sending`, `hidden`, `stopped` et sa raison (`user`, `refused`, `permission-denied`, `unmounted`) — et à chaque envoi réussi (`lastSentAt`), sans position ni identifiant ; `getStatus()` rend le même objet. Un arrêt sans boucle en marche ne dit rien                                                                                                                  |
 
 ---
 
@@ -184,22 +192,27 @@ Bloc `modules.position-share` — **la seule branche du profil** que ce plugin l
 porté par `PC-14` dans `scripts/verify-plugin-contract.cjs` et rejeté au scaffold par
 `scripts/create-plugin.cjs`). Défauts appliqués dans `src/config.ts`.
 
-| Clé               | Type                          | Défaut      | Rôle                                                      |
-| ----------------- | ----------------------------- | ----------- | --------------------------------------------------------- |
-| `enabled`         | `boolean`                     | **`false`** | opt-in dur — une position est une donnée personnelle      |
-| `mode`            | `"auto" \| "manual" \| "off"` | `"off"`     | émission : dès le boot · sur clic · jamais                |
-| `transport`       | `string`                      | `"http"`    | `"http"`, `"websocket"`, ou une clé enregistrée           |
-| `endpoint`        | `string`                      | —           | URL du POST — obligatoire si `transport: "http"`          |
-| `channel`         | `string`                      | —           | canal — obligatoire si `transport: "websocket"`           |
-| `intervalMs`      | `number`                      | `30000`     | cadence d'émission                                        |
-| `minDistanceM`    | `number`                      | `10`        | sous ce déplacement, on n'émet pas                        |
-| `showButton`      | `boolean`                     | `true`      | pastille de barre d'outils (refus dit en mode `off`)      |
-| `receive.enabled` | `boolean`                     | `false`     | afficher les autres                                       |
-| `receive.layerId` | `string`                      | —           | couche cible, déléguée à `realtime-layer`                 |
-| `longitudeField`  | `"lng" \| "lon"`              | `"lng"`     | nom de la longitude sur le fil (PS-12)                    |
-| `sendClientId`    | `boolean`                     | `true`      | `false` : sans `clientId` sur le fil (PS-12)              |
-| `resendAfterMs`   | `number`                      | —           | renvoi d'une position immobile (PS-13)                    |
-| `stopOnRefusal`   | `string[]`                    | —           | codes de refus d'un `403` qui arrêtent l'émetteur (PS-15) |
+| Clé                   | Type                          | Défaut      | Rôle                                                      |
+| --------------------- | ----------------------------- | ----------- | --------------------------------------------------------- |
+| `enabled`             | `boolean`                     | **`false`** | opt-in dur — une position est une donnée personnelle      |
+| `mode`                | `"auto" \| "manual" \| "off"` | `"off"`     | émission : dès le boot · sur clic · jamais                |
+| `transport`           | `string`                      | `"http"`    | `"http"`, `"websocket"`, ou une clé enregistrée           |
+| `endpoint`            | `string`                      | —           | URL du POST — obligatoire si `transport: "http"`          |
+| `channel`             | `string`                      | —           | canal — obligatoire si `transport: "websocket"`           |
+| `intervalMs`          | `number`                      | `30000`     | cadence d'émission                                        |
+| `minDistanceM`        | `number`                      | `10`        | sous ce déplacement, on n'émet pas                        |
+| `showButton`          | `boolean`                     | `true`      | pastille de barre d'outils (refus dit en mode `off`)      |
+| `receive.enabled`     | `boolean`                     | `false`     | afficher les autres                                       |
+| `receive.layerId`     | `string`                      | —           | couche cible, déléguée à `realtime-layer`                 |
+| `longitudeField`      | `"lng" \| "lon"`              | `"lng"`     | nom de la longitude sur le fil (PS-12)                    |
+| `sendClientId`        | `boolean`                     | `true`      | `false` : sans `clientId` sur le fil (PS-12)              |
+| `resendAfterMs`       | `number`                      | —           | renvoi d'une position immobile (PS-13)                    |
+| `stopOnRefusal`       | `string[]`                    | —           | codes de refus d'un `403` qui arrêtent l'émetteur (PS-15) |
+| `stopOnRefusalStatus` | `number[]`                    | `[403]`     | statuts auxquels `stopOnRefusal` s'applique (PS-18)       |
+| `refusalCodePath`     | `string`                      | —           | chemin du code de refus dans un corps imbriqué (PS-17)    |
+| `positionSource`      | `"control" \| "watch"`        | `"control"` | source de la position (PS-19)                             |
+| `showBadge`           | `boolean`                     | `true`      | badge « partage en cours » et ses annonces (PS-21)        |
+| `showMessages`        | `boolean`                     | `true`      | notifications du greffon (PS-21)                          |
 
 🛑 **`enabled` ET `mode` sont tous deux fermés par défaut, et les deux clés ne disent pas la même
 chose** (1.0.4). `enabled` gouverne l'émission AU DÉMARRAGE (`mode: "auto"`) ; le bouton de
@@ -215,7 +228,7 @@ dépendance en fuite de données.
 
 ```ts
 export interface PositionPayload {
-    clientId: string;
+    clientId?: string; // absent avec sendClientId: false (1.2.0)
     lat: number;
     lng: number;
     accuracy?: number;
@@ -241,7 +254,8 @@ explicite : `registerTransport()` doit être appelé **avant** le premier envoi.
 Les transports intégrés façonnent le fil par `toWire` (PS-12) ; le transport HTTP rejette un
 non-2xx par une erreur nommée `PositionRefusedError` (statut, code de refus du corps), qui reste un `HttpFetchError`
 de nature `"network"` comme avant la 1.1.0. Un transport tiers qui veut l'arrêt sur refus (PS-15)
-rejette avec une erreur qui porte `status: 403` et le `code` : l'émetteur lit la forme, pas la classe.
+rejette avec une erreur qui porte le `status` (un de `stopOnRefusalStatus`, `403` par défaut) et le
+`code` : l'émetteur lit la forme, pas la classe.
 
 ⚠️ **La clé de transport n'est PAS validée à la configuration.** La disponibilité d'un transport
 est une question de **moment**, pas de forme : un transport tiers s'enregistre après le chargement

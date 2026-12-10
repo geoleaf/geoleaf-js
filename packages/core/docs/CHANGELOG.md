@@ -24,7 +24,50 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   saved without a gesture is the file that was opened. Lists of objects and keyed maps are
   repeatable groups; anything else structured is edited as JSON, sanitized. Search, « modified
   only », and the advanced and deprecated keys hidden until asked for; each key says whether it
-  applies live or on reload. The layer and style forms come later.
+  applies live or on reload.
+- **The studio creates layers and styles them, with a preview on the map.** A layer is added with
+  its name, its default style, its registry entry and its place in the chosen themes; its data is
+  an imported file or a remote source. Its style is edited by form or by the categorized and
+  graduated assistants, several styles per layer, and shown on the host map through the core's
+  own restyling.
+- **The studio opens, validates and takes a profile out.** « Open… » reads a zip archive —
+  bounded in entries, declared and real sizes and compression ratio, only the files of a
+  profile's structure kept, every other file set aside and listed — or a profile the application
+  serves. « Validate » judges each file against the profile schemas (compiled at build time, the
+  same code as `validate:profiles`, loaded on first use), each plugin file against its declared
+  parameters, references, addresses, identifiers and weight; each finding leads to its field.
+  « Download the zip » writes the profile with its bundle compiled by the deploy script's own code
+  and named by its content: dropped under `profiles/`, it boots the application as it is.
+  « Publish to the server » writes it file by file to the folder the application reads it from,
+  same origin only and with no credential of its own, in an order that leaves a whole profile
+  served whatever request fails; the server contract is in the studio's README.
+
+---
+
+## [3.26.0] - 2026-12-09
+
+### Added
+
+- **`geoleaf:position-share:status` is typed in the event map (3.26.0).** `{ state, reason?,
+status?, code?, lastSentAt }`: the position-share emitter's state — `idle`, `waiting`, `sending`,
+  `hidden`, `stopped` and why —, at each change and at each sample the server accepted.
+  `geoleaf:position-share:refused` may carry a status other than `403`.
+- **`@geoleaf-plugins/position-share` 1.2.0 — for a host that shows the sharing state itself.**
+  `refusalCodePath` reads the refusal code inside a nested body (`"error.code"`), under the same
+  bounds, before the first-level `code` and `error`. `stopOnRefusalStatus` lists the statuses
+  `stopOnRefusal` applies to (`[403]` by default; a `422` can be added). `positionSource: "watch"`
+  reads the position from a `navigator.geolocation` watch of the plugin's own, started and stopped
+  with the emission: the geolocation control is not clicked and the map is not centred, and a
+  refused permission stops the emitter (`stopped`, reason `permission-denied`).
+  `sendClientId: false` now also means no identifier is minted or kept in the browser — the
+  canonical payload's `clientId` becomes optional for a transport of your own. `showBadge` and
+  `showMessages` turn off the badge and the plugin's notifications, independently of the button
+  (`showButton`). `GeoLeaf.PositionShare.getStatus()` returns the state and the time of the last
+  accepted sample. Every default is unchanged.
+- **`GeoLeaf.GeoJSON.setLayerStyle` and `GeoLeaf.GeoJSON.removeLayer` are typed and documented
+  (3.26.0).** Both were mounted and untyped: the global namespace now declares them, with their
+  contract — `setLayerStyle` takes a flat style (paint keys at the root, `styleRules` alongside),
+  not a style document, and does not resolve a `classes` block. Runtime behaviour is unchanged.
 
 ---
 

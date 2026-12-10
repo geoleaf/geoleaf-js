@@ -9,8 +9,11 @@
 
 /** One position sample, as it travels to the backend. */
 export interface PositionPayload {
-    /** Stable per-browser identifier — see `client-id.ts`. Prefixed `loc:`. */
-    clientId: string;
+    /**
+     * Stable per-browser identifier — see `client-id.ts`. Prefixed `loc:`. Absent when the profile
+     * sets `sendClientId: false`: the identifier is then neither minted nor kept in the browser.
+     */
+    clientId?: string;
     lat: number;
     lng: number;
     /** Metres, when the browser reports it. */

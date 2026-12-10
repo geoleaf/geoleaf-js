@@ -26,6 +26,7 @@ import { ICONS_DIR } from "../domain/assets.js";
 import { layerAssets } from "../domain/commands/source.js";
 import type { ProfileDraft } from "../domain/draft.js";
 import { materialize } from "../domain/materialize.js";
+import { themeIds, themeStyles } from "../domain/layer-files.js";
 import { layerConfigPath } from "../domain/paths.js";
 import {
     execute,
@@ -35,8 +36,33 @@ import {
     startSession,
     undo,
 } from "../domain/session.js";
-import { childrenOf, normalizeRoute, type TabNode } from "../domain/tree.js";
+import {
+    addStyle,
+    checkNewStyleId,
+    layerStyles,
+    removeStyle,
+    setDefaultStyle,
+    setThemeStyle,
+} from "../domain/commands/style-set.js";
+import {
+    childrenOf,
+    EXPORT_TAB,
+    normalizeRoute,
+    OVERVIEW_TAB,
+    routeOf,
+    type TabNode,
+    VALIDATION_TAB,
+} from "../domain/tree.js";
+import { createOutputActions, type OutputActions } from "./output-actions.js";
 import { BASEMAP_ROUTE, createDataActions, type DataActions } from "./data-actions.js";
+import { layerFieldNames } from "../domain/field-hints.js";
+import { createPreviewActions, type PreviewActions, previewRoute } from "./preview-actions.js";
+import {
+    assistRoute,
+    createStyleActions,
+    type StyleActions,
+    styleAssistView,
+} from "./style-actions.js";
 import { type Descriptor, loadDescriptor } from "../services/descriptor.js";
 import { canConvert } from "../adapters/files.js";
 import type { Notice } from "../services/import.js";
@@ -46,6 +72,10 @@ import type { DataTabView, IconsTabView, ImportReport } from "../ui/data-tab.js"
 import { type FilterState, initialFilters } from "../ui/param-filters.js";
 import { renderPanel, type PanelIntents, type PanelView } from "../ui/tab-content.js";
 import type { ShellParts } from "../ui/shell.js";
+import type { StyleAssistView } from "../ui/style-assist.js";
+import type { StyleSetView } from "../ui/styles-tab.js";
+import type { PreviewBarView } from "../ui/preview-bar.js";
+import { focusFinding } from "../ui/output-tab.js";
 import { labelWith } from "../ui/dom.js";
 import { renderTabBars, tabElementId, type TabLevel } from "../ui/tabs.js";
 
@@ -77,6 +107,12 @@ interface Context {
     readonly busy: Set<string>;
     /** Imports and source declarations. */
     data: DataActions | null;
+    /** The style assistants. */
+    style: StyleActions | null;
+    /** The preview on the host map. */
+    preview: PreviewActions | null;
+    /** Validation and export. */
+    output: OutputActions | null;
 }
 
 /**
@@ -105,6 +141,9 @@ export function createController(
         reports: new Map(),
         busy: new Set(),
         data: null,
+        style: null,
+        preview: null,
+        output: null,
     };
     ctx.data = createDataActions({
         draft: () => ctx.session.draft,
@@ -112,9 +151,30 @@ export function createController(
         bytes,
         report: (route, notices, failed) => report(ctx, route, notices, failed),
     });
+    ctx.style = createStyleActions({
+        draft: () => ctx.session.draft,
+        run: (command) => run(ctx, command),
+        bytes,
+        report: (route, notices, failed) => report(ctx, route, notices, failed),
+    });
+    ctx.preview = createPreviewActions({
+        draft: () => ctx.session.draft,
+        bytes,
+        report: (route, notices, failed) => report(ctx, route, notices, failed),
+    });
+    ctx.output = createOutputActions({
+        draft: () => ctx.session.draft,
+        bytes,
+        descriptor: async () => (ctx.descriptor ??= await loadDescriptor()),
+        say: (message) => say(message, parts),
+        redraw: () => draw(ctx),
+        published: () => (ctx.session = { ...ctx.session, origin: ctx.session.draft }),
+    });
     draw(ctx);
     return {
         load(draft) {
+            ctx.preview?.reset();
+            ctx.output?.reset();
             ctx.session = startSession(draft);
             ctx.route = [];
             ctx.reports.clear();
@@ -160,7 +220,7 @@ function draw(ctx: Context, focusRoute?: readonly string[], focusId?: string): v
 
 /** The tabs whose panel is a form, or offers the known modules. */
 function wantsDescriptor(route: readonly string[]): boolean {
-    return route[0] === "profile" || route[0] === "core" || route[0] === "plugins";
+    return ["profile", "core", "plugins", "layers"].includes(route[0] ?? "");
 }
 
 function fetchDescriptor(ctx: Context): void {
@@ -181,6 +241,7 @@ function run(ctx: Context, command: Command, focusId?: string): void {
     ctx.session = next;
     if (command.target) ctx.route = [...command.target];
     ctx.autosave.schedule(next.draft);
+    ctx.preview?.sync();
     say(commandLabel(command), ctx.parts);
     draw(ctx, undefined, focusId);
 }
@@ -191,15 +252,29 @@ function step(ctx: Context, result: ReturnType<typeof undo>, key: string, forwar
     ctx.session = result.session;
     if (forward && result.command.target) ctx.route = [...result.command.target];
     ctx.autosave.schedule(ctx.session.draft);
+    ctx.preview?.sync();
     say(tLabel(key).replace("{label}", commandLabel(result.command)), ctx.parts);
     draw(ctx);
 }
 
 function intentsOf(ctx: Context): PanelIntents {
     return {
-        check: (kind, id) =>
-            (kind === "layer" ? checkNewLayerId : checkNewModuleId)(ctx.session.draft, id),
-        addLayer: (id) => run(ctx, addLayer(id)),
+        check: (kind, id) => {
+            const draft = ctx.session.draft;
+            if (kind === "style") return checkNewStyleId(draft, ctx.route[1] ?? "", id);
+            return (kind === "layer" ? checkNewLayerId : checkNewModuleId)(draft, id);
+        },
+        addStyle: (id, label) => {
+            const layerId = ctx.route[1];
+            if (layerId) run(ctx, addStyle(layerId, id, label));
+        },
+        preview: (path) => startImport(ctx, previewRoute(path), () => ctx.preview?.toggle(path)),
+        styleSet: (layerId) => ({
+            setDefault: (id) => run(ctx, setDefaultStyle(layerId, id)),
+            remove: (id) => run(ctx, removeStyle(layerId, id)),
+            setThemeStyle: (theme, id) => run(ctx, setThemeStyle(layerId, theme, id)),
+        }),
+        addLayer: (id, options) => run(ctx, addLayer(id, options)),
         removeLayer: (id) => run(ctx, removeLayer(id)),
         addModule: (id) => run(ctx, addModule(id)),
         removeModule: (id) => run(ctx, removeModule(id)),
@@ -214,6 +289,24 @@ function intentsOf(ctx: Context): PanelIntents {
         source: (layerId, action) =>
             startImport(ctx, sourceRoute(layerId), () => ctx.data?.source(layerId, action)),
         basemap: (action) => startImport(ctx, BASEMAP_ROUTE, () => ctx.data?.basemap(action)),
+        output: {
+            validate: () => void ctx.output?.validate(),
+            exportZip: () => void ctx.output?.exportZip(),
+            publish: () => void ctx.output?.publish(),
+            removeOrphans: () => void ctx.output?.removeOrphans(),
+            reveal: (finding) => {
+                const route = routeOf(ctx.session.draft, finding.path);
+                if (!route) return;
+                ctx.route = route;
+                draw(ctx);
+                focusFinding(ctx.parts.panel, finding.pointer);
+            },
+        },
+        styleAssist: (path) => ({
+            categorize: (field) => ctx.style?.categorize(path, field),
+            graduate: (request) => ctx.style?.graduate(path, request),
+            freeze: () => startImport(ctx, assistRoute(path), () => ctx.style?.freeze(path)),
+        }),
     };
 }
 
@@ -272,8 +365,46 @@ function panelView(ctx: Context): PanelView {
         descriptor: ctx.descriptor,
         filters: ctx.filters,
         ...(file ? { file } : {}),
+        ...(route[0] === "layers"
+            ? { themes: themeIds(draft), fieldNames: layerFieldNames(draft, tab.path) }
+            : {}),
+        ...assistView(ctx, tab.path),
+        ...styleSetView(draft, route, tab),
         ...dataViews(ctx),
+        ...(tab.id === VALIDATION_TAB && ctx.output ? { validation: ctx.output.validation() } : {}),
+        ...(tab.id === EXPORT_TAB && ctx.output ? { exportView: ctx.output.exportView() } : {}),
     };
+}
+
+/** A layer's styles, on its « all styles » tab. */
+function styleSetView(
+    draft: ProfileDraft,
+    route: readonly string[],
+    tab: TabNode
+): { styleSet?: StyleSetView } {
+    const [top, layerId, part] = route;
+    if (top !== "layers" || !layerId || part !== "styles" || tab.id !== OVERVIEW_TAB) return {};
+    const themes = themeStyles(draft, layerId);
+    return { styleSet: { layerId, ...layerStyles(draft, layerId), themes } };
+}
+
+/** What the assistants of a style show, when the tab is a style. */
+function assistView(
+    ctx: Context,
+    path: string
+): { styleAssist?: StyleAssistView; preview?: PreviewBarView } {
+    const key = assistRoute(path).join("/");
+    const outcome = { report: ctx.reports.get(key) ?? null, busy: ctx.busy.has(key) };
+    const view = styleAssistView(ctx.session.draft, path, outcome);
+    if (!view) return {};
+    const shown = previewRoute(path).join("/");
+    const preview: PreviewBarView = {
+        path,
+        active: ctx.preview?.active() === path,
+        report: ctx.reports.get(shown) ?? null,
+        busy: ctx.busy.has(shown),
+    };
+    return { styleAssist: view, preview };
 }
 
 /** What the Data tab of a layer or the icons tab shows, when the route is one of them. */

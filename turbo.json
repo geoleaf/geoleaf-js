@@ -92,6 +92,25 @@
                 "$TURBO_ROOT$/scripts/lib/packages.cjs"
             ]
         },
+        // Le studio compile les schémas de profil en validateurs à SON build
+        // (`tools/validators.mjs`, module virtuel jamais commité) : les schémas et le plugin de
+        // build sont des entrées, sinon une retouche de schéma laisse le studio en cache HIT avec
+        // les validateurs d'avant. Les tâches `test*` dépendent de `build` du même paquet : son
+        // empreinte entre dans la leur, aucune surcharge de test n'est nécessaire.
+        "@geoleaf-plugins/studio#build": {
+            "dependsOn": ["^build"],
+            "outputs": ["dist/**"],
+            "inputs": [
+                "src/**",
+                "tools/**",
+                "rollup.config.mjs",
+                "$TURBO_ROOT$/postcss.config.mjs",
+                "package.json",
+                "tsconfig.json",
+                "$TURBO_ROOT$/packages/build-config/**",
+                "$TURBO_ROOT$/profiles/schemas/**"
+            ]
+        },
         // ⚠️ `test-utils/**` ajouté aux QUATRE tâches `test*` le 01/08/2026.
         //
         // `packages/plugins/websocket/test-utils/mock-transport.ts` est importé par 4 suites

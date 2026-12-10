@@ -94,7 +94,8 @@ function elementOf(root, node) {
  */
 function structuredBranch(root, node) {
     const branches = node && (node.oneOf || node.anyOf);
-    if (!Array.isArray(branches)) return node;
+    // Own properties beside an `anyOf` are the node's shape; the branches only constrain it.
+    if (!Array.isArray(branches) || node.properties) return node;
     const deep = branches
         .map((b) => deref(root, b))
         .filter(
@@ -141,7 +142,8 @@ function walk(root, start, segments) {
  */
 function typesOf(root, node) {
     const branches = node.oneOf || node.anyOf;
-    if (Array.isArray(branches)) {
+    // A node that states its own type keeps it: branches beside it only constrain it.
+    if (Array.isArray(branches) && node.type === undefined) {
         const all = new Set(branches.flatMap((b) => typesOf(root, deref(root, b) || {})));
         return all.size === 1 ? [...all] : ["polymorphic"];
     }
@@ -183,4 +185,113 @@ function locate(root, segments) {
     return out;
 }
 
-module.exports = { splitKey, locate };
+/**
+ * Whether the schema REFUSES a key: the walk reaches a closed object (`additionalProperties:
+ * false`, no pattern admitting the segment) that does not declare it. Distinct from `locate`
+ * returning `null`, which also covers a key behind an open object — a key the schema leaves to
+ * the code. A refused key is one a profile cannot carry and still validate.
+ *
+ * @param {SchemaNode} root - The whole schema document.
+ * @param {string[]} segments - From `splitKey`.
+ * @returns {boolean}
+ * @example
+ * refuses({ type: "object", additionalProperties: false, properties: {} }, ["x"]); // true
+ */
+function refuses(root, segments) {
+    if (!closedAt(root, segments)) return false;
+    // `locate` retries under a keyed root; the key is refused only if that path is closed too.
+    const top = structuredBranch(root, deref(root, root));
+    return !(top && elementOf(root, top)) || closedAt(root, ["*", ...segments]);
+}
+
+/**
+ * @param {SchemaNode} root
+ * @param {string[]} segments
+ * @returns {boolean}
+ */
+function closedAt(root, segments) {
+    let node = deref(root, root);
+    for (const seg of segments) {
+        node = structuredBranch(root, node);
+        if (!node) return false;
+        if (seg === "*") {
+            const el = elementOf(root, node);
+            if (!el) return false;
+            node = el.child;
+            continue;
+        }
+        if (node.properties && seg in node.properties) {
+            node = deref(root, node.properties[seg]);
+            continue;
+        }
+        const patterns = Object.keys(node.patternProperties || {});
+        if (patterns.some((re) => new RegExp(re).test(seg))) return false;
+        return node.additionalProperties === false;
+    }
+    return false;
+}
+
+/**
+ * The keys of ONE element of a collection, as the schema declares them — for a collection the
+ * inventory names without its elements' keys. Every property of the element, nested objects
+ * walked into, a nested collection named with its `[]` and followed by its own keys. Annotation
+ * keys (`_comment`) are left out, and a definition met again on the way is not re-entered, so a
+ * recursive condition (`all` of conditions) stops at its first level.
+ * @param {SchemaNode} root - The whole schema document.
+ * @param {string[]} segments - The collection's key, from `splitKey`.
+ * @returns {{ key: string, description: string }[]} Keys relative to the element, in schema
+ *   order; empty when the schema does not describe the element.
+ * @example
+ * elementKeys({ properties: { cols: { type: "array", items: { type: "object",
+ *   properties: { field: { type: "string" } } } } } }, ["cols"]); // → [{ key: "field", … }]
+ */
+function elementKeys(root, segments) {
+    const hit = walk(root, root, segments) ?? walk(root, root, ["*", ...segments]);
+    const collection = hit && structuredBranch(root, hit.node);
+    const el = collection && elementOf(root, collection);
+    if (!el?.child) return [];
+    const seen = new Set([collection.items?.$ref].filter(Boolean));
+    return keysOf(root, el.child, "", seen, 4);
+}
+
+/**
+ * @param {SchemaNode} root
+ * @param {SchemaNode | undefined} start
+ * @param {string} prefix
+ * @param {Set<string>} seen - The `$ref`s already entered.
+ * @param {number} depth - How many more levels may be entered.
+ * @returns {{ key: string, description: string }[]}
+ */
+function keysOf(root, start, prefix, seen, depth) {
+    const node = structuredBranch(root, deref(root, start));
+    if (!node?.properties || depth <= 0) return [];
+    const out = [];
+    for (const [name, raw] of Object.entries(node.properties)) {
+        if (name.startsWith("_")) continue;
+        const ref = raw && typeof raw.$ref === "string" ? raw.$ref : null;
+        if (ref && seen.has(ref)) continue;
+        const inner = new Set(seen);
+        if (ref) inner.add(ref);
+        const sub = deref(root, raw);
+        const key = `${prefix}${name}`;
+        const description = typeof sub?.description === "string" ? sub.description : "";
+        const branch = structuredBranch(root, sub);
+        const el = branch && elementOf(root, branch);
+        if (el?.child && typesOf(root, el.child).includes("object")) {
+            // A collection of a definition already entered (a condition's `all`) is left out
+            // whole: named without its elements' keys, it would draw each element empty.
+            const itemRef = branch.items?.$ref;
+            if (itemRef && inner.has(itemRef)) continue;
+            if (itemRef) inner.add(itemRef);
+            out.push({ key, description });
+            out.push(...keysOf(root, el.child, `${key}[].`, inner, depth - 1));
+        } else if (branch?.properties) {
+            out.push(...keysOf(root, branch, `${key}.`, inner, depth - 1));
+        } else {
+            out.push({ key, description });
+        }
+    }
+    return out;
+}
+
+module.exports = { splitKey, locate, refuses, elementKeys };

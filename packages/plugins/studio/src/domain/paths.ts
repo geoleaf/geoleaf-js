@@ -26,19 +26,21 @@ export const PLUGINS_DIR = "config/plugins";
 export const LAYERS_DIR = "layers";
 
 /**
- * Identifier of a layer, a module or a style: lowercase letters, digits and hyphens, starting
- * with a letter or a digit. It becomes a folder or a file name on any server, so it carries no
- * dot, no slash, no case a file system could fold.
+ * Identifier of a layer, a module or a style: lowercase letters, digits, hyphens and underscores,
+ * starting with a letter or a digit. It becomes a folder or a file name on any server, so it
+ * carries no dot, no slash, no case a file system could fold. The underscore is there because
+ * existing profiles name their layers with it — a studio that refused them could not open them.
  */
-const IDENTIFIER = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const IDENTIFIER = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 /**
  * Tells whether a string can name a layer, a module or a style.
  *
  * @param value - The candidate identifier.
- * @returns `true` when it matches `[a-z0-9][a-z0-9-]*`, 64 characters at most.
+ * @returns `true` when it matches `[a-z0-9][a-z0-9_-]*`, 64 characters at most.
  * @example
  * isIdentifier("road-works"); // true
+ * isIdentifier("road_works"); // true
  * isIdentifier("../x");       // false
  */
 export function isIdentifier(value: string): boolean {
@@ -73,6 +75,22 @@ export function isSafeProfilePath(path: string): boolean {
  */
 export function layerConfigPath(layerId: string): string {
     return `${LAYERS_DIR}/${layerId}/${layerId}_config.json`;
+}
+
+/** The folder of a layer's styles, relative to the layer folder — what `styles.directory` says. */
+export const STYLES_DIR = "styles";
+
+/**
+ * Where a layer's style lives.
+ *
+ * @param layerId - A checked layer identifier.
+ * @param styleId - A checked style identifier.
+ * @returns `layers/<layerId>/styles/<styleId>.json`.
+ * @example
+ * layerStylePath("sites", "default"); // "layers/sites/styles/default.json"
+ */
+export function layerStylePath(layerId: string, styleId: string): string {
+    return `${LAYERS_DIR}/${layerId}/${STYLES_DIR}/${styleId}.json`;
 }
 
 /**

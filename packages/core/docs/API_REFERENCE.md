@@ -972,6 +972,24 @@ only if the URL that failed is still the current one: a URL set after that worke
 tried at the next load, and any valid call to `setWorkerUrl` — a URL or `null` — clears an
 earlier failure. _Since v3.7.0._
 
+### Restyling and removing a layer
+
+```js
+const doc = { style: { fillColor: "#3388ff", fillOpacity: 0.4 }, styleRules: [] };
+GeoLeaf.GeoJSON.setLayerStyle("parcels", { ...doc.style, styleRules: doc.styleRules });
+GeoLeaf.GeoJSON.removeLayer("parcels");
+```
+
+`setLayerStyle` restyles a layer in place, without reloading its data. It takes a **flat** style —
+the paint keys at the root, with the document's `styleRules` alongside — not a style document: a
+whole document passed as is leaves its paint keys under `style`, where nothing reads them. It does
+not resolve a `classes` block; the profile's style selector and themes compute its rules before
+restyling, and a caller holding a graduated style must do the same. It returns `false` when the
+layer is unknown (a warning is logged) or no map adapter can apply the style.
+
+`removeLayer` hides the layer when it is visible, destroys its engine sources and sub-layers, and drops it from the
+layer store. An unknown id logs a warning and does nothing. _Typed since v3.26.0._
+
 ---
 
 ## Baselayers — base tiles

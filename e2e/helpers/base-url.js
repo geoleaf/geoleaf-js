@@ -28,7 +28,8 @@
  * ⚠️ `deploy-local` IS SERVED BY NGINX AND DELIBERATELY ABSENT FROM HERE —
  * do not "fix" the asymmetry. It is the workstation variant
  * (`npm run build:deploy:local`), the only one embedding the token-carrying
- * dev bootstrap; no spec targets it, and adding it would force
+ * dev bootstrap; no spec targets it through a server (the studio's spec,
+ * the one plugin it alone ships, serves it from disk), and adding it would force
  * `playwright.config.js` to start a fourth http-server for a target nobody
  * proves. The specs that need the token read it Node-side from the source
  * and call `configure()` themselves (cf. `readDevConnector()` in

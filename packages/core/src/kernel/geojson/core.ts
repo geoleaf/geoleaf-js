@@ -458,11 +458,43 @@ const GeoJSONModule = {
         if (LayerManager) LayerManager.toggleLayer(layerId);
     },
 
+    /**
+     * Removes a layer from the map and from the layer store: hidden first when visible, its
+     * engine sources and sub-layers destroyed, its entry deleted.
+     *
+     * An id the store does not hold is not an error: the call logs a warning and does nothing.
+     *
+     * @param {string} layerId - ID of the layer to remove.
+     */
     removeLayer(layerId: string): void {
         const LayerManager = getLayerManager();
         if (LayerManager) LayerManager.removeLayer(layerId);
     },
 
+    /**
+     * Restyles an existing layer in place, without reloading its data.
+     *
+     * ⚠️ Takes a FLAT style, not a style document: the paint keys at the root, with the
+     * document's `styleRules` alongside — `{ ...doc.style, styleRules: doc.styleRules }`. A whole
+     * document passed as is leaves its paint keys nested under `style`, where nothing reads them.
+     * A `classes` block is not resolved here: the style selector and the theme applier compute
+     * its rules before calling this, so a caller holding a graduated style computes them too.
+     *
+     * The style given becomes the layer's `currentStyle`. A vector-tile layer is restyled by the
+     * vector-tiles subsystem instead.
+     *
+     * @example
+     * ```ts
+     * const doc = { style: { fillColor: "#3388ff", fillOpacity: 0.4 }, styleRules: [] };
+     * GeoLeaf.GeoJSON?.setLayerStyle?.("parcels", { ...doc.style, styleRules: doc.styleRules });
+     * ```
+     *
+     * @param {string} layerId - ID of the layer to restyle.
+     * @param {unknown} styleConfig - The flat style: paint keys, and `styleRules`.
+     * @returns {boolean} `true` once the style is handed to the map; `false` when the layer is
+     *   unknown (a warning is logged), when no map adapter can apply it, or before the GeoJSON
+     *   subsystem is loaded.
+     */
     setLayerStyle(layerId: string, styleConfig: unknown): boolean {
         const LayerManager = getLayerManager();
         return LayerManager ? LayerManager.setLayerStyle(layerId, styleConfig) : false;

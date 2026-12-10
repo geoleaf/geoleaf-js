@@ -80,6 +80,7 @@ getGeoLeaf()?.plugins?.register?.("position-share", {
 export { registerTransport } from "./transports/registry.js";
 export type { PositionTransportFactory } from "./transports/registry.js";
 export type { IPositionTransport, PositionPayload } from "./transports/contract.js";
+export type { EmitterState, EmitterStatus, StopReason } from "./emitter-status.js";
 
 // Toolbar icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.
 const _ICON =

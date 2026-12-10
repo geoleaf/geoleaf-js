@@ -93,6 +93,8 @@ interface ParamOptions {
     readonly label: string;
     /** A key the studio maintains itself: shown, never edited. */
     readonly readOnly?: boolean;
+    /** Values offered while typing — the inspected attribute names, for a key that names one. */
+    readonly suggestions?: readonly string[] | null;
 }
 
 /**
@@ -152,6 +154,7 @@ export function renderParam(
                   id,
                   label,
                   readOnly: readOnly || !state.on,
+                  suggestions: options.suggestions ?? null,
               });
 
     row.append(toggle, field, metaLine(param, id));
@@ -190,7 +193,25 @@ function renderComponentField(
         if (!problem && latest !== undefined) intents.set(latest);
     };
     field.addEventListener("change", commit);
+    if (options.suggestions?.length) offer(field, options.id, options.suggestions);
     return field;
+}
+
+/**
+ * Hangs a list of suggestions on the field's text input. The names come from a third-party file:
+ * each is an option's value, set as a property, never parsed as markup.
+ */
+function offer(field: HTMLElement, id: string, names: readonly string[]): void {
+    const input = field.querySelector<HTMLInputElement>('input:not([type]), input[type="text"]');
+    if (!input) return;
+    const list = createEl("datalist", undefined, { id: `${id}-names` });
+    for (const name of names) {
+        const option = document.createElement("option");
+        option.value = name;
+        list.append(option);
+    }
+    input.setAttribute("list", list.id);
+    field.append(list);
 }
 
 function fieldConfigOf(param: Param, type: string, options: Required<ParamOptions>): FieldConfig {
