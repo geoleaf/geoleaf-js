@@ -31,24 +31,29 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.26.0 <Badge type="tip" text="2026-12-09" />
+## Release v3.26.1 <Badge type="tip" text="2026-12-10" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/position-share` 1.2.0. Its
-subject is a host that shows the sharing state itself, and every default is unchanged.
+A patch release of `@geoleaf/core`, published with the first release of
+`@geoleaf-plugins/studio` 1.0.0 — a profile editor that runs inside the application — and
+`@geoleaf-plugins/table` 1.2.7.
 
 **Highlights:**
 
-- **Added** — `geoleaf:position-share:status` is typed in the event map: the emitter's state
-  (`idle`, `waiting`, `sending`, `hidden`, `stopped`) and why, at each change and each accepted
-  sample; `GeoLeaf.PositionShare.getStatus()` returns it.
-- **Added** — `position-share` 1.2.0: a refusal code read inside a nested body
-  (`refusalCodePath`), the statuses that stop the emitter (`stopOnRefusalStatus`), a position
-  watch of its own (`positionSource: "watch"`), no identifier at all with `sendClientId: false`,
-  and the badge and notifications turned off independently (`showBadge`, `showMessages`).
-- **Added** — `GeoLeaf.GeoJSON.setLayerStyle` and `GeoLeaf.GeoJSON.removeLayer` are typed and
-  documented: `setLayerStyle` takes a flat style, not a style document.
+- **Added** — `@geoleaf-plugins/studio` 1.0.0: start or open a profile, edit its parameters,
+  layers and styles with a preview on the map, validate it, then download it as a zip or publish
+  it to the server the application reads it from. The draft stays in the browser.
+- **Fixed** — the profile schema requires the extent the map starts on, as the core always did:
+  a profile that passed validation could not boot without one.
+- **Fixed** — a sanitized SVG no longer carries a `style` attribute, so the page's CSP no longer
+  reports a violation for each drawing; its colours are kept as presentation attributes.
+- **Fixed** — Escape closes the dialog on top only. `table` 1.2.7 reads a column named by its
+  bare attribute.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.26.0 (2026-12-09) — a minor release of `@geoleaf/core`, published with
+`@geoleaf-plugins/position-share` 1.2.0: the sharing state for a host that shows it itself, and
+`GeoLeaf.GeoJSON.setLayerStyle` and `removeLayer` typed.
 
 Release v3.25.0 (2026-12-09) — a minor release of `@geoleaf/core`, published with
 `@geoleaf-plugins/table` 1.2.6: the join — a layer of outlines receives the values of a table

@@ -15,6 +15,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## `@geoleaf-plugins/connector` 1.7.2 - 2026-12-10
+
+Published without a core release: `@geoleaf/core` stays at 3.26.1.
+
+### Fixed
+
+- **`@geoleaf-plugins/connector` 1.7.2: on a touch screen, the sign-in buttons no longer keep the
+  hover tint.** A touch leaves `:hover` on the element touched last: after a wrong second-factor
+  code, « Validate » stayed in the hover colour on a phone, as if it were still pressed. Every
+  hover rule of the sign-in window and of the credential button now applies only to devices that
+  hover (`@media (hover: hover)`); keyboard focus rings are unchanged.
+
+---
+
 ## [3.26.1] - 2026-12-10
 
 ### Added

@@ -4,7 +4,7 @@ title: connector — l'authentification et l'injection de jeton
 plugin_id: connector
 package: "@geoleaf-plugins/connector"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: f59ffa03d
+verifie_contre: 918bb4e88
 date: 10 décembre 2026
 ---
 
@@ -13,7 +13,9 @@ date: 10 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/connector` ·
 **Code :** `packages/plugins/connector/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — connector 1.7.1. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
+> ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — connector 1.7.2. `918bb4e88` borne toutes les règles `:hover` de la fenêtre de connexion et du bouton d'identifiant à `@media (hover: hover)` : sur un écran tactile, le survol restait sur le bouton touché, et « Valider » gardait sa teinte après un code faux. Les anneaux `:focus-visible` restent hors du bloc ; garde `src/__tests__/hover-media.test.ts`. Le reste n'a pas été re-mesuré.
+
+> ⚠️ **Avant, connector 1.7.1.** `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Puis, le même jour** — sept correctifs de la recette finale, chacun vu rouge avant, puis
 > rejoués au geste sur `finale-full` (`p6-paire` 38/38, `p6-jeton` 37/37). `a81ed27d7` : un refus

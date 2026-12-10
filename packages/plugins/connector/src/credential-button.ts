@@ -51,9 +51,12 @@ const _BTN_CSS = `
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.gc-credential-btn:hover {
-  background: color-mix(in srgb, var(--gl-color-accent, #f97316) 15%, transparent);
-  color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+/* Bounded to devices that hover: on a touch screen :hover sticks to the last element touched. */
+@media (hover: hover) {
+  .gc-credential-btn:hover {
+    background: color-mix(in srgb, var(--gl-color-accent, #f97316) 15%, transparent);
+    color: var(--gl-color-accent-text, var(--gl-color-accent, #f97316));
+  }
 }
 .gc-credential-btn:focus-visible {
   outline: 2px solid var(--gl-color-focus-ring, #2684FF);

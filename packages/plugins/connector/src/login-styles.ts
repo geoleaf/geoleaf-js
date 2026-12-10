@@ -94,8 +94,12 @@ export const LOGIN_CSS = `
   cursor: pointer;
   transition: background 0.15s;
 }
-.gc-modal button[type="submit"]:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--gl-color-accent-hover, #2563eb);
+/* Hover rules are bounded to devices that hover: on a touch screen :hover sticks to the last
+   element touched, and a button kept its hover tint after a failed submit. */
+@media (hover: hover) {
+  .gc-modal button[type="submit"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--gl-color-accent-hover, #2563eb);
+  }
 }
 .gc-modal button[type="submit"]:disabled,
 .gc-modal button[type="submit"][aria-disabled="true"] {
@@ -126,9 +130,11 @@ export const LOGIN_CSS = `
   padding: 0;
   transition: background 0.15s, color 0.15s;
 }
-.gc-close:hover {
-  background: var(--gl-color-bg-surface-muted, #f3f4f6);
-  color: var(--gl-color-text-main, #111);
+@media (hover: hover) {
+  .gc-close:hover {
+    background: var(--gl-color-bg-surface-muted, #f3f4f6);
+    color: var(--gl-color-text-main, #111);
+  }
 }
 .gc-close:focus-visible {
   outline: 2px solid var(--gl-color-focus-ring, #2684FF);
@@ -152,7 +158,9 @@ export const LOGIN_CSS = `
   color: var(--gl-color-accent-text, var(--gl-color-accent, #3b82f6));
   text-decoration: none;
 }
-.gc-links a:hover { text-decoration: underline; }
+@media (hover: hover) {
+  .gc-links a:hover { text-decoration: underline; }
+}
 .gc-links a:focus-visible {
   outline: 2px solid var(--gl-color-focus-ring, #2684FF);
   outline-offset: 2px;
@@ -190,8 +198,10 @@ export const LOGIN_CSS = `
   font-size: 0.875rem;
   cursor: pointer;
 }
-.gc-restart:hover {
-  background: var(--gl-color-bg-surface-muted, #f3f4f6);
+@media (hover: hover) {
+  .gc-restart:hover {
+    background: var(--gl-color-bg-surface-muted, #f3f4f6);
+  }
 }
 .gc-restart:focus-visible {
   outline: 2px solid var(--gl-color-focus-ring, #2684FF);

@@ -79,6 +79,13 @@ const { alreadyPublished } = require("./lib/npm-registry.cjs");
 // published by hand through `publish-one.cjs` (`dist.attestations: null`), its trusted
 // publisher declared next, and only then did it enter this list: its next version goes
 // through the workflow, with provenance. A future new plugin follows the same order.
+//
+// ✅ **FOURTH WIDENING, 2026-12-10 — Mattieu's decision.** `studio` joins, **16 to 17**, in
+// the third widening's order: `studio@1.0.0` published by hand through `publish-one.cjs`, its
+// trusted publisher declared next. npmjs does not create a package without a version, so no
+// trusted publisher can precede the first one. The hand publication needs a terminal: npm
+// offers the security-key link only when stdin and stdout are TTYs, and otherwise fails in
+// `EOTP` asking for a code a security-key account cannot give (`script -q -c` provides one).
 const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/cog",
     "@geoleaf-plugins/connector",
@@ -94,6 +101,7 @@ const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/print",
     "@geoleaf-plugins/realtime-layer",
     "@geoleaf-plugins/routing",
+    "@geoleaf-plugins/studio",
     "@geoleaf-plugins/table",
     "@geoleaf-plugins/websocket",
 ];
