@@ -3,7 +3,7 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 1226690fa
+verifie_contre: 0daff5eef
 date: 10 décembre 2026
 ---
 
@@ -1698,6 +1698,16 @@ L'enrichisseur peut aussi GARDER ce qu'il lit (membre facultatif `keep`) : le ra
 ligne d'une couche l'appelle par `keepLayerDataOffline`, ré-exporté par le baril — une capacité en
 appelle une autre par le noyau, jamais directement. La jointure y range sa table, pour qu'une
 couche lue depuis son magasin joigne le même instantané que ses entités.
+
+**Les écritures de `GeoLeaf.Layers` passent aussi par l'enrichisseur (core 3.26.2).** `setData`,
+`mergeFeatures` et `addFeature` sont synchrones et le restent : `kernel/geojson/layers-join.ts`
+appelle d'abord `enrichLayerDataNow`, qui demande à l'enrichisseur son membre facultatif
+`enrichNow` — enrichir sur-le-champ, si tout ce qu'il lit est déjà en mémoire —, puis fait
+l'écriture. Sinon, l'écriture part sans enrichissement, `enrichLayerData` est appelé ensuite, et la
+couche est réécrite par `GeoJSONCore.updateLayerData` tant que le magasin tient encore les entités
+enrichies. Les raisons `replace` et `merge` s'ajoutent aux trois du chargeur ; `merge` ne publie
+pas de rapport. `patchFeature` et un appel direct à `GeoJSONCore.updateLayerData` n'enrichissent
+pas.
 
 **Un style peut déclarer des CLASSES au lieu de règles (core 3.25.0).** Un document de style qui
 porte un bloc `classes` (champ, méthode, nombre, couleurs) est résolu en `styleRules` ordinaires

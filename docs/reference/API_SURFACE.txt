@@ -2332,6 +2332,7 @@ CallSignature | GeoLeaf Core API.capabilities/join/classes-entry.resolveStyleCla
 CallSignature | GeoLeaf Core API.capabilities/join/join-capability.loadClassesEngine.loadClassesEngine | doc:89f4d677cc67
 CallSignature | GeoLeaf Core API.capabilities/join/join-capability.loadedJoinEngine.loadedJoinEngine | doc:71f243dc06ac
 CallSignature | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoin.enrichWithJoin | doc:b10e5407c087
+CallSignature | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoinNow.enrichWithJoinNow | doc:d7d19e1d8e1f
 CallSignature | GeoLeaf Core API.capabilities/join/join-engine-entry.keepJoinTableOffline.keepJoinTableOffline | doc:5c6fce2b5a0e
 CallSignature | GeoLeaf Core API.capabilities/join/join-engine.joinFeatures.joinFeatures | doc:d3a1ca33b276
 CallSignature | GeoLeaf Core API.capabilities/join/join-report.buildJoinReport.buildJoinReport | doc:c58c0d0f95cf
@@ -3059,7 +3060,7 @@ CallSignature | GeoLeaf Core API.contracts/introspection.contract.IIntrospection
 CallSignature | GeoLeaf Core API.contracts/introspection.contract.IIntrospectionAPI.getCapabilitySchema.getCapabilitySchema | doc:c9064660eb1b
 CallSignature | GeoLeaf Core API.contracts/introspection.contract.IIntrospectionAPI.getCapabilityStatus.getCapabilityStatus | doc:d5b2842ac2c6
 CallSignature | GeoLeaf Core API.contracts/introspection.contract.IIntrospectionAPI.getModuleSchema.getModuleSchema | doc:8bce7426dcbf
-CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.addFeature.addFeature | doc:3fc389730105
+CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.addFeature.addFeature | doc:fc4d85f938ac
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.clear.clear | doc:25aae4cf9dce
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.clearVisibleSubset.clearVisibleSubset | doc:a19868c75757
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.create.create | doc:9eedbb9235b5
@@ -3075,11 +3076,11 @@ CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.isEn
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.isUserOverridden.isUserOverridden | doc:28af83c32e42
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.isVisible.isVisible | doc:1a46adb341cf
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.listLayerIds.listLayerIds | doc:56bbd0c82850
-CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.mergeFeatures.mergeFeatures | doc:4d6fcf16dfbc
+CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.mergeFeatures.mergeFeatures | doc:43794b5f5708
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.patchFeature.patchFeature | doc:867fdd89ed3f
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.removeFeature.removeFeature | doc:6375d5838ec2
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.search.search | doc:4487b2f83193
-CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.setData.setData | doc:126087086f74
+CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.setData.setData | doc:376a6d81f4c9
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.setFeatureState.setFeatureState | doc:c677bdcfa4da
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.setVisibility.setVisibility | doc:f3ec26d32ebc
 CallSignature | GeoLeaf Core API.contracts/layer-data.contract.LayerDataApi.setVisibleSubset.setVisibleSubset | doc:b1f2ce1365ee
@@ -3855,6 +3856,8 @@ CallSignature | GeoLeaf Core API.kernel/geojson/layer-labels.resolveLayerLabelCo
 CallSignature | GeoLeaf Core API.kernel/geojson/layer-search.declaredSearchFields.declaredSearchFields | doc:0fea85ae6249
 CallSignature | GeoLeaf Core API.kernel/geojson/layer-search.hasSearchField.hasSearchField | doc:2b2d0fbbd8a5
 CallSignature | GeoLeaf Core API.kernel/geojson/layer-search.searchLayers.searchLayers | doc:ab7982edf49f
+CallSignature | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite | doc:e60831b23d0f
+CallSignature | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.write.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.kernel/geojson/layers-public-api.buildLayersPublicApi.buildLayersPublicApi | doc:575f76fddb4d
 CallSignature | GeoLeaf Core API.kernel/geojson/layers/zoom-range-sync.bindZoomRangeSync.bindZoomRangeSync | doc:32617e336a0f
 CallSignature | GeoLeaf Core API.kernel/geojson/loader/adapter-options.buildSingleLayerAdapterOptions.buildSingleLayerAdapterOptions | doc:25687c71963d
@@ -3866,6 +3869,7 @@ CallSignature | GeoLeaf Core API.kernel/geojson/loader/data-converter.DataConver
 CallSignature | GeoLeaf Core API.kernel/geojson/loader/data-converter.DataConverter.__type.convertZoneArrayToGeoJSON.convertZoneArrayToGeoJSON | doc:9833120fed1f
 CallSignature | GeoLeaf Core API.kernel/geojson/loader/data-mapping.applyDataMapping.applyDataMapping | doc:cd07ca47a36c
 CallSignature | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerData.enrichLayerData | doc:d11ba7d28ecb
+CallSignature | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerDataNow.enrichLayerDataNow | doc:6a4de8f1add9
 CallSignature | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.warnJoinNotApplied.warnJoinNotApplied | doc:0db26a0394ca
 CallSignature | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusterResolversLike.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions | doc:-
 CallSignature | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusterResolversLike.getClusteringStrategy.getClusteringStrategy | doc:-
@@ -4068,6 +4072,7 @@ CallSignature | GeoLeaf Core API.kernel/shared/edition-permissions.profileLayers
 CallSignature | GeoLeaf Core API.kernel/shared/layer-configs-state.getAllLayerConfigs.getAllLayerConfigs | doc:76dc326044f0
 CallSignature | GeoLeaf Core API.kernel/shared/layer-configs-state.setAllLayerConfigs.setAllLayerConfigs | doc:1d1c39cd9ba2
 CallSignature | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrich.enrich | doc:5ff940b97f29
+CallSignature | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrichNow.enrichNow | doc:1ef1bf4e030e
 CallSignature | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.keep.keep | doc:93183bc3918c
 CallSignature | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.keepLayerDataOffline.keepLayerDataOffline | doc:fc2b44fc3355
 CallSignature | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.layerDataEnricher.layerDataEnricher | doc:7c7766be5eaa
@@ -6082,6 +6087,7 @@ Function | GeoLeaf Core API.capabilities/join/classes-entry.resolveStyleClasses 
 Function | GeoLeaf Core API.capabilities/join/join-capability.loadClassesEngine | doc:-
 Function | GeoLeaf Core API.capabilities/join/join-capability.loadedJoinEngine | doc:-
 Function | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoin | doc:-
+Function | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoinNow | doc:-
 Function | GeoLeaf Core API.capabilities/join/join-engine-entry.keepJoinTableOffline | doc:-
 Function | GeoLeaf Core API.capabilities/join/join-engine.joinFeatures | doc:-
 Function | GeoLeaf Core API.capabilities/join/join-report.buildJoinReport | doc:-
@@ -6433,12 +6439,14 @@ Function | GeoLeaf Core API.kernel/geojson/layer-labels.resolveLayerLabelConfig 
 Function | GeoLeaf Core API.kernel/geojson/layer-search.declaredSearchFields | doc:-
 Function | GeoLeaf Core API.kernel/geojson/layer-search.hasSearchField | doc:-
 Function | GeoLeaf Core API.kernel/geojson/layer-search.searchLayers | doc:-
+Function | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite | doc:-
 Function | GeoLeaf Core API.kernel/geojson/layers-public-api.buildLayersPublicApi | doc:-
 Function | GeoLeaf Core API.kernel/geojson/layers/zoom-range-sync.bindZoomRangeSync | doc:-
 Function | GeoLeaf Core API.kernel/geojson/loader/adapter-options.buildSingleLayerAdapterOptions | doc:-
 Function | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.resolveClusteringNormalization | doc:-
 Function | GeoLeaf Core API.kernel/geojson/loader/data-mapping.applyDataMapping | doc:-
 Function | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerData | doc:-
+Function | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerDataNow | doc:-
 Function | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.warnJoinNotApplied | doc:-
 Function | GeoLeaf Core API.kernel/geojson/loader/ogc-api-loader.fetchOgcApiFeatures | doc:-
 Function | GeoLeaf Core API.kernel/geojson/loader/ogc-api-loader.setupAutoRefresh | doc:-
@@ -9266,6 +9274,7 @@ Method | GeoLeaf Core API.kernel/shared/drain-hooks-seam.DrainHooksContract.__ty
 Method | GeoLeaf Core API.kernel/shared/drain-hooks-seam.DrainHooksContract.__type._reset | doc:-
 Method | GeoLeaf Core API.kernel/shared/drain-hooks-seam.DrainHooksContract.__type.register | doc:-
 Method | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrich | doc:-
+Method | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrichNow | doc:-
 Method | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.keep | doc:-
 Method | GeoLeaf Core API.kernel/shared/legend-slot.LegendSink.isAvailable | doc:-
 Method | GeoLeaf Core API.kernel/shared/legend-slot.LegendSink.loadLayerLegend | doc:-
@@ -10513,6 +10522,7 @@ Module | GeoLeaf Core API.kernel/geojson/layer-config-manager | doc:-
 Module | GeoLeaf Core API.kernel/geojson/layer-focus | doc:-
 Module | GeoLeaf Core API.kernel/geojson/layer-labels | doc:-
 Module | GeoLeaf Core API.kernel/geojson/layer-search | doc:-
+Module | GeoLeaf Core API.kernel/geojson/layers-join | doc:-
 Module | GeoLeaf Core API.kernel/geojson/layers-public-api | doc:-
 Module | GeoLeaf Core API.kernel/geojson/layers/integration | doc:-
 Module | GeoLeaf Core API.kernel/geojson/layers/store | doc:-
@@ -13537,7 +13547,11 @@ Parameter | GeoLeaf Core API.capabilities/join/classes-entry.resolveStyleClasses
 Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoin.enrichWithJoin.data | doc:cd151b1f09d2
 Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoin.enrichWithJoin.def | doc:89591c058380
 Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoin.enrichWithJoin.layerId | doc:180c67d5afb0
-Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoin.enrichWithJoin.reason | doc:9935c315cf79
+Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoin.enrichWithJoin.reason | doc:ece7520fd4cb
+Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoinNow.enrichWithJoinNow.data | doc:f119a83c203d
+Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoinNow.enrichWithJoinNow.def | doc:89591c058380
+Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoinNow.enrichWithJoinNow.layerId | doc:180c67d5afb0
+Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.enrichWithJoinNow.enrichWithJoinNow.reason | doc:95b88847d5bf
 Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.keepJoinTableOffline.keepJoinTableOffline.def | doc:8ab45d09312d
 Parameter | GeoLeaf Core API.capabilities/join/join-engine-entry.keepJoinTableOffline.keepJoinTableOffline.layerId | doc:180c67d5afb0
 Parameter | GeoLeaf Core API.capabilities/join/join-engine.JoinableFeature.__index.key | doc:-
@@ -15427,6 +15441,11 @@ Parameter | GeoLeaf Core API.kernel/geojson/layer-search.hasSearchField.hasSearc
 Parameter | GeoLeaf Core API.kernel/geojson/layer-search.hasSearchField.hasSearchField.path | doc:c816fc911bf0
 Parameter | GeoLeaf Core API.kernel/geojson/layer-search.searchLayers.searchLayers.opts | doc:d2dc48ad7a74
 Parameter | GeoLeaf Core API.kernel/geojson/layer-search.searchLayers.searchLayers.query | doc:1ad7defe3eff
+Parameter | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.features | doc:148c82d3a0f4
+Parameter | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.layerId | doc:60ed5e7eb839
+Parameter | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.reason | doc:a8d0137165dd
+Parameter | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.write | doc:626bea79b884
+Parameter | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.write.__type.__type.features | doc:-
 Parameter | GeoLeaf Core API.kernel/geojson/layers/zoom-range-sync.bindZoomRangeSync.bindZoomRangeSync.map | doc:-
 Parameter | GeoLeaf Core API.kernel/geojson/loader/adapter-options.buildSingleLayerAdapterOptions.buildSingleLayerAdapterOptions.Log | doc:-
 Parameter | GeoLeaf Core API.kernel/geojson/loader/adapter-options.buildSingleLayerAdapterOptions.buildSingleLayerAdapterOptions.applyCluster | doc:-
@@ -15452,7 +15471,11 @@ Parameter | GeoLeaf Core API.kernel/geojson/loader/data-mapping.applyDataMapping
 Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerData.enrichLayerData.data | doc:90c54e0d465a
 Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerData.enrichLayerData.def | doc:703582d95450
 Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerData.enrichLayerData.layerId | doc:180c67d5afb0
-Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerData.enrichLayerData.reason | doc:9a943da42d81
+Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerData.enrichLayerData.reason | doc:caa28b3f59e3
+Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerDataNow.enrichLayerDataNow.data | doc:969e7f931518
+Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerDataNow.enrichLayerDataNow.def | doc:703582d95450
+Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerDataNow.enrichLayerDataNow.layerId | doc:180c67d5afb0
+Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.enrichLayerDataNow.enrichLayerDataNow.reason | doc:95b88847d5bf
 Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.warnJoinNotApplied.warnJoinNotApplied.def | doc:703582d95450
 Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.warnJoinNotApplied.warnJoinNotApplied.layerId | doc:180c67d5afb0
 Parameter | GeoLeaf Core API.kernel/geojson/loader/layer-enrichment.warnJoinNotApplied.warnJoinNotApplied.path | doc:bb4cdc42ccf2
@@ -15723,7 +15746,11 @@ Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.EnrichableLa
 Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrich.enrich.data | doc:94b0a362f002
 Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrich.enrich.def | doc:2987454b1dac
 Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrich.enrich.layerId | doc:180c67d5afb0
-Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrich.enrich.reason | doc:9a943da42d81
+Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrich.enrich.reason | doc:caa28b3f59e3
+Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrichNow.enrichNow.data | doc:32dd6d2d505a
+Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrichNow.enrichNow.def | doc:2987454b1dac
+Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrichNow.enrichNow.layerId | doc:180c67d5afb0
+Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.enrichNow.enrichNow.reason | doc:54099c92fdb4
 Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.keep.keep.def | doc:2987454b1dac
 Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataEnricher.keep.keep.layerId | doc:180c67d5afb0
 Parameter | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.keepLayerDataOffline.keepLayerDataOffline.def | doc:2987454b1dac
@@ -24481,7 +24508,7 @@ TypeAlias | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONGeometry | doc:
 TypeAlias | GeoLeaf Core API.kernel/geojson/loader/loader-types.TaxonomySymbolResolver | doc:7f15e7f171ff
 TypeAlias | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredFieldsProvider | doc:3c7793af51d0
 TypeAlias | GeoLeaf Core API.kernel/shared/drain-hooks-seam.BeforeDrainStep | doc:5f85a1332a7d
-TypeAlias | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataReason | doc:06ac5d9d01b0
+TypeAlias | GeoLeaf Core API.kernel/shared/layer-data-enricher-slot.LayerDataReason | doc:0fa19e4b0b5a
 TypeAlias | GeoLeaf Core API.kernel/shared/live-announcer.Politeness | doc:bd8989a862e6
 TypeAlias | GeoLeaf Core API.kernel/shared/session-reader-seam.SessionReader | doc:7dbcfad4a1dd
 TypeAlias | GeoLeaf Core API.lang/lang-fr.LangDict | doc:927c9c9af464
@@ -25681,6 +25708,7 @@ TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONLayerOptions.
 TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONStyle.hatch.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-utils.validateFeature.validateFeature.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/geojson-utils.validateFeatureCollection.validateFeatureCollection.__type | doc:-
+TypeLiteral | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.write.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/adapter-options.buildSingleLayerAdapterOptions.buildSingleLayerAdapterOptions.applyCluster.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/adapter-options.buildSingleLayerAdapterOptions.buildSingleLayerAdapterOptions.clusterResult.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/geojson/loader/data-converter.DataConverter.__type | doc:-
@@ -26021,6 +26049,7 @@ TypeParameter | GeoLeaf Core API.kernel/events/facade.Events.__type.on.on.K | do
 TypeParameter | GeoLeaf Core API.kernel/events/facade.Events.__type.once.once.K | doc:-
 TypeParameter | GeoLeaf Core API.kernel/events/facade.GeoLeafEventHandler.K | doc:-
 TypeParameter | GeoLeaf Core API.kernel/geojson/declared-fields.sampleFeatures.sampleFeatures.T | doc:-
+TypeParameter | GeoLeaf Core API.kernel/geojson/layers-join.joinOnWrite.joinOnWrite.F | doc:-
 TypeParameter | GeoLeaf Core API.kernel/geojson/loader/loader-types.UtilsModuleLike.mergeOptions.mergeOptions.T | doc:-
 TypeParameter | GeoLeaf Core API.utils/general/dom-helpers.domCreate.domCreate.K | doc:-
 TypeParameter | GeoLeaf Core API.utils/general/helpers-namespace.Helpers.__type.deepClone.__type.__type.T | doc:-

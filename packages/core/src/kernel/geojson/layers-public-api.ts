@@ -39,6 +39,7 @@ import type { GeoJSONFeature } from "./geojson-types.js";
 import { readFeaturePropId } from "./geojson-filter.js";
 import { searchLayers } from "./layer-search.js";
 import { focusFeature } from "./layer-focus.js";
+import { joinOnWrite } from "./layers-join.js";
 import type { LayerDataDiff } from "../../contracts/map-adapter.contract.js";
 import type { GeoLeafLayerUpdatedDetail } from "../../contracts/event-bus.contract.js";
 import type {
@@ -538,7 +539,10 @@ export function buildLayersPublicApi(): LayerDataApi {
         // (`GeoJSONShared.setLayerCollection`), not here.
 
         setData(layerId: string, features: GeoJSON.Feature[]): void {
-            writeBase(layerId, features as unknown as StoreFeature[]);
+            // A layer that declares a `join` receives its joined fields (`layers-join.ts`).
+            joinOnWrite(layerId, features as unknown as StoreFeature[], "replace", (list) =>
+                writeBase(layerId, list)
+            );
         },
 
         clear(layerId: string): void {
@@ -552,7 +556,8 @@ export function buildLayersPublicApi(): LayerDataApi {
         // says so by returning `false`.
 
         addFeature(layerId: string, feature: GeoJSON.Feature): void {
-            addFeatureImpl(layerId, feature);
+            const added = [feature as unknown as StoreFeature];
+            joinOnWrite(layerId, added, "merge", () => addFeatureImpl(layerId, feature));
             announce(layerId);
         },
 
@@ -610,7 +615,12 @@ export function buildLayersPublicApi(): LayerDataApi {
         // ── offline replay merge (dedup by id) ──
 
         mergeFeatures(layerId: string, features: readonly GeoJSON.Feature[]): void {
-            if (mergeFeaturesImpl(layerId, features)) announce(layerId);
+            const incoming = features as unknown as readonly StoreFeature[];
+            let diffed = false;
+            joinOnWrite(layerId, incoming, "merge", () => {
+                diffed = mergeFeaturesImpl(layerId, features);
+            });
+            if (diffed) announce(layerId);
         },
     };
 }

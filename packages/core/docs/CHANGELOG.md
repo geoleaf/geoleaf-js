@@ -15,6 +15,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.26.2] - 2026-12-10
+
+### Fixed
+
+- **`GeoLeaf.Layers.setData`, `mergeFeatures` and `addFeature` keep a layer's joined fields.**
+  The attribute join ran on the loader's paths only (load, re-read from the offline store, OGC
+  refresh): features written through the API reached the map without their joined fields, and a
+  style by classes on one of them drew every feature with its default rule. The table read at the
+  layer's load is now reused, and the features reach the map joined, in one write; when the table
+  is not read yet, they are written at once, then again once joined. `setData` publishes the
+  layer's join report again; `mergeFeatures` and `addFeature` leave it as it was. The three
+  members stay synchronous. `patchFeature` and `GeoJSONCore.updateLayerData` still do not join.
+
+---
+
 ## `@geoleaf-plugins/connector` 1.7.2 - 2026-12-10
 
 Published without a core release: `@geoleaf/core` stays at 3.26.1.

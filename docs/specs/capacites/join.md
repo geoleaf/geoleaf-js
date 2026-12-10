@@ -4,8 +4,8 @@ title: join — la jointure attributaire d'une table sans géométrie, et les st
 capability_id: join
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5ed14722d
-date: 08 décembre 2026
+verifie_contre: 0daff5eef
+date: 10 décembre 2026
 ---
 
 # join — la jointure attributaire d'une table sans géométrie, et les styles par classes
@@ -71,8 +71,9 @@ d'information, filtre, greffon `table`. Démonstration : le profil `profiles/sta
 - **Pas d'authentification** vers la source de la table : la requête part sans identifiants.
 - **Pas de symboles proportionnels** pour les effectifs : l'avertissement de représentation les
   désigne, la capacité ne les dessine pas.
-- **`GeoLeaf.Layers.setData` et `mergeFeatures` ne repassent pas par la jointure** : une collection
-  remplacée par l'API perd ses champs joints.
+- **`GeoLeaf.Layers.patchFeature` et `GeoJSONCore.updateLayerData` ne repassent pas par la
+  jointure** : un patch qui change la clé ne rejoint pas l'entité, et une collection écrite par
+  `updateLayerData` (le chemin des mises à jour temps réel) arrive sans ses champs joints.
 - **Une table servie sans en-tête CORS ne se lit pas** depuis le navigateur. Le rapport le dit sous
   la cause `network` : le navigateur ne laisse pas distinguer un refus CORS d'une panne réseau.
 
@@ -133,6 +134,7 @@ racine se lit sous `packages/core/__tests__/capabilities/join/`.
 | JN-15 | La table d'une couche jointe est disponible hors ligne quand la couche l'est                                                                                   | `offline-table.test.ts` ; E2E `e2e/125-join-table-follows-pull.spec.js`                                                                                                                                                                                                |
 | JN-16 | Des plafonds de taille (octets, lignes, colonnes, longueur de cellule) refusent une table trop grosse et le disent                                             | `table-fetch.test.ts`, `table-parse.test.ts`                                                                                                                                                                                                                           |
 | JN-17 | Aucune source ni fournisseur n'est nommé ou détecté dans la logique ; aucune correction implicite selon l'URL                                                  | `scripts/check-workshop-refs.cjs` (WREF) ; relecture                                                                                                                                                                                                                   |
+| JN-18 | Une couche écrite par `GeoLeaf.Layers.setData`, `mergeFeatures` ou `addFeature` garde ses champs joints, et ces membres restent synchrones                     | `packages/core/__tests__/geojson/layers-join-write.test.ts`                                                                                                                                                                                                            |
 
 ### Le déroulé d'une couche jointe
 
@@ -142,8 +144,12 @@ racine se lit sous `packages/core/__tests__/capabilities/join/`.
    rafraîchissement OGC. Les champs joints sont donc les mêmes quel que soit le chemin.
 2. Le premier appel charge le chunk de jointure (`join-engine-entry.ts`). Un profil sans `join` ne
    le charge jamais.
-3. La table est lue **une fois par chargement** de couche ; la relecture et le rafraîchissement la
-   réutilisent et ne refont que la jointure.
+3. La table est lue **une fois par chargement** de couche ; la relecture, le rafraîchissement et
+   les écritures de `GeoLeaf.Layers` la réutilisent et ne refont que la jointure. Une fois lue, elle
+   est aussi gardée analysée : `setData`, `mergeFeatures` et `addFeature` joignent les entités
+   **avant** de les écrire, en une seule écriture (`kernel/geojson/layers-join.ts`). Si elle n'est
+   pas encore lue, l'écriture part sans les champs joints, puis la couche est réécrite une fois
+   jointe — sauf si un appel suivant a remplacé ces entités entre-temps.
 4. Chaque champ déclaré est écrit sur **toutes** les entités — `null` faute de ligne, ou quand la
    table est illisible — avant le diagnostic de champs et avant le style.
 5. Le rapport est publié : événement `geoleaf:join:report`, une ligne de console, et la mémoire
@@ -245,14 +251,15 @@ Façade `api/geoleaf.join.ts`, implémentée par `public-api.ts`. Référence g�
 
 `geoleaf:join:report`, détail `JoinReport`, déclaré dans `GeoLeafEventMap`
 (`contracts/event-bus.contract.ts`). Émis à chaque jointure, y compris quand la table est
-illisible.
+illisible — sauf pour `mergeFeatures` et `addFeature`, qui ne joignent que les entités ajoutées :
+leurs comptes remplaceraient le rapport de la couche par une fraction de lui.
 
 ### Emplacements du noyau
 
-| Emplacement                                 | Rempli par   | Appelé par                                                                                           |
-| ------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
-| `kernel/shared/layer-data-enricher-slot.ts` | `install.ts` | le chargeur (trois chemins) ; le rapatriement hors ligne (`keep`)                                    |
-| `kernel/shared/style-classes-slot.ts`       | `install.ts` | premier chargement, sélecteur de style, application de thème ; la légende lit la dernière résolution |
+| Emplacement                                 | Rempli par   | Appelé par                                                                                                                                                   |
+| ------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kernel/shared/layer-data-enricher-slot.ts` | `install.ts` | le chargeur (trois chemins) ; les écritures de `GeoLeaf.Layers` (`enrichNow`, puis `enrich` si la table n'est pas lue) ; le rapatriement hors ligne (`keep`) |
+| `kernel/shared/style-classes-slot.ts`       | `install.ts` | premier chargement, sélecteur de style, application de thème ; la légende lit la dernière résolution                                                         |
 
 ---
 
@@ -297,19 +304,20 @@ code. Les fichiers de test sont sous `packages/core/__tests__/capabilities/join/
 
 ## Décisions de conception
 
-| Décision           | Retenue                                                              | Écartée, et pourquoi                                                                               |
-| ------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Placement          | Capacité chunk, deux emplacements du noyau                           | Dans le noyau : chaque bundle paierait le lecteur CSV ; en greffon : le core ne peut pas l'appeler |
-| Clé                | Toujours une chaîne                                                  | Conversion numérique : perte des zéros de tête                                                     |
-| Normalisation      | Déclarée, littérale                                                  | Expressions régulières (ReDoS) ; heuristiques implicites (correction fausse et invisible)          |
-| Doublons           | Refusés et listés                                                    | Choisir ou agréger en silence                                                                      |
-| Champs joints      | Nommés par le profil                                                 | Nommés par l'en-tête de la source : un renommage amont casserait le style                          |
-| Table illisible    | Couche affichée, rapport `table-unavailable`                         | Couche refusée : on perdrait les contours, qui sont justes                                         |
-| Rapport            | Toujours émis, non désactivable                                      | Optionnel : une jointure muette est une carte fausse et crédible                                   |
-| Classes            | Traduites en règles de style ordinaires                              | Un moteur de style propre : la légende et le moteur savent déjà lire des règles                    |
-| Calcul des classes | Second chunk de la capacité                                          | Dans le chunk de la jointure : un champ natif chargerait le lecteur CSV pour rien                  |
-| Absence en fiche   | `display.emptyText`, sur déclaration                                 | Toujours affichée : changerait la fiche de tout profil livré                                       |
-| Table hors ligne   | Rangée au rapatriement, lue d'abord par une couche `offline.enabled` | Rangée à la première lecture réseau : figerait la table d'une couche jamais rapatriée              |
+| Décision           | Retenue                                                                      | Écartée, et pourquoi                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Placement          | Capacité chunk, deux emplacements du noyau                                   | Dans le noyau : chaque bundle paierait le lecteur CSV ; en greffon : le core ne peut pas l'appeler                                                  |
+| Clé                | Toujours une chaîne                                                          | Conversion numérique : perte des zéros de tête                                                                                                      |
+| Normalisation      | Déclarée, littérale                                                          | Expressions régulières (ReDoS) ; heuristiques implicites (correction fausse et invisible)                                                           |
+| Doublons           | Refusés et listés                                                            | Choisir ou agréger en silence                                                                                                                       |
+| Champs joints      | Nommés par le profil                                                         | Nommés par l'en-tête de la source : un renommage amont casserait le style                                                                           |
+| Table illisible    | Couche affichée, rapport `table-unavailable`                                 | Couche refusée : on perdrait les contours, qui sont justes                                                                                          |
+| Rapport            | Toujours émis, non désactivable                                              | Optionnel : une jointure muette est une carte fausse et crédible                                                                                    |
+| Classes            | Traduites en règles de style ordinaires                                      | Un moteur de style propre : la légende et le moteur savent déjà lire des règles                                                                     |
+| Calcul des classes | Second chunk de la capacité                                                  | Dans le chunk de la jointure : un champ natif chargerait le lecteur CSV pour rien                                                                   |
+| Absence en fiche   | `display.emptyText`, sur déclaration                                         | Toujours affichée : changerait la fiche de tout profil livré                                                                                        |
+| Table hors ligne   | Rangée au rapatriement, lue d'abord par une couche `offline.enabled`         | Rangée à la première lecture réseau : figerait la table d'une couche jamais rapatriée                                                               |
+| Écritures de l'API | Jointes avant l'écriture, avec la table gardée analysée ; membres synchrones | `setData` asynchrone : signature publique changée ; écrire puis réécrire toujours : deux écritures, et un style par classes sans valeurs un instant |
 
 ---
 

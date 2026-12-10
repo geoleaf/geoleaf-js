@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "jointure-ecritures",
+    "scope": ["packages/core/src/kernel/geojson/layers-join.ts"],
+    "verdicts": {
+        "packages/core/src/kernel/geojson/layers-join.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La jointure sur les écritures de `GeoLeaf.Layers` (`setData`, `mergeFeatures`, `addFeature`) : jointes avant l'écriture quand la table est en mémoire, sinon réécrites une fois jointes",
+            "confidence": "haute",
+            "rationale": "Hors de `layers-public-api.ts` pour la même raison que `layer-search.ts` et `layer-focus.ts` : la façade reste une liste de délégations. Sous `kernel/geojson/` et non `loader/` : le chargeur n'écrit pas par l'API publique ; il appelle les deux fonctions de `loader/layer-enrichment.ts`, seul point d'entrée du noyau vers l'emplacement d'enrichissement. La garde « ne réécrit pas une collection remplacée entre-temps » est tenue par `layers-join-write.test.ts`, vue rougir sur sa mutation"
+        }
+    }
+}

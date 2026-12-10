@@ -429,14 +429,27 @@ export interface LayerDataApi {
      */
     create(def: LayerDefinition): Promise<CreatedLayer | null>;
 
-    /** Replaces a layer's base features, re-renders the source, and emits. */
+    /**
+     * Replaces a layer's base features, re-renders the source, and emits.
+     *
+     * On a layer that declares a `join`, the features receive their joined fields, written into
+     * them, and the layer's join report is published again. The table read at the layer's load
+     * is reused: the features reach the map joined, in one write. When that table is not read
+     * yet, the features are written at once without the joined fields, then written again once
+     * joined — unless a later call replaced them meanwhile. Since 3.26.2: the joined fields were
+     * lost before.
+     */
     setData(layerId: string, features: GeoJSON.Feature[]): void;
     /** Empties a layer (equivalent to `setData(layerId, [])`). */
     clear(layerId: string): void;
 
     // ── unit mutations (per-feature CRUD) ──
 
-    /** Appends one feature to the base dataset. */
+    /**
+     * Appends one feature to the base dataset. On a layer that declares a `join`, the feature
+     * receives its joined fields, as with {@link LayerDataApi.setData}, and the layer's join
+     * report is left as it was. Since 3.26.2.
+     */
     addFeature(layerId: string, feature: GeoJSON.Feature): void;
     /** Removes one feature by id; returns `true` when a feature was removed. */
     removeFeature(layerId: string, id: string | number): boolean;
@@ -502,6 +515,11 @@ export interface LayerDataApi {
 
     // ── offline replay merge (plugin-storage) — normalize-free, dedup by id ──
 
-    /** Upserts features into the base dataset, de-duplicated by id. */
+    /**
+     * Upserts features into the base dataset, de-duplicated by id. On a layer that declares a
+     * `join`, the incoming features receive their joined fields, as with
+     * {@link LayerDataApi.setData}; the layer's join report is left as it was, since its counts
+     * cover the whole layer. Since 3.26.2.
+     */
     mergeFeatures(layerId: string, features: readonly GeoJSON.Feature[]): void;
 }

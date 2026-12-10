@@ -12,8 +12,10 @@
  * Reached only through the capability declaration's `loader` (`join-capability.ts`), the first
  * time a layer that declares a `join` is prepared. A profile without a join never loads it.
  *
- * The table is read ONCE per layer load: a re-read from the offline store and an OGC refresh
- * reuse it and redo only the join, since a refresh brings new features, not a new table.
+ * The table is read ONCE per layer load: a re-read from the offline store, an OGC refresh and a
+ * write through `GeoLeaf.Layers` reuse it and redo only the join, since they bring new features,
+ * not a new table. Once read, it is also held parsed, so that the synchronous writes join without
+ * waiting (`enrichWithJoinNow`).
  *
  * A layer read from the offline store (`offline.enabled`) reads the table the last pull kept
  * (`table-keep.ts`) before the network: its joined fields come from the same snapshot as its
@@ -33,6 +35,9 @@ import { parseTable, type ParsedTable } from "./table-parse.js";
 const _EMPTY_TABLE: ParsedTable = { rows: [], rowsRead: 0, malformedRows: 0 };
 
 const _tables = new Map<string, { url: string; table: Promise<ParsedTable> }>();
+
+/** The tables of `_tables` that have been read, parsed — what a synchronous write joins with. */
+const _readTables = new Map<string, { url: string; table: ParsedTable }>();
 
 function _isText(value: unknown): value is string {
     return typeof value === "string" && value.length > 0;
@@ -77,11 +82,19 @@ function _table(
     const cached = _tables.get(layerId);
     if (cached && reason !== "load" && cached.url === decl.table.url) return cached.table;
     const table = _readTable(decl, _readsOffline(def));
-    _tables.set(layerId, { url: decl.table.url, table });
-    // A failed read is not kept: the next load or refresh tries again.
-    table.catch(() => {
-        if (_tables.get(layerId)?.table === table) _tables.delete(layerId);
-    });
+    const url = decl.table.url;
+    _tables.set(layerId, { url, table });
+    _readTables.delete(layerId);
+    table.then(
+        (parsed) => {
+            if (_tables.get(layerId)?.table === table)
+                _readTables.set(layerId, { url, table: parsed });
+        },
+        // A failed read is not kept: the next load or refresh tries again.
+        () => {
+            if (_tables.get(layerId)?.table === table) _tables.delete(layerId);
+        }
+    );
     return table;
 }
 
@@ -93,7 +106,8 @@ function _table(
  * @param data - The layer's prepared collection.
  * @param def - The layer's definition; its `join` block drives everything.
  * @param layerId - The layer's id.
- * @param reason - Which of the three ways the data came; only a load reads the table again.
+ * @param reason - Which way the data came; only a load reads the table again, and a `merge`
+ *   publishes no report.
  * @example
  * await enrichWithJoin(prepared, layerDef, "unemployment", "load");
  */
@@ -117,10 +131,61 @@ export async function enrichWithJoin(
         const cause = err instanceof JoinTableError ? err.failure : "format";
         Log.warn(`[GeoLeaf.Join] layer "${layerId}": ${(err as Error).message}`);
         joinFeatures(features, _EMPTY_TABLE, decl);
-        publishJoinReport(buildUnavailableReport(layerId, cause, features.length));
+        if (reason !== "merge") {
+            publishJoinReport(buildUnavailableReport(layerId, cause, features.length));
+        }
         return;
     }
-    publishJoinReport(buildJoinReport(layerId, table, joinFeatures(features, table, decl)));
+    _join(features, table, decl, layerId, reason);
+}
+
+/**
+ * Joins and publishes the report — except for a `merge`, whose features are only those added:
+ * their counts would replace the layer's report with a fraction of it.
+ */
+function _join(
+    features: JoinableFeature[],
+    table: ParsedTable,
+    decl: JoinDeclaration,
+    layerId: string,
+    reason: LayerDataReason
+): void {
+    const counts = joinFeatures(features, table, decl);
+    if (reason !== "merge") publishJoinReport(buildJoinReport(layerId, table, counts));
+}
+
+/**
+ * Joins a layer's table onto features about to be written, synchronously, when the table is
+ * already read and held parsed — the path of `GeoLeaf.Layers.setData`, `mergeFeatures` and
+ * `addFeature`. Touches nothing and returns `false` otherwise (table not read yet, being read
+ * again, read from another URL, or an incomplete declaration): the caller then joins through
+ * {@link enrichWithJoin}.
+ *
+ * A `replace` publishes the report of the new collection; a `merge` publishes none.
+ *
+ * @param data - The collection about to be written; its features are joined in place.
+ * @param def - The layer's definition; its `join` block drives everything.
+ * @param layerId - The layer's id.
+ * @param reason - `replace` for a whole collection, `merge` for added features.
+ * @returns Whether the features were joined.
+ * @example
+ * if (!enrichWithJoinNow({ features }, layerDef, "unemployment", "replace")) {
+ *     await enrichWithJoin({ features }, layerDef, "unemployment", "replace");
+ * }
+ */
+export function enrichWithJoinNow(
+    data: EnrichableLayerData,
+    def: Record<string, unknown>,
+    layerId: string,
+    reason: LayerDataReason
+): boolean {
+    const decl = def.join;
+    if (!_isDeclaration(decl)) return false;
+    const read = _readTables.get(layerId);
+    if (!read || read.url !== decl.table.url) return false;
+    const features = (Array.isArray(data.features) ? data.features : []) as JoinableFeature[];
+    _join(features, read.table, decl, layerId, reason);
+    return true;
 }
 
 /**
@@ -149,6 +214,7 @@ export async function keepJoinTableOffline(
         parseTable(text, decl, limits);
         if (!(await keepTable(decl.table.url, text))) return false;
         _tables.delete(layerId);
+        _readTables.delete(layerId);
         return true;
     } catch (err) {
         Log.warn(

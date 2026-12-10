@@ -40,6 +40,10 @@ const ENRICHER: LayerDataEnricher = {
         await CapabilityRegistry.ensureLoaded(JOIN_CAPABILITY.id);
         await loadedJoinEngine()?.enrichWithJoin(data, def, layerId, reason);
     },
+    enrichNow(data, def, layerId, reason) {
+        // Before the engine's load, no table can have been read: the caller falls back on `enrich`.
+        return loadedJoinEngine()?.enrichWithJoinNow(data, def, layerId, reason) ?? false;
+    },
     async keep(def, layerId) {
         // A layer without a join keeps nothing, and does not load the chunk to learn it.
         if (def.join === undefined) return false;
