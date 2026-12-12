@@ -143,9 +143,8 @@ describe("tabs mirror the profile tree", () => {
     it("lists the layers on the overview tab", () => {
         controller.load(addLayer("sites").apply(createEmptyDraft("demo")));
         clickTab(0, "layers");
-        expect([...parts.panel.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
-            "sites",
-        ]);
+        const labels = [...parts.panel.querySelectorAll(".gl-studio-order__label")];
+        expect(labels.map((label) => label.textContent)).toEqual(["sites"]);
     });
 
     it("removes a module from its tab", () => {

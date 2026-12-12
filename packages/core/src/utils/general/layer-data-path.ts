@@ -75,3 +75,26 @@ export function layerDataPath(config: LayerDataShape | null | undefined): string
             : DEFAULT_DATA_DIRECTORY;
     return `${directory}/${data.file}`;
 }
+
+/**
+ * The address a raster layer is drawn from — its `url`, its WMTS capabilities document, or its
+ * first tile template. The loaders read it only to know that the layer HAS a source: the layer
+ * itself is drawn from its whole `data.raster` block.
+ *
+ * @param raster - A layer's `data.raster` block, whatever its shape.
+ * @returns The address, or `null` when the block is absent or names none.
+ * @example
+ * rasterSourceAddress({ kind: "wms", url: "https://wms.example.org/wms", layers: "relief" });
+ * // "https://wms.example.org/wms"
+ * rasterSourceAddress(undefined); // null
+ */
+export function rasterSourceAddress(raster: unknown): string | null {
+    if (!raster || typeof raster !== "object") return null;
+    const r = raster as { url?: unknown; getCapabilitiesUrl?: unknown; tiles?: unknown };
+    if (typeof r.url === "string" && r.url) return r.url;
+    if (typeof r.getCapabilitiesUrl === "string" && r.getCapabilitiesUrl) {
+        return r.getCapabilitiesUrl;
+    }
+    const first: unknown = Array.isArray(r.tiles) ? (r.tiles as unknown[])[0] : undefined;
+    return typeof first === "string" && first ? first : null;
+}

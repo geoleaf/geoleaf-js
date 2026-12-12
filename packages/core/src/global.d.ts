@@ -838,6 +838,13 @@ declare global {
          */
         _VectorTiles?: typeof import("./capabilities/vector-tiles/vector-tiles.js").VectorTiles;
         /**
+         * `GeoLeaf._RasterLayer` — the raster-layer seam published by the `raster-layer`
+         * installer. Same mechanism as `_VectorTiles`: read back lazily by the GeoJSON loader,
+         * which refuses a `data.raster` layer by name when a build leaves the capability out,
+         * and by the layer manager's opacity slider.
+         */
+        _RasterLayer?: typeof import("./capabilities/raster-layer/raster-layer.js").RasterLayer;
+        /**
          * `GeoLeaf._Cluster` — the bag of PURE resolvers the `cluster` installer
          * publishes for the GeoJSON loader. Same mechanism as `_VectorTiles` just above,
          * and the same motive: a build that leaves the capability out has **no writer**,
@@ -1569,6 +1576,8 @@ declare global {
         Ws?: GeoLeafPluginApi<"Ws">;
         /** `@geoleaf-plugins/studio` — in-app profile editor. */
         Studio?: GeoLeafPluginApi<"Studio">;
+        /** `@geoleaf-plugins/spatial-join` — point counts and aggregates per polygon, written on the polygons (3.27.0). */
+        SpatialJoin?: GeoLeafPluginApi<"SpatialJoin">;
 
         /** @internal Service Worker registration (`kernel/storage/sw-register.ts`). */
 

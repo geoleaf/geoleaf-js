@@ -56,7 +56,7 @@
  * below — written once, read by the generator and by the guard.
  *
  * **Left out:** `branding`, `cluster`, `filter`, `geolocation`, `join`, `labels`,
- * `language-switcher`, `map-access`, `offline`, `profile-switcher`, `pwa`, `route`, `theme-palette`, `theme-selector`,
+ * `language-switcher`, `map-access`, `offline`, `profile-switcher`, `pwa`, `raster-layer`, `route`, `theme-palette`, `theme-selector`,
  * `theme-toggle`, `toast-renderer`, `vector-tiles`. Not one line
  * of them reaches the bundle — that is what the gate checks. `vector-tiles` is the clearest
  * illustration of why build-time composition beats a runtime flag: a whole body of MVT machinery

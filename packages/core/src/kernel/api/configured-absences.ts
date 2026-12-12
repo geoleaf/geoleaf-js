@@ -54,6 +54,7 @@ export const IN_CORE_CAPABILITY_IDS: readonly string[] = [
     "permalink",
     "profile-switcher",
     "pwa",
+    "raster-layer",
     "route",
     "scale",
     "taxonomy",

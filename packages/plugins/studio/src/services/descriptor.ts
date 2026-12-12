@@ -32,6 +32,11 @@ export interface Param {
     readonly max?: number;
     /** For a collection: an ordered `list`, or a `map` keyed by id. */
     readonly collection?: "list" | "map";
+    /**
+     * The values of its object's discriminant under which the schema accepts the key
+     * (`{ kind: ["wms"] }`); absent when it holds under every value.
+     */
+    readonly when?: Readonly<Record<string, readonly JsonValue[]>>;
     readonly help: string;
     /** The inventory status: `used`, `partial`, `legacy`, `dead`… */
     readonly status: string;
@@ -114,6 +119,36 @@ export function entryFor(descriptor: Descriptor, path: string): FileEntry | null
  */
 export function pointerOf(key: string): string {
     return formatPointer(key.split("."));
+}
+
+/**
+ * Whether a key's `when` condition holds for a file's content: the value of each discriminant it
+ * names — read at the nearest object on the key's path that carries it — is one it accepts. A key
+ * without a condition always holds; a discriminant absent from the file holds nothing.
+ *
+ * @param param - The key.
+ * @param params - The file's parameters, where the discriminant is found.
+ * @param read - Reads a value of the file by pointer.
+ * @returns `true` when the form should offer the key.
+ * @example
+ * // data.raster.layers is accepted under `kind: "wms"` only
+ * whenHolds(layersParam, params, () => "wms"); // true
+ */
+export function whenHolds(
+    param: Param,
+    params: readonly Param[],
+    read: (pointer: string) => JsonValue | undefined
+): boolean {
+    if (!param.when) return true;
+    const path = param.key.split(".");
+    return Object.entries(param.when).every(([name, values]) => {
+        for (let i = path.length - 1; i > 0; i--) {
+            const key = [...path.slice(0, i), name].join(".");
+            if (params.some((p) => p.key === key))
+                return values.includes(read(pointerOf(key)) ?? null);
+        }
+        return false;
+    });
 }
 
 /**

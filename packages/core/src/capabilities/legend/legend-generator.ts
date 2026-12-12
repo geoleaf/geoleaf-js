@@ -33,6 +33,8 @@ import { DEFAULT_FEATURE_COLOR } from "../../utils/constants/constants.js";
 // where it paints none today, under an id `<use href="#…">` cannot resolve.
 import { resolveCategoryEntry, resolveCategoryKey } from "../taxonomy/resolver.js";
 import { LEGEND_TAXONOMY_REF } from "./constants.js";
+import { proportionalLegendSection } from "./legend-proportional.js";
+import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
 import type {
     LegendData,
     LegendItemData,
@@ -546,6 +548,12 @@ function generateLegendFromStyle(
             title: styleData.legendSectionTitle ?? "",
             items,
         });
+    }
+    // Proportional symbols get their own section, beside the fill's — lines draw none.
+    const proportional = styleData.proportional as ResolvedProportional | undefined;
+    if (typeof proportional?.maxValue === "number" && geometryType !== "line") {
+        const section = proportionalLegendSection(proportional);
+        if (section) legendData.sections.push(section);
     }
 
     return legendData;

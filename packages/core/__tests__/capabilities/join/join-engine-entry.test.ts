@@ -7,7 +7,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { JoinDeclaration, JoinReport } from "../../../src/contracts/join.contract.js";
-import { enrichWithJoin } from "../../../src/capabilities/join/join-engine-entry.js";
+import {
+    enrichWithJoin,
+    enrichWithJoinNow,
+} from "../../../src/capabilities/join/join-engine-entry.js";
 import { readJoinReport } from "../../../src/capabilities/join/report-store.js";
 import { Join } from "../../../src/api/geoleaf.join.js";
 import { Log } from "../../../src/utils/log/index.js";
@@ -177,5 +180,123 @@ describe("enrichWithJoin — a table that does not read never blocks the layer",
         const decl = { ...DECL, table: { ...DECL.table, limits: { maxRows: 2 } } };
         await enrichWithJoin(collection("1"), { join: decl }, id, "load");
         expect(reports[0]).toMatchObject({ status: "table-unavailable", cause: "limit" });
+    });
+});
+
+describe("enrichWithJoin — a declared correspondence table", () => {
+    const RECODE_URL = "https://example.test/recode.csv";
+    const RECODED: JoinDeclaration = {
+        ...DECL,
+        recode: { table: { url: RECODE_URL, format: "csv" }, from: "OLD", to: "NEW" },
+    };
+
+    /** The table of the new vintage, and the correspondence table, routed by URL. */
+    function route(recode: () => Response | Promise<Response>) {
+        fetchMock.mockImplementation(async (input) =>
+            String(input) === RECODE_URL ? recode() : new Response("GEO,VAL\nB1,10\nB2,20\n")
+        );
+    }
+
+    const recodeCalls = () => fetchMock.mock.calls.filter(([url]) => String(url) === RECODE_URL);
+
+    it("🛑 reads it beside the table: a whole vintage gap joins, and the report counts it", async () => {
+        route(() => new Response("OLD,NEW\nA1,B1\nA2,B2\n"));
+        const data = collection("A1", "A2");
+
+        await enrichWithJoin(data, { join: RECODED }, id, "load");
+
+        expect(rates(data)).toEqual([10, 20]);
+        expect(reports[0]).toMatchObject({
+            status: "complete",
+            recode: { status: "applied", rowsRead: 2, recoded: 2 },
+        });
+    });
+
+    it("🛑 a correspondence table that does not read: the join goes on, and says why", async () => {
+        const warn = vi.spyOn(Log, "warn");
+        route(() => new Response("", { status: 404 }));
+        const data = collection("A1", "B2");
+
+        await enrichWithJoin(data, { join: RECODED }, id, "load");
+
+        expect(rates(data)).toEqual([null, 20]);
+        expect(reports[0]).toMatchObject({
+            status: "partial",
+            recode: { status: "unavailable", cause: "http-status", recoded: 0 },
+        });
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining("recode table unavailable (http-status)"),
+            expect.anything()
+        );
+    });
+
+    it("warns even when every feature joined without it: the next vintage may need it", async () => {
+        const warn = vi.spyOn(Log, "warn");
+        route(() => Promise.reject(new TypeError("Failed to fetch")));
+        await enrichWithJoin(collection("B1"), { join: RECODED }, id, "load");
+        expect(reports[0]).toMatchObject({ status: "complete", recode: { cause: "network" } });
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("complete"), expect.anything());
+    });
+
+    it("reads it again on the next refresh after a failure — a failure is not kept", async () => {
+        route(() => new Response("", { status: 503 }));
+        await enrichWithJoin(collection("A1"), { join: RECODED }, id, "load");
+        route(() => new Response("OLD,NEW\nA1,B1\n"));
+        const data = collection("A1");
+        await enrichWithJoin(data, { join: RECODED }, id, "refresh");
+        expect(recodeCalls()).toHaveLength(2);
+        expect(rates(data)).toEqual([10]);
+    });
+
+    it("re-uses it, like the table, on a refresh after a read that succeeded", async () => {
+        route(() => new Response("OLD,NEW\nA1,B1\n"));
+        await enrichWithJoin(collection("A1"), { join: RECODED }, id, "load");
+        await enrichWithJoin(collection("A1"), { join: RECODED }, id, "refresh");
+        expect(recodeCalls()).toHaveLength(1);
+    });
+
+    it("joins a synchronous write through it, once both tables are held", async () => {
+        route(() => new Response("OLD,NEW\nA1,B1\n"));
+        await enrichWithJoin(collection("A1"), { join: RECODED }, id, "load");
+        const written = collection("A1", "B2");
+        expect(enrichWithJoinNow(written, { join: RECODED }, id, "replace")).toBe(true);
+        expect(rates(written)).toEqual([10, 20]);
+    });
+
+    it("does not join a synchronous write held for another correspondence table", async () => {
+        route(() => new Response("OLD,NEW\nA1,B1\n"));
+        await enrichWithJoin(collection("A1"), { join: RECODED }, id, "load");
+        const other = {
+            ...RECODED,
+            recode: {
+                ...RECODED.recode!,
+                table: { url: "https://example.test/other.csv", format: "csv" as const },
+            },
+        };
+        expect(enrichWithJoinNow(collection("A1"), { join: other }, id, "replace")).toBe(false);
+        expect(enrichWithJoinNow(collection("A1"), { join: DECL }, id, "replace")).toBe(false);
+    });
+
+    it("an incomplete recode block is reported as unavailable, never thrown", async () => {
+        route(() => new Response("OLD,NEW\nA1,B1\n"));
+        const decl = {
+            ...DECL,
+            recode: { table: { url: RECODE_URL } },
+        } as unknown as JoinDeclaration;
+        await enrichWithJoin(collection("B1"), { join: decl }, id, "load");
+        expect(recodeCalls()).toHaveLength(0);
+        expect(reports[0]).toMatchObject({
+            status: "complete",
+            recode: { status: "unavailable", cause: "format" },
+        });
+    });
+
+    it("a correspondence table without its columns gives `missing-columns`", async () => {
+        route(() => new Response("FROM,TO\nA1,B1\n"));
+        await enrichWithJoin(collection("A1"), { join: RECODED }, id, "load");
+        expect(reports[0]).toMatchObject({
+            status: "empty",
+            recode: { status: "unavailable", cause: "missing-columns" },
+        });
     });
 });

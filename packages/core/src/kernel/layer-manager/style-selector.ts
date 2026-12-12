@@ -16,6 +16,7 @@ import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { availableLegend } from "../shared/legend-slot.js";
 import { reconcileStyleFields } from "../geojson/field-reconciliation.js";
 import { withLoadedResultClasses } from "../geojson/loader/style-classes.js";
+import { syncLayerZoomRange } from "../geojson/layers/zoom-range-sync.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { Log } from "../../utils/log/index.js";
 
@@ -72,6 +73,9 @@ function _applyStyleResult(
         registered.currentStyle = res.styleData;
         registered.currentStyleMetadata = res.metadata;
     }
+    // The switched style may declare another scale window: re-push the native range from
+    // the document just restored — the latitude watcher alone would never see it.
+    syncLayerZoomRange(layerId);
     const GeoLeaf = getGeoLeaf();
     (GeoLeaf?.Labels as LabelsLike | undefined)?.initializeLayerLabels?.(layerId);
     (GeoLeaf?._LabelButtonManager as LabelButtonManagerLike | undefined)?.syncImmediate?.(layerId);

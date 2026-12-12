@@ -23,6 +23,7 @@ import type { Notice } from "../services/import.js";
 
 import { actionButton, labelWith, textEl as text } from "./dom.js";
 import { renderInspector } from "./inspector.js";
+import type { ReadService } from "./service-picks.js";
 import { renderSourceForm, type SourceAction } from "./source-form.js";
 
 /** The outcome of the last import, shown where it was asked for. */
@@ -50,6 +51,8 @@ export interface DataTabView {
     readonly realtimeReport?: ImportReport | null;
     /** Whether a connection test is running. */
     readonly sourceBusy: boolean;
+    /** The service read last for the layer's raster source, offered to pick from. */
+    readonly rasterService?: ReadService | null;
     /**
      * The extent of this layer's data, when the profile's map starts on a view that shows none of
      * it — the tab then offers to start the map there.
@@ -120,6 +123,7 @@ export function renderDataTab(
             report: view.sourceReport,
             realtimeReport: view.realtimeReport ?? null,
             busy: view.sourceBusy,
+            rasterService: view.rasterService ?? null,
         },
         onSource
     );
@@ -204,11 +208,18 @@ function sourceTarget(config: JsonObject, kind: string): string {
             return nested(data.ogcApi, "url");
         case "vectorTiles":
             return nested(data.vectorTiles, "tilesUrl");
+        case "raster": {
+            // The address each kind reads: a template, a service, a capabilities document, an image.
+            const raster = data.raster as JsonObject;
+            const tiles = Array.isArray(raster.tiles) ? pick(raster.tiles[0]) : "";
+            return pick(raster.url) || pick(raster.getCapabilitiesUrl) || tiles;
+        }
         default:
             return "";
     }
 }
 
+/** What a file picker shows and does. */
 interface ImportFormOptions {
     readonly id: string;
     readonly labelKey: string;
@@ -223,8 +234,12 @@ interface ImportFormOptions {
  * A file picker that also takes a dropped file, with its help and the last outcome. An error is
  * tied to the input (`aria-describedby`, `aria-invalid`); the outcome is also announced by the
  * controller, so it is heard where it is not seen.
+ *
+ * @param panel - The panel to append to.
+ * @param options - What the picker accepts, says and does.
+ * @returns The file input.
  */
-function importForm(panel: HTMLElement, options: ImportFormOptions): HTMLInputElement {
+export function importForm(panel: HTMLElement, options: ImportFormOptions): HTMLInputElement {
     const zone = createEl("div", "gl-studio-drop");
     const label = text("label", "gl-studio-drop__label", labelWith(options.labelKey));
     label.setAttribute("for", options.id);

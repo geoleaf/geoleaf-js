@@ -211,8 +211,47 @@ export interface GeoLeafStyleOptions {
     lineCap?: string;
     /** SVG `stroke-linejoin` value (`"miter"`, `"round"`, `"bevel"`). */
     lineJoin?: string;
+    /**
+     * Proportional symbols drawn over the layer, already resolved on its loaded values. The
+     * kernel sets it from a style document's `proportional` block; absent, the layer draws none.
+     */
+    proportional?: ResolvedProportional;
     /** Forward-compatibility escape hatch for engine-specific options. */
     [key: string]: unknown;
+}
+
+/**
+ * Proportional symbols, as a style document's `proportional` block declares them: one circle
+ * per feature, whose AREA is proportional to a numeric field — the radius grows with the square
+ * root of the value, so a value four times as large draws a radius twice as large. A polygon's
+ * circle stands on a point inside it; a point's circle stands on the point; lines draw none.
+ */
+export interface ProportionalDeclaration {
+    /** The numeric field the circles size. A feature without a finite positive value draws none. */
+    field: string;
+    /** Radius, in pixels, of the circle of the largest value. 2 to 80. */
+    maxRadius: number;
+    /** Smallest radius drawn, in pixels, so a small value stays visible. Default: 0. */
+    minRadius?: number;
+    /**
+     * The value drawn at `maxRadius`. Default: the largest value loaded when the style is
+     * applied. Declared, it keeps the same scale whatever the data loaded.
+     */
+    maxValue?: number;
+    /** Hex fill colour of the circles. Default: a neutral blue. */
+    fillColor?: string;
+    /** Fill opacity, 0 to 1. Default: 0.6, so the shape under it stays readable. */
+    fillOpacity?: number;
+    /** Hex colour of the circles' outline. Default: white. */
+    strokeColor?: string;
+    /** Width of the outline, in pixels, 0 to 10. Default: 1. */
+    strokeWidth?: number;
+}
+
+/** A {@link ProportionalDeclaration} whose `maxValue` is known — declared or computed. */
+export interface ResolvedProportional extends ProportionalDeclaration {
+    /** The value drawn at `maxRadius`. */
+    maxValue: number;
 }
 
 // ─── Marker & popup options ───────────────────────────────────────────────────

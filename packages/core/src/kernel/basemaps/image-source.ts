@@ -66,12 +66,16 @@ function _validateCoordinates(
  * @param definition - Basemap config with `imageSource.url` and `imageSource.coordinates`.
  * @param sourceId - Source ID to use.
  * @param layerId - Layer ID to use.
+ * @param extraProtocols - Schemes accepted beside http, https and data, e.g. `"geoleaf-cog:"`.
+ *   None by default: a basemap names an image by an address; a raster layer passes the
+ *   protocol a plugin registered with the engine (see `kernel/basemaps/raster-source.ts`).
  * @returns Source and layer specs, or null if the definition is invalid.
  */
 export function buildImageSourceSpec(
     definition: BasemapDefinition,
     sourceId: string,
-    layerId: string
+    layerId: string,
+    extraProtocols: readonly string[] = []
 ): { sourceSpec: Record<string, unknown>; layerSpec: Record<string, unknown> } | null {
     const config = definition?.imageSource;
 
@@ -81,7 +85,7 @@ export function buildImageSourceSpec(
     }
 
     // Security: validate URL before use
-    const safeUrl = validateUrl(config.url, ["http:", "https:", "data:"]);
+    const safeUrl = validateUrl(config.url, ["http:", "https:", "data:", ...extraProtocols]);
     if (!safeUrl) {
         Log.error("[GeoLeaf.ImageSource] Invalid or unsafe imageSource.url:", config.url);
         return null;

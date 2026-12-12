@@ -550,6 +550,50 @@ permet de surcharger n'importe quel champ ») :
 | 72b | `data.headers`                    | object    | —                               | En-têtes HTTP (source `dataUrl`) | En-têtes HTTP statiques ajoutés à la requête d'une source GeoJSON distante `data.dataUrl` — typiquement la négociation de contenu `{ "Accept": "application/geo+json" }` pour un endpoint PostGIS/PostgREST. Quand ce paramètre est défini, la couche est chargée sur le thread principal (le web worker ne relaie pas ces en-têtes) ; l'authentification (Bearer) reste centralisée dans le plugin Connector, qui s'ajoute par-dessus.                                                                                                                                                                                                                                                                                 |
 | 72c | `inlineData.features`             | array     | —                               | Couche née vide                  | Clé `inlineData` à la racine du fichier de couche, **hors** du bloc `data`. Collection vide `{ "type": "FeatureCollection", "features": [] }` : la couche existe dès le démarrage, sans requête, et l'application écrit ses entités avec `GeoLeaf.Layers.setData`. **Vide seulement** — une collection qui porte des entités est refusée par le schéma : des données ne se figent pas dans un profil (`data.file` ou `dataFile` existent pour cela) ; une charge se passe à l'exécution (`GeoLeaf.Layers.create`). Depuis 3.20.3.                                                                                                                                                                                       |
 
+#### 7.2.1 Couche raster (`data.raster`)
+
+Une couche dont le bloc `data` porte `raster` est une **image** — tuiles XYZ, WMS, WMTS, ou image
+géoréférencée par ses quatre coins — dessinée **à son rang** (`zIndex`) parmi les couches de
+données, et non sous elles comme un fond de carte. Elle a sa ligne au gestionnaire de couches,
+avec un curseur d'opacité ; les thèmes l'allument et l'éteignent comme une autre ; la légende
+montre l'image de `legendUrl` (ou, sur une source WMS, `"auto"` demande `GetLegendGraphic`) ; un
+changement de fond la garde à sa place. Elle ne porte aucune entité : ni popup, ni filtre, ni
+table, ni étiquette, et le schéma refuse à côté d'elle `styles`, `join`, `cluster`, `table` et
+`write`.
+
+Chaque clé, son défaut et le code qui la lit sont dans l'inventaire
+(`docs/reference/inventaire_config_parametres.md`, famille B5, `data.raster.*`) ; le comportement,
+dans [`specs/capacites/raster-layer.md`](../specs/capacites/raster-layer.md). Trois refus du schéma
+portent une décision : `offline` sur une `image` (aucune tuile à préparer), `legendUrl: "auto"`
+hors WMS, et `offline: true` sans `offlineBounds`.
+
+<!-- geoleaf:docs:schema layer-config -->
+
+```json
+{
+    "id": "relief_estompage",
+    "label": "Relief (estompage)",
+    "zIndex": 61,
+    "data": {
+        "raster": {
+            "kind": "wms",
+            "url": "https://data.geopf.fr/wms-r/wms",
+            "layers": "ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW",
+            "format": "image/png",
+            "transparent": true,
+            "opacity": 0.45,
+            "attribution": "IGN — Géoplateforme",
+            "legendUrl": "profiles/statistiques/layers/relief_estompage/legend.svg"
+        }
+    }
+}
+```
+
+⚠️ Préparée hors ligne (`offline: true`), une source tuilée l'est dans l'emprise `offlineBounds`,
+entre `cacheMinZoom` et `cacheMaxZoom`, à l'adresse exacte que la carte demande. Une image issue
+d'un greffon (Cloud Optimized GeoTIFF) se crée par `GeoLeaf.Layers.create` avec une source
+`kind: "image"` : voir le README du greffon `cog`.
+
 ### 7.3 Section `styles`
 
 | #   | Paramètre                  | Type   | Défaut     | Description           | Description longue                                                                                                                                                                                                 |
@@ -683,6 +727,7 @@ une erreur de schéma, jamais une option ignorée.
 | `join.where`  | **Quelles lignes garder**, par égalité sur des colonnes de dimension, avant la jointure. Indispensable pour une table longue (une ligne par territoire, mesure et période)                        |
 | `join.keys`   | **Comment rapprocher les formes de code**, par côté : `stripPrefix`, `padStart`, `case`, `unwrap`, `ignore`. Seuls les espaces en tête et en fin sont retirés sans déclaration                    |
 | `join.fields` | **Quoi ajouter** : nom du champ (celui du profil, jamais l'en-tête de la source) → `column`, `type` (`number` ou `string`), `kind` (`rate` ou `count`)                                            |
+| `join.recode` | **Codes d'un autre millésime** : une table de correspondance (`table`, `from`, `to`) qui réécrit les codes d'un côté (`apply` : `feature` par défaut, ou `table`) — voir plus bas                 |
 
 Chaque clé, son type et son défaut : inventaire des paramètres (`join.*`).
 
@@ -703,6 +748,57 @@ les lignes sans entité, les clés en double et les cellules illisibles, avec un
 > vaut `null`, et le rapport nomme la cause (`url`, `network`, `http-status`, `format`,
 > `missing-columns`, `limit`). Une source sans en-tête CORS se lit comme une panne réseau : le
 > navigateur ne permet pas de les distinguer.
+
+#### Codes d'un autre millésime — `join.recode`
+
+Une commune fusionnée, un code renuméroté : les contours d'une année et la table d'une autre ne
+portent plus les mêmes codes, et le rapport le dit `partial` — ou `empty` quand toute la
+nomenclature a changé. `join.recode` déclare une **table de correspondance**, fournie par
+l'intégrateur et lue comme la table (mêmes clés que `join.table`, sauf `decimal`) : chaque ligne
+réécrit un code de la colonne `from` en celui de la colonne `to`.
+
+```json
+{
+    "id": "population-communes",
+    "data": { "dataUrl": "https://exemple.tld/communes-2024.geojson" },
+    "join": {
+        "table": { "url": "https://exemple.tld/population-2026.csv", "format": "csv" },
+        "on": { "feature": "code", "table": "CODE" },
+        "fields": {
+            "taux_croissance": { "column": "CROISSANCE", "type": "number", "kind": "rate" }
+        },
+        "recode": {
+            "table": { "url": "https://exemple.tld/passage-2024-2026.csv", "format": "csv" },
+            "from": "CODE_2024",
+            "to": "CODE_2026",
+            "apply": "feature"
+        }
+    }
+}
+```
+
+- **Un seul côté est réécrit**, après la normalisation des clés (`join.keys`) : `feature` (par
+  défaut) quand les contours portent les anciens codes, `table` quand c'est la table. Un code de
+  `from` se normalise par la règle du côté réécrit, un code de `to` par celle de l'autre côté.
+- **Correspondance exacte**, jamais de motif. Une ligne dont les deux codes sont égaux ne réécrit
+  rien : une table de passage publiée liste ainsi tous les codes inchangés.
+- **Ce qui ferait deviner est refusé et listé** (`recode.refused`), jamais appliqué : un code
+  associé à deux cibles différentes (une scission), une cible elle-même réécrite (une chaîne, un
+  cycle).
+- **Le rapport porte un bloc `recode`** : `status` (`applied` ou `unavailable`), `cause`,
+  `rowsRead`, `recoded` (clés réécrites), `notInTable` (clés que la table ne nomme nulle part —
+  normal si elle ne liste que les codes changés), `refused`, `sharedRows`.
+
+> ⚠️ **Une fusion côté `feature` copie les valeurs.** Chaque ancien contour reçoit la ligne du
+> territoire fusionné : un taux reste juste, un **effectif est compté autant de fois** qu'il y a
+> d'anciens contours. Le rapport compte ces entités (`recode.sharedRows`). Côté `table`, les
+> anciennes lignes se rejoignent en doublons, refusés : rien n'est joint pour ce territoire, et le
+> rapport le dit.
+>
+> ⚠️ **Une table de correspondance illisible n'arrête pas la jointure** : aucune clé n'est
+> réécrite, la jointure se fait sur les codes tels quels, et le rapport le dit
+> (`recode.status: "unavailable"`, `recode.cause`) — en avertissement, même si tout s'est joint.
+> Une couche `offline.enabled` range les deux tables au rapatriement.
 
 #### Première carte jointe, pas à pas
 
@@ -733,7 +829,8 @@ départements) ; ses fichiers servent de modèle. Ses sources et leurs licences 
 9. **Lire le rapport**, dans la console ou par `GeoLeaf.Join.getReport("<couche>")`. `partial` est
    normal quand la table ou les contours couvrent plus que l'autre (agrégats, outre-mer) : lire
    les échantillons des deux côtés. `empty` veut presque toujours dire deux formes de code
-   différentes : comparer `featuresWithoutRow.sample` et `rowsWithoutFeature.sample`.
+   différentes : comparer `featuresWithoutRow.sample` et `rowsWithoutFeature.sample`. Si ce sont
+   deux millésimes de codes, et non deux formes, c'est `join.recode` qui les rapproche.
 
 > ⚠️ **Lire une source en direct** (`"url": "https://…"`) suppose qu'elle envoie l'en-tête CORS
 > `Access-Control-Allow-Origin` : sans lui, le navigateur refuse la lecture et le rapport dit
@@ -779,6 +876,10 @@ départements) ; ses fichiers servent de modèle. Ses sources et leurs licences 
 | 113 | `scaleConfig.minScale` | number/null | Vue la plus large autorisée | Dénominateur au-delà duquel la couche est masquée parce qu'on a **trop dézoomé** — c'est le **plus grand** des deux nombres. Ex. `9222148` : la couche disparaît dès qu'on dézoome au-delà de 1:9 222 148. `null` ou `0` = pas de limite. Sert à masquer les couches détaillées en vue globale (ex. masquer les villes en zoom continental).         |
 | 114 | `scaleConfig.maxScale` | number/null | Vue la plus rapprochée      | Dénominateur en deçà duquel la couche est masquée parce qu'on a **trop zoomé** — c'est le **plus petit** des deux nombres. Ex. `2252` : la couche disparaît dès qu'on zoome en deçà de 1:2 252. `null` ou `0` = pas de limite. Sert à masquer les couches à petite échelle en vue rue (ex. masquer les frontières de pays).                          |
 | —   | ~~`layerScale.*`~~     | —           | **Supprimé en v3.0.0 (S3)** | Remplacé par `zoomConfig`, lui-même **remplacé par `scaleConfig` en v3.1.0** (le nom `minZoom`/`maxZoom` annonçait des niveaux de zoom alors que le moteur lisait des dénominateurs — 18 couches en ont été masquées ~3 mois). Les valeurs de `layerScale`/`zoomConfig` en dénominateur se reprennent **telles quelles** sous `minScale`/`maxScale`. |
+
+La fenêtre appartient au **style**, pas à la couche : changer de style (thème, sélecteur de style)
+applique aussitôt celle du nouveau style, et un style sans `scaleConfig` n'en impose aucune. Seul
+`GeoLeaf.GeoJSON.setLayerStyle`, qui reçoit un style aplati, laisse la fenêtre en place.
 
 ### 8.3 Échelle des labels
 
@@ -921,10 +1022,55 @@ méthode : **la méthode change le message de la carte**, elle se dit. `GeoLeaf.
 > fait paraître importants les grands territoires parce qu'ils sont grands. Un champ joint déclaré
 > `kind: "count"` reçoit donc un **avertissement de représentation** (console et rapport de
 > jointure), et un champ joint sans `kind` aussi, puisque rien ne dit s'il est un taux. Jamais
-> bloquant : classer un taux ou une densité dit la même chose sans tromper.
+> bloquant : classer un taux ou une densité dit la même chose sans tromper, et l'effectif se
+> montre par des cercles proportionnels (§8.12).
 >
 > ⚠️ **La première couleur ne doit pas ressembler au gris « sans donnée »**, surtout en thème
 > sombre : une rampe qui part du crème se confond avec lui.
+
+### 8.12 Symboles proportionnels (`proportional`) — effectifs
+
+Un **effectif** (population, nombre d'emplois, d'équipements) se représente par des **cercles
+proportionnels**, pas par une choroplèthe : le bloc `proportional` pose un cercle par entité, dont
+la **surface** suit la valeur (rayon ∝ √valeur). Il ne demande aucune capacité, et il est
+**cumulable** avec `classes` et `styleRules` : les cercles se dessinent au-dessus du remplissage,
+ce qui permet de montrer un effectif sur une choroplèthe de taux. Le bloc est **fermé** (une clé
+inconnue est une erreur de schéma).
+
+```json
+{
+    "id": "effectif",
+    "label": "Population",
+    "style": { "fillColor": "#e8e8e8", "fillOpacity": 0.6, "color": "#ffffff", "weight": 0.5 },
+    "proportional": {
+        "field": "population",
+        "maxRadius": 36,
+        "minRadius": 2,
+        "fillColor": "#3a6ea5"
+    }
+}
+```
+
+| Paramètre                  | Rôle                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `proportional.field`       | Le champ numérique, joint (§7.11) ou natif : le nom de la propriété, sans préfixe `properties.` |
+| `proportional.maxRadius`   | Rayon, en pixels, du cercle de la plus grande valeur : de 2 à 80                                |
+| `proportional.minRadius`   | Rayon plancher, pour que les petites valeurs restent visibles. Défaut : 0                       |
+| `proportional.maxValue`    | La valeur dessinée à `maxRadius`. Absente : le maximum des valeurs chargées                     |
+| `proportional.fillColor`   | Remplissage des cercles. Défaut : `#3a6ea5`                                                     |
+| `proportional.fillOpacity` | Opacité du remplissage, de 0 à 1. Défaut : 0.6                                                  |
+| `proportional.strokeColor` | Contour des cercles. Défaut : `#ffffff`                                                         |
+| `proportional.strokeWidth` | Épaisseur du contour, de 0 à 10 pixels. Défaut : 1                                              |
+
+Une entité sans valeur, ou de valeur nulle ou négative, ne reçoit pas de cercle ; les petits
+cercles se dessinent au-dessus des grands. Sur un **contour**, le cercle se pose au point le plus
+éloigné des bords (pôle d'inaccessibilité), qui reste à l'intérieur d'une forme concave ou
+découpée — calcul chargé à la demande, hors du bundle de démarrage. Un clic sur un cercle ouvre la
+fiche de l'entité. La légende ajoute une section de **trois cercles emboîtés** aux valeurs rondes.
+
+> ⚠️ **Déclarer `maxValue` fige l'échelle.** Sans lui, le plus grand cercle vaut le maximum des
+> données chargées : deux couches ou deux styles ne se comparent pas à l'œil. Une couche de
+> **lignes seules** ou en **tuiles vectorielles** ne reçoit aucun cercle, et la console le dit.
 
 ---
 
@@ -1809,6 +1955,43 @@ Bloc `modules.studio`, référencé comme les autres greffons par `Files.modules
 | 298 | `modules.studio.showButton` | boolean | `true` | Afficher le bouton | Affiche ou masque le bouton de barre d'outils, lu par le registre du cœur à travers la `profileKey` du créneau. |
 
 > Pour l'API `GeoLeaf.Studio.*` et le brouillon, voir le [README du plugin](../../packages/plugins/studio/README.md).
+
+---
+
+## 13j. Configuration plugin Spatial Join (`@geoleaf-plugins/spatial-join`)
+
+Bloc `modules.spatial-join`, référencé comme les autres greffons par `Files.modules.spatial-join`. Le greffon compte les points d'une couche dans chaque polygone d'une autre — ou en somme, ou en moyenne, un champ —, et **écrit le résultat sur les polygones** : un style par classes ou par symboles proportionnels le lit comme n'importe quel champ. L'application le précharge quand le profil déclare au moins une jointure ; il recalcule après toute écriture de l'une des deux couches.
+
+```jsonc
+// config/plugins/spatial-join.json
+{
+    "enabled": true,
+    "joins": [
+        {
+            "id": "sites-par-zone",
+            "points": "sites",
+            "contours": "zones",
+            "aggregates": [
+                { "op": "count", "as": "nb_sites" },
+                { "op": "mean", "field": "capacite", "as": "capacite_moyenne" },
+            ],
+        },
+    ],
+}
+```
+
+> ⚠️ **Une jointure invalide est refusée, jamais écartée en silence** : couches absentes ou identiques, aucun agrégat, `op` inconnu, `sum` ou `mean` sans `field`, un même `as` écrit deux fois, ou des points qui sont les polygones d'une autre jointure. Le refus part en avertissement de console et dans le rapport (`GeoLeaf.SpatialJoin.getReport(id)`).
+>
+> ⚠️ **Le calcul part dans un worker construit en `blob:`.** Une CSP sans `worker-src blob:` le refuse ; le greffon calcule alors sur le fil principal, par tranches, avec le même résultat.
+
+| #   | Paramètre                         | Type    | Défaut | Libellé court      | Description longue                                                                                                                                |
+| --- | --------------------------------- | ------- | ------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 299 | `modules.spatial-join.enabled`    | boolean | `true` | Activer le greffon | `false` : chargé, il ne calcule rien.                                                                                                             |
+| 300 | `modules.spatial-join.joins`      | array   | `[]`   | Jointures          | `{ id, points, contours, aggregates: [{ op, field?, as }] }`. `op` : `count`, `sum`, `mean`. Un polygone sans point : `0`, ou `null` pour `mean`. |
+| 301 | `modules.spatial-join.worker`     | boolean | `true` | Calcul en worker   | `false` : fil principal, par tranches.                                                                                                            |
+| 302 | `modules.spatial-join.debounceMs` | number  | `150`  | Délai de recalcul  | Calme attendu, en millisecondes, après une écriture d'une des deux couches. Négatif ou non fini : le défaut.                                      |
+
+> Pour l'API `GeoLeaf.SpatialJoin.*` et le rapport, voir le [README du plugin](../../packages/plugins/spatial-join/README.md).
 
 ---
 

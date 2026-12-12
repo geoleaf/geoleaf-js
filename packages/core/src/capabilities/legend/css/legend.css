@@ -166,6 +166,44 @@
     /* Specific symbols                                                           */
     /* ========================================================================== */
 
+    /* Proportional symbols: nested circles, their leader lines and values */
+    .gl-legend__proportional line {
+        stroke: var(--gl-color-legend-text);
+        stroke-width: 1;
+        opacity: 0.6;
+    }
+
+    .gl-legend__proportional text {
+        fill: var(--gl-color-legend-text);
+        font-size: 11px;
+    }
+
+    /* The values are drawn by the symbol; the text, which lists them, is for screen readers. */
+    .gl-legend__item--proportional .gl-legend__text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    /* Raster layer: the legend image under its label, at its own size, never wider than the panel */
+    .gl-legend__item--image {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .gl-legend__image {
+        display: block;
+        max-width: 100%;
+        height: auto;
+    }
+
     /* Circle */
     .gl-legend__circle {
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);

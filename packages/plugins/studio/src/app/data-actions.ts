@@ -19,7 +19,7 @@ import {
     totalAssetBytes,
 } from "../domain/assets.js";
 import type { Command } from "../domain/commands/command.js";
-import { declareSource, setRealtime, useSprite } from "../domain/commands/source.js";
+import { declareSource, rasterDrops, setRealtime, useSprite } from "../domain/commands/source.js";
 import type { ProfileDraft } from "../domain/draft.js";
 import type { SourceDecl } from "../domain/source.js";
 import { fetchCapabilities, probeSource, type ProbeEnv } from "../adapters/http-probe.js";
@@ -36,7 +36,8 @@ import { materialize } from "../domain/materialize.js";
 import { CORE_DIR } from "../domain/paths.js";
 import { PRESETS } from "../providers/providers.js";
 import { MAX_CAPABILITIES_CHARS, readCapabilities } from "../services/capabilities.js";
-import type { BasemapAction, ReadService } from "../ui/basemap-wizard.js";
+import type { BasemapAction } from "../ui/basemap-wizard.js";
+import type { ReadService } from "../ui/service-picks.js";
 import type { SourceAction } from "../ui/source-form.js";
 import { digestHex, fileImportConverter, sanitizeSvg, toDroppedFile } from "../adapters/files.js";
 import {
@@ -73,6 +74,8 @@ export interface DataActions {
     basemap(action: BasemapAction): Promise<void>;
     /** The service the wizard read last, if any. */
     basemapService(): ReadService | null;
+    /** The service read last for a layer's raster source, until a source is declared. */
+    rasterService(layerId: string): ReadService | null;
 }
 
 /** Where the wizard's outcome is kept. */
@@ -117,6 +120,9 @@ export function createDataActions(host: DataHost): DataActions {
         return { result, asset };
     };
 
+    /** The services read for layers' raster sources, by layer. */
+    const rasterServices = new Map<string, ReadService>();
+
     return {
         async importLayerFile(layerId, file) {
             const route = ["layers", layerId, "data"];
@@ -159,10 +165,13 @@ export function createDataActions(host: DataHost): DataActions {
                     const outcome = await probeSource(action.decl, probeEnv());
                     return host.report(route, [outcome.notice], outcome.failed);
                 }
-                case "declare": {
-                    const changed = host.run(declareSource(layerId, action.decl)) !== false;
-                    const key = changed ? "studio.source.declared" : "studio.source.unchanged";
-                    return host.report(route, [{ key }, ...action.warnings], false);
+                case "declare":
+                    rasterServices.delete(layerId);
+                    return declare(host, route, layerId, action.decl, action.warnings);
+                case "read": {
+                    const read = await readService(host, route, action.url, action.kind);
+                    if (read) rasterServices.set(layerId, read);
+                    return;
                 }
                 case "realtime": {
                     const changed = host.run(setRealtime(layerId, action.realtime)) !== false;
@@ -176,6 +185,7 @@ export function createDataActions(host: DataHost): DataActions {
                 }
             }
         },
+        rasterService: (layerId) => rasterServices.get(layerId) ?? null,
         ...createBasemapActions(host),
     };
 }
@@ -208,33 +218,9 @@ function createBasemapActions(host: DataHost): Pick<DataActions, "basemap" | "ba
                 }
                 case "add":
                     return addBasemap(host, action.choice, action, action.warnings);
-                case "read": {
-                    const got = await fetchCapabilities(
-                        action.url,
-                        action.kind === "wms" ? "WMS" : "WMTS",
-                        MAX_CAPABILITIES_CHARS,
-                        probeEnv()
-                    );
-                    if (!got.ok) return host.report(route, [got.notice], true);
-                    const read = readCapabilities(got.text);
-                    if (!read.ok) return host.report(route, [{ key: read.reason }], true);
-                    if (read.service !== action.kind.toUpperCase()) {
-                        const key = "studio.caps.otherService";
-                        return host.report(
-                            route,
-                            [{ key, params: { service: read.service } }],
-                            true
-                        );
-                    }
-                    service = {
-                        url: action.url,
-                        capabilitiesUrl: got.requested,
-                        kind: action.kind,
-                        read,
-                    };
-                    const n = String(read.layers.length);
-                    return host.report(route, [{ key: "studio.caps.read", params: { n } }], false);
-                }
+                case "read":
+                    service = (await readService(host, route, action.url, action.kind)) ?? service;
+                    return;
             }
         },
         basemapService: () => service,
@@ -259,6 +245,62 @@ function addBasemap(
 }
 
 /** The page the connection test runs from. */
+/**
+ * Reads a WMS or WMTS service's capabilities and says how it went where the form is.
+ *
+ * @returns The service read, or `null` when it could not be — the reason already reported.
+ */
+async function readService(
+    host: DataHost,
+    route: readonly string[],
+    url: string,
+    kind: "wms" | "wmts"
+): Promise<ReadService | null> {
+    const label = kind === "wms" ? "WMS" : "WMTS";
+    const got = await fetchCapabilities(url, label, MAX_CAPABILITIES_CHARS, probeEnv());
+    if (!got.ok) {
+        host.report(route, [got.notice], true);
+        return null;
+    }
+    const read = readCapabilities(got.text);
+    if (!read.ok) {
+        host.report(route, [{ key: read.reason }], true);
+        return null;
+    }
+    if (read.service !== label) {
+        host.report(
+            route,
+            [{ key: "studio.caps.otherService", params: { service: read.service } }],
+            true
+        );
+        return null;
+    }
+    const n = String(read.layers.length);
+    host.report(route, [{ key: "studio.caps.read", params: { n } }], false);
+    return { url, capabilitiesUrl: got.requested, kind, read };
+}
+
+/**
+ * Declares a layer's source and says so where the form is — with, for a raster source, what
+ * turning the layer into an image took away, read before the step.
+ */
+function declare(
+    host: DataHost,
+    route: readonly string[],
+    layerId: string,
+    decl: SourceDecl,
+    warnings: readonly Notice[]
+): void {
+    const drops = decl.kind === "raster" ? rasterDrops(host.draft(), layerId) : [];
+    const changed = host.run(declareSource(layerId, decl)) !== false;
+    const key = changed ? "studio.source.declared" : "studio.source.unchanged";
+    const dropped =
+        changed && drops.length
+            ? [{ key: "studio.source.rasterDrops", params: { list: drops.join(", ") } }]
+            : [];
+    host.report(route, [{ key }, ...dropped, ...warnings], false);
+}
+
 function probeEnv(): ProbeEnv {
     return {
         fetch: (input, init) => globalThis.fetch(input, init),

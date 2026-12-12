@@ -56,3 +56,18 @@
     gap: 0.5rem;
     margin-left: auto;
 }
+
+/* The draw order: name, rank and nature on one line, the themes under it. */
+.gl-studio-order__item {
+    margin: 0.4rem 0;
+}
+
+.gl-studio-order__item > .gl-studio-badge {
+    display: inline-block;
+    margin: 0 0 0 0.25rem;
+    vertical-align: baseline;
+}
+
+.gl-studio-order__item > .gl-studio-help {
+    margin: 0.15rem 0 0;
+}

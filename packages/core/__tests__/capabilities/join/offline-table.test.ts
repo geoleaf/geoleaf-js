@@ -319,3 +319,57 @@ describe("ce que le rapatriement range", () => {
         expect(await keepLayerDataOffline(layer, "communes")).toBe(false);
     });
 });
+
+describe("la table de correspondance suit la table", () => {
+    const RECODE = "https://example.test/recode.csv";
+
+    /** The table of the new vintage, the features of the old one, and the table between them. */
+    function onlineWithRecode(recode: () => Response) {
+        const fetchMock = online("GEO,VAL\nB1,12.5\nB2,3\n");
+        const base = fetchMock.getMockImplementation()!;
+        fetchMock.mockImplementation(async (input: unknown) =>
+            String(input).startsWith(RECODE) ? recode() : base(input)
+        );
+        return fetchMock;
+    }
+
+    beforeEach(() => {
+        layer.join = {
+            ...decl(),
+            recode: { table: { url: RECODE, format: "csv" }, from: "OLD", to: "NEW" },
+        };
+    });
+
+    test("🛑 rangée au rapatriement, relue à froid hors ligne : les clés restent recodées", async () => {
+        onlineWithRecode(() => new Response("OLD,NEW\n01001,B1\n01002,B2\n"));
+        await pullLayer("communes");
+
+        await coldReload();
+        const net = offline();
+        const stored = await IndexedDB.getLayerFeatureCollection("communes");
+        await entry.enrichWithJoin(stored, layer, "communes", "load");
+
+        expect(rates(stored)).toEqual([12.5, 3]);
+        expect(net, "both kept tables answer, the network is not asked").not.toHaveBeenCalled();
+        expect(reports.at(-1)).toMatchObject({
+            status: "complete",
+            recode: { status: "applied", recoded: 2 },
+        });
+    });
+
+    test("une table de correspondance illisible au rapatriement n'empêche pas de ranger la table", async () => {
+        onlineWithRecode(() => new Response("", { status: 503 }));
+        expect(await keepLayerDataOffline(layer, "communes")).toBe(true);
+
+        await coldReload();
+        offline();
+        const data = collection();
+        await entry.enrichWithJoin(data, layer, "communes", "load");
+
+        expect(rates(data)).toEqual([null, null]);
+        expect(reports.at(-1)).toMatchObject({
+            status: "empty",
+            recode: { status: "unavailable", cause: "network" },
+        });
+    });
+});

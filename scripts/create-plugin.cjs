@@ -298,13 +298,11 @@ function main() {
     // in a file the plugin does not own. The core's paths are derived from the package registry —
     // a path written here would stop matching the day the core moves, silently.
     const coreDir = require("./lib/packages.cjs").byName("@geoleaf/core").dir;
-    const knipShape = flags.ui ? "PLUGIN_WITH_API_IMPORTS_CORE" : "PLUGIN_WITH_API";
-    log.info(`  6. Give "${ctx.pkg}" its entry in BY_NAME (knip.js): ${knipShape} — the`);
+    // The scaffold imports nothing from the core, `--ui` included: its toolbar listener goes
+    // through `@geoleaf/host-runtime`. A plugin that later imports a core type moves to the
+    // `_IMPORTS_CORE` shape, and knip says so.
+    log.info(`  6. Give "${ctx.pkg}" its entry in BY_NAME (knip.js): PLUGIN_WITH_API — the`);
     log.info(`     dead-code instrument reads one per package, and says so when it is missing.`);
-    if (flags.ui)
-        log.info(
-            `     (--ui: the entry imports a type of the core, hence the _IMPORTS_CORE shape.)`
-        );
     log.info(
         `  7. Freeze \`${ctx.namespace}Api\` (src/entry.ts) in scripts/check-orphan-exports.cjs —`
     );

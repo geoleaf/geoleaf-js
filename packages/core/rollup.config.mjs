@@ -415,6 +415,14 @@ const esmConfig = {
             ) {
                 return "chunk-geojson";
             }
+            // 🛑 The interior point of a shape lives OUTSIDE the utils group below. It is reached
+            // only by a dynamic `import()` (proportional symbols), and it carries `polylabel`:
+            // claimed by `/utils/`, it joined the static core-utils chunk and dragged the
+            // library into the boot payload. Left to Rollup, it forms its own lazy chunk,
+            // `interior-point`, budgeted in `scripts/check-bundle-size.cjs`.
+            if (norm.includes("/utils/geo/interior-point")) {
+                return undefined;
+            }
             // Core shared utilities (log, utils, config, constants, errors, security)
             // Referenced by almost everything — placed in a single shared chunk
             // so lazy chunks don't need to re-emit them.

@@ -166,6 +166,25 @@
             ]
         },
         {
+            "id": "hebergements-departements",
+            "label": "Hébergements par département",
+            "type": "primary",
+            "description": "Nombre d'hébergements par département, compté sur la carte par le greffon spatial-join",
+            "icon": "🏨",
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "hebergements"
+                },
+                {
+                    "id": "hebergements",
+                    "visible": true,
+                    "style": "defaut"
+                }
+            ]
+        },
+        {
             "id": "climat_janvier",
             "label": "Climat - Janvier",
             "type": "secondary",

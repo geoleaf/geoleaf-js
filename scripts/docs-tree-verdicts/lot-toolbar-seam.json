@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "toolbar-seam",
+    "scope": ["packages/libs/host-runtime/src/toolbar-seam.ts"],
+    "verdicts": {
+        "packages/libs/host-runtime/src/toolbar-seam.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Écoute de l'action de barre d'outils d'un greffon : filtre par action, désabonnement rendu, sûre sans document",
+            "confidence": "haute",
+            "rationale": "Remplace l'écouteur recopié par les dix greffons à créneau et par le modèle. Nommé comme les autres seams du paquet ; la forme du détail est redéclarée, le paquet n'important rien du core. Une garde du core refuse le retour de l'écoute directe dans un greffon."
+        }
+    }
+}

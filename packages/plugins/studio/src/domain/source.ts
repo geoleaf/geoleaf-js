@@ -6,8 +6,8 @@
 
 /**
  * A layer has no type: the map picks its source from the keys present, in a fixed order — a
- * plugin, then vector tiles, then OGC API Features, then a GeoJSON file or URL, then inline data —
- * and the first family found wins without a word. Declaring a source here therefore writes ONE
+ * plugin, then a raster image, then vector tiles, then OGC API Features, then a GeoJSON file or
+ * URL, then inline data — and the first family found wins without a word. Declaring a source here therefore writes ONE
  * family and switches every other one off, so that what the user chose is what the map reads.
  *
  * Two keys are not families but complements of a GeoJSON source: `mapping` (with `itemsPath`)
@@ -33,7 +33,21 @@ export type SourceDecl =
     /** Vector tiles (MVT). */
     | { readonly kind: "vectorTiles"; readonly tilesUrl: string; readonly layerName?: string }
     /** An empty layer, filled by the host at run time. */
-    | { readonly kind: "inline" };
+    | { readonly kind: "inline" }
+    /**
+     * An image ranked among the layers: the whole `data.raster` block, its own `kind` (`xyz`,
+     * `wms`, `wmts`, `image`) included. A raster layer carries no features.
+     */
+    | { readonly kind: "raster"; readonly raster: JsonObject };
+
+/**
+ * The kinds of raster source the map reads (`data.raster.kind`), in the order the form offers
+ * them. A guard holds this list equal to the profile schema's enumeration.
+ */
+export const RASTER_KINDS = ["xyz", "wms", "wmts", "image"] as const;
+
+/** One kind of raster source. */
+export type RasterKind = (typeof RASTER_KINDS)[number];
 
 /** A third-party JSON reshaped by a block of `mapping.json`. */
 interface MappingDecl {
@@ -61,10 +75,35 @@ export const SOURCE_POINTERS: readonly string[] = [
     "/data/url",
     "/data/ogcApi",
     "/data/vectorTiles",
+    "/data/raster",
     "/data/mapping",
     "/data/itemsPath",
     "/data/realtime",
     "/inlineData",
+];
+
+/**
+ * The keys of a layer configuration that act on features — style them, join, cluster, list,
+ * label, search, edit or store them. An image has none, and the profile schema refuses every
+ * one of them beside `data.raster`: declaring a raster source switches them off with the other
+ * families. A guard holds this list equal to the schema's.
+ */
+export const FEATURE_POINTERS: readonly string[] = [
+    "/styles",
+    "/join",
+    "/cluster",
+    "/clustering",
+    "/table",
+    "/write",
+    "/offline",
+    "/realtimeLayer",
+    "/edition",
+    "/editableGeometryTypes",
+    "/attributes",
+    "/labels",
+    "/searchable",
+    "/geometry",
+    "/geometryType",
 ];
 
 /** Kinds that read GeoJSON, and so may carry `mapping` and `realtime`. */
@@ -123,6 +162,9 @@ export function sourceEntries(layerId: string, decl: SourceDecl): Array<[string,
         case "inline":
             out.push(["/inlineData", { type: "FeatureCollection", features: [] }]);
             break;
+        case "raster":
+            out.push(["/data/raster", decl.raster]);
+            break;
     }
     if ("mapping" in decl && decl.mapping) {
         out.push(["/data/mapping", decl.mapping.name]);
@@ -171,6 +213,7 @@ export function sourceKindOf(config: JsonObject): SourceDecl["kind"] | null {
     if (typeof config.plugin === "string" && config.plugin) {
         return config.plugin === "flatgeobuf" ? "flatgeobuf" : null;
     }
+    if (isObject(data.raster)) return "raster";
     if (armedVectorTiles(data)) return "vectorTiles";
     if (isObject(data.ogcApi)) return "ogcApi";
     if (typeof data.file === "string" && data.file) {

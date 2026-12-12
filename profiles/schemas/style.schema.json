@@ -196,6 +196,58 @@
                 }
             }
         },
+        "proportional": {
+            "type": "object",
+            "description": "Proportional symbols: one circle per feature whose AREA is proportional to a numeric field (radius = maxRadius x sqrt(value / maxValue)), drawn over the layer. A polygon's circle stands on a point inside it, a point's on the point; lines and vector-tile layers draw none (said in the console). Combines with `classes` or `styleRules`: a rate in classes and a count in circles is the usual pairing. Needs no capability.",
+            "required": ["field", "maxRadius"],
+            "additionalProperties": false,
+            "patternProperties": { "^_comment": {} },
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Numeric field the circles size — joined or not. A feature without a positive value draws no circle."
+                },
+                "maxRadius": {
+                    "type": "number",
+                    "minimum": 2,
+                    "maximum": 80,
+                    "description": "Radius in pixels of the circle of maxValue."
+                },
+                "minRadius": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Smallest radius drawn, in pixels, so a small value stays visible. No larger than maxRadius. Default: 0."
+                },
+                "maxValue": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Value drawn at maxRadius. Default: the largest value loaded when the style is applied. Declared, the scale stays the same whatever the data; a larger value draws a larger circle."
+                },
+                "fillColor": {
+                    "type": "string",
+                    "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                    "description": "Fill of the circles. Default: #3a6ea5."
+                },
+                "fillOpacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Fill opacity of the circles. Default: 0.6, so the shape under them stays readable."
+                },
+                "strokeColor": {
+                    "type": "string",
+                    "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                    "description": "Outline of the circles. Default: #ffffff."
+                },
+                "strokeWidth": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Outline width in pixels. Default: 1."
+                }
+            }
+        },
         "legend": {
             "type": "object",
             "description": "Legend entry for this style.",

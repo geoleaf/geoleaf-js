@@ -44,7 +44,7 @@ vi.mock("../../src/adapters/maplibre/maplibre-event-subscriptions.js", async (im
     trackMapCleanup: vi.fn(),
 }));
 
-const { bindFeatureInteractionEvents, rebindFeatureInteractionEvents } =
+const { bindFeatureInteractionEvents, followLayerSubLayers } =
     await import("../../src/kernel/geojson/feature-interaction.js");
 const { dispatchGeoLeafEvent } = await import("../../src/kernel/events/event-bus.js");
 const subscriptionsModule =
@@ -121,12 +121,21 @@ const GEOMETRIES = [
         heard: ["a-circle", "a-symbol"],
     },
     { nom: "polygone extrudé", subs: ["a-fill-extrusion"], heard: ["a-fill-extrusion"] },
+    {
+        nom: "contours et symboles proportionnels",
+        subs: ["a-fill", "a-casing", "a-line", "a-proportional"],
+        heard: ["a-fill", "a-line", "a-proportional"],
+    },
 ] as const;
 
 /** What a layer created with NO feature is built with: the three families. */
 const BORN_EMPTY = ["a-fill", "a-line", "a-circle", "a-symbol"];
 
 beforeEach(() => vi.clearAllMocks());
+
+/** Binds a layer again on `ids`, as the kernel does once its registry has changed. */
+const rebind = (layerId: string, ids: string[]) =>
+    followLayerSubLayers(layerId, { _maplibreSubLayerIds: [] }, ids);
 
 describe("garde de non-vacuité — le binder lie bien quelque chose", () => {
     test("une couche à sous-couche unique reçoit clic ET survol", () => {
@@ -311,7 +320,7 @@ describe("une couche qui gagne une sous-couche est liée de nouveau", () => {
         layers.push("a-fill");
         map.on.mockClear();
 
-        rebindFeatureInteractionEvents("L", ["a-fill", "a-circle"]);
+        rebind("L", ["a-fill", "a-circle"]);
         expect(calls(map.off)).toEqual([
             ["click", ["a-circle"]],
             ["mousemove", ["a-circle"]],
@@ -330,7 +339,7 @@ describe("une couche qui gagne une sous-couche est liée de nouveau", () => {
         bindFeatureInteractionEvents("L", {}, map as never, ["a-circle"]);
         const first = map._bound.find((b) => b.type === "click")?.fn;
         layers.push("a-fill");
-        rebindFeatureInteractionEvents("L", ["a-fill", "a-circle"]);
+        rebind("L", ["a-fill", "a-circle"]);
         const second = map._bound.filter((b) => b.type === "click").at(-1)?.fn;
         expect(second).toBe(first);
         expect(map.off.mock.calls.find((c) => c[0] === "click")?.[2]).toBe(first);
@@ -348,7 +357,7 @@ describe("une couche qui gagne une sous-couche est liée de nouveau", () => {
         bindFeatureInteractionEvents("A", {}, map as never, ["a-circle"]);
         bindFeatureInteractionEvents("B", {}, map as never, ["b-fill"]);
         layers.push("a-fill");
-        rebindFeatureInteractionEvents("A", ["a-fill", "a-circle"]);
+        rebind("A", ["a-fill", "a-circle"]);
         map._bound
             .filter((b) => b.type === "click")
             .at(-1)
@@ -366,15 +375,47 @@ describe("une couche qui gagne une sous-couche est liée de nouveau", () => {
         bindFeatureInteractionEvents("TARD", {}, map as never, ["t-fill"]);
         expect(map.on).not.toHaveBeenCalled();
         layers.push("t-fill");
-        rebindFeatureInteractionEvents("TARD", ["t-fill"]);
+        rebind("TARD", ["t-fill"]);
         expect(subscriptions(map, "click")).toEqual([["t-fill"]]);
     });
 
     test("une couche non interactive le reste, et une couche jamais liée est ignorée", () => {
         const map = fakeMap(["a-circle", "a-fill"]);
         bindFeatureInteractionEvents("L", { interactiveShape: false }, map as never, ["a-circle"]);
-        rebindFeatureInteractionEvents("L", ["a-fill", "a-circle"]);
-        rebindFeatureInteractionEvents("INCONNUE", ["a-fill"]);
+        rebind("L", ["a-fill", "a-circle"]);
+        rebind("INCONNUE", ["a-fill"]);
+        expect(map.on).not.toHaveBeenCalled();
+    });
+});
+
+// A style that brings proportional symbols adds a sub-layer, one that drops them removes it:
+// the kept list and the gestures follow the registry, both ways.
+describe("la liste gardée suit le registre de l'adaptateur", () => {
+    test("une sous-couche ajoutée par un style est entendue", () => {
+        const layers = ["a-fill", "a-proportional"];
+        const map = fakeMap(layers);
+        const entry = { _maplibreSubLayerIds: ["a-fill"] };
+        bindFeatureInteractionEvents("L", {}, map as never, entry._maplibreSubLayerIds);
+        followLayerSubLayers("L", entry, ["a-fill", "a-proportional"]);
+        expect(entry._maplibreSubLayerIds).toEqual(["a-fill", "a-proportional"]);
+        expect(subscriptions(map, "click").at(-1)).toEqual(["a-fill", "a-proportional"]);
+    });
+
+    test("une sous-couche retirée par un style quitte la liste", () => {
+        const map = fakeMap(["a-fill", "a-proportional"]);
+        const entry = { _maplibreSubLayerIds: ["a-fill", "a-proportional"] };
+        bindFeatureInteractionEvents("L", {}, map as never, entry._maplibreSubLayerIds);
+        followLayerSubLayers("L", entry, ["a-fill"]);
+        expect(entry._maplibreSubLayerIds).toEqual(["a-fill"]);
+        expect(subscriptions(map, "click").at(-1)).toEqual(["a-fill"]);
+    });
+
+    test("une liste inchangée ne relie rien", () => {
+        const map = fakeMap(["a-fill"]);
+        const entry = { _maplibreSubLayerIds: ["a-fill"] };
+        bindFeatureInteractionEvents("L", {}, map as never, entry._maplibreSubLayerIds);
+        map.on.mockClear();
+        followLayerSubLayers("L", entry, ["a-fill"]);
         expect(map.on).not.toHaveBeenCalled();
     });
 });

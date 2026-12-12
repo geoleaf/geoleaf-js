@@ -8,6 +8,8 @@
  * The « all styles » tab of a layer: each style with its name and file, which one the layer draws
  * with by default, and in each theme that shows the layer, the style that theme uses — chosen in
  * a list closed to the styles that exist, so a theme can never name a style that is not there.
+ * Below, the import of a QGIS style: a dropped `.qml`, or one the profile keeps with the layer,
+ * becomes a new style, and the tab lists what the conversion lost.
  * Names come from the profile: they are shown as text, never as markup.
  */
 
@@ -15,6 +17,7 @@ import { createEl, tLabel } from "@geoleaf/host-runtime";
 
 import type { StyleEntry } from "../domain/commands/style-set.js";
 
+import { type ImportReport, importForm } from "./data-tab.js";
 import { actionButton, labelWith, textEl as text } from "./dom.js";
 import { select } from "./form-parts.js";
 import "../css/geoleaf-studio-layers.css";
@@ -27,6 +30,12 @@ export interface StyleSetView {
     readonly defaultId: string | null;
     /** The themes that show the layer, and the style each names (`null`: the default). */
     readonly themes: ReadonlyArray<{ readonly theme: string; readonly style: string | null }>;
+    /** The QGIS import: the `.qml` files the profile keeps for the layer, the last outcome. */
+    readonly qml: {
+        readonly companions: readonly string[];
+        readonly report: ImportReport | null;
+        readonly busy: boolean;
+    };
 }
 
 /** What the tab asks for. */
@@ -34,6 +43,10 @@ export interface StyleSetIntents {
     readonly setDefault: (id: string) => void;
     readonly remove: (id: string) => void;
     readonly setThemeStyle: (theme: string, id: string) => void;
+    /** Imports a dropped `.qml` as a new style. */
+    readonly importQmlFile: (file: File) => void;
+    /** Imports a `.qml` the profile keeps, by its path. */
+    readonly importQmlCompanion: (path: string) => void;
 }
 
 /**
@@ -69,7 +82,36 @@ export function renderStyleSet(
         pick.input.addEventListener("change", () => intents.setThemeStyle(theme, pick.input.value));
         themes.append(pick.row);
     });
-    panel.append(themes);
+    panel.append(themes, qmlImport(view, intents));
+}
+
+/** The QGIS import: the profile's own `.qml` files first, then a file to drop. */
+function qmlImport(view: StyleSetView, intents: StyleSetIntents): HTMLElement {
+    const box = createEl("fieldset", "gl-studio-fieldset");
+    box.append(text("legend", undefined, tLabel("studio.qml.title")));
+    const { companions, report, busy } = view.qml;
+    if (companions.length) {
+        const pick = select(
+            "gl-studio-qml-companion",
+            "studio.qml.companion",
+            companions.map((p) => [p, p.split("/").slice(2).join("/")] as const)
+        );
+        const go = actionButton("studio.qml.importCompanion", () =>
+            intents.importQmlCompanion(pick.input.value)
+        );
+        go.disabled = busy;
+        box.append(pick.row, go);
+    }
+    importForm(box, {
+        id: "gl-studio-qml-file",
+        labelKey: "studio.qml.file",
+        helpKey: "studio.qml.help",
+        accept: [".qml"],
+        report,
+        busy,
+        onFile: intents.importQmlFile,
+    });
+    return box;
 }
 
 function styleItem(

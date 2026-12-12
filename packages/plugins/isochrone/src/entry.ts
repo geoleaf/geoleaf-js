@@ -14,10 +14,12 @@ import { destroyIsochrone, openIsochrone } from "./isochrone-api.js";
 // goes through `GeoLeaf.Isochrone.registerProvider()`.
 import "./providers/builtins.js";
 
-// The toolbar seam is typed by the core — the shape is imported rather than re-declared inline.
-import type { GeoLeafRawEventMap } from "@geoleaf/core";
-
-import { coreConfigGet, getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
+import {
+    coreConfigGet,
+    getGeoLeaf,
+    onToolbarAction,
+    registerPluginModule,
+} from "@geoleaf/host-runtime";
 
 import langDe from "./lang/lang-de.js";
 import langEn from "./lang/lang-en.js";
@@ -137,12 +139,7 @@ registerPluginModule({
 //
 // ⚠️ Wired here, at load, and not on a boot signal: a plugin loaded on demand would subscribe
 // after the signal had fired.
-if (typeof document !== "undefined") {
-    document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-        const ce = e as CustomEvent<GeoLeafRawEventMap["geoleaf:toolbar:action"]>;
-        if (ce.detail?.action === "isochrone") {
-            // The button is the anchor: the window opens beside it.
-            openIsochrone(ce.detail.element);
-        }
-    });
-}
+onToolbarAction("isochrone", (detail) => {
+    // The button is the anchor: the window opens beside it.
+    openIsochrone(detail.element);
+});

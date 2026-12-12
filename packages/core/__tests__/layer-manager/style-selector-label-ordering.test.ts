@@ -19,6 +19,7 @@ interface StyleDoc {
     label: { enabled: boolean; visibleByDefault: boolean; field: string };
     labelScale: { minScale: number | null; maxScale: number | null };
     style: { shape: string; radius: number; fillColor: string };
+    scaleConfig: { minScale: number | null; maxScale: number | null };
 }
 
 /** What one Labels consumer saw on the entry at the moment it ran. */
@@ -37,6 +38,8 @@ const store = vi.hoisted(() => {
         label: { enabled: true, visibleByDefault: true, field: "ville" },
         labelScale: { minScale: null, maxScale: null },
         style: { shape: "circle", radius: 7, fillColor: "#facc15" },
+        // Each style its own scale window: switching must re-push the native range.
+        scaleConfig: { minScale: id === "population" ? 60_000_000 : 17_500_000, maxScale: null },
     });
     const entry = {
         id: "villes_principales",
@@ -55,7 +58,12 @@ const store = vi.hoisted(() => {
         currentStyle: doc("defaut") as StyleDoc | Record<string, unknown>,
         _visibility: { current: true },
     };
-    return { doc, entry, seen: [] as Sighting[] };
+    return {
+        doc,
+        entry,
+        seen: [] as Sighting[],
+        zoomRangeSeen: [] as [string, unknown][],
+    };
 });
 
 /** Reads the label switch off the entry the way `labels.ts` and the toggle do. */
@@ -118,6 +126,16 @@ vi.mock("../../src/utils/loaders/style-loader.js", () => ({
     },
 }));
 
+// Records the scale window on the entry AT the re-push: it reads `currentStyle`, so it
+// must run once the style document is restored, not on the flat paint.
+vi.mock("../../src/kernel/geojson/layers/zoom-range-sync.js", () => ({
+    syncLayerZoomRange: vi.fn((layerId: string) => {
+        const style = store.entry.currentStyle as { scaleConfig?: unknown };
+        store.zoomRangeSeen.push([layerId, style?.scaleConfig]);
+        return true;
+    }),
+}));
+
 const reconcileStyleFields = vi.hoisted(() => vi.fn());
 vi.mock("../../src/kernel/geojson/field-reconciliation.js", () => ({ reconcileStyleFields }));
 
@@ -163,5 +181,15 @@ describe("style-selector — the switched style is confronted with the layer's d
             "villes_principales",
             expect.objectContaining({ id: "population", label: expect.any(Object) })
         );
+    });
+});
+
+describe("style-selector — the switched style's scale window reaches the engine", () => {
+    it("re-pushes the layer's native zoom range from the restored style document", async () => {
+        store.zoomRangeSeen = [];
+        await StyleSelector.applyStyle("villes_principales", "population");
+        expect(store.zoomRangeSeen).toEqual([
+            ["villes_principales", { minScale: 60_000_000, maxScale: null }],
+        ]);
     });
 });

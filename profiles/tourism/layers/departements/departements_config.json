@@ -26,6 +26,11 @@
                 "id": "defaut",
                 "label": "défaut",
                 "file": "defaut.json"
+            },
+            {
+                "id": "hebergements",
+                "label": "Hébergements par département",
+                "file": "hebergements.json"
             }
         ]
     },

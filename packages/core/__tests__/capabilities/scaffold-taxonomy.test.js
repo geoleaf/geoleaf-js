@@ -62,6 +62,8 @@ const NO_CONFIG_ACCESSOR = {
     "vector-tiles":
         "config PAR COUCHE (`data.vectorTiles` de layer-config.schema.json), pas app-globale",
     join: "config PAR COUCHE (bloc `join` de layer-config.schema.json), lue par le moteur à chaque couche jointe",
+    "raster-layer":
+        "config PAR COUCHE (`data.raster` de layer-config.schema.json), lue par le chargeur à chaque couche raster",
 };
 
 /** The text of every public facade + the ESM entry, concatenated once. */
@@ -98,13 +100,14 @@ function classify(id) {
 }
 
 describe("capabilities — taxonomie du scaffold", () => {
-    it("le périmètre est bien de 23 capacités", () => {
+    it("le périmètre est bien de 24 capacités", () => {
         // `layers/` left `capabilities/` (it was not a capability, it was
         // misfiled kernel). If this count moves, the roadmap and the 3
         // architecture documents stating it must move with it.
         // History: 18 → 19 (`profile-switcher`), 19 → 20 (`language-switcher`),
-        // 20 → 21 (`theme-palette`), 21 → 22 (`map-access`), 22 → 23 (`join`).
-        expect(IDS).toHaveLength(23);
+        // 20 → 21 (`theme-palette`), 21 → 22 (`map-access`), 22 → 23 (`join`),
+        // 23 → 24 (`raster-layer`).
+        expect(IDS).toHaveLength(24);
     });
 
     it.each(IDS)("%s — porte les 2 fichiers obligatoires", (id) => {
@@ -140,7 +143,7 @@ describe("capabilities — taxonomie du scaffold", () => {
         expect(NO_CONFIG_ACCESSOR[id].length).toBeGreaterThan(20); // a reason, not a TODO
     });
 
-    it("la famille pull-based est exactement cluster, join, taxonomy, vector-tiles", () => {
+    it("la famille pull-based est exactement cluster, join, raster-layer, taxonomy, vector-tiles", () => {
         // NAMED assertion, on top of the generic rules above: the sentence
         // preset.contract.ts, ARCHITECTURE.md and the CDC each repeat, and
         // all three wrote wrong (permalink wrongly listed, vector-tiles
@@ -148,7 +151,8 @@ describe("capabilities — taxonomie du scaffold", () => {
         // documents must be reworked together.
         const pullBased = IDS.filter((id) => !classify(id).drivesALifecycle).sort();
         // `join` joined it with core 3.25.0: the loader asks it through a kernel slot.
-        expect(pullBased).toEqual(["cluster", "join", "taxonomy", "vector-tiles"]);
+        // `raster-layer` with core 3.27.0: the loader asks it through the service locator.
+        expect(pullBased).toEqual(["cluster", "join", "raster-layer", "taxonomy", "vector-tiles"]);
     });
 
     it("permalink pilote bien un module — celui de sa sous-feature share/", () => {

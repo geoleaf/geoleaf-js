@@ -39,10 +39,46 @@ export interface JoinDeclaration {
      * that a renamed upstream column cannot silently break a style.
      */
     fields: Record<string, JoinedFieldDeclaration>;
+    /**
+     * A correspondence table between two vintages of codes — a merged territory, a renumbered
+     * one — supplied by the integrator and applied after the key normalization, on one side.
+     * Exact matches only: no pattern, no chain.
+     */
+    recode?: JoinRecodeDeclaration;
+}
+
+/**
+ * The `recode` block of a join: a second table, read like the first, whose rows rewrite a code of
+ * one vintage (`from`) into the code of the other (`to`).
+ *
+ * - A `from` cell is normalized by the rule of the side it rewrites (`keys[apply]`), a `to` cell
+ *   by the rule of the other side, so that a rewritten key meets the other side's keys as they are
+ *   compared.
+ * - A row whose two codes are equal says the code did not change; it rewrites nothing.
+ * - A source with two different targets (a split), and a target that is itself rewritten (a
+ *   chain, a cycle), are refused and listed in the report: the key is left as it is.
+ */
+export interface JoinRecodeDeclaration {
+    /**
+     * Where the correspondence table is, and how to read it — the keys of `join.table` but
+     * `decimal`: it carries codes, never a value to convert.
+     */
+    table: Omit<JoinTableSource, "decimal">;
+    /** The column of the codes to rewrite. */
+    from: string;
+    /** The column of the codes they become. */
+    to: string;
+    /**
+     * The side whose keys are rewritten. Defaults to `"feature"`: the outlines carry the old
+     * codes. `"table"`: the table does. After a merge, several old codes reach one row on the
+     * feature side — each former outline receives the merged territory's values, a count included
+     * — and several old rows meet as duplicates on the table side, refused.
+     */
+    apply?: "feature" | "table";
 }
 
 /** The table of a join: an URL, a format, and the reading options of that format. */
-interface JoinTableSource {
+export interface JoinTableSource {
     /** `https:` URL, or a path relative to the page's origin. */
     url: string;
     format: "csv" | "json";
@@ -160,6 +196,40 @@ export interface JoinReport {
     overwrittenFields: string[];
     /** Set when a graduated style classifies a field in a misleading way; never blocking. */
     representationWarning?: RepresentationWarning;
+    /** What the correspondence table did. Absent when the join declares no `recode`. */
+    recode?: JoinRecodeReport;
+}
+
+/**
+ * What a correspondence table did, in a join report.
+ *
+ * - `applied` — the table was read and its usable rows applied;
+ * - `unavailable` — it could not be read, see {@link JoinRecodeReport.cause}: the join went on
+ *   without rewriting any key, and its own status says what that cost.
+ */
+export interface JoinRecodeReport {
+    status: "applied" | "unavailable";
+    /** Set when `status` is `unavailable`. */
+    cause?: JoinFailureCause;
+    /** Data rows read from the correspondence table, malformed ones included. */
+    rowsRead: number;
+    /** Keys of the rewritten side that the table rewrote. */
+    recoded: number;
+    /**
+     * Keys of the rewritten side found nowhere in the table, neither as a source nor as a target.
+     * Normal when the table lists only the codes that changed.
+     */
+    notInTable: KeySample;
+    /**
+     * Source codes refused, never applied: a source with two different targets, a target that is
+     * itself rewritten (a chain or a cycle), or a row without a usable code (counted, not sampled).
+     */
+    refused: KeySample;
+    /**
+     * Feature side only: features that received a row reached by several distinct original keys
+     * — the former parts of a merged territory, each carrying its values.
+     */
+    sharedRows: number;
 }
 
 /**

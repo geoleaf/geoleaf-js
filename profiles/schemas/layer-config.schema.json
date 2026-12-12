@@ -312,6 +312,322 @@
                         }
                     }
                 },
+                "raster": {
+                    "type": "object",
+                    "description": "Raster overlay source: an image drawn as a LAYER — ranked by `zIndex` among the vector layers, switched by themes, shown in the layer manager and the legend. Not a basemap: the basemap stays alone of its kind. `kind` selects the source; each kind accepts its own keys only. Loaded by the in-core `raster-layer` capability.",
+                    "$comment": "The keys of each kind mirror the basemap blocks they share a resolver with (`wms`, `wmts`, `imageSource` in basemaps.schema.json): `kernel/basemaps/wmts-resolver.ts` and `kernel/basemaps/image-source.ts` read them for both. `offline` is refused on an `image` source: the offline preparation enumerates tiles only, and an image declared offline would be missing in the field without a word. The cases live in `packages/core/__tests__/config/layer-raster-schema.test.ts`.",
+                    "additionalProperties": false,
+                    "patternProperties": {
+                        "^_comment": {}
+                    },
+                    "required": ["kind"],
+                    "properties": {
+                        "kind": {
+                            "type": "string",
+                            "enum": ["xyz", "wms", "wmts", "image"],
+                            "description": "Source kind: `xyz` (tile URL template, also TMS through `scheme`), `wms` (GetMap requested tile by tile), `wmts` (tile URL resolved from GetCapabilities, as for basemaps), `image` (one georeferenced image, placed by its four corners)."
+                        },
+                        "url": {
+                            "type": "string",
+                            "description": "`xyz`: tile URL template ({z}/{x}/{y}, optional {s}). `wms`: service base URL, without query string. `image`: image URL (http, https or data), or a `geoleaf-<name>://` address a plugin registered with the engine."
+                        },
+                        "tiles": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "minItems": 1,
+                            "description": "`xyz` only: explicit tile URLs, instead of `url`."
+                        },
+                        "subdomains": {
+                            "type": ["string", "array"],
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "`xyz` only: values of `{s}` in `url`."
+                        },
+                        "scheme": {
+                            "type": "string",
+                            "enum": ["xyz", "tms"],
+                            "description": "`xyz` only: tile grid scheme, y-down (`xyz`, default) or y-up (`tms`)."
+                        },
+                        "tileSize": {
+                            "type": "number",
+                            "description": "Tile size in pixels, for `xyz`, `wms` and `wmts`. Default 256."
+                        },
+                        "layers": {
+                            "type": "string",
+                            "description": "`wms` only, required: comma-separated WMS layer names."
+                        },
+                        "version": {
+                            "type": "string",
+                            "description": "`wms` only: WMS version. Default `1.3.0`."
+                        },
+                        "crs": {
+                            "type": "string",
+                            "description": "`wms` only: coordinate reference system of the request. Default `EPSG:3857`."
+                        },
+                        "format": {
+                            "type": "string",
+                            "description": "`wms` and `wmts`: image MIME type. Default `image/png`."
+                        },
+                        "transparent": {
+                            "type": "boolean",
+                            "description": "`wms` only: transparent background. Default true."
+                        },
+                        "styles": {
+                            "type": "string",
+                            "description": "`wms` only: comma-separated WMS style names. Default empty."
+                        },
+                        "getCapabilitiesUrl": {
+                            "type": "string",
+                            "description": "`wmts` only, required: URL of the GetCapabilities document."
+                        },
+                        "layer": {
+                            "type": "string",
+                            "description": "`wmts` only: WMTS layer identifier. The first layer when omitted."
+                        },
+                        "tileMatrixSet": {
+                            "type": "string",
+                            "description": "`wmts` only: TileMatrixSet identifier. The first one when omitted."
+                        },
+                        "coordinates": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "items": {
+                                    "type": "number"
+                                }
+                            },
+                            "description": "`image` only, required: the image corners as [lng, lat], in the order top-left, top-right, bottom-right, bottom-left."
+                        },
+                        "opacity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Initial opacity, 0 to 1. Default 1. The layer manager's slider starts from it."
+                        },
+                        "attribution": {
+                            "type": "string",
+                            "description": "Credit shown in the map attribution."
+                        },
+                        "minZoom": {
+                            "type": "number",
+                            "description": "Zoom under which the layer is not drawn."
+                        },
+                        "maxZoom": {
+                            "type": "number",
+                            "description": "Zoom above which the layer is not drawn."
+                        },
+                        "legendUrl": {
+                            "type": "string",
+                            "description": "Legend image of the layer: an image URL, or `auto` on a `wms` source to ask the service for it (GetLegendGraphic). An image that fails to load removes the entry, never the legend."
+                        },
+                        "offline": {
+                            "type": "boolean",
+                            "description": "Tiled kinds only (`xyz`, `wms`, `wmts`): the offline preparation downloads the layer's tiles within `offlineBounds`, like an offline basemap. Refused on `image`."
+                        },
+                        "offlineBounds": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["north", "south", "east", "west"],
+                            "properties": {
+                                "north": {
+                                    "type": "number"
+                                },
+                                "south": {
+                                    "type": "number"
+                                },
+                                "east": {
+                                    "type": "number"
+                                },
+                                "west": {
+                                    "type": "number"
+                                }
+                            },
+                            "description": "Extent of the tiles prepared offline. Required when `offline` is true."
+                        },
+                        "cacheMinZoom": {
+                            "type": "number",
+                            "description": "Lowest zoom prepared offline. Default: `minZoom`, else 1."
+                        },
+                        "cacheMaxZoom": {
+                            "type": "number",
+                            "description": "Highest zoom prepared offline. Default: `maxZoom`, else 15."
+                        }
+                    },
+                    "allOf": [
+                        {
+                            "if": {
+                                "type": "object",
+                                "properties": {
+                                    "kind": {
+                                        "const": "xyz"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "object",
+                                "anyOf": [
+                                    {
+                                        "type": "object",
+                                        "required": ["url"],
+                                        "properties": {
+                                            "url": true
+                                        }
+                                    },
+                                    {
+                                        "type": "object",
+                                        "required": ["tiles"],
+                                        "properties": {
+                                            "tiles": true
+                                        }
+                                    }
+                                ],
+                                "properties": {
+                                    "layers": false,
+                                    "version": false,
+                                    "crs": false,
+                                    "format": false,
+                                    "transparent": false,
+                                    "styles": false,
+                                    "getCapabilitiesUrl": false,
+                                    "layer": false,
+                                    "tileMatrixSet": false,
+                                    "coordinates": false
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "type": "object",
+                                "properties": {
+                                    "kind": {
+                                        "const": "wms"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "object",
+                                "required": ["url", "layers"],
+                                "properties": {
+                                    "tiles": false,
+                                    "subdomains": false,
+                                    "scheme": false,
+                                    "getCapabilitiesUrl": false,
+                                    "layer": false,
+                                    "tileMatrixSet": false,
+                                    "coordinates": false,
+                                    "url": true,
+                                    "layers": true
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "type": "object",
+                                "properties": {
+                                    "kind": {
+                                        "const": "wmts"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "object",
+                                "required": ["getCapabilitiesUrl"],
+                                "properties": {
+                                    "url": false,
+                                    "tiles": false,
+                                    "subdomains": false,
+                                    "scheme": false,
+                                    "layers": false,
+                                    "version": false,
+                                    "crs": false,
+                                    "transparent": false,
+                                    "styles": false,
+                                    "coordinates": false,
+                                    "getCapabilitiesUrl": true
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "type": "object",
+                                "properties": {
+                                    "kind": {
+                                        "const": "image"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "object",
+                                "required": ["url", "coordinates"],
+                                "properties": {
+                                    "tiles": false,
+                                    "subdomains": false,
+                                    "scheme": false,
+                                    "tileSize": false,
+                                    "layers": false,
+                                    "version": false,
+                                    "crs": false,
+                                    "format": false,
+                                    "transparent": false,
+                                    "styles": false,
+                                    "getCapabilitiesUrl": false,
+                                    "layer": false,
+                                    "tileMatrixSet": false,
+                                    "offline": false,
+                                    "offlineBounds": false,
+                                    "cacheMinZoom": false,
+                                    "cacheMaxZoom": false,
+                                    "url": true,
+                                    "coordinates": true
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "type": "object",
+                                "required": ["legendUrl"],
+                                "properties": {
+                                    "legendUrl": {
+                                        "const": "auto"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "object",
+                                "properties": {
+                                    "kind": {
+                                        "const": "wms"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "if": {
+                                "type": "object",
+                                "required": ["offline"],
+                                "properties": {
+                                    "offline": {
+                                        "const": true
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "object",
+                                "required": ["offlineBounds"],
+                                "properties": {
+                                    "offlineBounds": true
+                                }
+                            }
+                        }
+                    ]
+                },
                 "realtime": {
                     "type": "object",
                     "description": "Realtime data block (realtime-layer/websocket plugins) — kept permissive (plugin-owned).",
@@ -923,6 +1239,96 @@
                         },
                         "required": ["column", "type"]
                     }
+                },
+                "recode": {
+                    "type": "object",
+                    "description": "A correspondence table between two vintages of codes (a merged territory, a renumbered one), supplied by the integrator and read like `join.table`. Applied after the key normalization, on one side, by exact match: a source with two different targets, and a target that is itself rewritten (a chain, a cycle), are refused and listed in the report. A row whose two codes are equal rewrites nothing. A table that cannot be read rewrites no key; the join goes on and the report says why.",
+                    "additionalProperties": false,
+                    "patternProperties": {
+                        "^_comment": {}
+                    },
+                    "properties": {
+                        "table": {
+                            "type": "object",
+                            "description": "Where the correspondence table is, and how to read it: the keys of `join.table` but `decimal`, a correspondence table carrying codes only.",
+                            "additionalProperties": false,
+                            "patternProperties": {
+                                "^_comment": {}
+                            },
+                            "properties": {
+                                "url": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "`https:` URL, or a path relative to the page's origin. Read without credentials."
+                                },
+                                "format": {
+                                    "type": "string",
+                                    "enum": ["csv", "json"],
+                                    "description": "Table format. A SDMX-CSV file is a CSV."
+                                },
+                                "delimiter": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1,
+                                    "default": ",",
+                                    "description": "CSV only — the field separator."
+                                },
+                                "itemsPath": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "JSON only — dot path to the array of rows; a numeric segment indexes an array. Absent: the document itself is the array."
+                                },
+                                "limits": {
+                                    "type": "object",
+                                    "description": "Per-layer override of the size limits. A limit can be moved, never switched off.",
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^_comment": {}
+                                    },
+                                    "properties": {
+                                        "maxBytes": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "description": "Bytes read from the network, counted on the stream itself."
+                                        },
+                                        "maxRows": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "description": "Data rows, header excluded."
+                                        },
+                                        "maxColumns": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "description": "Columns of the header."
+                                        },
+                                        "maxCellLength": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "description": "Characters in one cell."
+                                        }
+                                    }
+                                }
+                            },
+                            "required": ["url", "format"]
+                        },
+                        "from": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "The column of the codes to rewrite, normalized by the rule of the rewritten side."
+                        },
+                        "to": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "The column of the codes they become, normalized by the rule of the other side."
+                        },
+                        "apply": {
+                            "type": "string",
+                            "enum": ["feature", "table"],
+                            "default": "feature",
+                            "description": "The side whose keys are rewritten. After a merge, on the feature side each former outline receives the merged territory's values (a count included); on the table side the former rows meet as duplicates, refused."
+                        }
+                    },
+                    "required": ["table", "from", "to"]
                 }
             },
             "required": ["table", "on", "fields"]
@@ -1026,6 +1432,95 @@
                             "update": {
                                 "const": true
                             }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "$comment": "A raster layer is an image, not features: every block that reads features, styles them or writes them has nothing to act on, and the layer would ignore it without a word. Refused together, with the data blocks of another kind of layer. `required` in the `if` is what keeps a layer WITHOUT `data.raster` from matching vacuously. The cases live in `packages/core/__tests__/config/layer-raster-schema.test.ts`.",
+            "if": {
+                "type": "object",
+                "required": ["data"],
+                "properties": {
+                    "data": {
+                        "type": "object",
+                        "required": ["raster"],
+                        "properties": {
+                            "raster": true
+                        }
+                    }
+                }
+            },
+            "then": {
+                "type": "object",
+                "properties": {
+                    "styles": false,
+                    "join": false,
+                    "cluster": false,
+                    "clustering": false,
+                    "table": false,
+                    "write": false,
+                    "offline": false,
+                    "plugin": false,
+                    "realtimeLayer": false,
+                    "inlineData": false,
+                    "edition": false,
+                    "editableGeometryTypes": false,
+                    "attributes": false,
+                    "labels": false,
+                    "searchable": false,
+                    "geometry": false,
+                    "geometryType": false
+                },
+                "not": {
+                    "type": "object",
+                    "properties": {
+                        "data": {
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "required": ["file"],
+                                    "properties": {
+                                        "file": true
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "required": ["dataUrl"],
+                                    "properties": {
+                                        "dataUrl": true
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "required": ["url"],
+                                    "properties": {
+                                        "url": true
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "required": ["directory"],
+                                    "properties": {
+                                        "directory": true
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "required": ["vectorTiles"],
+                                    "properties": {
+                                        "vectorTiles": true
+                                    }
+                                },
+                                {
+                                    "type": "object",
+                                    "required": ["ogcApi"],
+                                    "properties": {
+                                        "ogcApi": true
+                                    }
+                                }
+                            ]
                         }
                     }
                 }

@@ -295,6 +295,19 @@ export interface GeoJSONLayerConfigLike {
     inferGeometryType?(def: unknown, geojsonData?: unknown): string | null;
 }
 
+/**
+ * Minimal view of the `raster-layer` capability the loader dispatches a `data.raster` layer to.
+ * Optional on {@link LoaderDependencies}: an entry without the capability has no writer.
+ */
+export interface RasterLayerLike {
+    shouldUseRaster(def: unknown): boolean;
+    loadRasterLayer(
+        layerId: string,
+        layerLabel: string,
+        def: unknown
+    ): Promise<{ id: string; label: string; featureCount: number }>;
+}
+
 /** Vector tiles module (early-exit check + load). */
 export interface VectorTilesLike {
     shouldUseVectorTiles(def: unknown): boolean;
@@ -375,6 +388,8 @@ export interface LoaderDependencies {
     getFeatureValidator(): ValidatorModule | undefined;
     getLayerConfig(): GeoJSONLayerConfigLike | undefined;
     getVectorTiles(): VectorTilesLike | undefined;
+    /** The `raster-layer` capability, when the entry embarks it — read lazily, like vector-tiles. */
+    getRasterLayer?(): RasterLayerLike | undefined;
     /** Cluster capability's pure resolvers — same pull-based policy pattern as vector-tiles (S7). */
     getCluster(): ClusterResolversLike | undefined;
     getUtils(): UtilsModuleLike | undefined;

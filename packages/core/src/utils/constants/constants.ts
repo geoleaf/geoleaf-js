@@ -62,6 +62,13 @@ export const CONSTANTS = Object.freeze({
 export const DEFAULT_FEATURE_COLOR = "#cccccc";
 
 /**
+ * Fill of proportional circles whose style declares none — a blue that reads over a
+ * choropleth. Shared by the MapLibre style converter and the legend, for the reason
+ * {@link DEFAULT_FEATURE_COLOR} gives.
+ */
+export const PROPORTIONAL_DEFAULT_FILL = "#3a6ea5";
+
+/**
  * Fallback version string used **only** in dev/test, when the Rollup-injected
  * `__GEOLEAF_VERSION__` token is absent. Production builds always carry the real
  * `package.json` version via `GeoLeaf._version`; every public version surface

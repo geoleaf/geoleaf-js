@@ -110,6 +110,34 @@ export function registerLayer(
 }
 
 /**
+ * The themes file after a layer stops having styles: its entries keep their visibility and drop
+ * the style they named — an image has none to draw with.
+ *
+ * @param draft - The draft.
+ * @param layerId - The layer.
+ * @returns The themes file, or `null` when no entry of the layer names a style.
+ */
+export function themesWithoutStyle(draft: ProfileDraft, layerId: string): DraftFile | null {
+    const themesFile = draft.files.get(THEMES_FILE);
+    const themes = listOf(themesFile, "themes");
+    const names = (l: JsonObject): boolean => l["id"] === layerId && "style" in l;
+    if (!themesFile || !themes.some((t) => layersOf(t).some(names))) return null;
+    const next = themes.map((theme) =>
+        layersOf(theme).some(names)
+            ? {
+                  ...theme,
+                  layers: layersOf(theme).map((l) =>
+                      names(l)
+                          ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== "style"))
+                          : l
+                  ),
+              }
+            : theme
+    );
+    return withList(themesFile, "themes", next);
+}
+
+/**
  * The registry and the themes after a layer is removed: no entry names it any more.
  *
  * @param draft - The draft.
@@ -191,6 +219,57 @@ export function restyleThemes(
         return { ...theme, layers };
     });
     return changed ? [withList(themesFile, "themes", next)] : [];
+}
+
+/** One layer of the profile, where the map draws it. */
+export interface LayerRank {
+    readonly id: string;
+    /** The name its configuration gives, the identifier when it gives none. */
+    readonly label: string;
+    /** Its `zIndex`; 0 when it declares none, as the map reads it. */
+    readonly zIndex: number;
+    /** Whether it is an image (`data.raster`) rather than features. */
+    readonly image: boolean;
+    /** The themes that list it, and whether they show it. */
+    readonly themes: ReadonlyArray<{ readonly theme: string; readonly visible: boolean }>;
+}
+
+/**
+ * The layers in the order the map draws them, the topmost first: by `zIndex`, highest first, and
+ * in registry order between equals — an order the map does not promise, since among equals the
+ * one loaded last is drawn on top.
+ *
+ * @param draft - The draft.
+ * @param layerIds - The layers of the draft.
+ * @returns One rank per layer that has a configuration.
+ */
+export function drawOrder(draft: ProfileDraft, layerIds: readonly string[]): LayerRank[] {
+    const registry = listOf(draft.files.get(LAYERS_FILE), "layers").map((e) => e["id"]);
+    const position = (id: string): number => {
+        const at = registry.indexOf(id);
+        return at === -1 ? registry.length + layerIds.indexOf(id) : at;
+    };
+    const themes = listOf(draft.files.get(THEMES_FILE), "themes");
+    const ranks: LayerRank[] = [];
+    for (const id of layerIds) {
+        const file = draft.files.get(layerConfigPath(id));
+        if (!file) continue;
+        const config = materialize(file, () => undefined);
+        const data = config["data"];
+        ranks.push({
+            id,
+            label: typeof config["label"] === "string" && config["label"] ? config["label"] : id,
+            zIndex: typeof config["zIndex"] === "number" ? config["zIndex"] : 0,
+            image: isJsonObject(data) && isJsonObject(data["raster"]),
+            themes: themes.flatMap((theme) => {
+                const entry = layersOf(theme).find((l) => l["id"] === id);
+                return typeof theme["id"] === "string" && entry
+                    ? [{ theme: theme["id"], visible: entry["visible"] !== false }]
+                    : [];
+            }),
+        });
+    }
+    return ranks.sort((a, b) => b.zIndex - a.zIndex || position(a.id) - position(b.id));
 }
 
 function layersOf(theme: JsonObject): JsonObject[] {

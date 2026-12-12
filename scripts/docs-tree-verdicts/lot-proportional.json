@@ -1,0 +1,83 @@
+{
+    "schemaVersion": 2,
+    "lot": "proportional",
+    "scope": [
+        "packages/core/src/adapters/maplibre/maplibre-proportional.ts",
+        "packages/core/src/capabilities/legend/legend-proportional.ts",
+        "packages/core/src/kernel/geojson/loader/style-proportional.ts",
+        "packages/core/src/kernel/shared/proportional-slot.ts",
+        "packages/core/src/utils/geo/interior-point.ts"
+    ],
+    "verdicts": {
+        "packages/core/src/adapters/maplibre/maplibre-proportional.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Symboles proportionnels de l'adaptateur : source d'ancrage d'une couche, sous-couche de cercles, suivi de chaque écriture",
+            "rationale": "Le moteur pose un cercle à chaque sommet d'un polygone : il faut une seconde source de points, tenue à jour. Module voisin de l'adaptateur, déjà près du plafond de taille, qui n'y ajoute que ses appels ; rangé avec les autres modules `maplibre-*`."
+        },
+        "packages/core/src/capabilities/legend/legend-proportional.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Section de légende des symboles proportionnels : valeurs rondes et cercles emboîtés à l'échelle de la couche",
+            "rationale": "Le générateur de légende dépasse la limite douce de taille : la section a son module, appelé par une branche du générateur. Sous la capacité de légende, sa seule lectrice."
+        },
+        "packages/core/src/kernel/geojson/loader/style-proportional.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Résolution du bloc `proportional` d'un style sur les valeurs chargées de la couche",
+            "rationale": "Appelé par les deux entrées de `style-classes.ts`, là où un style rencontre ses données ; voisin de lui sous `loader/`, sans capacité : l'échelle n'est qu'un maximum."
+        },
+        "packages/core/src/kernel/shared/proportional-slot.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Registre des échelles proportionnelles résolues, par couche, lu par la légende",
+            "rationale": "Même rôle que le registre des classes résolues de `style-classes-slot.ts` : la légende lit le document de style, pas l'échelle calculée. Sous `kernel/shared/`, ré-exporté par son baril pour la règle de frontière des capacités."
+        },
+        "packages/core/src/utils/geo/interior-point.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Point intérieur d'une géométrie : pôle d'inaccessibilité d'un polygone, la position d'un point",
+            "rationale": "Le centre de la boîte (`geometry-bounds.ts`) tombe hors d'un polygone concave. Utilitaire géométrique pur, voisin de `geometry-bounds.ts` ; chargé par import dynamique seulement."
+        }
+    }
+}

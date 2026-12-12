@@ -37,7 +37,8 @@ interface InteractionFeature {
 /**
  * The sub-layer families a gesture can land on: those that draw FEATURES, and `-hit`, the
  * transparent band under a line that widens where the line is clicked (see
- * {@link resolveLineHitTolerance}).
+ * {@link resolveLineHitTolerance}). `-proportional` draws one circle per feature, carrying
+ * the feature's id and properties: a click on it is a click on the feature.
  */
 const _FEATURE_SUFFIXES = [
     "-fill",
@@ -46,6 +47,7 @@ const _FEATURE_SUFFIXES = [
     "-hit",
     "-circle",
     "-symbol",
+    "-proportional",
 ] as const;
 
 /**
@@ -132,7 +134,7 @@ function _interactionSubLayerIds(subLayerIds: string[]): string[] {
 const _clickableByMap = new WeakMap<object, Set<string>>();
 
 /**
- * How to bind each bound layer again, by layer id — see {@link rebindFeatureInteractionEvents}.
+ * How to bind each bound layer again, by layer id — see {@link _rebindFeatureInteractionEvents}.
  *
  * Keyed by layer id and not by map: the caller is the kernel's write path, which holds a layer
  * id and would otherwise have to reach for the native map only to hand it back here. Each
@@ -326,6 +328,33 @@ export function bindFeatureInteractionEvents(
  * @param layerId - GeoLeaf layer id.
  * @param subLayerIds - The layer's MapLibre sub-layer IDs, as they are now.
  */
-export function rebindFeatureInteractionEvents(layerId: string, subLayerIds: string[]): void {
+function _rebindFeatureInteractionEvents(layerId: string, subLayerIds: string[]): void {
     _rebinders.get(layerId)?.(subLayerIds);
+}
+
+/**
+ * Brings the sub-layer list a layer's entry keeps — and the gestures bound on it — up to date
+ * with the sub-layers the adapter holds now.
+ *
+ * Two moments change them after a layer's load: a write that brings a geometry the layer could
+ * not draw (a sub-layer is ADDED), and a style that brings or drops proportional symbols (one
+ * is added or REMOVED). Either way the list kept at load would describe the layer as it was,
+ * and a sub-layer drawn but not in it would never be heard.
+ *
+ * @param layerId - GeoLeaf layer id.
+ * @param entry - The layer's kernel entry; its `_maplibreSubLayerIds` is replaced when stale.
+ * @param now - The layer's sub-layer IDs, as the adapter's registry holds them now.
+ * @example
+ * followLayerSubLayers("population", entry, registry.getSubLayerIds("population"));
+ */
+export function followLayerSubLayers(
+    layerId: string,
+    entry: { _maplibreSubLayerIds?: string[] } | undefined,
+    now: readonly string[] | undefined
+): void {
+    const known = entry?._maplibreSubLayerIds;
+    if (!entry || !known || !now) return;
+    if (known.length === now.length && known.every((id, i) => id === now[i])) return;
+    entry._maplibreSubLayerIds = [...now];
+    _rebindFeatureInteractionEvents(layerId, entry._maplibreSubLayerIds);
 }

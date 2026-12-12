@@ -40,6 +40,7 @@ import { readFeaturePropId } from "./geojson-filter.js";
 import { searchLayers } from "./layer-search.js";
 import { focusFeature } from "./layer-focus.js";
 import { joinOnWrite } from "./layers-join.js";
+import { restyleLayer } from "./layer-restyle.js";
 import type { LayerDataDiff } from "../../contracts/map-adapter.contract.js";
 import type { GeoLeafLayerUpdatedDetail } from "../../contracts/event-bus.contract.js";
 import type {
@@ -548,6 +549,10 @@ export function buildLayersPublicApi(): LayerDataApi {
         clear(layerId: string): void {
             writeBase(layerId, []);
         },
+
+        // ── computed style, resolved again ──
+
+        restyle: restyleLayer,
 
         // ── unit mutations ──
         // Delegations: each implementation, with the reasoning for its diff, sits at module

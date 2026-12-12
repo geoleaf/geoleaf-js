@@ -24,6 +24,7 @@
 import { fetchWithTimeout, HttpFetchError } from "@geoleaf/host-runtime";
 
 import { MAX_FILE_BYTES } from "../domain/assets.js";
+import type { JsonObject } from "../domain/json.js";
 import type { SourceDecl } from "../domain/source.js";
 import type { Notice } from "../services/import.js";
 
@@ -72,9 +73,28 @@ function probeTarget(decl: SourceDecl): ProbeTarget | null {
         }
         case "vectorTiles":
             return { url: decl.tilesUrl.replace(/\{[zxy]\}/g, "0"), json: false };
+        case "raster":
+            return rasterTarget(decl.raster);
         default:
             return null;
     }
+}
+
+/**
+ * What testing a raster source fetches: the first tile of a template, or the image itself. A WMS
+ * or WMTS service is tested by reading its capabilities, which the form does on its own.
+ */
+function rasterTarget(raster: JsonObject): ProbeTarget | null {
+    const url = typeof raster["url"] === "string" ? raster["url"] : "";
+    if (!url) return null;
+    if (raster["kind"] === "image") return { url, json: false };
+    if (raster["kind"] !== "xyz") return null;
+    const sub = raster["subdomains"];
+    const first = Array.isArray(sub) ? sub[0] : typeof sub === "string" ? sub[0] : "a";
+    return {
+        url: url.replace(/\{[zxy]\}/g, "0").replace("{s}", typeof first === "string" ? first : "a"),
+        json: false,
+    };
 }
 
 /**

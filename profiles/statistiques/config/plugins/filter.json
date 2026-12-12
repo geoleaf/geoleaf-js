@@ -30,6 +30,17 @@
             "step": 1,
             "bounds": "both",
             "layers": ["departements_pauvrete"]
+        },
+        {
+            "id": "population",
+            "kind": "range",
+            "label": "Population",
+            "field": "properties.population",
+            "min": 0,
+            "max": 2700000,
+            "step": 50000,
+            "bounds": "both",
+            "layers": ["departements_population"]
         }
     ],
     "actions": {

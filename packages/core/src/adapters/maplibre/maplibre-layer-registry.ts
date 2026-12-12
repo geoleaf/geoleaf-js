@@ -54,7 +54,11 @@ export type SubLayerType =
     /** A transparent, wider line under `line`: the band a click or a hover on a line lands in. */
     | "hit"
     | "clusters"
-    | "cluster-count";
+    | "cluster-count"
+    /** Circles sized by a field, read from the layer's anchor source (`maplibre-proportional.ts`). */
+    | "proportional"
+    /** The single sub-layer of a raster layer — tiles or one image (`maplibre-raster.ts`). */
+    | "raster";
 
 // ─── Registry entry ──────────────────────────────────────────────────────────
 
@@ -233,6 +237,23 @@ export class MaplibreLayerRegistry {
         entry.subLayerIds.sort((x, y) => rank(x) - rank(y));
         const known = (entry.geometryTypes ??= new Set<string>());
         for (const t of geometryTypes) known.add(t);
+        return true;
+    }
+
+    /**
+     * Forgets a sub-layer family taken off a layer AFTER its registration — the proportional
+     * circles a new style no longer declares. The engine layer is the caller's to remove.
+     *
+     * @param layerId - GeoLeaf layer identifier.
+     * @param type - The sub-layer family taken off.
+     * @returns `true` if the layer held that family; `false` otherwise, and nothing changed.
+     */
+    retract(layerId: string, type: SubLayerType): boolean {
+        const entry = this._entries.get(layerId);
+        if (!entry || !entry.subLayerTypes.has(type)) return false;
+        const subId = toSubLayerId(layerId, type);
+        entry.subLayerIds = entry.subLayerIds.filter((id) => id !== subId);
+        entry.subLayerTypes.delete(type);
         return true;
     }
 

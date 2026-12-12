@@ -557,11 +557,28 @@ for (const [layerId, visible] of Object.entries(savedLayerState)) {
 
 **Write — base dataset**
 
-| Method    | Signature                              | Description                                                     |
-| --------- | -------------------------------------- | --------------------------------------------------------------- |
-| `create`  | `(def) => Promise<CreatedLayer\|null>` | Creates a layer the active profile does not declare. See below. |
-| `setData` | `(layerId, features) => void`          | Replaces the base features, re-renders the source, emits.       |
-| `clear`   | `(layerId) => void`                    | Empties a layer (same as `setData(layerId, [])`).               |
+| Method    | Signature                              | Description                                                            |
+| --------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| `create`  | `(def) => Promise<CreatedLayer\|null>` | Creates a layer the active profile does not declare. See below.        |
+| `setData` | `(layerId, features) => void`          | Replaces the base features, re-renders the source, emits.              |
+| `clear`   | `(layerId) => void`                    | Empties a layer (same as `setData(layerId, [])`).                      |
+| `restyle` | `(layerId) => Promise<boolean>`        | Computes the layer's graduated or proportional style again. See below. |
+
+**Computing a style again**
+
+A graduated style (`classes`) and proportional symbols (`proportional`) are computed when the
+style is applied — at the layer's load, at a style switch, by a theme — and then stay as they are
+while the map is read: writing new features does not move the classes or the circles' scale.
+A caller that wrote features with values the style reads asks for the computation again with
+`restyle` (since 3.27.0). The style is resolved from its document as declared, on the features
+the layer holds now, applied like a style switch, and the legend follows. It resolves to `false`,
+touching nothing, for an unknown layer, a style that computes nothing, or a call overtaken by a
+later one.
+
+```js
+GeoLeaf.Layers.setData("departements", withCounts);
+await GeoLeaf.Layers.restyle("departements"); // → true: classes computed on the new counts
+```
 
 **Creating a layer at runtime**
 
@@ -614,6 +631,36 @@ on no other.
 On a GeoJSON layer the data decides which sub-layers are built: a declared kind never narrows
 them, and a word that names no geometry — `mixed` included — adds none. On a vector-tile layer,
 where there is no data to scan, such a word draws nothing, and a warning says so.
+
+A definition whose `data` block carries `raster` creates an **image layer** (3.27.0, full preset):
+XYZ tiles, WMS, WMTS, or an image placed by its four corners, drawn at its `zIndex` among the data
+layers, with its row and opacity slider in the layer manager. It holds no feature. An `image`
+source takes an `http`, `https` or `data` address, or a `geoleaf-<name>://` one that a plugin
+registered with the engine — how the `cog` plugin hands over a decoded GeoTIFF without widening
+the page's Content-Security-Policy. A source that does not resolve — any other scheme included —
+and a build without the raster-layer capability (core preset) make `create` reject, with an error
+that says which.
+
+```js
+await GeoLeaf.Layers.create({
+    id: "orthophoto-chantier",
+    label: "Orthophoto du chantier",
+    zIndex: 40,
+    data: {
+        raster: {
+            kind: "image",
+            url: "https://example.org/ortho.png",
+            coordinates: [
+                [2.29, 48.86],
+                [2.31, 48.86],
+                [2.31, 48.85],
+                [2.29, 48.85],
+            ],
+            opacity: 0.8,
+        },
+    },
+});
+```
 
 ⚠️ Without any of the four — `url`, `dataFile`, a `data` block or `inlineData` — the definition
 has no source, and `create` resolves to `null` rather than throwing. Check the result: a `null`
@@ -1487,7 +1534,12 @@ and kept per layer. The join itself runs in a capability loaded the first time a
 form or vintage) or `table-unavailable`, with a `cause`: `url`, `network`, `http-status`, `format`,
 `missing-columns` or `limit`. The counts cover both sides — features without a row, rows without
 a feature, duplicate keys refused, cells that could not be converted —, with up to 20 sample keys
-per list; the counts themselves are exact.
+per list; the counts themselves are exact. When the layer's `join` declares a correspondence table
+(`recode`), the report carries a `recode` block: `status` (`applied`, or `unavailable` with a
+`cause` — the join then went on without rewriting any key), `rowsRead`, `recoded`, `notInTable`,
+`refused` (splits, chains and cycles of the table, never applied) and `sharedRows` (features that
+received a row several distinct original codes reached — the former parts of a merged
+territory).
 
 A style may declare `classes` (field, method, count, colors) instead of `styleRules`: the bounds
 are computed on the layer's loaded features, then drawn and shown in the legend as ordinary rules,

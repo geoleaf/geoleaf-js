@@ -17,8 +17,7 @@
 import { getPluginConfig } from "./config.js";
 import { buildPublicApi } from "./public-api.js";
 import { closeStudio, openStudio } from "./studio-api.js";
-import type { GeoLeafRawEventMap } from "@geoleaf/core";
-import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
+import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
@@ -100,11 +99,4 @@ registerPluginModule({
 
 // 5 — Toolbar action: the button opens the studio. Wired at load, not on a boot signal: a plugin
 // loaded on demand would subscribe after the signal had fired.
-if (typeof document !== "undefined") {
-    document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-        const ce = e as CustomEvent<GeoLeafRawEventMap["geoleaf:toolbar:action"]>;
-        if (ce.detail?.action === "studio") {
-            void openStudio();
-        }
-    });
-}
+onToolbarAction("studio", () => void openStudio());

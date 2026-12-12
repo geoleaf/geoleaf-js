@@ -91,6 +91,8 @@ export {
     warnNoCore,
 } from "./map-seam.js";
 export { registerPluginModule, type PluginModule } from "./lifecycle-seam.js";
+// The toolbar listener every plugin with a slot carried its own copy of.
+export { onToolbarAction, type ToolbarActionDetail } from "./toolbar-seam.js";
 export { createEl, applyStyleText } from "./dom-seam.js";
 export { adoptStylesheet } from "./ui/css-adopt.js";
 export { wireDrag } from "./ui/drag.js";

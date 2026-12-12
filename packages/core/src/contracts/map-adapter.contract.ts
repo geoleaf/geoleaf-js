@@ -33,6 +33,7 @@ import type {
     GeoLeafRenderedEntity,
 } from "./map-adapter.types.js";
 import type { VectorTileLayerSpec, VectorTileStyleInput } from "./vector-tiles.contract.js";
+import type { RasterLayerSpec } from "./raster-layer.contract.js";
 
 // The value types keep being reachable from this module: splitting the file must not
 // ripple into the call sites that import them from `map-adapter.contract.js`.
@@ -675,6 +676,31 @@ export interface IMapAdapter {
         subLayerIds: string[],
         style: VectorTileStyleInput
     ): void;
+
+    /**
+     * Adds a raster source — tiles or one georeferenced image — and its single `raster`
+     * sub-layer, registered under `spec.zIndex` and anchored like a vector layer of that rank:
+     * between the vector layers, always under the labels and the points of interest. A basemap
+     * change carries it, as it carries every registered layer.
+     *
+     * Optional: an adapter without it draws no raster layer, and the `raster-layer` capability
+     * says so instead of drawing it elsewhere.
+     *
+     * @param layerId - GeoLeaf layer id.
+     * @param spec - The resolved source, rank, opacity and zoom range.
+     * @returns The created sub-layer ids; empty when nothing was drawn.
+     */
+    addRasterLayer?(layerId: string, spec: RasterLayerSpec): string[];
+
+    /**
+     * Sets the opacity of a raster layer added by {@link IMapAdapter.addRasterLayer}.
+     *
+     * @param layerId - GeoLeaf layer id.
+     * @param opacity - Opacity, bounded to 0..1.
+     * @returns `true` when the layer is a registered raster layer and was set; `false`, and
+     *   nothing changed, otherwise.
+     */
+    setRasterOpacity?(layerId: string, opacity: number): boolean;
 
     // ── Keyboard access to the map ────────────────────────────────────────────
     // Optional, like {@link IMapAdapter.resize}: test doubles implement the contract

@@ -8,14 +8,27 @@
  * Declaring a source is ONE step of the history, whatever it touches: the keys of every other
  * family switched off, the keys of the new one written, and the layer's data files replaced. A
  * layer holds one source; undo gives the previous one back whole.
+ *
+ * A raster source turns the layer into an image: the same step also switches off every key that
+ * acts on features, removes the layer's style files and the style its theme entries name — the
+ * profile schema refuses all of them beside `data.raster`. Leaving the raster family for another
+ * one writes no style back: the map draws a layer without styles with its own defaults.
  */
 
 import { type DataAsset, layerDataDir } from "../assets.js";
 import { createFile, type DraftFile, type ProfileDraft } from "../draft.js";
 import { formatPointer, getAt, parsePointer } from "../json-pointer.js";
 import { type JsonObject, type JsonValue } from "../json.js";
-import { CORE_DIR, isIdentifier, layerConfigPath, moduleFilePath } from "../paths.js";
-import { type SourceDecl, SOURCE_POINTERS, readsGeoJson, sourceEntries } from "../source.js";
+import { themesWithoutStyle } from "../layer-files.js";
+import { materialize } from "../materialize.js";
+import { CORE_DIR, LAYERS_DIR, isIdentifier, layerConfigPath, moduleFilePath } from "../paths.js";
+import {
+    FEATURE_POINTERS,
+    type SourceDecl,
+    SOURCE_POINTERS,
+    readsGeoJson,
+    sourceEntries,
+} from "../source.js";
 import { type Command, withAssets, withFiles } from "./command.js";
 import { fileWithValue, fileWithout } from "./override.js";
 
@@ -39,6 +52,8 @@ export interface RealtimeDecl {
  *   data file of the layer.
  * @returns The command; it changes nothing when the layer does not exist. A source that names a
  *   `mapping` block also creates the profile's mapping file and the block when they are missing.
+ *   A raster source also removes what {@link rasterDrops} lists: the keys acting on features,
+ *   the style files, and the style the layer's theme entries name.
  * @throws {Error} When `layerId` or the mapping block's name is not an identifier, or `asset` lies
  *   outside the layer.
  */
@@ -57,7 +72,8 @@ export function declareSource(layerId: string, decl: SourceDecl, asset?: DataAss
     // A new GeoJSON source keeps its realtime complement; any other family drops it. A key the
     // new source writes is not cleared first: declared again as it is, the layer stays as it is.
     const written = new Set(entries.map(([pointer]) => pointer));
-    const cleared = SOURCE_POINTERS.filter(
+    const image = decl.kind === "raster";
+    const cleared = [...SOURCE_POINTERS, ...(image ? FEATURE_POINTERS : [])].filter(
         (p) => !written.has(p) && !(readsGeoJson(decl.kind) && p === "/data/realtime")
     );
     return {
@@ -74,12 +90,52 @@ export function declareSource(layerId: string, decl: SourceDecl, asset?: DataAss
             );
             const kept = asset && draft.assets.get(asset.path) === asset;
             const block = mapping === undefined ? null : mappingBlock(draft, mapping);
-            if (next === file && !block && !stale.length && (!asset || kept)) return draft;
-            const changed = [...(next === file ? [] : [next]), ...(block ? [block] : [])];
-            const withConfig = changed.length ? withFiles(draft, changed) : draft;
+            const { set, gone } = image ? imageEffects(draft, layerId) : { set: [], gone: [] };
+            const changed = [...(next === file ? [] : [next]), ...(block ? [block] : []), ...set];
+            if (!changed.length && !gone.length && !stale.length && (!asset || kept)) return draft;
+            const withConfig =
+                changed.length || gone.length ? withFiles(draft, changed, gone) : draft;
             return withAssets(withConfig, asset && !kept ? [asset] : [], stale);
         },
     };
+}
+
+/**
+ * What declaring a raster source takes away from a layer, for the author to read before or after:
+ * the keys acting on features it carries, its style files, and the style its theme entries name.
+ *
+ * @param draft - The draft.
+ * @param layerId - The layer.
+ * @returns The configuration keys (as `/pointer`), then the files, then `themes.json` when one
+ *   of its entries names a style for the layer; empty for a layer that has none of them.
+ */
+export function rasterDrops(draft: ProfileDraft, layerId: string): string[] {
+    const file = draft.files.get(layerConfigPath(layerId));
+    if (!file) return [];
+    const config = materialize(file, () => undefined);
+    const keys = FEATURE_POINTERS.filter((p) => getAt(config, parsePointer(p) ?? []) !== undefined);
+    const themes = themesWithoutStyle(draft, layerId);
+    return [...keys, ...layerStyleFiles(draft, layerId), ...(themes ? [themes.path] : [])];
+}
+
+/**
+ * What turning a layer into an image changes outside its configuration: the themes file without
+ * the style its entries name, and the style files to remove.
+ */
+function imageEffects(draft: ProfileDraft, layerId: string): { set: DraftFile[]; gone: string[] } {
+    const themes = themesWithoutStyle(draft, layerId);
+    return { set: themes ? [themes] : [], gone: layerStyleFiles(draft, layerId) };
+}
+
+/** The files of a layer's styles folder, as its configuration names the folder. */
+function layerStyleFiles(draft: ProfileDraft, layerId: string): string[] {
+    const file = draft.files.get(layerConfigPath(layerId));
+    const styles = file ? materialize(file, () => undefined)["styles"] : undefined;
+    const named =
+        styles && typeof styles === "object" && !Array.isArray(styles) ? styles["directory"] : null;
+    const dir = typeof named === "string" && named ? named : "styles";
+    const prefix = `${LAYERS_DIR}/${layerId}/${dir}/`;
+    return [...draft.files.keys()].filter((p) => p.startsWith(prefix));
 }
 
 /**

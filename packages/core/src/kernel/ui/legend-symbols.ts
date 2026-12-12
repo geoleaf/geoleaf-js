@@ -23,6 +23,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
+import { PROPORTIONAL_DEFAULT_FILL } from "../../utils/constants/constants.js";
 
 // ── Local structural types (ui/components) ───────────────────────────
 // Symbol configs arrive as loosely-typed bags from taxonomy, legend and
@@ -51,6 +52,10 @@ interface SymbolConfig {
     iconColor?: string;
     iconUrl?: string;
     hatch?: HatchConfig;
+    /** Nested circles of a proportional legend, largest first. */
+    circles?: readonly { radius: number; label: string }[];
+    /** Address of an `image` symbol — a raster layer's legend, checked before it gets here. */
+    url?: string;
 }
 
 /** Hatch fill descriptor read by the legend polygon renderer. */
@@ -312,6 +317,71 @@ function _hexToRgba(color: string, alpha: number): string {
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
+const _SVG_NS = "http://www.w3.org/2000/svg";
+/** Gap between the largest circle and the values, in pixels. */
+const _LEADER = 10;
+/**
+ * Room above the largest circle, in pixels: its value is written on a line level with the
+ * circle's top, and the glyphs rise above that line — without it, the top value is cut off.
+ */
+const _TOP_ROOM = 6;
+
+function _svgChild(parent: Element, tag: string, attrs: Record<string, string | number>): Element {
+    const el = document.createElementNS(_SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    parent.appendChild(el);
+    return el;
+}
+
+/**
+ * Nested circles of a proportional legend, standing on one baseline, each with a leader line to
+ * its value. The values are drawn for the eye; the item's text — hidden from the eye, read by
+ * a screen reader — lists them, the drawing itself being hidden from the reader.
+ */
+function _renderProportionalSymbol(container: HTMLElement, config: SymbolConfig): SVGElement {
+    const circles = config.circles ?? [];
+    const big = Math.max(...circles.map((c) => c.radius), 1);
+    const chars = Math.max(...circles.map((c) => c.label.length), 1);
+    const height = Math.ceil(big * 2 + 2 + _TOP_ROOM);
+    const textX = big * 2 + 1 + _LEADER;
+    const svg = document.createElementNS(_SVG_NS, "svg");
+    svg.setAttribute("class", "gl-legend__proportional");
+    svg.setAttribute("width", String(Math.ceil(textX + 4 + chars * 6.5)));
+    svg.setAttribute("height", String(height));
+    for (const c of circles) {
+        const top = height - 1 - c.radius * 2;
+        _svgChild(svg, "circle", {
+            cx: big + 1,
+            cy: top + c.radius,
+            r: c.radius,
+            fill: config.fillColor ?? PROPORTIONAL_DEFAULT_FILL,
+            "fill-opacity": config.fillOpacity ?? 0.6,
+            stroke: config.color ?? "#ffffff",
+        });
+        _svgChild(svg, "line", { x1: big + 1, y1: top, x2: textX, y2: top });
+        _svgChild(svg, "text", { x: textX + 3, y: top + 4 }).textContent = c.label;
+    }
+    container.parentElement?.classList.add("gl-legend__item--proportional");
+    container.appendChild(svg);
+    return svg;
+}
+
+/**
+ * A raster layer's legend image. An image that fails to load removes the whole item, so a
+ * broken legend server leaves no empty row and costs no other layer its legend.
+ */
+function _renderImageSymbol(container: HTMLElement, config: SymbolConfig): HTMLElement {
+    const img = domCreate("img", "gl-legend__image", container) as HTMLImageElement;
+    img.alt = "";
+    img.decoding = "async";
+    img.addEventListener("error", () => {
+        (container.closest(".gl-legend__item") ?? container).remove();
+    });
+    container.parentElement?.classList.add("gl-legend__item--image");
+    if (config.url) img.src = config.url;
+    return img;
+}
+
 /**
  * Legend symbol renderers.
  *
@@ -457,6 +527,8 @@ const _LegendSymbols = {
             fill: () => this.renderPolygonSymbol(container, symbolConfig),
             star: () => this.renderStarSymbol(container, symbolConfig),
             icon: () => _renderIconSymbol(container, symbolConfig, circleFn),
+            proportional: () => _renderProportionalSymbol(container, symbolConfig),
+            image: () => _renderImageSymbol(container, symbolConfig),
         };
 
         return (

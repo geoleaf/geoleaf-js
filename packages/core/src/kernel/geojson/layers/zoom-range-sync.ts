@@ -15,6 +15,10 @@
  *
  * Zoom does NOT affect the conversion, so this listens to `moveend`, not `zoomend`, and
  * only re-pushes past a latitude threshold — panning within a city recomputes nothing.
+ *
+ * The other trigger is a style CHANGE (theme, style selector): the new style may declare a
+ * different scale window, which no latitude movement would reveal. {@link syncLayerZoomRange}
+ * re-pushes that one layer at once, and leaves the latitude ratchet alone.
  */
 
 import { GeoJSONShared } from "../shared.js";
@@ -29,6 +33,9 @@ const getState = () => GeoJSONShared.state;
 interface ZoomRangeAdapterLike {
     setLayerZoomRange?(id: string, minZoom: number | null, maxZoom: number | null): void;
 }
+
+/** An adapter that does implement the setter — what {@link _resolveAdapter} hands out. */
+type ZoomRangeAdapter = Required<ZoomRangeAdapterLike>;
 
 /**
  * Latitude drift, in degrees, that triggers a re-push.
@@ -56,6 +63,37 @@ function _readScaleConfig(
     return layerData.currentStyle?.scaleConfig ?? null;
 }
 
+/** True when the adapter implements the zoom-range setter. */
+function _canSetZoomRange(
+    adapter: ZoomRangeAdapterLike | null | undefined
+): adapter is ZoomRangeAdapter {
+    return !!adapter && typeof adapter.setLayerZoomRange === "function";
+}
+
+/** The adapter exposing the zoom-range setter, or null when there is none. */
+function _resolveAdapter(): ZoomRangeAdapter | null {
+    const state = getState();
+    const Core = getGeoLeaf()?.Core as
+        { getMap?: () => ZoomRangeAdapterLike | undefined } | undefined;
+    const adapter: ZoomRangeAdapterLike | null | undefined = state.adapter || Core?.getMap?.();
+    return _canSetZoomRange(adapter) ? adapter : null;
+}
+
+/**
+ * Converts a scale window at `lat` and pushes it onto one layer. A missing window, or one
+ * with no usable bound, CLEARS the range: it removes what an earlier style or latitude set.
+ */
+function _pushRange(
+    adapter: ZoomRangeAdapter,
+    layerId: string,
+    scaleConfig: { minScale?: number | null; maxScale?: number | null } | null,
+    lat: number
+): void {
+    const minZoom = scaleToZoom(scaleConfig?.minScale, lat);
+    const maxZoom = scaleToZoom(scaleConfig?.maxScale, lat);
+    adapter.setLayerZoomRange(layerId, minZoom, maxZoom);
+}
+
 /**
  * Recomputes and re-pushes every layer's native zoom range at the given latitude.
  *
@@ -67,20 +105,16 @@ function syncZoomRanges(lat: number): number {
     if (!_hasLatitudeDrifted(lat)) return 0;
 
     const state = getState();
-    const Core = getGeoLeaf()?.Core as
-        { getMap?: () => ZoomRangeAdapterLike | undefined } | undefined;
-    const adapter = state.adapter || Core?.getMap?.();
-    if (!adapter || typeof adapter.setLayerZoomRange !== "function") return 0;
+    const adapter = _resolveAdapter();
+    if (!adapter) return 0;
 
     let pushed = 0;
     state.layers.forEach((layerData: GeoJSONLayerEntry, layerId: string) => {
         const scaleConfig = _readScaleConfig(layerData);
+        // No window = nothing a latitude could make drift. A style change that DROPS the
+        // window is cleared by syncLayerZoomRange, at the moment it happens.
         if (!scaleConfig) return;
-        const minZoom = scaleToZoom(scaleConfig.minScale, lat);
-        const maxZoom = scaleToZoom(scaleConfig.maxScale, lat);
-        // Both null = the style declares a scaleConfig with no usable bound: clearing the
-        // range is still correct (it removes a range a previous latitude may have set).
-        adapter.setLayerZoomRange!(layerId, minZoom, maxZoom);
+        _pushRange(adapter, layerId, scaleConfig, lat);
         pushed++;
     });
 
@@ -91,6 +125,33 @@ function syncZoomRanges(lat: number): number {
         );
     }
     return pushed;
+}
+
+/**
+ * Re-pushes ONE layer's native zoom range from the scale window of its current style, at
+ * the map's current latitude.
+ *
+ * Call it once a style change has settled the layer's `currentStyle` to the full style
+ * document: `setLayerStyle` alone leaves the flat paint there, which carries no
+ * `scaleConfig`, and reading it would clear the range. A style that declares no window
+ * clears the range — the previous style's window no longer applies. The latitude ratchet of
+ * the `moveend` watcher is not moved: the other layers were converted at its latitude, and
+ * the next drift recomputes them all.
+ *
+ * @param layerId - ID of the restyled layer.
+ * @returns `true` once the range is pushed; `false` when the layer is unknown, when no map
+ *   is bound or its centre is not a finite latitude, or when the adapter cannot set a range.
+ */
+export function syncLayerZoomRange(layerId: string): boolean {
+    const state = getState();
+    const layerData = state.layers.get(layerId);
+    if (!layerData) return false;
+    const lat = state.map?.getCenter?.()?.lat;
+    if (typeof lat !== "number" || !Number.isFinite(lat)) return false;
+    const adapter = _resolveAdapter();
+    if (!adapter) return false;
+    _pushRange(adapter, layerId, _readScaleConfig(layerData), lat);
+    return true;
 }
 
 /**

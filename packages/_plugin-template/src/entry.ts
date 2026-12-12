@@ -11,13 +11,11 @@ import "./css/geoleaf-__PLUGIN_NAME__.css";
 import { buildPublicApi } from "./public-api.js";
 /* <ui> */
 import { open__PLUGIN_NAMESPACE__ } from "./__PLUGIN_NAME__-api.js";
-// The toolbar seam is the canonical extension path, and it is TYPED — import the shape from
-// the core instead of re-declaring `{ action: string }` inline. Before API publique S3 this
-// type was reachable by no channel, so every plugin guessed it, and the guesses diverged
-// (`action` vs `action?`, `element?: Element` vs `HTMLElement` vs omitted).
-import type { GeoLeafRawEventMap } from "@geoleaf/core";
+// The toolbar listener is the one copy `@geoleaf/host-runtime` holds: it filters the action
+// and is safe without a DOM. Do not listen for the core's toolbar event directly.
+import { onToolbarAction } from "@geoleaf/host-runtime";
 /* </ui> */
-// Same reasoning for reaching the namespace: `getGeoLeaf()` replaces the
+// Reaching the namespace: `getGeoLeaf()` replaces the
 // `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
 // way (STRUCT S2, F6). ⚠️ This file carried that pattern until 31/07/2026, and it was
 // invisible to BOTH guards — `packages/_plugin-template/` sits in ESLint's `ignores`
@@ -126,12 +124,5 @@ if (getGeoLeaf()?.registry?.isInitialized?.() !== true) {
     });
 }
 
-if (typeof document !== "undefined") {
-    document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-        const ce = e as CustomEvent<GeoLeafRawEventMap["geoleaf:toolbar:action"]>;
-        if (ce.detail?.action === "__PLUGIN_NAME__") {
-            open__PLUGIN_NAMESPACE__();
-        }
-    });
-}
+onToolbarAction("__PLUGIN_NAME__", () => open__PLUGIN_NAMESPACE__());
 /* </ui> */

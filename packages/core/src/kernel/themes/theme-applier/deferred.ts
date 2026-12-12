@@ -39,6 +39,7 @@ import { LoaderSingleLayer } from "../../geojson/loader/single-layer.js";
 import { resolveClusteringNormalization } from "../../geojson/loader/clustering-normalize.js";
 import { ThemeCache } from "../theme-cache.js";
 import { Log } from "../../../utils/log/index.js";
+import { rasterSourceAddress } from "../../../utils/general/layer-data-path.js";
 import {
     normalizeProfilesBasePath,
     resolveProfileDataPath,
@@ -339,8 +340,9 @@ TA._loadLayerFromProfile = async function (layerId: string) {
  * `dataFile` after the layer directory whatever it said, blind to `../` and to absolute URLs.
  *
  * Order: a plugin's `data.url`, then the data file, then `data.dataUrl`, then the vector-tile
- * template (`_loadSingleLayer` decides tiles or GeoJSON from `data.vectorTiles` itself; the
- * template is returned only so that a tiles-only layer is not skipped).
+ * template, then the raster source's address (`_loadSingleLayer` decides tiles, raster or GeoJSON
+ * from `data.vectorTiles` and `data.raster` itself; the address is returned only so that such a
+ * layer is not skipped).
  *
  * @param layerConfig - The layer's configuration, as the profile loader normalised it.
  * @returns The address to load, or `null` when the layer declares no source this path can use.
@@ -372,12 +374,19 @@ TA._resolveDataFilePath = function (layerConfig: ProfileLayerConfig) {
         return layerConfig.data.dataUrl;
     }
 
-    // Vector tiles only — return the tilesUrl so the layer is not skipped.
+    return _tiledSourceAddress(layerConfig);
+};
+
+/**
+ * The address of a layer drawn from tiles — vector tiles, then a raster source — returned only so
+ * that such a layer is not skipped: `_loadSingleLayer` dispatches on `data.vectorTiles` and
+ * `data.raster` itself.
+ */
+function _tiledSourceAddress(layerConfig: ProfileLayerConfig): string | null {
     const vtUrl = layerConfig.data?.vectorTiles?.tilesUrl;
     if (vtUrl) return vtUrl;
-
-    return null;
-};
+    return rasterSourceAddress((layerConfig.data as { raster?: unknown } | undefined)?.raster);
+}
 
 /**
  * Resolves the profiles base path: the configured `data.profilesBasePath`, else the active

@@ -4,14 +4,26 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e7a4c6bce
-date: 10 décembre 2026
+verifie_contre: f5457994f
+date: 12 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 12/12/2026 couvre (couche image au studio)** — studio 1.1.0, non publié. `50a67973e` : le descripteur dit, pour chaque clé `data.raster.*`, les sortes d'image qui l'acceptent (`when`), tiré des branches du schéma (§Les formulaires de paramètres). `155d7f795` et `ed41bca76` : la famille « Image » de l'onglet Données, la conversion d'une couche et ce qu'elle retire, l'onglet Config d'une couche image (§Une couche image, ST-21). `bbc5c48ab` : la vue « Couches » rangée comme la carte dessine (§Les couches). `f5457994f` : l'adresse d'une image repart vide après déclaration, comme toute adresse ; E2E 134. Le reste n'a pas été re-mesuré.
+
+> ⚠️ **Ce que l'estampille `e176bbc5a` couvre** — studio 1.1.0, non publié. Le contrôle des attributs d'un style compte les champs qu'écrit une jointure spatiale déclarée (`modules.spatial-join`, `aggregates[].as` des jointures dont `contours` est la couche), sauf `enabled: false` ; sans quoi le profil `tourism` ne faisait plus l'aller-retour. Le reste n'a pas été re-mesuré.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre (couche raster, core 3.27.0).** `006730133` : une image `.svg` ou `.png` à la racine du dossier d'une couche est gardée à l'octet (§Ouvrir). `d4b01c210` régénère le descripteur sur le bloc `data.raster` du schéma de couche ; le formulaire de la couche raster reste à faire. Le reste de la fiche, relu, reste vrai.
+
+> ⚠️ **L'estampille du 11/12/2026 (core 3.27.0) est collatérale.** `759dfbae5` régénère le descripteur sur le bloc neuf `modules.spatial-join` du schéma de profil ; `d548ee2e6` régénère le descripteur du studio (`src/generated/descriptor.json`) sur les huit clés `proportional.*` du schéma de style ; `dab05cc1b`, sur les onze clés `join.recode.*` du schéma de couche. Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — studio 1.1.0. `1c7e5ddd8` : l'import d'un style QGIS (§Importer un style QGIS, ST-20, STM-17) — convertisseur pur, oracle des paires `.qml`/`.json` des profils, geste sous « Tous les styles » qui écrit un style neuf sans en remplacer aucun ; §Ouvrir amendée (un `.qml` n'est lu que sur demande) ; « l'import de styles QGIS » sort de §Ce qu'il ne fait pas. Le reste n'a pas été re-mesuré.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — studio 1.0.1. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — studio 1.0.0, recette finale conforme après contre-recette. `e7a4c6bce` retire des assertions non nulles de l'aperçu et du contrôleur, sans changement de comportement ; le pair passe à `@geoleaf/core` ^3.26.1 (§Installation du README). `f72e5b1f9` corrige ce que la contre-recette a vu : conditions d'usage traduites dans le résultat de l'ajout d'un fond (§Les fonds de carte), champ éteint sans défaut (§Les formulaires de paramètres), rapport de publication retiré quand la suivante ne démarre pas (§Publier), adresse déclarée effacée du champ (§Une source distante), mise en page de l'inspecteur. La fiche reçoit aussi les exigences, les décisions de conception, les limites (§Périmètre) et le cycle de reprise du brouillon (§Le brouillon dans le navigateur), jusque-là tenus hors du dépôt. Relu et inchangé : le reste.
 
@@ -62,12 +74,12 @@ date: 10 décembre 2026
 
 ### Ce qu'il ne fait pas, à ce stade
 
-Il n'importe ni Shapefile, ni GeoPackage, ni raster en couche : il dit pourquoi. Il ne publie pas
-sur un serveur d'une autre origine que la page : le zip y pourvoit.
+Il n'importe ni Shapefile, ni GeoPackage, ni fichier raster : il dit pourquoi — une image servie en
+ligne se déclare par son adresse (§Une couche image). Il ne publie pas sur un serveur d'une autre
+origine que la page : le zip y pourvoit.
 
-Hors de son périmètre : la couche raster superposée et le COG déclaratif (une évolution du cœur),
-l'édition des entités (c'est `editor`), les formulaires de terrain, l'import de styles QGIS, le
-géotraitement, les comptes du serveur qui reçoit une publication.
+Hors de son périmètre : la déclaration d'une couche du greffon `cog` (`plugin: "cog"`), l'édition des entités (c'est `editor`), les formulaires de terrain, le géotraitement, les
+comptes du serveur qui reçoit une publication.
 
 Deux limites assumées. Le studio ne voit que la CSP et le CORS de sa page de travail, jamais ceux
 de l'application qui chargera le profil : une source qu'il lit peut être refusée ailleurs. Les
@@ -97,6 +109,8 @@ Chaque exigence renvoie à la section qui dit comment elle est tenue.
 | ST-15 | Chaque menace a un test qui l'a vue échouer                                                                                                                                             | §Menaces traitées                |
 | ST-18 | Publier en un bouton sur le serveur de l'application, à l'endroit d'où elle lit le profil                                                                                               | §Publier                         |
 | ST-19 | Suivre le thème clair ou sombre de l'application : jetons du cœur, aucune couleur propre, jamais la préférence du système                                                               | §Accessibilité                   |
+| ST-20 | Importer un style QGIS (`.qml`) : symbologies simple, catégorisée et graduée, étiquettes simples, échelles ; ce qui n'est pas repris est listé                                          | §Importer un style QGIS          |
+| ST-21 | Créer une couche image (tuiles XYZ, WMS, WMTS, image géoréférencée), la ranger parmi les couches, l'exporter et la rouvrir à l'identique                                                | §Une couche image, §Les couches  |
 
 ST-16 (un code sans doublon ni code mort) se tient par les gardes du dépôt, pas par une section.
 ST-17 (une interface éprouvée sur maquette avant le code) a été tenue à la conception. PMTiles
@@ -112,6 +126,8 @@ n'est lu que comme fond de carte, jamais comme source de couche.
 | Conversion des formats | `GeoLeaf.FileImport.convert`                | Importer les convertisseurs : ils ne sont pas exportés, ce serait les dupliquer |
 | Champs de formulaire   | `@geoleaf/field-renderer`                   | Un jeu de champs maison                                                         |
 | Assainissement SVG     | Celui du cœur                               | Un second assainisseur                                                          |
+| Import d'un style QGIS | Un style neuf de la couche                  | Remplacer le style de même nom : un style réglé à la main serait perdu          |
+| Plage graduée QGIS     | Des règles `between` figées                 | Un bloc `classes` : le cœur recalculerait des bornes que QGIS a fixées          |
 
 ---
 
@@ -190,6 +206,12 @@ Une clé neuve d'un schéma entre ainsi dans le studio sans une ligne de son cod
 d'une couche (core 3.25.0) y est entré à la régénération du descripteur — `join.fields` en
 collection rangée par nom, `join.where` par le repli JSON, le reste en champs simples. Le bloc `classes` d'un style (style par classes, même version) y est entré de même.
 
+**Une clé qui ne vaut que pour certaines sortes** le dit au descripteur : quand l'objet qui la porte
+a un discriminant requis et énuméré, et que le schéma met la clé à `false` dans les branches de
+certaines valeurs, la génération écrit `when` — les valeurs qui l'acceptent
+(`scripts/lib/studio-descriptor-schema.cjs`). C'est ainsi que les clés de `data.raster` savent
+chacune pour quelle sorte d'image elles valent, sans une liste écrite à la main.
+
 - **Un interrupteur par clé.** Allumée, la clé est écrite dans le fichier ; éteinte, elle n'y est
   pas, et le champ montre en lecture seule le défaut que le code applique. Une clé sans défaut
   (`null` au descripteur) montre un champ vide : jamais un « 0 » ni une couleur d'exemple.
@@ -253,7 +275,16 @@ L'onglet **Config** montre le formulaire de la configuration, tiré du descripte
 (§Les formulaires de paramètres), à deux exceptions près : les clés de source (`data.*`,
 `inlineData.*`, `plugin`) restent à l'onglet Données, qui n'écrit qu'une famille de source par
 couche ; `id` et `styles.*` sont en lecture seule, le studio les tenant égaux aux fichiers qu'il
-écrit.
+écrit. Sur une couche image, l'onglet montre les réglages de `data.raster` que sa sorte accepte, la
+sorte en lecture seule, et aucune clé qui agit sur des entités (§Une couche image).
+
+L'onglet « Couches » de `layers` les range comme la carte les dessine, la plus haute d'abord : par
+`zIndex` décroissant (absent, il vaut 0), et dans l'ordre du registre entre égales
+(`drawOrder`, `domain/layer-files.ts`). Chaque ligne dit son rang, sa nature — données ou image —
+et les thèmes qui la listent, masquée le cas échéant. Entre deux couches de même rang, la carte ne
+promet rien — la dernière chargée passe dessus — et la vue le signale ; dès qu'une image est
+présente, elle rappelle que les étiquettes et les points d'intérêt restent au-dessus. La vue est en
+lecture seule : une couche se déplace par son `zIndex`, à son onglet Config.
 
 Les clés qui nomment un attribut proposent, à la frappe, les attributs que l'inspecteur a gardés
 des données importées de la couche — une suggestion, jamais une contrainte : une couche à source
@@ -305,6 +336,48 @@ elle l'est ici. Sans elle, ou sans données importées, « Figer en règles » e
 pourquoi. Noms et valeurs d'attributs viennent d'un fichier tiers : ils ne sont jamais rendus
 comme du balisage.
 
+### Importer un style QGIS
+
+L'onglet « Tous les styles » d'une couche importe un style QGIS (`.qml`) : un de ceux que le profil
+garde dans le dossier de la couche — ceux d'un zip ouvert ; un profil servi ne les livre pas
+(§Ouvrir) —, ou un fichier déposé. Le style importé devient un **style neuf** de la couche, en une
+étape que l'annulation défait : son identifiant est tiré du nom du fichier, suivi de `_qgis` (puis
+`_qgis_2`…) quand la couche a déjà un style de ce nom ; aucun style existant n'est remplacé. Le
+geste ne mène pas au nouvel onglet : l'onglet qui l'a demandé montre le résultat et la liste de ce
+qui n'est pas repris.
+
+Le chemin, dans l'ordre (`services/qml-import.ts`) : taille lue avant le contenu ; texte UTF-8 ;
+lecture (`domain/qml-read.ts`) ; conversion (`domain/qml-style.ts`, `domain/qml-symbol.ts`) ;
+contrôle par le schéma de style du profil, avant toute écriture — un style refusé n'écrit rien.
+
+| QGIS                                           | Style GeoLeaf                                                                                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Symbole unique                                 | `style`                                                                                                                                                                 |
+| Catégorisé                                     | une règle `==` par catégorie, libellée comme QGIS la libelle ; valeurs en nombres si le champ en est un                                                                 |
+| Catégorie « toutes les autres valeurs »        | `style` ; sans elle, un `style` invisible — QGIS ne dessine pas une valeur qu'aucune catégorie nomme                                                                    |
+| Catégorie ou plage non rendue                  | rien, ou une règle invisible quand « toutes les autres valeurs » la dessinerait                                                                                         |
+| Gradué                                         | une règle `between` par plage, en ordre croissant ; bornes incluses, première règle gagnante : une valeur sur une borne tombe dans la plage du dessous, comme chez QGIS |
+| Remplissage, trait, marqueur simples           | couleurs, opacités (celles du symbole et de la couche multipliées), largeurs et rayon en pixels à 96 ppp                                                                |
+| Trame `dense1` à `dense7`, lignes, croisillons | `hatch` : points espacés de 4 à 16 px, ou la direction de la trame                                                                                                      |
+| Styles de trait, tirets personnalisés          | `dashArray`, en largeurs de trait, comme Qt compte ses tirets                                                                                                           |
+| Trait posé sur un trait plus large             | `casing`                                                                                                                                                                |
+| Étiquettes simples                             | bloc `label` (champ, taille, couleur, halo) et `labelScale`                                                                                                             |
+| Visibilité par échelle                         | `scaleConfig`, mêmes dénominateurs : le cœur dessine l'échelle vraie, comme QGIS                                                                                        |
+
+**Ce qui n'est pas repris** est listé, chaque entrée nommant ce que QGIS portait : un autre rendu
+(par règles, carte de chaleur…), un classement par expression, une couche de symbole non simple
+(SVG, police, dégradé…), une couche de symbole en trop, une propriété pilotée par les données, un
+décalage, une trame ou un style de trait hors table, une forme de marqueur autre que le cercle
+(dessinée en cercle), une taille en unités de carte, un étiquetage autre que simple ou par
+expression, la police des étiquettes (celle du fond de carte est employée), leur distance.
+
+Le convertisseur est éprouvé contre les styles des profils de démonstration, dont chaque `.qml` a
+son `.json` voisin, écrit hors du dépôt : `src/__tests__/qml-oracle.test.ts` convertit chacun, le
+valide par le schéma et le compare au `.json` règle par règle. Ce `.json` n'est pas la vérité :
+chaque écart y est nommé avec son motif — libellés réécrits à la main, seuils d'échelle recalés de
+moitié par le correctif d'échelle du cœur, tirets écrits en pixels —, et un écart non nommé fait
+échouer le test, comme un écart nommé qui ne se montre plus.
+
 ### L'aperçu sur la carte
 
 L'onglet d'un style porte « Voir sur la carte ». Le studio ajoute alors à la carte de l'application
@@ -350,7 +423,7 @@ Choisi ou déposé, le fichier est routé par ce que la carte lit (`services/imp
 | JSON qui n'est pas du GeoJSON                   | Gardé tel quel ; il demande un bloc de `mapping` pour que la carte le lise                                      |
 | FlatGeobuf (`.fgb`)                             | En-tête vérifié, gardé octet pour octet ; la couche demande le plugin `flatgeobuf`                              |
 | GPX, KML, KMZ, CSV, TSV, TopoJSON               | Converti en GeoJSON par `file-import`, chargé à la demande ; sans lui chez l'hôte, le studio dit de l'installer |
-| Shapefile, archive, GeoPackage, raster, PMTiles | Refusé, avec la raison                                                                                          |
+| Shapefile, archive, GeoPackage, raster, PMTiles | Refusé, avec la raison ; un fichier raster renvoie à la couche image (§Une couche image) ou au fond de carte    |
 
 - **Les plafonds se décident avant toute lecture**, sur la taille déclarée par le navigateur :
   `MAX_FILE_BYTES` par fichier et `MAX_PROFILE_BYTES` pour les données du profil
@@ -398,6 +471,38 @@ demande le plugin `realtime-layer`.
   sécurité de la page (CSP), refus du service ou service injoignable (CORS — le navigateur ne les
   distingue pas), statut HTTP, délai. Un échec n'interdit pas la déclaration.
 
+### Une couche image
+
+La famille « Image » de l'onglet Données déclare le bloc `data.raster` d'une couche que la carte
+dessine à son rang parmi les autres (capacité `raster-layer` du cœur) : tuiles XYZ ou TMS, service
+WMS, service WMTS, ou image géoréférencée par son emprise (`ui/raster-form.ts`). C'est le seul
+chemin : une couche naît par l'onglet « + » comme toute couche, puis se convertit.
+
+- **Les adresses** passent par la même politique qu'une source distante (`https:` seul) ; une clé
+  dans l'adresse est acceptée avec le même avertissement.
+- **WMS et WMTS** sont d'abord lus par le lecteur de GetCapabilities des fonds de carte — aucun
+  second lecteur —, pour choisir la couche, le format et la grille. Une déclaration sans service lu,
+  ou lu à une autre adresse ou pour une autre sorte, est refusée. Un WMTS garde l'adresse de ses
+  capacités (`getCapabilitiesUrl`), que le cœur résout au boot.
+- **Une image géoréférencée** prend ses quatre bornes (nord, sud, ouest, est), écrites en quatre
+  coins ; des côtés manquants, hors bornes ou croisés sont refusés sous le formulaire.
+- **Tester la connexion** vise une tuile de l'adresse pour XYZ (`{z}`, `{x}`, `{y}` à 0, premier
+  sous-domaine), l'image elle-même pour une image ; un service WMS ou WMTS ne se teste pas ainsi,
+  sa lecture en tient lieu.
+
+**Convertir une couche en image** retire, dans le même pas de l'historique, tout ce que le schéma
+refuse à côté de `data.raster` : les autres sources, les blocs d'entités (`styles`, `join`,
+`cluster`, `clustering`, `table`, `write`, `offline` de la racine, `realtimeLayer`, `edition`,
+`attributes`, `labels`, `searchable`, `geometry`…), les fichiers de style de la couche, et le
+`style` de ses entrées de thème. Le rapport nomme ce qui est parti ; Annuler rend l'ensemble. Une
+garde compare cette liste au schéma (`raster-keys.guard.test.ts`). Revenir à une autre famille ne
+recrée pas de style : l'onglet Styles en ajoute un.
+
+À l'ouverture d'un profil, une couche qui déclare `data.raster` est lue comme une image, et
+le contrôle des deux familles de source la compte (§Valider). Deux limites : la légende d'une image se donne par son
+adresse (`legendUrl`), sans geste de téléversement ; l'aperçu de style ne s'applique pas à une
+image, qui n'a pas de style — elle se voit au rechargement ou à l'export.
+
 ### Les fonds de carte
 
 Au-dessus du formulaire `basemaps`, un assistant ajoute une entrée (`ui/basemap-wizard.ts`) :
@@ -439,7 +544,11 @@ l'exige.
 - **Seule la structure d'un profil entre** (`domain/profile-tree.ts`) : `profile.json`,
   `config/core/`, `config/plugins/`, `layers/<id>/` (configuration, `data/`, `styles/`), `icons/`.
   Les fichiers d'accompagnement `.md`, `.txt` et `.qml` sont gardés à l'octet, jamais lus ni
-  rendus, comptés dans les plafonds et ressortis tels quels. Tout autre fichier — `.htaccess`,
+  rendus à l'ouverture, comptés dans les plafonds et ressortis tels quels. Un `.qml` n'est lu que
+  sur demande, par l'import d'un style QGIS (§Importer un style QGIS), et il reste tel quel. Une
+  image `.svg` ou `.png` à la racine du dossier d'une couche — la légende d'une couche raster
+  (`data.raster.legendUrl`) — est gardée de même, et nulle part ailleurs dans ses dossiers
+  (core 3.27.0). Tout autre fichier — `.htaccess`,
   `.html`, `.js`, un chemin hors du profil, un JSON illisible, un doublon — est écarté, et la liste
   des fichiers écartés est montrée avec leur motif. Le bundle compilé n'est jamais lu comme
   source : il se recalcule à l'écriture. Une icône SVG est nettoyée par le cœur ; non nettoyable,
@@ -462,8 +571,9 @@ focus sur son champ.
   `profiles/schemas/` ; une clé de module hors de son type, de sa liste ou de ses bornes ; un
   fichier référencé absent (configuration, style, donnée, sprite) ; deux familles de source dans
   une couche ; un identifiant invalide ou en double ; un attribut de style (étiquette, règle,
-  champ d'un bloc gradué) absent des données inspectées et des champs qu'ajoute la jointure de la
-  couche (une donnée sans entité, qu'un plugin remplit à l'exécution, n'en dit rien) ; une adresse en `javascript:`, `data:` ou `file:`.
+  champ d'un bloc gradué) absent des données inspectées, des champs qu'ajoute la jointure de la
+  couche et de ceux qu'une jointure spatiale déclarée écrit sur elle, greffon actif
+  (une donnée sans entité, qu'un plugin remplit à l'exécution, n'en dit rien) ; une adresse en `javascript:`, `data:` ou `file:`.
 - **Avertissements** : un plugin requis ; une clé d'accès dans une adresse (masquée dans le
   constat) ; une adresse en `http:` ; un chemin en `/` vers le serveur de l'application ; un fichier
   lourd ou un profil lourd ; un `attributes.titleField` qu'aucune entrée de `attributes.fields`
@@ -587,7 +697,7 @@ transaction (`complete`), jamais au succès de sa requête.
 
 ## Menaces traitées
 
-Le modèle de menace du studio compte seize entrées ; chacune a un test qui l'a vue rougir sous
+Le modèle de menace du studio compte dix-sept entrées ; chacune a un test qui l'a vue rougir sous
 mutation de sa parade.
 
 | Menace                                                        | Traitement                                                                                            | Éprouvé par                                                               |
@@ -608,6 +718,7 @@ mutation de sa parade.
 | STM-14 — brouillon lu par une autre application               | base propre au studio, l'instantané du brouillon seul                                                 | `src/__tests__/persistence.test.ts`                                       |
 | STM-15 — requête bloquée sans message                         | le test de connexion distingue la CSP de la page d'un refus CORS                                      | `src/__tests__/sources-remote.test.ts`                                    |
 | STM-16 — fichier actif publié sur l'origine de l'application  | liste blanche à l'ouverture, à l'export et à la publication                                           | `src/__tests__/open.guard.test.ts`, `src/__tests__/publish.guard.test.ts` |
+| STM-17 — style QGIS hostile (entités, taille, noms)           | entités et sous-ensemble interne refusés avant l'analyse, taille lue avant le contenu, noms en texte  | `src/__tests__/input-guards.guard.test.ts`                                |
 
 ---
 

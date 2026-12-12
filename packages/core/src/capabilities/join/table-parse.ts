@@ -23,7 +23,11 @@
  */
 
 import Papa from "papaparse";
-import type { JoinDeclaration, JoinLimits } from "../../contracts/join.contract.js";
+import type {
+    JoinDeclaration,
+    JoinLimits,
+    JoinTableSource,
+} from "../../contracts/join.contract.js";
 import { hasUnsafeSegment } from "../../utils/general/object-path-guard.js";
 import { JoinTableError } from "./table-limits.js";
 
@@ -201,7 +205,29 @@ function _parseJson(
  * table.rows[0].GEO; // → "01001"
  */
 export function parseTable(text: string, decl: JoinDeclaration, limits: JoinLimits): ParsedTable {
-    const used = usedColumns(decl);
-    if (decl.table.format === "json") return _parseJson(text, decl.table.itemsPath, used, limits);
-    return _parseCsv(text, decl.table.delimiter || ",", used, limits);
+    return parseTableSource(text, decl.table, usedColumns(decl), limits);
+}
+
+/**
+ * Parses a table's text into rows of the given columns, read as its source declares — the reader
+ * of the join table and of the correspondence table alike.
+ *
+ * @param text - The table's text, as fetched.
+ * @param source - Format, delimiter and `itemsPath` of the table.
+ * @param used - The columns kept; each must exist, or the table is refused as `missing-columns`.
+ * @param limits - The limits of this table.
+ * @returns The kept rows and their counts. A table that cannot be read raises a `JoinTableError`:
+ *   `format`, `missing-columns` or `limit`.
+ * @example
+ * const recode = parseTableSource("OLD,NEW\nA1,B1\n", decl.recode.table, ["OLD", "NEW"], limits);
+ * recode.rows[0].NEW; // → "B1"
+ */
+export function parseTableSource(
+    text: string,
+    source: JoinTableSource,
+    used: readonly string[],
+    limits: JoinLimits
+): ParsedTable {
+    if (source.format === "json") return _parseJson(text, source.itemsPath, used, limits);
+    return _parseCsv(text, source.delimiter || ",", used, limits);
 }

@@ -300,6 +300,47 @@ describe("checkLayer", () => {
         expect(checkLayer("a", joined, data)).toEqual([]);
     });
 
+    it("counts the fields a spatial join writes on the layer, unless the plugin is off", () => {
+        const summary = {
+            count: 1,
+            fields: [
+                {
+                    name: "code",
+                    type: "string",
+                    present: 1,
+                    values: ["a"],
+                    distinct: 1,
+                    distinctCapped: false,
+                },
+            ],
+        };
+        const draft = (block?: JsonObject) =>
+            files({
+                "layers/a/a_config.json": {
+                    id: "a",
+                    data: { file: "a.geojson" },
+                    styles: { available: [{ id: "s", file: "s.json" }] },
+                },
+                "layers/a/styles/s.json": { classes: { field: "nb" } },
+                ...(block ? { "config/plugins/spatial-join.json": block } : {}),
+            });
+        const data = new Map([
+            ["layers/a/data/a.geojson", asset("layers/a/data/a.geojson", 10, summary)],
+        ]);
+        const join = (contours: string) => ({
+            id: "j",
+            points: "p",
+            contours,
+            aggregates: [{ op: "count", as: "nb" }],
+        });
+        const pointers = (block?: JsonObject) =>
+            checkLayer("a", draft(block), data).map((f) => f.pointer);
+        expect(pointers()).toEqual(["/classes/field"]);
+        expect(pointers({ joins: [join("a")] })).toEqual([]);
+        expect(pointers({ joins: [join("b")] })).toEqual(["/classes/field"]);
+        expect(pointers({ enabled: false, joins: [join("a")] })).toEqual(["/classes/field"]);
+    });
+
     it("warns when the card's title names no declared field", () => {
         const layer = (titleField: string) =>
             files({

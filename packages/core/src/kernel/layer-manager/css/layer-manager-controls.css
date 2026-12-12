@@ -21,6 +21,32 @@
     width: 56px; /* Largeur fixe : toggle 36px + gap 4px + flèche 16px = 56px */
 }
 
+/* Opacity slider of a raster layer: a row of its own under the layer's row */
+.gl-layer-manager__opacity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 2px 0 4px;
+}
+
+.gl-layer-manager__opacity-range {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    accent-color: var(--gl-color-state-indicator);
+    cursor: pointer;
+}
+
+.gl-layer-manager__opacity-value {
+    flex-shrink: 0;
+    min-width: 3.5em;
+    text-align: right;
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+    color: var(--gl-color-text-muted);
+}
+
 /* Toggle minimaliste type "switch" pour activer/désactiver une couche */
 .gl-layer-manager__item-toggle {
     width: 36px;

@@ -14,9 +14,13 @@ import { MAX_FILE_BYTES, MAX_PROFILE_BYTES } from "../domain/assets.js";
 import { addLayer } from "../domain/commands/structure.js";
 import { createEmptyDraft } from "../domain/draft.js";
 import { checkUrl } from "../domain/url-policy.js";
+import { MAX_QML_CHARS, readQml } from "../domain/qml-read.js";
 import { readCapabilities } from "../services/capabilities.js";
 import { type DroppedFile, importFile } from "../services/import.js";
 import { type Autosave, createMemoryAssetStore } from "../services/persistence.js";
+import { importQml } from "../services/qml-import.js";
+import langEn from "../lang/lang-en.js";
+import { importForm } from "../ui/data-tab.js";
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell, type ShellParts } from "../ui/shell.js";
 
@@ -218,6 +222,68 @@ describe("STM-08 — a hostile GetCapabilities", () => {
             "</Title></Layer></Capability></WMS_Capabilities>";
         const read = readCapabilities(xml);
         expect(read.ok && read.layers[0]?.title).toBe(title.slice(0, 300));
+    });
+});
+
+describe("STM-17 — a hostile QGIS style", () => {
+    const xmlParse = (text: string): Document =>
+        new DOMParser().parseFromString(text, "application/xml");
+
+    it.each([
+        [
+            "an entity bomb",
+            '<!DOCTYPE qgis [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;">]><qgis>&b;</qgis>',
+        ],
+        [
+            "an external entity",
+            '<!DOCTYPE qgis [<!ENTITY x SYSTEM "file:///etc/passwd">]><qgis>&x;</qgis>',
+        ],
+        ["an internal subset alone", "<!DOCTYPE qgis [ ]><qgis/>"],
+    ])("refuses %s before parsing it", (_name, text) => {
+        const parse = vi.fn(xmlParse);
+        expect(readQml(text, parse)).toEqual({ ok: false, reason: "studio.qml.entity" });
+        expect(parse).not.toHaveBeenCalled();
+    });
+
+    it("is refused on its declared size, its bytes never read", async () => {
+        const { file, read } = dropped("huge.qml", "<qgis/>", MAX_QML_CHARS + 1);
+        expect(await importQml(file, xmlParse, {})).toEqual({
+            ok: false,
+            reason: { key: "studio.qml.tooLarge" },
+        });
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("keeps a hostile QGIS name a value, shown as text", async () => {
+        const hostile = "<img src=x onerror=alert(1)>";
+        const escaped = hostile.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const qml =
+            '<qgis><renderer-v2 type="singleSymbol"><symbols><symbol name="0" type="marker">' +
+            '<layer class="SimpleMarker" enabled="1"><Option type="Map">' +
+            `<Option type="QString" value="${escaped}" name="name"/></Option></layer>` +
+            "</symbol></symbols></renderer-v2></qgis>";
+        const result = await importQml(dropped("x.qml", qml).file, xmlParse, {
+            style: Object.assign(() => true, { errors: null }),
+        });
+        expect(result.ok && result.notices).toEqual([
+            { key: "studio.qml.lost.markerShape", params: { detail: hostile } },
+        ]);
+        // With the dictionary, the notice carries the QGIS name in its text.
+        const labels = langEn as Readonly<Record<string, string>>;
+        vi.stubGlobal("GeoLeaf", { I18n: { getLabel: (key: string) => labels[key] ?? key } });
+        const panel = document.createElement("div");
+        importForm(panel, {
+            id: "q",
+            labelKey: "k",
+            helpKey: "h",
+            accept: [".qml"],
+            report: { notices: result.ok ? result.notices : [], failed: false },
+            busy: false,
+            onFile: () => undefined,
+        });
+        vi.unstubAllGlobals();
+        expect(panel.querySelector(".gl-studio-notices li")?.textContent).toContain(hostile);
+        expect(panel.querySelector("img")).toBeNull();
     });
 });
 

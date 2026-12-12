@@ -16,12 +16,14 @@
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
 import type { DraftFile } from "../domain/draft.js";
+import type { LayerRank } from "../domain/layer-files.js";
 import type { JsonValue } from "../domain/json.js";
 import { keyState } from "../domain/materialize.js";
 import { LAYERS_DIR, PROFILE_FILE } from "../domain/paths.js";
 import type { Extent } from "../domain/start-view.js";
 import { ADD_TAB, OVERVIEW_TAB, type TabNode } from "../domain/tree.js";
-import { type Descriptor, entryFor, type Param } from "../services/descriptor.js";
+import { FEATURE_POINTERS } from "../domain/source.js";
+import { type Descriptor, entryFor, type Param, whenHolds } from "../services/descriptor.js";
 
 import { renderDataTab, renderIconsTab, type DataTabView, type IconsTabView } from "./data-tab.js";
 import type { SourceAction } from "./source-form.js";
@@ -57,6 +59,12 @@ const STUDIO_KEYS = /^(?:Files\.|bundleFile$)/;
 
 /** Keys of a layer configuration the Data tab writes: one source family per layer. */
 const SOURCE_KEYS = /^(?:data\.|inlineData\.|plugin$)/;
+
+/** The kind of a raster source: chosen in the Data tab, where changing it is declaring anew. */
+const RASTER_KIND = "data.raster.kind";
+
+/** The root keys acting on features, as dotted keys: an image layer offers none of them. */
+const FEATURE_KEYS = FEATURE_POINTERS.map((p) => p.slice(1));
 
 /** Keys of a layer configuration or a style the studio keeps equal to the files it writes. */
 const LAYER_KEYS = /^(?:id$|styles\.)/;
@@ -125,6 +133,8 @@ export interface PanelView {
     readonly styleSet?: StyleSetView;
     /** The preview control, on a style tab. */
     readonly preview?: PreviewBarView;
+    /** The layers in the order the map draws them, on the « all layers » tab. */
+    readonly layers?: readonly LayerRank[];
     /** The attribute names the inspector kept for the tab's layer, offered to the keys naming one. */
     readonly fieldNames?: readonly string[];
 }
@@ -259,7 +269,7 @@ function renderForm(
                 file,
                 entry,
                 filters: view.filters,
-                ...keyRoles(file),
+                ...keyRoles(file, entry.params),
                 ...(view.fieldNames?.length
                     ? { suggest: (key: string) => fieldSuggestions(key, view.fieldNames ?? []) }
                     : {}),
@@ -281,10 +291,18 @@ function renderForm(
  * graduated style the map computes) bars `styleRules`, and the reverse — whichever is on first
  * holds the other read-only.
  *
+ * A layer's source keys belong to its Data tab — except on an image: there, the settings of its
+ * `data.raster` block that its kind accepts are the layer's own, edited here, the kind itself
+ * read-only (the Data tab changes it), and the keys acting on features are not offered at all.
+ *
  * @param file - The file.
+ * @param params - The file's parameters.
  * @returns The two predicates.
  */
-function keyRoles(file: DraftFile): {
+function keyRoles(
+    file: DraftFile,
+    params: readonly Param[]
+): {
     readOnly: (param: Param) => boolean;
     hidden: (param: Param) => boolean;
 } {
@@ -293,13 +311,26 @@ function keyRoles(file: DraftFile): {
     const config = inLayer && parts.length === 3;
     const style = inLayer && parts.length === 4;
     const barred = style ? styleBars(file) : [];
+    const image = config && keyState(file, "/data/raster").on;
+    const read = (pointer: string): JsonValue | undefined => keyState(file, pointer).value;
     return {
         readOnly: (param) =>
             (file.path === PROFILE_FILE && STUDIO_KEYS.test(param.key)) ||
             (inLayer && LAYER_KEYS.test(param.key)) ||
+            (image && param.key === RASTER_KIND) ||
             barred.some((prefix) => param.key === prefix || param.key.startsWith(`${prefix}.`)),
-        hidden: (param) => config && SOURCE_KEYS.test(param.key),
+        hidden: (param) => {
+            if (!config) return false;
+            if (!image) return SOURCE_KEYS.test(param.key);
+            if (param.key.startsWith("data.raster.")) return !whenHolds(param, params, read);
+            return SOURCE_KEYS.test(param.key) || FEATURE_KEYS.some((k) => under(param.key, k));
+        },
     };
+}
+
+/** Whether a dotted key is `root` or one of its keys. */
+function under(key: string, root: string): boolean {
+    return key === root || key.startsWith(`${root}.`) || key.startsWith(`${root}[]`);
 }
 
 /** The key prefixes of a style the current content bars. */
@@ -312,6 +343,10 @@ function styleBars(file: DraftFile): string[] {
 }
 
 function renderOverview(panel: HTMLElement, view: PanelView): void {
+    if (view.layers?.length) {
+        renderDrawOrder(panel, view.layers);
+        return;
+    }
     const items = view.siblings.filter((t) => t.id !== OVERVIEW_TAB && t.id !== ADD_TAB);
     if (!items.length) {
         panel.append(text("p", "gl-studio-help", tLabel("studio.panel.none")));
@@ -320,6 +355,40 @@ function renderOverview(panel: HTMLElement, view: PanelView): void {
     const list = createEl("ul", "gl-studio-list");
     for (const item of items) list.append(text("li", undefined, labelText(item.label)));
     panel.append(list);
+}
+
+/**
+ * The layers as the map stacks them, the topmost first: each with its rank, its nature and the
+ * themes that list it. Read-only — a layer moves by its `zIndex`, in its Config tab.
+ */
+function renderDrawOrder(panel: HTMLElement, layers: readonly LayerRank[]): void {
+    panel.append(text("p", "gl-studio-help", tLabel("studio.layers.order")));
+    const list = createEl("ol", "gl-studio-list gl-studio-order");
+    for (const layer of layers) {
+        const item = createEl("li", "gl-studio-order__item");
+        const nature = tLabel(layer.image ? "studio.layers.image" : "studio.layers.features");
+        item.append(
+            text("span", "gl-studio-order__label", layer.label),
+            " ",
+            text("code", undefined, `zIndex ${layer.zIndex}`),
+            " ",
+            text("span", "gl-studio-badge", nature)
+        );
+        const shown = layer.themes.map(({ theme, visible }) =>
+            visible ? theme : tLabel("studio.layers.hiddenIn").replace("{theme}", theme)
+        );
+        const themes = shown.length ? shown.join(", ") : tLabel("studio.layers.noTheme");
+        item.append(text("p", "gl-studio-help", themes));
+        list.append(item);
+    }
+    panel.append(list);
+    const ranks = layers.map((l) => l.zIndex);
+    if (new Set(ranks).size < ranks.length) {
+        panel.append(text("p", "gl-studio-notice", tLabel("studio.layers.tie")));
+    }
+    if (layers.some((l) => l.image)) {
+        panel.append(text("p", "gl-studio-help", tLabel("studio.layers.labelsAbove")));
+    }
 }
 
 function pathLine(path: string): HTMLElement {

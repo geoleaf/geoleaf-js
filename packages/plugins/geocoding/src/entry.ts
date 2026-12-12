@@ -18,13 +18,15 @@ import langPt from "./lang/lang-pt.js";
 import langIt from "./lang/lang-it.js";
 import langDe from "./lang/lang-de.js";
 
-// Toolbar seam shape imported from the published contract instead of a local
-// re-declaration: the 7 plugins carried 4 divergent shapes of it.
-import type { GeoLeafRawEventMap } from "@geoleaf/core";
 // Same for namespace access: `getGeoLeaf()` replaces the
 // `interface GeoLeafHost` + `globalThis as unknown as …` pair the 13 plugins
 // each re-declared their own way.
-import { coreConfigGet, getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
+import {
+    coreConfigGet,
+    getGeoLeaf,
+    onToolbarAction,
+    registerPluginModule,
+} from "@geoleaf/host-runtime";
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
@@ -115,11 +117,6 @@ registerPluginModule({
 });
 
 // 6 — Wire the action event listener: reveal the pill on the "geocoding" action.
-if (typeof document !== "undefined") {
-    document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-        const ce = e as CustomEvent<GeoLeafRawEventMap["geoleaf:toolbar:action"]>;
-        if (ce.detail?.action === "geocoding") {
-            GeocodingRegistry.open(ce.detail.element ?? null);
-        }
-    });
-}
+onToolbarAction("geocoding", (detail) => {
+    GeocodingRegistry.open(detail.element ?? null);
+});

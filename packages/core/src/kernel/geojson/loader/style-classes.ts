@@ -16,14 +16,47 @@
  *
  * The bounds are computed when the style is applied, on the values then loaded. An OGC refresh or
  * an offline re-read redraws the data under the same rules: classes do not move while the map is
- * being read.
+ * being read — unless asked to, by `GeoLeaf.Layers.restyle` (`layer-restyle.ts`), which resolves
+ * the layer's style again from the document kept here AS DECLARED. Not from the drawn one: a
+ * resolved `proportional` block carries the computed `maxValue`, which a second resolution would
+ * read as a declared maximum, and the scale would stay frozen.
+ *
+ * Both entry points also resolve the document's `proportional` block (`style-proportional.ts`),
+ * whose scale depends on the loaded values for the same reason, and is kept for the same time.
  */
 
 import { getLog } from "../../../utils/general/di-accessors.js";
 import { recordResolvedClasses, styleClassesResolver } from "../../shared/style-classes-slot.js";
 import { GeoJSONShared } from "../shared.js";
+import { withStyleProportional } from "./style-proportional.js";
 
 type StyleDoc = Record<string, unknown>;
+
+/** Per layer, the style document as declared, when it computes something from the data. */
+const _declared = new Map<string, StyleDoc>();
+
+/** Keeps the document a layer's style is resolved from — or forgets it, when it computes nothing. */
+function _keepDeclared(layerId: string, doc: StyleDoc | null | undefined): void {
+    if (doc && (doc.classes !== undefined || doc.proportional !== undefined)) {
+        _declared.set(layerId, doc);
+    } else {
+        _declared.delete(layerId);
+    }
+}
+
+/**
+ * The style document a layer was last styled from, as declared, when it declares `classes` or
+ * `proportional` — the one to resolve again on the layer's current features.
+ *
+ * @param layerId - The layer's id.
+ * @returns The declared document, or `null` when the layer's style computes nothing, or when no
+ *   style was applied to it through the first load, the style selector or a theme.
+ * @example
+ * const doc = declaredComputedStyle("departements"); // → { id, classes: { … }, … } | null
+ */
+export function declaredComputedStyle(layerId: string): StyleDoc | null {
+    return _declared.get(layerId) ?? null;
+}
 
 /**
  * A copy of a style document whose `classes` block is resolved into `styleRules`, computed on
@@ -66,10 +99,24 @@ async function withStyleClasses(
 }
 
 /**
- * First load: resolves the preloaded style's classes and writes the rules onto the definition,
- * where the adapter options read them.
+ * Writes the resolved `proportional` block onto the definition's `style`, where the adapter
+ * options read it — and takes away one a previous load of the layer left there.
+ */
+function _writeProportional(def: Record<string, unknown>, drawn: StyleDoc | null): void {
+    const { proportional: _previous, ...rest } =
+        (def.style as Record<string, unknown> | undefined) ?? {};
+    const style = (drawn?.style ?? drawn) as Record<string, unknown> | null;
+    const proportional = style?.proportional;
+    if (proportional !== undefined) def.style = { ...rest, proportional };
+    else if (_previous !== undefined) def.style = rest;
+}
+
+/**
+ * First load: resolves the preloaded style's classes and proportional symbols, and writes them
+ * onto the definition, where the adapter options read them.
  *
- * @param def - The layer's definition; its `styleRules` receive the computed rules.
+ * @param def - The layer's definition; its `styleRules` receive the computed rules, its `style`
+ *   the resolved `proportional` block.
  * @param styleDoc - The preloaded style document, or `null`.
  * @param features - The layer's prepared — and joined — features.
  * @param layerId - The layer's id.
@@ -83,31 +130,35 @@ export async function applyLoadedStyleClasses(
     features: readonly unknown[],
     layerId: string
 ): Promise<StyleDoc | null> {
-    const drawn = await withStyleClasses(layerId, styleDoc, features, def);
-    if (drawn !== styleDoc && Array.isArray(drawn?.styleRules)) def.styleRules = drawn.styleRules;
+    _keepDeclared(layerId, styleDoc);
+    const classed = await withStyleClasses(layerId, styleDoc, features, def);
+    if (classed !== styleDoc && Array.isArray(classed?.styleRules)) {
+        def.styleRules = classed.styleRules;
+    }
+    const drawn = withStyleProportional(layerId, classed, features);
+    _writeProportional(def, drawn !== classed ? drawn : null);
     return drawn;
 }
 
 /**
- * Style switch (selector, theme): resolves the loaded style's classes on the features the layer
- * holds now.
+ * Style switch (selector, theme): resolves the loaded style's classes and proportional symbols on
+ * the features the layer holds now.
  *
  * @param layerId - The layer's id.
  * @param result - What the style loader returned (`{ styleData, metadata }`).
- * @returns A copy whose `styleData` is resolved; the result itself when it declares no `classes`.
+ * @returns A copy whose `styleData` is resolved; the result itself when it declares neither
+ *   `classes` nor `proportional`.
  * @example
  * const result = await withLoadedResultClasses(layerId, await loadAndValidateStyle(…));
  */
 export async function withLoadedResultClasses(layerId: string, result: unknown): Promise<unknown> {
     const doc = (result as { styleData?: StyleDoc | null } | null)?.styleData;
-    if (!doc || doc.classes === undefined) return result;
+    _keepDeclared(layerId, doc);
+    if (!doc || (doc.classes === undefined && doc.proportional === undefined)) return result;
     const entry = GeoJSONShared.state.layers.get(layerId) as
         { features?: unknown[]; config?: Record<string, unknown> } | undefined;
-    const styleData = await withStyleClasses(
-        layerId,
-        doc,
-        entry?.features ?? [],
-        entry?.config ?? {}
-    );
+    const features = entry?.features ?? [];
+    const classed = await withStyleClasses(layerId, doc, features, entry?.config ?? {});
+    const styleData = withStyleProportional(layerId, classed, features);
     return { ...(result as Record<string, unknown>), styleData };
 }

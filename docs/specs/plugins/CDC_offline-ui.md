@@ -4,14 +4,16 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: f59ffa03d
-date: 10 décembre 2026
+verifie_contre: 5354098d3
+date: 11 décembre 2026
 ---
 
 # offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contient pas
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/offline-ui` ·
 **Code :** `packages/plugins/offline-ui/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — offline-ui 1.8.7. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. §Évènements : l'écoute de la barre d'outils sort du grep d'inventaire, et c'est dit. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — offline-ui 1.8.6. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
 
@@ -564,7 +566,9 @@ ce qui évite que deux écouteurs du même paquet ne divergent sur une chaîne.
 ⚠️ **L'inventaire se dérive, il ne se recopie pas.** Ce que la capacité émet :
 `grep -rn "dispatchEvent\|CustomEvent(" packages/core/src/capabilities/offline/ --include=*.ts | grep -o "geoleaf:[a-z:-]*" | sort -u`.
 Ce que ce plugin écoute :
-`grep -rn "addEventListener\|events.on(" packages/plugins/offline-ui/src/ --include=*.ts | grep -o "geoleaf:[a-z:-]*" | sort -u`.
+`grep -rn "addEventListener\|events.on(" packages/plugins/offline-ui/src/ --include=*.ts | grep -o "geoleaf:[a-z:-]*" | sort -u`,
+plus `geoleaf:toolbar:action`, que ce grep ne voit pas : il est écouté par `onToolbarAction` de
+`@geoleaf/host-runtime` (`ui/cache-button/toolbar-registration.ts`), qui porte le nom de l'évènement.
 
 Deux signaux de la capacité n'ont pas d'écouteur **ici**. `geoleaf:offline:write-conflict` est
 laissé à l'hôte. `geoleaf:cache:evicted`, et c'est délibéré : son écouteur a été **remonté dans

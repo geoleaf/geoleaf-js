@@ -77,6 +77,17 @@ export interface CogLayerOptions extends CogLoadOptions {
      * Override the nodata value from file metadata.
      */
     nodata?: number;
+    /**
+     * Rank among the map's layers, when the image becomes a layer of the GeoLeaf map (see
+     * `addLayer()`): drawn above the layers of a lower rank, below those of a higher one.
+     * @default 0
+     */
+    zIndex?: number;
+    /**
+     * Name of the layer in the layer manager, when the image becomes a layer of the GeoLeaf map.
+     * Defaults to the layer id.
+     */
+    label?: string;
 }
 
 /**

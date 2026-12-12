@@ -61,6 +61,7 @@ import type {
     DataConverterLike,
     TaxonomySymbolResolver,
     VectorTilesLike,
+    RasterLayerLike,
     ClusterResolversLike,
 } from "../kernel/geojson/loader/loader-types.js";
 import { GeoJSONCore } from "../kernel/geojson/core.js";
@@ -127,6 +128,9 @@ export function setupGeoJSONKernel(): void {
         // Read it back lazily — an entry that leaves the capability out simply has no writer,
         // and `single-layer.ts` falls through to the plain-GeoJSON path (`if (VT && …)`).
         getVectorTiles: () => _gl._VectorTiles as VectorTilesLike | undefined,
+        // Capability, not kernel: the `raster-layer` installer writes `_RasterLayer`. Without it,
+        // the loader refuses a `data.raster` layer by name rather than drawing it as GeoJSON.
+        getRasterLayer: () => _gl._RasterLayer as RasterLayerLike | undefined,
         // Capability, not kernel (S7): the `cluster` installer writes `_Cluster` (the two
         // pure resolvers). Read it back lazily — an entry that leaves the capability out
         // simply has no writer, and the loader falls back to `{ shouldCluster: false }`.

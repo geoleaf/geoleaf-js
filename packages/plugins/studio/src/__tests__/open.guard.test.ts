@@ -123,6 +123,8 @@ describe("profileFileKind — the closed list of what a profile carries", () => 
         ["layers/sites_rosario/sites_rosario_config.json", "json"],
         ["layers/sites/styles/defaut.json", "json"],
         ["layers/sites/styles/defaut.qml", "companion"],
+        ["layers/relief/legend.svg", "companion"],
+        ["layers/relief/legend.png", "companion"],
         ["layers/sites/data/sites.geojson", "data"],
         ["layers/sites/data/sites.fgb", "data"],
         ["layers/stats/data/table.csv", "data"],
@@ -147,6 +149,9 @@ describe("profileFileKind — the closed list of what a profile carries", () => 
         "config/other/x.json",
         "layers/Bad_Id/data/x.geojson",
         "layers/sites/styles/page.html",
+        "layers/relief/styles/legend.svg",
+        "layers/relief/data/legend.png",
+        "layers/relief/legend.gif",
         "geoleaf.config.json",
         "deep/a/b/c.md",
     ])("%s is not part of a profile", (path) => {

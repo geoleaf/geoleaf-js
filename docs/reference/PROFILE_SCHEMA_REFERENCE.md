@@ -271,6 +271,36 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.ogcApi.limit` | number | — | — | — | Features per page (limit query param). Default 1000. |
 | `data.ogcApi.maxFeatures` | number | — | — | — | Max features accumulated across pages (anti-DoS). Default 10000. |
 | `data.ogcApi.url` | string | oui | — | — | Base endpoint URL of the OGC API Features service (may include the collection items path). |
+| `data.raster` | object | — | — | — | Raster overlay source: an image drawn as a LAYER — ranked by `zIndex` among the vector layers, switched by themes, shown in the layer manager and the legend. Not a basemap: the basemap stays alone of its kind. `kind` selects the source; each kind accepts its own keys only. Loaded by the in-core `raster-layer` capability. |
+| `data.raster.attribution` | string | — | — | — | Credit shown in the map attribution. |
+| `data.raster.cacheMaxZoom` | number | — | — | — | Highest zoom prepared offline. Default: `maxZoom`, else 15. |
+| `data.raster.cacheMinZoom` | number | — | — | — | Lowest zoom prepared offline. Default: `minZoom`, else 1. |
+| `data.raster.coordinates` | array | — | — | — | `image` only, required: the image corners as [lng, lat], in the order top-left, top-right, bottom-right, bottom-left. |
+| `data.raster.crs` | string | — | — | — | `wms` only: coordinate reference system of the request. Default `EPSG:3857`. |
+| `data.raster.format` | string | — | — | — | `wms` and `wmts`: image MIME type. Default `image/png`. |
+| `data.raster.getCapabilitiesUrl` | string | — | — | — | `wmts` only, required: URL of the GetCapabilities document. |
+| `data.raster.kind` | string | oui | — | "xyz" \| "wms" \| "wmts" \| "image" | Source kind: `xyz` (tile URL template, also TMS through `scheme`), `wms` (GetMap requested tile by tile), `wmts` (tile URL resolved from GetCapabilities, as for basemaps), `image` (one georeferenced image, placed by its four corners). |
+| `data.raster.layer` | string | — | — | — | `wmts` only: WMTS layer identifier. The first layer when omitted. |
+| `data.raster.layers` | string | — | — | — | `wms` only, required: comma-separated WMS layer names. |
+| `data.raster.legendUrl` | string | — | — | — | Legend image of the layer: an image URL, or `auto` on a `wms` source to ask the service for it (GetLegendGraphic). An image that fails to load removes the entry, never the legend. |
+| `data.raster.maxZoom` | number | — | — | — | Zoom above which the layer is not drawn. |
+| `data.raster.minZoom` | number | — | — | — | Zoom under which the layer is not drawn. |
+| `data.raster.offline` | boolean | — | — | — | Tiled kinds only (`xyz`, `wms`, `wmts`): the offline preparation downloads the layer's tiles within `offlineBounds`, like an offline basemap. Refused on `image`. |
+| `data.raster.offlineBounds` | object | — | — | — | Extent of the tiles prepared offline. Required when `offline` is true. |
+| `data.raster.offlineBounds.east` | number | oui | — | — | — |
+| `data.raster.offlineBounds.north` | number | oui | — | — | — |
+| `data.raster.offlineBounds.south` | number | oui | — | — | — |
+| `data.raster.offlineBounds.west` | number | oui | — | — | — |
+| `data.raster.opacity` | number | — | — | — | Initial opacity, 0 to 1. Default 1. The layer manager's slider starts from it. |
+| `data.raster.scheme` | string | — | — | "xyz" \| "tms" | `xyz` only: tile grid scheme, y-down (`xyz`, default) or y-up (`tms`). |
+| `data.raster.styles` | string | — | — | — | `wms` only: comma-separated WMS style names. Default empty. |
+| `data.raster.subdomains` | string \| array | — | — | — | `xyz` only: values of `{s}` in `url`. |
+| `data.raster.tileMatrixSet` | string | — | — | — | `wmts` only: TileMatrixSet identifier. The first one when omitted. |
+| `data.raster.tiles` | array | — | — | — | `xyz` only: explicit tile URLs, instead of `url`. |
+| `data.raster.tileSize` | number | — | — | — | Tile size in pixels, for `xyz`, `wms` and `wmts`. Default 256. |
+| `data.raster.transparent` | boolean | — | — | — | `wms` only: transparent background. Default true. |
+| `data.raster.url` | string | — | — | — | `xyz`: tile URL template ({z}/{x}/{y}, optional {s}). `wms`: service base URL, without query string. `image`: image URL (http, https or data), or a `geoleaf-<name>://` address a plugin registered with the engine. |
+| `data.raster.version` | string | — | — | — | `wms` only: WMS version. Default `1.3.0`. |
 | `data.realtime` | object | — | — | — | Realtime data block (realtime-layer/websocket plugins) — kept permissive (plugin-owned). |
 | `data.url` | string | — | — | — | Source URL of a PLUGIN-BACKED layer (e.g. flatgeobuf), resolved by the plugin rather than the core loader. ⚠️ NOT an alias of `dataUrl`: the theme applier's `_resolveDataFilePath` reads it ONLY when `plugin` is set, and falls through to `dataUrl` otherwise. The two keys select two different loaders — merging them would break the plugin path. |
 | `data.vectorTiles` | object | — | — | — | Optional vector tile source (MVT). |
@@ -324,6 +354,20 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `join.on` | object | oui | — | — | The key on each side. |
 | `join.on.feature` | string | oui | — | — | The feature property that carries the code. |
 | `join.on.table` | string | oui | — | — | The table column that carries the code. |
+| `join.recode` | object | — | — | — | A correspondence table between two vintages of codes (a merged territory, a renumbered one), supplied by the integrator and read like `join.table`. Applied after the key normalization, on one side, by exact match: a source with two different targets, and a target that is itself rewritten (a chain, a cycle), are refused and listed in the report. A row whose two codes are equal rewrites nothing. A table that cannot be read rewrites no key; the join goes on and the report says why. |
+| `join.recode.apply` | string | — | `"feature"` | "feature" \| "table" | The side whose keys are rewritten. After a merge, on the feature side each former outline receives the merged territory's values (a count included); on the table side the former rows meet as duplicates, refused. |
+| `join.recode.from` | string | oui | — | — | The column of the codes to rewrite, normalized by the rule of the rewritten side. |
+| `join.recode.table` | object | oui | — | — | Where the correspondence table is, and how to read it: the keys of `join.table` but `decimal`, a correspondence table carrying codes only. |
+| `join.recode.table.delimiter` | string | — | `","` | — | CSV only — the field separator. |
+| `join.recode.table.format` | string | oui | — | "csv" \| "json" | Table format. A SDMX-CSV file is a CSV. |
+| `join.recode.table.itemsPath` | string | — | — | — | JSON only — dot path to the array of rows; a numeric segment indexes an array. Absent: the document itself is the array. |
+| `join.recode.table.limits` | object | — | — | — | Per-layer override of the size limits. A limit can be moved, never switched off. |
+| `join.recode.table.limits.maxBytes` | integer | — | — | — | Bytes read from the network, counted on the stream itself. |
+| `join.recode.table.limits.maxCellLength` | integer | — | — | — | Characters in one cell. |
+| `join.recode.table.limits.maxColumns` | integer | — | — | — | Columns of the header. |
+| `join.recode.table.limits.maxRows` | integer | — | — | — | Data rows, header excluded. |
+| `join.recode.table.url` | string | oui | — | — | `https:` URL, or a path relative to the page's origin. Read without credentials. |
+| `join.recode.to` | string | oui | — | — | The column of the codes they become, normalized by the rule of the other side. |
 | `join.table` | object | oui | — | — | Where the table is, and how to read it. |
 | `join.table.decimal` | string | — | `"."` | "." \| "," | Decimal separator of the numeric cells. |
 | `join.table.delimiter` | string | — | `","` | — | CSV only — the field separator. |
@@ -500,6 +544,7 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `modules.position-share` | object | — | — | — | Read by @geoleaf-plugins/position-share, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.print` | object | — | — | — | Read by @geoleaf-plugins/print, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.routing` | object | — | — | — | Read by @geoleaf-plugins/routing, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. ⚠️ `labelField` names a feature property that must ALSO appear in the `payloadFields` of the `action` widget declaring the entry-point button: the two are a cross-file rule no schema expresses, and a profile valid on both sides can still render a panel with no destination name. |
+| `modules.spatial-join` | object | — | — | — | Read by @geoleaf-plugins/spatial-join, whose README lists its keys. A join it cannot run is refused and reported (`GeoLeaf.SpatialJoin.getReport`), never dropped in silence; a misspelled key outside `joins` is silently ignored. |
 | `modules.studio` | object | — | — | — | Read by @geoleaf-plugins/studio, the in-app profile editor, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.table` | object | — | — | — | Read by @geoleaf-plugins/table, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `performance` | object | — | — | — | Loading tuning. One key: the three once documented here (`maxConcurrentLayers`, `layerLoadDelay`, `fitBoundsOnThemeChange`) have no reader and are refused. |
@@ -544,6 +589,15 @@ Style definition for a GeoLeaf layer (flat format). Used in layers/*/styles/*.js
 | `labelScale.minScale` | number \| null | — | — | — | — |
 | `legend` | object | — | — | — | Legend entry for this style. |
 | `legend.label` | string | — | — | — | — |
+| `proportional` | object | — | — | — | Proportional symbols: one circle per feature whose AREA is proportional to a numeric field (radius = maxRadius x sqrt(value / maxValue)), drawn over the layer. A polygon's circle stands on a point inside it, a point's on the point; lines and vector-tile layers draw none (said in the console). Combines with `classes` or `styleRules`: a rate in classes and a count in circles is the usual pairing. Needs no capability. |
+| `proportional.field` | string | oui | — | — | Numeric field the circles size — joined or not. A feature without a positive value draws no circle. |
+| `proportional.fillColor` | string | — | — | — | Fill of the circles. Default: #3a6ea5. |
+| `proportional.fillOpacity` | number | — | — | — | Fill opacity of the circles. Default: 0.6, so the shape under them stays readable. |
+| `proportional.maxRadius` | number | oui | — | — | Radius in pixels of the circle of maxValue. |
+| `proportional.maxValue` | number | — | — | — | Value drawn at maxRadius. Default: the largest value loaded when the style is applied. Declared, the scale stays the same whatever the data; a larger value draws a larger circle. |
+| `proportional.minRadius` | number | — | — | — | Smallest radius drawn, in pixels, so a small value stays visible. No larger than maxRadius. Default: 0. |
+| `proportional.strokeColor` | string | — | — | — | Outline of the circles. Default: #ffffff. |
+| `proportional.strokeWidth` | number | — | — | — | Outline width in pixels. Default: 1. |
 | `scaleConfig` | object | — | — | — | Layer visibility by scale range. Bounds are SCALE DENOMINATORS (the X in 1:X), NOT MapLibre zoom levels — a denominator grows as you zoom OUT, so minScale is the widest view allowed and must be the LARGER number. Optional: omit for no constraint. Consumed by updateLayerVisibilityByZoom via isScaleInRange (scale-utils.ts). Replaces the retired `zoomConfig`, whose minZoom/maxZoom naming led authors to write zoom levels that the engine read as denominators — hiding those layers at every zoom (measured before the rename). |
 | `scaleConfig.maxScale` | number \| null | — | — | — | Closest view allowed, as a scale denominator (e.g. 1126 for 1:1 126 ≈ zoom 18 at lat 4°). Hidden when zoomed in past it. null or 0 = no upper bound. |
 | `scaleConfig.minScale` | number \| null | — | — | — | Widest view allowed, as a scale denominator (e.g. 4611074 for 1:4 611 074 ≈ zoom 6 at lat 4°). Hidden when zoomed out past it. null or 0 = no lower bound. |

@@ -325,8 +325,12 @@ export async function canvasToImageUrl(
     return `${PROTOCOL}://${key}`;
 }
 
-/** Releases the images a layer was given — its bitmaps are closed, not left to the collector. */
-function _releaseImages(layerId: string): void {
+/**
+ * Releases the images a layer was given — its bitmaps are closed, not left to the collector.
+ *
+ * @param layerId - The layer the images were drawn for.
+ */
+export function releaseImages(layerId: string): void {
     for (const [key, image] of _images) {
         if (!key.startsWith(`${layerId}/`)) continue;
         image.close?.();
@@ -395,7 +399,7 @@ function _styleOwner(layerId: string): string {
  */
 export function removeImageSource(map: MapLike, layerId: string): void {
     declareOwnedStyleIds(map, _styleOwner(layerId), null);
-    _releaseImages(layerId);
+    releaseImages(layerId);
     try {
         if (map.getLayer(layerId)) {
             map.removeLayer(layerId);

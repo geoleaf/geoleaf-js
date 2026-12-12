@@ -38,20 +38,14 @@ export type {
     EngineSettings,
 } from "./model.js";
 
-// The toolbar seam is the canonical extension path, and it is TYPED — import the shape from
-// the core instead of re-declaring `{ action: string }` inline. Before API publique S3 this
-// type was reachable by no channel, so every plugin guessed it, and the guesses diverged
-// (`action` vs `action?`, `element?: Element` vs `HTMLElement` vs omitted).
-import type { GeoLeafRawEventMap } from "@geoleaf/core";
-
-// Same reasoning for reaching the namespace: `getGeoLeaf()` replaces the
+// Reaching the namespace: `getGeoLeaf()` replaces the
 // `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
 // way (STRUCT S2, F6). ⚠️ This file carried that pattern until 31/07/2026, and it was
 // invisible to BOTH guards — `packages/_plugin-template/` sits in ESLint's `ignores`
 // (placeholder tokens are not valid TS) and outside the `workspaces` globs that
 // `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
 // `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
-import { getGeoLeaf, Log } from "@geoleaf/host-runtime";
+import { getGeoLeaf, Log, onToolbarAction } from "@geoleaf/host-runtime";
 
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
@@ -219,18 +213,14 @@ if (typeof document !== "undefined" && !declarePane()) {
     );
 }
 
-if (typeof document !== "undefined") {
-    document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-        const ce = e as CustomEvent<GeoLeafRawEventMap["geoleaf:toolbar:action"]>;
-        if (ce.detail?.action !== "routing") return;
-        // Read the surface back OFF the namespace, never from a local — the local is what
-        // the scaffold used, and removing it is what makes the namespace mount match the
-        // literal form the guards require. Same shape as the rest of the fleet.
-        // The optional call is not defensive padding: the panel lands with the feature, and
-        // until then this listener must be a no-op rather than a crash.
-        openPanel();
-    });
-}
+onToolbarAction("routing", () => {
+    // Read the surface back OFF the namespace, never from a local — the local is what
+    // the scaffold used, and removing it is what makes the namespace mount match the
+    // literal form the guards require. Same shape as the rest of the fleet.
+    // The optional call is not defensive padding: the panel lands with the feature, and
+    // until then this listener must be a no-op rather than a crash.
+    openPanel();
+});
 
 // 6 — Entry point from a POI. The button itself is declared in the PROFILE, as an `action`
 // widget of `feature-info`; this only listens for its event. Placing the button from here would

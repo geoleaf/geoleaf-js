@@ -9,7 +9,8 @@ MapLibre **image** source + **raster** layer.
 - **MIT** — published on npmjs.org
 - Requires `@geoleaf/core` loaded before this plugin
 - ESM only — no CommonJS/UMD
-- No runtime configuration: the API is available on `GeoLeaf.COG` as soon as the plugin loads
+- No module configuration: the API is available on `GeoLeaf.COG` as soon as the plugin loads,
+  and a layer configuration may name the plugin (see _Declared in a profile_)
 
 ---
 
@@ -44,15 +45,38 @@ const handle = await GeoLeaf.COG.addLayer("https://example.com/imagery.tif", map
     opacity: 0.8,
 });
 
-handle.id; // MapLibre source + layer id
+handle.id; // layer id
 await handle.update({ opacity: 0.4 }); // re-render with new options (reuses cached headers)
-handle.remove(); // remove source + layer
+handle.remove(); // remove the layer
 ```
 
 The full pipeline runs on each `addLayer()` / `handle.update()`: validate URL → read headers
-(`getCogInfo`) → select overview → fetch rasters → decode to Canvas → PNG data URL →
-`addSource({ type: "image" })` + `addLayer({ type: "raster" })`. Only the `CogInfo` metadata is
-cached (so `update()` does not re-fetch the file headers).
+(`getCogInfo`) → select overview → fetch rasters → decode to Canvas → image → layer. Only the
+`CogInfo` metadata is cached (so `update()` does not re-fetch the file headers).
+
+**Where the image goes.** On the map the GeoLeaf core drives, with a core that holds image
+layers (`@geoleaf/core` ≥ 3.27.0, full preset), the image becomes a **layer of the map**, created
+through `GeoLeaf.Layers.create` with a `data.raster` block of kind `image`: it is ranked by
+`zIndex` among the data layers, listed in the layer manager under `label` with its opacity
+slider, and kept across a basemap switch. Its engine ids are the core's (`gl-src-<id>`,
+`gl-<id>-raster`), not `handle.id`. On any other map, or with an older core, the image is added
+on top of the map's layers as an `image` source and a `raster` layer, both under `handle.id`.
+
+### Declared in a profile
+
+A layer configuration that names the plugin is loaded with no code, by the loader the plugin
+registers (`GeoLeaf.plugins.registerLayerLoader("cog", …)`): the image becomes a layer of the
+GeoLeaf map, at its `zIndex`, under its `label`. `data.url` must be absolute (http or https).
+
+```json
+{
+    "id": "orthophoto",
+    "label": "Orthophoto",
+    "zIndex": 30,
+    "plugin": "cog",
+    "data": { "url": "https://example.com/imagery.tif" }
+}
+```
 
 ### `getInfo(url, options?)`
 
@@ -65,7 +89,8 @@ const info = await GeoLeaf.COG.getInfo("https://example.com/imagery.tif");
 
 ### `removeLayer(map, layerId)`
 
-Removes a COG layer and its source. Safe to call even if already removed.
+Removes a COG layer — from the GeoLeaf layers when the core holds it, otherwise its source and
+layer from the map. Safe to call even if already removed.
 
 ```typescript
 GeoLeaf.COG.removeLayer(map, handle.id);
@@ -87,6 +112,8 @@ All optional — only the URL is required.
 | `nodata`   | `number`                            | value from file metadata    | Pixels equal to this value are rendered transparent |
 | `maxBytes` | `number`                            | `52428800` (50 MB)          | Memory guard before fetching rasters                |
 | `signal`   | `AbortSignal`                       | —                           | Cancels an in-flight load                           |
+| `zIndex`   | `number`                            | `0`                         | Rank among the layers, on the GeoLeaf map           |
+| `label`    | `string`                            | the layer id                | Name in the layer manager, on the GeoLeaf map       |
 
 ```typescript
 // False-color CIR (NIR/Red/Green) on a multi-spectral COG:

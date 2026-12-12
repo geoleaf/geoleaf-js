@@ -25,10 +25,10 @@ diverger de sa source.
 
 | Mesure | Valeur |
 | --- | --- |
-| Couches portant un bloc `attributes` | 21 |
-| Champs déclarés | 96 |
+| Couches portant un bloc `attributes` | 22 |
+| Champs déclarés | 98 |
 | Couches **non migrées** (bloc legacy restant) | 0 |
-| Couches sans aucune déclaration de lecture | 6 |
+| Couches sans aucune déclaration de lecture | 7 |
 
 ✅ **Aucune couche ne reste sur le bloc legacy.** Le compteur de migration est à zéro.
 
@@ -61,6 +61,8 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | reunion-eclairage | secteurs_eclairage | `properties.puissance_kw` | Puissance totale (kW) | `string` | `text` | `· P S` | rendered | — | — |
 | statistiques | departements_pauvrete | `properties.nom_officiel ★` | Département | `string` | `text` | `T P S` | rendered | — | — |
 | statistiques | departements_pauvrete | `properties.taux_pauvrete` | Taux de pauvreté (%) | `number` | `number` | `T P S` | rendered | — | — |
+| statistiques | departements_population | `properties.nom_officiel ★` | Département | `string` | `text` | `T P S` | rendered | — | — |
+| statistiques | departements_population | `properties.population` | Population | `number` | `number` | `T P S` | rendered | — | — |
 | statistiques | pays_esperance_vie | `properties.NAME_FR ★` | Pays | `string` | `text` | `T P S` | rendered | — | — |
 | statistiques | pays_esperance_vie | `properties.esperance_vie` | Espérance de vie (ans) | `number` | `number` | `T P S` | rendered | — | — |
 | tourism | aires_protegees_nationales_sib | `properties.Name ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |

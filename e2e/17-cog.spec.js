@@ -21,7 +21,7 @@
 //   - on-demand load + API surface + plugin registered
 //   - getInfo()    → bounds / width / height / bandCount / overviewCount / epsg
 //                    (epsg===4326 LOCKS the epsg fix: extractEpsg via image.getGeoKeys())
-//   - addLayer()   → image source + raster layer injected on the map
+//   - addLayer()   → on the GeoLeaf map, a raster layer of the map (image source + raster)
 //   - HTTP 206/200 → the .tif is fetched over (intercepted) HTTP, not stubbed in JS
 //   - opacity + handle.update({opacity}) → raster-opacity re-applied
 //   - handle.remove() / removeLayer()    → source + layer removed, safe when absent
@@ -206,9 +206,13 @@ test("getInfo() reads bounds/dims/bands/epsg from the real .tif (epsg===4326)", 
     expect(tifResponses.some((r) => r.status === 206 || r.status === 200)).toBe(true);
 });
 
-// ── addLayer() — image source + raster layer injected on the map ──────────────────
+// ── addLayer() — on the GeoLeaf map, a raster layer of the map ────────────────────
+// The core of deploy-full holds image layers: the image becomes a layer of the map, under the
+// engine ids the adapter's registry gives every layer (`gl-src-<id>`, `gl-<id>-raster`), and the
+// layer store holds it. A map the core does not drive keeps the direct injection under the
+// handle's id — covered by the plugin's unit tests.
 
-test("addLayer() injects an image source + raster layer on the map", async ({ page }) => {
+test("addLayer() adds the image as a raster layer of the GeoLeaf map", async ({ page }) => {
     const { errors } = await boot(page);
     const res = await page.evaluate(async (path) => {
         const map = /** @type {any} */ (window).GeoLeaf.Core.getMap().getNativeMap();
@@ -226,11 +230,12 @@ test("addLayer() injects an image source + raster layer on the map", async ({ pa
             err = String((e && e.message) || e);
         }
         const style = map.getStyle();
-        const src = id ? style.sources[id] : null;
-        const layer = id ? style.layers.find((l) => l.id === id) : null;
+        const src = id ? style.sources[`gl-src-${id}`] : null;
+        const layer = id ? style.layers.find((l) => l.id === `gl-${id}-raster`) : null;
         return {
             id,
             err,
+            held: id ? /** @type {any} */ (window).GeoLeaf.Layers.hasLayer(id) : false,
             sourceType: src ? src.type : null,
             layerType: layer ? layer.type : null,
             layerSource: layer ? layer.source : null,
@@ -243,7 +248,8 @@ test("addLayer() injects an image source + raster layer on the map", async ({ pa
     expect(res.id).toMatch(/^cog-layer-/);
     expect(res.sourceType).toBe("image");
     expect(res.layerType).toBe("raster");
-    expect(res.layerSource).toBe(res.id);
+    expect(res.layerSource).toBe(`gl-src-${res.id}`);
+    expect(res.held).toBe(true);
     // ⚠️ MEASURED UNDER `taskset -c 0,1` on 2026-08-19, three runs:
     // `sourceDelta` and `layerDelta` are **1** every time.
     //
@@ -275,10 +281,10 @@ test("addLayer({opacity}) then handle.update({opacity}) re-applies raster-opacit
             map,
             { id: "e2e-cog", opacity: 0.5 }
         );
-        const initial = map.getPaintProperty("e2e-cog", "raster-opacity");
+        const initial = map.getPaintProperty("gl-e2e-cog-raster", "raster-opacity");
         await handle.update({ opacity: 0.3 });
-        const afterUpdate = map.getPaintProperty("e2e-cog", "raster-opacity");
-        const stillThere = !!map.getStyle().sources["e2e-cog"];
+        const afterUpdate = map.getPaintProperty("gl-e2e-cog-raster", "raster-opacity");
+        const stillThere = !!map.getStyle().sources["gl-src-e2e-cog"];
         return { initial, afterUpdate, stillThere };
     }, COG_PATH);
     console.log("OPACITY", JSON.stringify(res));
@@ -298,20 +304,22 @@ test("handle.remove() and removeLayer() remove the source/layer and are safe whe
         const cog = /** @type {any} */ (window).GeoLeaf.COG;
         const map = /** @type {any} */ (window).GeoLeaf.Core.getMap().getNativeMap();
         const handle = await cog.addLayer(location.origin + path, map, { id: "e2e-cog-rm" });
-        const present = !!map.getStyle().sources["e2e-cog-rm"];
+        const present = !!map.getStyle().sources["gl-src-e2e-cog-rm"];
         handle.remove();
-        const afterRemove = !!map.getStyle().sources["e2e-cog-rm"];
+        const afterRemove = !!map.getStyle().sources["gl-src-e2e-cog-rm"];
+        const stillHeld = /** @type {any} */ (window).GeoLeaf.Layers.hasLayer("e2e-cog-rm");
         let secondRemoveThrew = false;
         try {
             cog.removeLayer(map, "e2e-cog-rm"); // already gone → must not throw
         } catch {
             secondRemoveThrew = true;
         }
-        return { present, afterRemove, secondRemoveThrew };
+        return { present, afterRemove, stillHeld, secondRemoveThrew };
     }, COG_PATH);
     console.log("REMOVE", JSON.stringify(res));
     expect(res.present).toBe(true);
     expect(res.afterRemove).toBe(false);
+    expect(res.stillHeld).toBe(false);
     expect(res.secondRemoveThrew).toBe(false);
     expect(errors).toEqual([]);
 });
@@ -361,10 +369,10 @@ test("the drawn raster is loaded by the engine, with no CSP violation", async ({
             { id: "e2e-cog-painted" }
         );
         const deadline = Date.now() + 10_000;
-        while (!map.getSource(handle.id)?.loaded?.() && Date.now() < deadline) {
+        while (!map.getSource(`gl-src-${handle.id}`)?.loaded?.() && Date.now() < deadline) {
             await new Promise((r) => setTimeout(r, 100));
         }
-        return { loaded: !!map.getSource(handle.id)?.loaded?.(), violations };
+        return { loaded: !!map.getSource(`gl-src-${handle.id}`)?.loaded?.(), violations };
     }, COG_PATH);
     expect(res.violations, "the raster crossed the CSP").toEqual([]);
     expect(res.loaded, "the engine never loaded the drawn image").toBe(true);

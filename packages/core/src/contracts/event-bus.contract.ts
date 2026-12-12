@@ -970,6 +970,45 @@ interface GeoLeafPositionShareStatusDetail {
     lastSentAt: number | null;
 }
 
+/**
+ * Detail payload for `geoleaf:spatial-join:report` (spatial-join 1.0.0) — what the last run of a
+ * join did. Dispatched after each run, and for each join the plugin refuses when it starts. Also
+ * readable at any time: `GeoLeaf.SpatialJoin.getReport(id)`.
+ */
+interface GeoLeafSpatialJoinReportDetail {
+    /** The join's id, as the profile declares it. */
+    id: string;
+    /**
+     * `ok` (computed), `waiting` (a layer is not loaded yet), `refused` (the declaration cannot
+     * run) or `error` (the run failed).
+     */
+    status: "ok" | "waiting" | "refused" | "error";
+    /** Why, when `status` is not `ok`. */
+    reason?: string;
+    /** Point features read. */
+    points: number;
+    /** Contour features read. */
+    contours: number;
+    /** Points inside a contour. */
+    assigned: number;
+    /** Points inside no contour. */
+    outside: number;
+    /** Point features without a usable position, left out. */
+    invalid: number;
+    /** Contours that hold no point. */
+    empty: number;
+    /** Where the computation ran, `null` when it did not. */
+    mode: "worker" | "main" | null;
+    /** Duration of the run in milliseconds. */
+    ms: number;
+    /** `true` when the contours were written; `false` when their values were already these. */
+    written: boolean;
+    /** `true` when the contours' style was computed again on the new values. */
+    restyled: boolean;
+    /** Epoch milliseconds of the run. */
+    at: number;
+}
+
 // ── Event map ────────────────────────────────────────────────────────────────
 
 /**
@@ -1283,6 +1322,11 @@ export interface GeoLeafEventMap {
      * a sample reached the server. Also readable at any time: `GeoLeaf.PositionShare.getStatus()`.
      */
     "geoleaf:position-share:status": GeoLeafPositionShareStatusDetail;
+    /**
+     * A spatial join ran — or was refused, or waits for a layer: its counts and where it ran.
+     * Also readable at any time: `GeoLeaf.SpatialJoin.getReport(id)`.
+     */
+    "geoleaf:spatial-join:report": GeoLeafSpatialJoinReportDetail;
 }
 
 // ── Raw event map (DOM-carrying seams) ───────────────────────────────────────

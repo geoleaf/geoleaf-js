@@ -4,14 +4,16 @@ title: position-share — la position du terrain qui remonte, et celle des autre
 plugin_id: position-share
 package: "@geoleaf-plugins/position-share"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3766ba603
-date: 09 décembre 2026
+verifie_contre: 5354098d3
+date: 11 décembre 2026
 ---
 
 # position-share — la position du terrain qui remonte, et celle des autres qui s'affiche
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/position-share` ·
 **Code :** `packages/plugins/position-share/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — position-share 1.2.1. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 09/12/2026 couvre** — position-share 1.2.0, `3766ba603` : code de refus imbriqué (PS-17), statuts d'arrêt (PS-18), source de position propre (PS-19), aucun identifiant sans envoi (PS-20), badge, messages et état pour un hôte qui l'affiche (PS-21). Relu et inchangé : le reste.
 

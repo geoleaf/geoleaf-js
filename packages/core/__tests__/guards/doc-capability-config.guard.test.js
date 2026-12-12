@@ -187,6 +187,10 @@ const NO_CAPABILITY_CONFIG = {
         motif: "config PAR COUCHE (`join`) et PAR STYLE (`classes`), pas app-globale : aucun bloc `modules.*`, donc ni `gate` ni `configSchema`",
         source: "layer-config.schema.json",
     },
+    "raster-layer": {
+        motif: "config PAR COUCHE (`data.raster`), pas app-globale : aucun bloc `modules.*`, donc ni `gate` ni `configSchema`",
+        source: "layer-config.schema.json",
+    },
 };
 
 /** Sentinel: the sheet explicitly declares "no default" (`—` cell). */

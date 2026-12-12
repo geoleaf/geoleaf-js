@@ -59,6 +59,11 @@ describe("representation warning", () => {
         expect(reports.at(-1)?.representationWarning?.code).toBe("count-field");
     });
 
+    it("points to the style key that draws a count honestly", () => {
+        resolveStyleClasses(id, classesOn("pop"), features, defWith("count"));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('"proportional" block'));
+    });
+
     it("says a classified joined field that declares no kind", () => {
         resolveStyleClasses(id, classesOn("pop"), features, defWith());
         expect(readJoinReport(id)?.representationWarning?.code).toBe("kind-missing");

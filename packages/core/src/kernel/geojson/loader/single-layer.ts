@@ -963,6 +963,32 @@ function _dispatchPluginLayer(
     });
 }
 
+/**
+ * Dispatches a layer declaring `data.raster` to the `raster-layer` capability. Without the
+ * capability in the build the layer is REFUSED, by name: falling through would load it as
+ * GeoJSON, which it is not, and fail on a file that does not exist.
+ *
+ * @returns The capability's load, a refusal, or `null` for a layer that declares no raster.
+ */
+function _dispatchRasterLayer(
+    layerId: string,
+    layerLabel: string,
+    def: DefLike
+): Promise<{ id: string; label: string; featureCount: number }> | null {
+    const data = (def as Record<string, unknown>).data as { raster?: unknown } | undefined;
+    if (!data?.raster || typeof data.raster !== "object") return null;
+    const RL = _deps?.getRasterLayer?.();
+    if (!RL) {
+        return Promise.reject(
+            new Error(
+                `[GeoLeaf.GeoJSON] Layer "${layerId}" declares data.raster, but the "raster-layer" capability is not in this build.`
+            )
+        );
+    }
+    getLog().info(`[GeoLeaf.GeoJSON] Layer "${layerId}" → raster`);
+    return RL.loadRasterLayer(layerId, layerLabel, def);
+}
+
 Loader._loadSingleLayer = function (
     layerId: string,
     layerLabel: string,
@@ -981,6 +1007,10 @@ Loader._loadSingleLayer = function (
         warnJoinNotApplied(def as Record<string, unknown>, layerId, "plugin");
         return _dispatchPluginLayer(pluginId, def, layerId, layerLabel);
     }
+
+    // Raster early exit — an image ranked among the layers.
+    const raster = _dispatchRasterLayer(layerId, layerLabel, def);
+    if (raster) return raster;
 
     // Vector tiles early exit
     const VT = getVectorTiles();

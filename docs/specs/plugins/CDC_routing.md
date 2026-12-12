@@ -4,14 +4,16 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ce670cd92
-date: 06 décembre 2026
+verifie_contre: 5354098d3
+date: 11 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — routing 1.1.5. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. §Frontières : le greffon n'importe plus rien du cœur, pas même un type. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (revue finale de la recette)** — routing 1.1.4. `ccfa896f2` : une seconde fiche ouverte en destination remplace la première (§La destination ouverte depuis une fiche). `80243e11a` : un recalcul revenu après une modification de l'itinéraire est écarté (§Le passage au guidage). `ce670cd92` : « déjà à l'écran » se juge aussi sur le tracé (§Le cadrage). Relu et inchangé : le reste.
 
@@ -994,8 +996,9 @@ paragraphe à rouvrir le jour où l'on en ajoute un.
 
 ## Frontières
 
-- **Vers le cœur** : par `globalThis.GeoLeaf.*` uniquement. Les types des contrats sont importés en
-  `import type` ; aucune implémentation du cœur ne l'est (INV-NS).
+- **Vers le cœur** : par `globalThis.GeoLeaf.*` uniquement. Aucun import de `@geoleaf/core`, pas même
+  un type : le dernier, la forme de l'évènement de barre d'outils, est passé par `@geoleaf/host-runtime`
+  le 11/12/2026 ; aucune implémentation du cœur n'est importée (INV-NS).
 - **Vers `navigation`** : aucune. La flèche va dans l'autre sens, et elle ne porte que des types.
 - **Vers le rendu** : le plugin publie sa géométrie par la couture du cœur. Il ne crée pas de
   source MapLibre, il ne dessine pas.

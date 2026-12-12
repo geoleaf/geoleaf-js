@@ -25,9 +25,13 @@ import type {
     GeoJSONStyleRule,
     GeoJSONStyleRuleCondition,
 } from "../../kernel/geojson/geojson-types.js";
+import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
 
 import { buildHatchPatternId, type HatchConfig } from "./maplibre-hatch-patterns.js";
-import { DEFAULT_FEATURE_COLOR } from "../../utils/constants/constants.js";
+import {
+    DEFAULT_FEATURE_COLOR,
+    PROPORTIONAL_DEFAULT_FILL,
+} from "../../utils/constants/constants.js";
 import { isUnsafeKey } from "../../utils/general/object-path-guard.js";
 import { styleRuleFieldKey } from "../../utils/general/style-rule-field.js";
 
@@ -750,4 +754,69 @@ export function toClusterCirclePaint(config?: {
         "circle-stroke-width": 2,
         "circle-stroke-color": "#ffffff",
     } as CirclePaint;
+}
+
+// ─── Proportional symbols ────────────────────────────────────────────────────
+
+/**
+ * The value a proportional circle is sized by: the field as a number — a numeric string
+ * included — or 0 when it is absent or not a number.
+ */
+function _proportionalValue(field: string): unknown[] {
+    return ["to-number", ["get", field], 0];
+}
+
+/**
+ * Paint of a layer of proportional circles: the AREA of each circle is proportional to the
+ * feature's value, so the radius is `maxRadius × √(value / maxValue)`, never under `minRadius`.
+ * A value above `maxValue` draws a circle larger than `maxRadius`: it is not clamped, since a
+ * clamped circle would tell a smaller value than the data holds.
+ *
+ * @param p - The resolved `proportional` block.
+ * @returns The MapLibre `circle` paint.
+ * @example
+ * proportionalCirclePaint({ field: "pop", maxRadius: 30, maxValue: 1e6 })["circle-radius"];
+ * // → ["max", 0, ["*", 30, ["sqrt", ["/", ["max", 0, ["to-number", ["get", "pop"], 0]], 1000000]]]]
+ */
+export function proportionalCirclePaint(p: ResolvedProportional): CirclePaint {
+    const value = ["max", 0, _proportionalValue(p.field)];
+    return {
+        "circle-radius": [
+            "max",
+            p.minRadius ?? 0,
+            ["*", p.maxRadius, ["sqrt", ["/", value, p.maxValue]]],
+        ],
+        "circle-color": p.fillColor ?? PROPORTIONAL_DEFAULT_FILL,
+        "circle-opacity": p.fillOpacity ?? 0.6,
+        "circle-stroke-color": p.strokeColor ?? "#ffffff",
+        "circle-stroke-width": p.strokeWidth ?? 1,
+    } as CirclePaint;
+}
+
+/**
+ * Layout of a layer of proportional circles: the smaller circles are drawn over the larger
+ * ones — the engine draws a higher sort key on top — so no circle hides another whole.
+ *
+ * @param p - The resolved `proportional` block.
+ * @returns The MapLibre `circle` layout entries.
+ * @example
+ * proportionalCircleLayout({ field: "pop", maxRadius: 30, maxValue: 1e6 });
+ * // → { "circle-sort-key": ["-", 0, ["to-number", ["get", "pop"], 0]] }
+ */
+export function proportionalCircleLayout(p: ResolvedProportional): Record<string, unknown> {
+    return { "circle-sort-key": ["-", 0, _proportionalValue(p.field)] };
+}
+
+/**
+ * Filter of a layer of proportional circles: only the features whose value is a positive
+ * number draw a circle — a missing value is not a zero.
+ *
+ * @param p - The resolved `proportional` block.
+ * @returns The MapLibre filter expression.
+ * @example
+ * proportionalCircleFilter({ field: "pop", maxRadius: 30, maxValue: 1e6 });
+ * // → [">", ["to-number", ["get", "pop"], 0], 0]
+ */
+export function proportionalCircleFilter(p: ResolvedProportional): unknown[] {
+    return [">", _proportionalValue(p.field), 0];
 }

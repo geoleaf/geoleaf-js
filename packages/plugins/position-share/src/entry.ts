@@ -18,7 +18,7 @@ import { destroyLifecycle, initLifecycle } from "./lifecycle.js";
 // (placeholder tokens are not valid TS) and outside the `workspaces` globs that
 // `count-any.cjs` walks. Every plugin ever scaffolded was therefore born with the two
 // `as any` that `@geoleaf/host-runtime` exists to remove. Do not reintroduce them.
-import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
+import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
@@ -144,13 +144,9 @@ registerPluginModule({
 });
 
 // 6 — Toolbar action: the button toggles emission (PS-09).
-if (typeof document !== "undefined") {
-    document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-        const ce = e as CustomEvent<{ action?: string }>;
-        if (ce.detail?.action !== "position-share") return;
-        (getGeoLeaf()?.PositionShare as { toggle?: () => boolean } | undefined)?.toggle?.();
-    });
-}
+onToolbarAction("position-share", () => {
+    (getGeoLeaf()?.PositionShare as { toggle?: () => boolean } | undefined)?.toggle?.();
+});
 
 // 7 — Boot wiring: `auto` emission and profile-driven reception, both deferred to
 // `geoleaf:app:ready` — the geolocation control does not exist in the DOM before then.

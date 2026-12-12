@@ -55,6 +55,12 @@ const README_FILE = "README.md";
 /** Extensions of the files kept as bytes and never read. */
 const COMPANION_EXTENSIONS: ReadonlySet<string> = new Set(["md", "txt", "qml"]);
 
+/**
+ * Extensions of an image beside a layer's configuration — the legend a raster layer names in
+ * `data.raster.legendUrl`. Kept as bytes, like a companion; never inside a layer's folders.
+ */
+const LAYER_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(["svg", "png"]);
+
 /** Extensions of a layer's data files. */
 const DATA_EXTENSIONS: ReadonlySet<string> = new Set(["geojson", "json", "fgb", "csv"]);
 
@@ -94,7 +100,9 @@ function layerKind(parts: readonly string[], ext: string): ProfileFileKind | nul
     if (!isIdentifier(id ?? "")) return null;
     if (parts.length === 3) {
         if (ext === "json") return "json";
-        return COMPANION_EXTENSIONS.has(ext) ? "companion" : null;
+        return COMPANION_EXTENSIONS.has(ext) || LAYER_IMAGE_EXTENSIONS.has(ext)
+            ? "companion"
+            : null;
     }
     if (parts.length !== 4 || !LAYER_FOLDERS.has(folder ?? "") || file === undefined) return null;
     if (folder === "data") return DATA_EXTENSIONS.has(ext) ? "data" : null;
@@ -110,6 +118,7 @@ function layerKind(parts: readonly string[], ext: string): ProfileFileKind | nul
  * @example
  * profileFileKind("layers/sites/data/sites.geojson"); // "data"
  * profileFileKind("LICENSE-DATA.md");                  // "companion"
+ * profileFileKind("layers/relief/legend.svg");         // "companion"
  * profileFileKind(".htaccess");                        // null
  * profileFileKind("layers/sites/data/x.php.json");     // null
  */

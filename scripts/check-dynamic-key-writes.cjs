@@ -93,6 +93,24 @@ function normPath(p) {
  */
 const ALLOWLIST = new Map([
     [
+        "packages/plugins/spatial-join/src/engine/assign-points.ts|buildGrid|k",
+        "index into an Int32Array built by the function itself (the counting sort of the " +
+            "points by grid cell): a cell number or a position, never a string, so never " +
+            "`__proto__` — and a typed array has no settable prototype key",
+    ],
+    [
+        "packages/plugins/spatial-join/src/engine/assign-points.ts|buildGrid|next[cell] as number",
+        "index into an Int32Array built by the function itself (the counting sort of the " +
+            "points by grid cell): a cell number or a position, never a string, so never " +
+            "`__proto__` — and a typed array has no settable prototype key",
+    ],
+    [
+        "packages/plugins/spatial-join/src/engine/assign-points.ts|buildGrid|cell",
+        "index into an Int32Array built by the function itself (the counting sort of the " +
+            "points by grid cell): a cell number or a position, never a string, so never " +
+            "`__proto__` — and a typed array has no settable prototype key",
+    ],
+    [
         "packages/core/src/capabilities/legend/legend-generator.ts|_resolveIdsFromWhen|key",
         "key is a value of the hardcoded _FIELD_CATEGORY_MAP, typed as the union " +
             '"categoryId" | "subCategoryId" — it cannot be an arbitrary string',

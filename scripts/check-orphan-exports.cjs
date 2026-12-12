@@ -446,6 +446,7 @@ const CLASS_C = [
     "packages/plugins/print/src/entry.ts::PrintApi",
     "packages/plugins/realtime-layer/src/entry.ts::RealtimeLayerApi",
     "packages/plugins/routing/src/entry.ts::RoutingApi",
+    "packages/plugins/spatial-join/src/entry.ts::SpatialJoinApi",
     "packages/plugins/studio/src/entry.ts::StudioApi",
     "packages/plugins/table/src/entry.ts::TableApi",
     "packages/plugins/websocket/src/entry.ts::WsApi",

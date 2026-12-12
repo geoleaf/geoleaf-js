@@ -28,6 +28,7 @@ import type {
     VectorTileLayerSpec,
     VectorTileStyleInput,
 } from "../../contracts/map-adapter.contract.ts";
+import type { RasterLayerSpec } from "../../contracts/raster-layer.contract.js";
 
 import { dispatchGeoLeafEvent } from "../../kernel/events/event-bus.js";
 import { announceMapReady } from "../../kernel/events/map-ready.js";
@@ -71,11 +72,13 @@ import {
 } from "./maplibre-primitives.js";
 import { buildGeoJSONLayer, growGeoJSONLayer } from "./maplibre-layer-builders.js";
 import { isDiffableSource, toSourceDiff } from "./maplibre-source-diff.js";
+import { ProportionalSymbols } from "./maplibre-proportional.js";
 import { buildMarker, dropMarker, moveMarker, turnMarker } from "./maplibre-markers.js";
 import {
     buildVectorTileLayer,
     updateVectorTileLayerStyle as applyVectorTileLayerStyle,
 } from "./maplibre-vector-tiles.js";
+import { buildRasterLayer, setRasterLayerOpacity } from "./maplibre-raster.js";
 import * as viewAccess from "./maplibre-view-access.js";
 import { buildMaplibreLocale } from "./maplibre-locale.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
@@ -125,6 +128,8 @@ export class MaplibreAdapter implements IMapAdapter {
         string,
         { options: GeoLeafLayerOptions | undefined; style?: GeoLeafStyleOptions }
     > = new Map();
+    /** The proportional symbols the layers wear, and their anchor sources. */
+    private readonly _proportional = new ProportionalSymbols();
     /** Engine ids placed outside this adapter and declared to it, by declarer. */
     private readonly _declaredStyleIds: Map<string, Required<DeclaredStyleIds>> = new Map();
 
@@ -434,6 +439,11 @@ export class MaplibreAdapter implements IMapAdapter {
             options
         );
         this._createdWith.set(id, { options });
+        this._wearProportional(
+            id,
+            options?.proportional as GeoLeafStyleOptions["proportional"],
+            data
+        );
         // Taxonomy POI icons: the symbol sub-layer's `icon-image` reads `symbolId`
         // (injected by the GeoJSON loader). Ensure the profile sprite + its MapLibre
         // images are registered — idempotent, no-op without symbolId features.
@@ -454,6 +464,22 @@ export class MaplibreAdapter implements IMapAdapter {
             layerId,
             spec
         );
+    }
+
+    /** Adds a raster layer at its rank — see `IMapAdapter.addRasterLayer`. */
+    addRasterLayer(layerId: string, spec: RasterLayerSpec): string[] {
+        return buildRasterLayer(
+            this._requireMap(),
+            this._layerRegistry,
+            () => this._ensureSentinel(),
+            layerId,
+            spec
+        );
+    }
+
+    /** Sets a raster layer's opacity — see `IMapAdapter.setRasterOpacity`. */
+    setRasterOpacity(layerId: string, opacity: number): boolean {
+        return setRasterLayerOpacity(this._requireMap(), this._layerRegistry, layerId, opacity);
     }
 
     /** Updates the paint of an existing vector-tile layer's sub-layers. */
@@ -480,6 +506,7 @@ export class MaplibreAdapter implements IMapAdapter {
         if (map.getSource(entry.sourceId)) {
             map.removeSource(entry.sourceId);
         }
+        this._proportional.drop(map, id);
         // The layer's hatch patterns go with it — off the map, and out of what a style
         // change puts back.
         removeHatchPatterns(map, id);
@@ -528,6 +555,7 @@ export class MaplibreAdapter implements IMapAdapter {
         if (source && typeof source.setData === "function") {
             source.setData(data);
         }
+        this._proportional.reanchor(map, id, data);
         // A layer created empty registered no image: the collection it was added with named
         // no icon. Same idempotent step as `addGeoJSONLayer` — no-op without `symbolId`.
         ensureLayerSpriteIcons(this._map, data);
@@ -559,6 +587,7 @@ export class MaplibreAdapter implements IMapAdapter {
         void source
             ?.updateData?.(sourceDiff)
             .catch((err: unknown) => Log.error("[MaplibreAdapter] updateData rejected", err));
+        this._proportional.reanchorDiff(map, id, sourceDiff);
         // The features a diff ADDS may name icons the engine holds no image for yet — same
         // idempotent step as a whole-collection write, no-op without `symbolId`.
         if (diff.add?.length) ensureLayerSpriteIcons(this._map, { features: diff.add });
@@ -581,6 +610,7 @@ export class MaplibreAdapter implements IMapAdapter {
     /** Applies a style to an existing layer by updating paint properties on each sub-layer. */
     setLayerStyle(id: string, style: GeoLeafStyleOptions): void {
         applyLayerStyle(this._requireMap(), this._layerRegistry, id, style);
+        this._wearProportional(id, style.proportional);
         // Kept for a sub-layer added later: it is built from the creation's options, and
         // must then be repainted with the style the layer wears now.
         const created = this._createdWith.get(id);
@@ -607,6 +637,29 @@ export class MaplibreAdapter implements IMapAdapter {
             added.map((type) => toSubLayerId(id, type)),
             filter
         );
+    }
+
+    /**
+     * Gives a layer the proportional symbols its style declares, or takes them off; a sub-layer
+     * built for them draws the filters the layer carries, as a grown one does (`_growLayer`).
+     */
+    private _wearProportional(
+        id: string,
+        style: GeoLeafStyleOptions["proportional"],
+        data?: unknown
+    ): void {
+        const map = this._requireMap();
+        const subId = this._proportional.wear(map, this._layerRegistry, id, style, data);
+        if (!subId) return;
+        this._builtFilters.delete(subId);
+        const active = [...(this._filterSlots.get(id)?.values() ?? [])];
+        if (active.length > 0) {
+            this._filterSubLayers(
+                map,
+                [subId],
+                active.length === 1 ? active[0] : ["all", ...active]
+            );
+        }
     }
 
     // ── Layer filtering ──────────────────────────────────────────────────────

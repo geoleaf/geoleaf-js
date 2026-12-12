@@ -91,6 +91,7 @@ import { LANGUAGE_SWITCHER_INSTALLER } from "../capabilities/language-switcher/i
 import { THEME_PALETTE_INSTALLER } from "../capabilities/theme-palette/install.js";
 import { MAP_ACCESS_INSTALLER } from "../capabilities/map-access/install.js";
 import { JOIN_INSTALLER } from "../capabilities/join/install.js";
+import { RASTER_LAYER_INSTALLER } from "../capabilities/raster-layer/install.js";
 
 /** The shipped bundle's manifest — every in-core capability. */
 export const FULL: PresetManifest = {
@@ -179,5 +180,10 @@ export const FULL: PresetManifest = {
         // index untouched. Its engine is a lazy chunk: embarking it costs the boot only the
         // installer, the slot and the report store.
         JOIN_INSTALLER,
+        // ── raster-layer, appended last. It owns no module and no mobileIcon, so its position
+        // is free for both the topo-sort and the toolbar; appending leaves every prior
+        // registration index untouched. Policy capability, like vector-tiles: the GeoJSON loader
+        // pulls it through the service locator, and refuses a raster layer by name without it.
+        RASTER_LAYER_INSTALLER,
     ],
 };

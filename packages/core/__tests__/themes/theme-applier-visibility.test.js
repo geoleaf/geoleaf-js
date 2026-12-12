@@ -60,6 +60,19 @@ vi.mock("../../src/api/geoleaf.layer-manager.js", () => ({
 vi.mock("../../src/kernel/layer-manager/style-selector.js", () => ({
     StyleSelector: { setCurrentStyle: vi.fn() },
 }));
+// Records what the layer entry carried at the moment the range was re-pushed:
+// the re-push reads `currentStyle.scaleConfig`, so it must run AFTER the full
+// style document is restored, not on the flat paint `setLayerStyle` leaves.
+const zoomRangeSeen = vi.hoisted(() => []);
+const mockSyncLayerZoomRange = vi.hoisted(() =>
+    vi.fn((layerId) => {
+        zoomRangeSeen.push([layerId, mockLayersMap.get(layerId)?.currentStyle?.scaleConfig]);
+        return true;
+    })
+);
+vi.mock("../../src/kernel/geojson/layers/zoom-range-sync.js", () => ({
+    syncLayerZoomRange: mockSyncLayerZoomRange,
+}));
 const mockReconcileStyleFields = vi.hoisted(() => vi.fn());
 vi.mock("../../src/kernel/geojson/field-reconciliation.js", () => ({
     reconcileStyleFields: mockReconcileStyleFields,
@@ -200,6 +213,21 @@ describe("theme-applier/visibility", () => {
             StyleLoader.loadAndValidateStyle = vi.fn().mockResolvedValue({ styleData });
             await TA._setLayerVisibilityAndStyle("layer-style", true, "default");
             expect(mockReconcileStyleFields).toHaveBeenCalledWith("layer-style", styleData);
+        });
+
+        it("re-pushes the native zoom range of the restyled layer, from the theme's style document", async () => {
+            mockLayersMap.set("layer-style", {
+                config: { styles: { available: [{ id: "default", file: "style.json" }] } },
+                _layerDirectory: "dir",
+                currentStyle: { scaleConfig: { minScale: 17_500_000, maxScale: null } },
+            });
+            const scaleConfig = { minScale: 60_000_000, maxScale: null };
+            StyleLoader.loadAndValidateStyle = vi
+                .fn()
+                .mockResolvedValue({ styleData: { id: "s", style: {}, scaleConfig } });
+            zoomRangeSeen.length = 0;
+            await TA._setLayerVisibilityAndStyle("layer-style", true, "default");
+            expect(zoomRangeSeen).toEqual([["layer-style", scaleConfig]]);
         });
     });
 });

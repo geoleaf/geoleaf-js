@@ -443,6 +443,26 @@ export interface LayerDataApi {
     /** Empties a layer (equivalent to `setData(layerId, [])`). */
     clear(layerId: string): void;
 
+    /**
+     * Computes a layer's style again on the features it holds now, and draws it. A graduated
+     * style (`classes`) and proportional symbols (`proportional`) are computed when the style is
+     * applied — at the layer's load, at a style switch, by a theme — and do not move afterwards
+     * on their own, so that the map does not shift under the reader. A caller that wrote the
+     * features with values the style reads asks for it here.
+     *
+     * The style is resolved again from its document as declared, applied like a style switch,
+     * and the layer's legend is loaded again. Since 3.27.0.
+     *
+     * @param layerId - The layer's id.
+     * @returns `true` once the style is computed again and drawn; `false`, touching nothing,
+     *   when the layer is unknown, when its style declares neither `classes` nor `proportional`,
+     *   when the map cannot take it, or when a later call or a style switch overtook this one.
+     * @example
+     * GeoLeaf.Layers.setData("departements", withCounts);
+     * await GeoLeaf.Layers.restyle("departements"); // → true
+     */
+    restyle(layerId: string): Promise<boolean>;
+
     // ── unit mutations (per-feature CRUD) ──
 
     /**

@@ -10,7 +10,7 @@ import { destroyEditor } from "./editor-api.js";
 import { wireOncePerMap } from "./map-wiring.js";
 import { registerEditorSlots } from "./toolbar-slots.js";
 import { getEditorConfig } from "./config.js";
-import { getGeoLeaf } from "@geoleaf/host-runtime";
+import { getGeoLeaf, onToolbarAction } from "@geoleaf/host-runtime";
 import type { EditorConfig, EditorMap } from "./types.js";
 import {
     initEditorMenu,
@@ -98,9 +98,6 @@ import { registerBuiltinComponents, type FieldConfig } from "@geoleaf/field-rend
 // UI plumbing belongs to `host-runtime`, capture to `field-renderer`.
 import { confirmDialog } from "@geoleaf/host-runtime";
 
-// Toolbar seam shape imported from the published contract instead of a local
-// re-declaration: the 7 plugins carried 4 diverging shapes of it.
-import type { GeoLeafRawEventMap } from "@geoleaf/core";
 // Replaced at build time by rollup/replace — must be a plain string literal.
 const _VERSION = "__GEOLEAF_VERSION__";
 
@@ -564,17 +561,16 @@ if (getEditorConfig().enabled !== false) {
     registerEditorSlots();
 
     if (typeof document !== "undefined") {
-        document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-            const ce = e as CustomEvent<GeoLeafRawEventMap["geoleaf:toolbar:action"]>;
-            if (ce.detail?.action === "editor") {
-                toggleEditorMenu(ce.detail?.element);
+        onToolbarAction(["editor", "poi-add", "editor-export-session"], (detail) => {
+            if (detail.action === "editor") {
+                toggleEditorMenu(detail.element);
             }
-            if (ce.detail?.action === "poi-add") {
+            if (detail.action === "poi-add") {
                 // ⚠️ The button's visual state is handed to the flow:
                 // `startPoiCapture` only releases it when capture ends WITHOUT
                 // opening the form. The core did the same with `aria-disabled`,
                 // but from the kernel.
-                const el = ce.detail?.element as HTMLElement | undefined;
+                const el = detail.element;
                 el?.classList.add("gl-map-toolbar__btn--active");
                 // From the keyboard, the position is asked of the core's pointer: the toolbar
                 // says nothing of the gesture, but a button activated by a key shows its focus.
@@ -584,7 +580,7 @@ if (getEditorConfig().enabled !== false) {
                     el && activatedByKey(el) ? el : undefined
                 );
             }
-            if (ce.detail?.action === "editor-export-session") {
+            if (detail.action === "editor-export-session") {
                 // ⚠️ The "no entity" message goes through i18n. The source
                 // hard-coded it, in French, in a plugin published in six
                 // languages.

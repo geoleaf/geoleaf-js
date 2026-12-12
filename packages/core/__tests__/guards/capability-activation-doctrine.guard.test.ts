@@ -36,6 +36,9 @@
  *     `join` block of a layer definition. It does consume a resource (it fetches a table), but
  *     only the one a layer declared: a profile without `join` loads neither its chunk nor any
  *     table. A map-wide opt-in would add a second switch to a request already explicit.
+ *   - `raster-layer` declares NO module gate: like `vector-tiles`, activation is per LAYER — the
+ *     `data.raster` block of a layer definition. A map-wide answer to "draw this image?" has no
+ *     meaning beyond the layer that declares it.
  *
  * ## The rules
  *
@@ -93,6 +96,7 @@ const EXCEPTIONS = new Set([
     "vector-tiles", // no module gate at all — activation is per layer, by design
     "theme-palette", // no module gate — `enabled` governs the button, the palette always applies
     "join", // no module gate — activation is per layer, by its `join` block
+    "raster-layer", // no module gate — activation is per layer, by its `data.raster` block
 ]);
 
 /**

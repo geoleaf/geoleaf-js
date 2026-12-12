@@ -16,11 +16,7 @@
  * @version 1.0.0
  */
 
-// Toolbar seam shape imported from the published contract instead of a local
-// re-declaration: the 7 plugins carried 4 diverging shapes of it. This one's
-// (`{ action?: string }`) was the laxest — the emitter always sets `action`.
-import type { GeoLeafRawEventMap } from "@geoleaf/core";
-import { registerPluginModule } from "@geoleaf/host-runtime";
+import { onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 import { removeSwUpdateBanner } from "../../core/sw-update-banner.js";
 import { ModalManager } from "./modal-manager.js";
 
@@ -115,12 +111,5 @@ export function registerCacheToolbar(
         },
     });
 
-    if (typeof document !== "undefined") {
-        document.addEventListener("geoleaf:toolbar:action", (e: Event) => {
-            const ce = e as CustomEvent<GeoLeafRawEventMap["geoleaf:toolbar:action"]>;
-            if (ce.detail?.action === CACHE_TOOLBAR_ACTION) {
-                host.GeoLeaf?.UI?.CacheButton?.openModal?.();
-            }
-        });
-    }
+    onToolbarAction(CACHE_TOOLBAR_ACTION, () => host.GeoLeaf?.UI?.CacheButton?.openModal?.());
 }

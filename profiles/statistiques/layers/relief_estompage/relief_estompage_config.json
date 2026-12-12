@@ -1,0 +1,18 @@
+{
+    "id": "relief_estompage",
+    "label": "Relief (estompage)",
+    "zIndex": 61,
+    "data": {
+        "raster": {
+            "kind": "wms",
+            "url": "https://data.geopf.fr/wms-r/wms",
+            "layers": "ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW",
+            "version": "1.3.0",
+            "format": "image/png",
+            "transparent": true,
+            "opacity": 0.45,
+            "attribution": "IGN — Géoplateforme",
+            "legendUrl": "profiles/statistiques/layers/relief_estompage/legend.svg"
+        }
+    }
+}

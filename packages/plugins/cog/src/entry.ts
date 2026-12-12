@@ -10,6 +10,7 @@
  */
 
 import { addLayer, getInfo, removeLayer } from "./public-api.js";
+import { loadDeclaredLayer } from "./cog-api.js";
 
 // Re-export types for plugin consumers
 export type {
@@ -55,6 +56,14 @@ declare global {
 
 if (_g.GeoLeaf) {
     _g.GeoLeaf.COG = buildPublicApi();
+}
+
+// ─── Register the declarative layer loader ────────────────────────────────────
+// Lets the core's profile and theme loaders render a `"plugin": "cog"` layer a profile declares,
+// with no code: the image becomes a layer of the GeoLeaf map, at its `zIndex`.
+
+if (_g.GeoLeaf?.plugins?.registerLayerLoader) {
+    _g.GeoLeaf.plugins.registerLayerLoader("cog", loadDeclaredLayer);
 }
 
 // ─── Register plugin ──────────────────────────────────────────────────────────

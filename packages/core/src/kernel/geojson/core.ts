@@ -56,7 +56,7 @@ import type {
     TaxonomySymbolResolver,
 } from "./loader/loader-types.js";
 import { injectSymbolIds } from "./loader/symbol-injector.js";
-import { rebindFeatureInteractionEvents } from "./feature-interaction.js";
+import { followLayerSubLayers } from "./feature-interaction.js";
 
 /** Minimal Utils surface read during init() for map resolution / option merging. */
 interface InitUtils {
@@ -134,18 +134,10 @@ export function applyLayerDiff(
  * Two things on this side were read once, at the layer's load, and would otherwise describe
  * the layer as it was: the sub-layer list its entry keeps, and the gestures bound on it — a
  * sub-layer drawn and never heard is the defect a layer created empty had.
- *
- * Compared by count: a write only ever adds, and a layer whose list did not grow pays one
- * registry read.
  */
 function _followSubLayers(state: GeoJSONSharedState, layerId: string): void {
-    const entry = state.layers?.get(layerId);
-    const adapter = state.adapter;
-    const known = entry?._maplibreSubLayerIds;
-    const now = adapter?.getLayerRegistry?.()?.getSubLayerIds(layerId);
-    if (!entry || !known || !now || now.length === known.length) return;
-    entry._maplibreSubLayerIds = [...now];
-    rebindFeatureInteractionEvents(layerId, entry._maplibreSubLayerIds);
+    const registry = state.adapter?.getLayerRegistry?.();
+    followLayerSubLayers(layerId, state.layers?.get(layerId), registry?.getSubLayerIds(layerId));
 }
 
 /**

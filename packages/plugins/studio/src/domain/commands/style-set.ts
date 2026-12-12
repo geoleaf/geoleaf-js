@@ -101,20 +101,52 @@ export function checkNewStyleId(
  *   exists or the layer has no configuration.
  */
 export function addStyle(layerId: string, id: string, label = ""): Command {
+    return {
+        ...writeStyle(layerId, id, label, {}),
+        labelKey: "studio.cmd.addStyle",
+        target: ["layers", layerId, "styles", id],
+    };
+}
+
+/**
+ * Adds a style that arrives written — an imported one: its file with that content, and its entry
+ * in `styles.available`. It does not lead away: the tab that imported it shows what was lost.
+ *
+ * @param layerId - The layer.
+ * @param id - An identifier accepted by {@link checkNewStyleId}; any other string is refused with
+ *   an error, before a command exists.
+ * @param label - Its name; the id when empty.
+ * @param content - The style file's keys; its `id` is written from `id`, whatever it holds.
+ * @returns The command; it changes nothing when the style exists or the layer has no
+ *   configuration.
+ */
+export function importStyle(
+    layerId: string,
+    id: string,
+    label: string,
+    content: JsonObject
+): Command {
+    return { ...writeStyle(layerId, id, label, content), labelKey: "studio.cmd.importStyle" };
+}
+
+function writeStyle(
+    layerId: string,
+    id: string,
+    label: string,
+    content: JsonObject
+): Omit<Command, "labelKey"> {
     guard(layerId);
     guard(id);
     const path = layerStylePath(layerId, id);
     return {
-        labelKey: "studio.cmd.addStyle",
         labelParams: { id, layer: layerId },
-        target: ["layers", layerId, "styles", id],
         apply: (draft) => {
             const config = draft.files.get(layerConfigPath(layerId));
             if (!config || draft.files.has(path)) return draft;
             const entry = { id, label: label.trim() || id, file: `${id}.json` };
             const list = [...available(draft, layerId), entry];
             return withFiles(draft, [
-                createFile(path, { id, style: {} }),
+                createFile(path, styleBody(id, content)),
                 replaced(config, "/styles/available", list),
             ]);
         },
@@ -196,6 +228,12 @@ export function setThemeStyle(layerId: string, theme: string, id: string): Comma
             return files.length ? withFiles(draft, files) : draft;
         },
     };
+}
+
+/** A style file: its id first, then a style — empty until the content gives one — then the rest. */
+function styleBody(id: string, content: JsonObject): JsonObject {
+    const rest = Object.fromEntries(Object.entries(content).filter(([key]) => key !== "id"));
+    return { id, style: {}, ...rest };
 }
 
 /** The `styles.available` list as it will be written, entries the studio does not read kept. */

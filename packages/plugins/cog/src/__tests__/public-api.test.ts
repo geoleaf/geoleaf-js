@@ -36,6 +36,7 @@ vi.mock("../cog-renderer.js", () => ({
     canvasToImageUrl: mockCanvasToDataUrl,
     injectImageSource: mockInjectImageSource,
     removeImageSource: mockRemoveImageSource,
+    releaseImages: vi.fn(),
 }));
 
 // Import after mocking

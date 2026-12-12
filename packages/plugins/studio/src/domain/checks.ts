@@ -17,7 +17,13 @@ import type { DataAsset } from "./assets.js";
 import { readSummary } from "./inspect.js";
 import { type JsonObject, type JsonValue, isJsonObject } from "./json.js";
 import { formatPointer } from "./json-pointer.js";
-import { LAYERS_DIR, PROFILE_FILE, isIdentifier, layerConfigPath } from "./paths.js";
+import {
+    LAYERS_DIR,
+    PROFILE_FILE,
+    isIdentifier,
+    layerConfigPath,
+    moduleFilePath,
+} from "./paths.js";
 import { armedVectorTiles, flatgeobufPath, pluginsRequiredBy } from "./source.js";
 import { dataExtents, startMissesData } from "./start-view.js";
 import { hasKeyParam, maskUrl } from "./url-policy.js";
@@ -169,6 +175,7 @@ function sourceFamilies(config: JsonObject): number {
         typeof config["plugin"] === "string" && config["plugin"] !== "",
         armedVectorTiles(data) || (typeof data["file"] === "string" && data["file"] !== ""),
         isJsonObject(data["ogcApi"]),
+        isJsonObject(data["raster"]),
         typeof data["dataUrl"] === "string" && data["dataUrl"] !== "",
         isJsonObject(config["inlineData"]),
     ];
@@ -222,9 +229,10 @@ export function checkLayer(
     // An empty file says nothing of the fields: a plugin fills some layers at run time.
     // The fields a join adds at load time are the layer's too: a style may class on them.
     const joined = Object.keys(asObject(asObject(config["join"])["fields"]));
+    const counted = spatialJoinFields(layerId, files);
     const known =
         summary && summary.count > 0 && summary.fieldsOmitted === 0
-            ? new Set([...summary.fields.map((f) => f.name), ...joined])
+            ? new Set([...summary.fields.map((f) => f.name), ...joined, ...counted])
             : null;
     asArray(styles["available"]).forEach((entry, i) => {
         const file = asObject(entry)["file"];
@@ -245,6 +253,23 @@ export function checkLayer(
             out.push(...checkStyleFields(stylePath, style, known));
     });
     return out;
+}
+
+/**
+ * The fields the spatial-join plugin writes on a layer: the `as` of every aggregate of a join
+ * whose `contours` is that layer, unless the plugin is switched off. The data file never carries
+ * them — they are computed once both layers are loaded.
+ */
+function spatialJoinFields(layerId: string, files: ReadonlyMap<string, JsonObject>): string[] {
+    const block = files.get(moduleFilePath("spatial-join"));
+    if (!block || block["enabled"] === false) return [];
+    return asArray(block["joins"]).flatMap((join) => {
+        const declared = asObject(join);
+        if (declared["contours"] !== layerId) return [];
+        return asArray(declared["aggregates"])
+            .map((spec) => asObject(spec)["as"])
+            .filter((name): name is string => typeof name === "string" && name !== "");
+    });
 }
 
 /**

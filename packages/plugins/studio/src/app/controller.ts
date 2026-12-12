@@ -24,9 +24,9 @@ import {
 } from "../domain/commands/structure.js";
 import { ICONS_DIR } from "../domain/assets.js";
 import { layerAssets, removeLayerData, removeSprite } from "../domain/commands/source.js";
-import type { ProfileDraft } from "../domain/draft.js";
+import { layerIds, type ProfileDraft } from "../domain/draft.js";
 import { materialize } from "../domain/materialize.js";
-import { themeIds, themeStyles } from "../domain/layer-files.js";
+import { drawOrder, themeIds, themeStyles } from "../domain/layer-files.js";
 import { PROFILE_FILE, layerConfigPath } from "../domain/paths.js";
 import { type Extent, dataExtents, startMissesData, startOn } from "../domain/start-view.js";
 import {
@@ -64,6 +64,7 @@ import {
     type StyleActions,
     styleAssistView,
 } from "./style-actions.js";
+import { type QmlActions, createQmlActions, layerQmlFiles, qmlRoute } from "./qml-actions.js";
 import { type Descriptor, loadDescriptor } from "../services/descriptor.js";
 import { canConvert } from "../adapters/files.js";
 import type { Notice } from "../services/import.js";
@@ -114,6 +115,8 @@ interface Context {
     style: StyleActions | null;
     /** The preview on the host map. */
     preview: PreviewActions | null;
+    /** The QGIS style import. */
+    qml: QmlActions | null;
     /** Validation and export. */
     output: OutputActions | null;
 }
@@ -146,6 +149,7 @@ export function createController(
         data: null,
         style: null,
         preview: null,
+        qml: null,
         output: null,
     };
     // What the data, style and preview actions share: the draft, a way to change it, the bytes of
@@ -164,6 +168,7 @@ export function createController(
     ctx.data = createDataActions(actionDeps);
     ctx.style = createStyleActions(actionDeps);
     ctx.preview = createPreviewActions(actionDeps);
+    ctx.qml = createQmlActions(actionDeps);
     ctx.output = createOutputActions({
         draft: () => ctx.session.draft,
         bytes,
@@ -283,6 +288,10 @@ function intentsOf(ctx: Context): PanelIntents {
             setDefault: (id) => run(ctx, setDefaultStyle(layerId, id)),
             remove: (id) => run(ctx, removeStyle(layerId, id)),
             setThemeStyle: (theme, id) => run(ctx, setThemeStyle(layerId, theme, id)),
+            importQmlFile: (file) =>
+                startImport(ctx, qmlRoute(layerId), () => ctx.qml?.importFile(layerId, file)),
+            importQmlCompanion: (path) =>
+                startImport(ctx, qmlRoute(layerId), () => ctx.qml?.importCompanion(layerId, path)),
         }),
         addLayer: (id, options) => run(ctx, addLayer(id, options)),
         removeLayer: (id) => run(ctx, removeLayer(id)),
@@ -385,8 +394,11 @@ function panelView(ctx: Context): PanelView {
         ...(route[0] === "layers"
             ? { themes: themeIds(draft), fieldNames: layerFieldNames(draft, tab.path) }
             : {}),
+        ...(route[0] === "layers" && route.length === 2 && tab.id === OVERVIEW_TAB
+            ? { layers: drawOrder(draft, layerIds(draft)) }
+            : {}),
         ...assistView(ctx, tab.path),
-        ...styleSetView(draft, route, tab),
+        ...styleSetView(ctx, route, tab),
         ...dataViews(ctx),
         ...(tab.id === VALIDATION_TAB && ctx.output ? { validation: ctx.output.validation() } : {}),
         ...(tab.id === EXPORT_TAB && ctx.output ? { exportView: ctx.output.exportView() } : {}),
@@ -395,14 +407,21 @@ function panelView(ctx: Context): PanelView {
 
 /** A layer's styles, on its « all styles » tab. */
 function styleSetView(
-    draft: ProfileDraft,
+    ctx: Context,
     route: readonly string[],
     tab: TabNode
 ): { styleSet?: StyleSetView } {
+    const { draft } = ctx.session;
     const [top, layerId, part] = route;
     if (top !== "layers" || !layerId || part !== "styles" || tab.id !== OVERVIEW_TAB) return {};
     const themes = themeStyles(draft, layerId);
-    return { styleSet: { layerId, ...layerStyles(draft, layerId), themes } };
+    const key = qmlRoute(layerId).join("/");
+    const qml = {
+        companions: layerQmlFiles(draft, layerId),
+        report: ctx.reports.get(key) ?? null,
+        busy: ctx.busy.has(key),
+    };
+    return { styleSet: { layerId, ...layerStyles(draft, layerId), themes, qml } };
 }
 
 /** What the assistants of a style show, when the tab is a style. */
@@ -463,6 +482,7 @@ function dataViews(ctx: Context): {
             sourceReport: ctx.reports.get(sourceRoute(layerId).join("/")) ?? null,
             realtimeReport: ctx.reports.get(realtimeRoute(layerId).join("/")) ?? null,
             sourceBusy: ctx.busy.has(sourceRoute(layerId).join("/")),
+            rasterService: ctx.data?.rasterService(layerId) ?? null,
             startMisses: missedExtent(draft, layerId),
         },
     };

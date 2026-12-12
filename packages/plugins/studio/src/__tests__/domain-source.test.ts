@@ -16,6 +16,7 @@ import {
     declareSource,
     layerAssets,
     putAsset,
+    rasterDrops,
     removeLayerData,
     removeSprite,
     useSprite,
@@ -23,11 +24,16 @@ import {
     setRealtime,
 } from "../domain/commands/source.js";
 import { addLayer, removeLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft, type ProfileDraft } from "../domain/draft.js";
+import { createEmptyDraft, createFile, type ProfileDraft } from "../domain/draft.js";
 import { materialize } from "../domain/materialize.js";
 import { execute, modifiedPaths, startSession, undo } from "../domain/session.js";
 import { fromSnapshot, toSnapshot } from "../domain/snapshot.js";
-import { pluginsRequiredBy, sourceEntries, sourceKindOf } from "../domain/source.js";
+import {
+    SOURCE_POINTERS,
+    pluginsRequiredBy,
+    sourceEntries,
+    sourceKindOf,
+} from "../domain/source.js";
 
 const KEY_A = "a".repeat(64);
 const KEY_B = "b".repeat(64);
@@ -274,6 +280,89 @@ describe("declareSource — one family per layer, one step of the history", () =
         const back = undo(session)!.session.draft;
         expect(back.files.has("config/plugins/taxonomy.json")).toBe(false);
         expect(back.assets.size).toBe(0);
+    });
+});
+
+describe("declareSource — a raster source turns the layer into an image", () => {
+    const THEMES = "config/core/themes.json";
+    const WMS = { kind: "wms", url: "https://x.org/wms", layers: "relief" } as const;
+
+    function withThemedLayer(): ProfileDraft {
+        const themed = createEmptyDraft("demo");
+        const draft: ProfileDraft = {
+            ...themed,
+            files: new Map(themed.files).set(
+                THEMES,
+                createFile(THEMES, { themes: [{ id: "base", label: "Base", layers: [] }] })
+            ),
+        };
+        return addLayer("sites", { themes: ["base"] }).apply(draft);
+    }
+
+    function themeLayers(draft: ProfileDraft): unknown {
+        const themes = materialize(draft.files.get(THEMES)!, () => undefined)["themes"];
+        return (themes as Array<{ layers: unknown }>)[0]!.layers;
+    }
+
+    it("writes data.raster and reads back as the raster family", () => {
+        const entries = sourceEntries("sites", { kind: "raster", raster: { ...WMS } });
+        expect(entries).toEqual([["/data/raster", WMS]]);
+        const draft = declareSource("sites", { kind: "raster", raster: { ...WMS } }).apply(
+            withLayer()
+        );
+        expect(sourceKindOf(materialize(draft.files.get(CONFIG)!, () => undefined))).toBe("raster");
+    });
+
+    it("drops the feature keys, the style files and the theme style, in one step undo takes back", () => {
+        const before = declareSource("sites", { kind: "file", file: "a.geojson" }).apply(
+            withThemedLayer()
+        );
+        expect(rasterDrops(before, "sites")).toEqual([
+            "/styles",
+            "layers/sites/styles/default.json",
+            THEMES,
+        ]);
+        const session = execute(
+            startSession(before),
+            declareSource("sites", { kind: "raster", raster: { ...WMS } })
+        );
+        const after = session.draft;
+        expect(materialize(after.files.get(CONFIG)!, () => undefined)).toEqual({
+            id: "sites",
+            label: "sites",
+            data: { raster: WMS },
+        });
+        expect(after.files.has("layers/sites/styles/default.json")).toBe(false);
+        expect(themeLayers(after)).toEqual([{ id: "sites", visible: true }]);
+        expect(rasterDrops(after, "sites")).toEqual([]);
+        expect(undo(session)!.session.draft).toBe(before);
+    });
+
+    it("leaves the raster family for another one without writing a style back", () => {
+        let draft = declareSource("sites", { kind: "raster", raster: { ...WMS } }).apply(
+            withLayer()
+        );
+        draft = declareSource("sites", { kind: "dataUrl", url: "https://x.org/wfs" }).apply(draft);
+        expect(materialize(draft.files.get(CONFIG)!, () => undefined)).toEqual({
+            id: "sites",
+            label: "sites",
+            data: { dataUrl: "https://x.org/wfs" },
+        });
+    });
+
+    it("is taken away by « remove the data » like any family", () => {
+        const draft = declareSource("sites", { kind: "raster", raster: { ...WMS } }).apply(
+            withLayer()
+        );
+        expect(SOURCE_POINTERS).toContain("/data/raster");
+        const next = removeLayerData("sites").apply(draft);
+        expect(materialize(next.files.get(CONFIG)!, () => undefined)["data"]).toBeUndefined();
+    });
+
+    it("leaves the styles of the other layers alone", () => {
+        let draft = addLayer("roads").apply(withLayer());
+        draft = declareSource("sites", { kind: "raster", raster: { ...WMS } }).apply(draft);
+        expect(draft.files.has("layers/roads/styles/default.json")).toBe(true);
     });
 });
 

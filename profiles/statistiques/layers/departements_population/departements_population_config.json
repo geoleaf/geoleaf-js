@@ -1,0 +1,87 @@
+{
+    "id": "departements_population",
+    "label": "Population (populations légales)",
+    "zIndex": 62,
+    "geometry": "polygon",
+    "interactiveShape": true,
+    "data": {
+        "_comment": "The département shapes of the neighbouring layer, read where they are: one file, two layers.",
+        "dataUrl": "profiles/statistiques/layers/departements_pauvrete/data/departements_pauvrete.geojson"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/statistiques/layers/departements_population/data/population_departements.csv",
+            "format": "csv",
+            "delimiter": ";"
+        },
+        "on": {
+            "feature": "code_insee",
+            "table": "code"
+        },
+        "fields": {
+            "population": {
+                "column": "population",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "effectif.json",
+        "available": [
+            {
+                "id": "effectif",
+                "label": "Cercles proportionnels",
+                "file": "effectif.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.nom_officiel",
+        "fields": [
+            {
+                "field": "properties.nom_officiel",
+                "label": "Département",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.population",
+                "label": "Population",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom_officiel",
+                "label": "Département",
+                "sortable": true
+            },
+            {
+                "field": "properties.population",
+                "label": "Population",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.population",
+            "order": "desc"
+        }
+    }
+}

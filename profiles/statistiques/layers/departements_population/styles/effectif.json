@@ -1,0 +1,21 @@
+{
+    "id": "effectif",
+    "label": "Cercles proportionnels",
+    "description": "Population municipale par département — Insee, populations légales",
+    "style": {
+        "fillColor": "#d9d9d9",
+        "fillOpacity": 0.35,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.5
+    },
+    "proportional": {
+        "field": "population",
+        "maxRadius": 34,
+        "minRadius": 3,
+        "fillColor": "#3a6ea5",
+        "fillOpacity": 0.65,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 1
+    }
+}

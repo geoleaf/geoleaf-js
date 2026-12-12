@@ -4,14 +4,16 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e7a4c6bce
-date: 10 décembre 2026
+verifie_contre: 5354098d3
+date: 11 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — host-runtime 1.3.0. `5354098d3` : `onToolbarAction` et le type `ToolbarActionDetail` (§`onToolbarAction`), adoptés par les dix greffons à créneau et le modèle. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — host-runtime 1.2.0. `f59ffa03d` : un registre partagé sur `document` (`Symbol.for("geoleaf.host-runtime.focus-traps")`) empile les pièges actifs ; seul celui du dessus répond à Tab et à Échap, et un événement déjà pris est ignoré par les autres copies inlinées (§Seul le piège du dessus répond). `e7a4c6bce` : ce registre se lit par une garde de type au lieu d'un transtypage, sans changement de comportement. Relu et inchangé : le reste.
 
@@ -87,6 +89,7 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 | **Seam utilitaires core** | `getNestedValue(...)` · `createSVGIcon(...)` · `clearElementFast(...)` · type `IconOptions`                                                                                                                                                                                                                                                    |
 | **Seam carte**            | `getNativeMap()` · `warnNoCore(...)` · `declareOwnedStyleIds(...)` · `enterExclusiveMode(...)` · `exitExclusiveMode(...)` · `isExclusiveMode(...)`                                                                                                                                                                                             |
 | **Seam cycle de vie**     | `registerPluginModule(...)` · type `PluginModule`                                                                                                                                                                                                                                                                                              |
+| **Seam barre d'outils**   | `onToolbarAction(actions, handler)` · type `ToolbarActionDetail` — l'écoute de l'action de barre d'outils d'un greffon, désabonnement rendu (1.3.0)                                                                                                                                                                                            |
 | **Seam DOM**              | `createEl(...)` · `applyStyleText(...)`                                                                                                                                                                                                                                                                                                        |
 | **Téléchargement**        | `downloadBlob(...)`                                                                                                                                                                                                                                                                                                                            |
 | **Adresses du profil**    | `readProfilesBasePath()` · `resolveProfileDataPath(...)` · `isAbsoluteHttpUrl(...)` — la copie des greffons de la règle du core (`utils/general/profiles-base-path.ts`, non publié par le core) : base lue sans slash final, URL absolue laissée telle quelle ; tenue égale à l'original par `profile-urls.parity.test.ts`                     |
@@ -214,6 +217,39 @@ typait `unknown`, donc ni l'appel ni son booléen n'étaient typés. L'appel s'�
 `adapter.setLayerZIndex?.(id, zIndex) === true` : `false` et l'absence du membre se lisent pareil,
 « rien n'a bougé, reconstruis la couche ». Ce paquet n'ajoute aucune fonction pour lui — le plugin
 tient déjà l'adaptateur par `Core.getMap()`.
+
+### `onToolbarAction` — l'écoute de la barre d'outils, écrite une fois (11/12/2026)
+
+`src/toolbar-seam.ts`. Un clic sur un bouton de la barre d'outils fait émettre au core
+`geoleaf:toolbar:action` sur `document`, avec l'action du créneau (`data-gl-toolbar-action`) et le
+bouton. Chaque greffon qui déclare un créneau écoutait cet évènement lui-même, et le modèle de
+greffon propageait la recopie : une garde d'absence de `document`, un transtypage du détail, un test
+sur `detail.action`. Les copies avaient déjà divergé — l'une typait le détail à la main, les autres
+par la carte d'évènements du core.
+
+- `onToolbarAction(actions, handler)` accepte **une action ou une liste** : l'éditeur sert trois
+  actions dans un seul écouteur, et `detail.action` dit laquelle a été déclenchée.
+- Le gestionnaire ne reçoit que les évènements de **ses** actions ; un détail absent, ou sans
+  `action` en chaîne, est ignoré.
+- La fonction **rend le désabonnement** ; l'appeler deux fois ne fait rien. Les greffons s'abonnent
+  pour la vie de la page et ne s'en servent pas aujourd'hui.
+- **Sans `document`** (Node, rendu serveur), rien n'est abonné et le désabonnement rendu ne fait
+  rien : la garde que chaque greffon écrivait vit ici.
+- S'abonner **au chargement du module**, pas sur un signal de boot : un greffon chargé à la demande
+  s'abonnerait après le signal.
+- ⚠️ La forme du détail (`ToolbarActionDetail`) est **redéclarée** : ce paquet n'importe rien de
+  `@geoleaf/core`, pas même un type. Le core déclare `element` toujours présent
+  (`GeoLeafRawEventMap`, `packages/core/src/contracts/event-bus.contract.ts`) ; il reste optionnel
+  ici, parce qu'un émetteur programmatique peut l'omettre — les tests des greffons dispatchent
+  sans élément.
+- Le nom de l'évènement reste un **littéral** dans ce module : la gate de la carte des évènements
+  (`check:event-map`) recense les littéraux du code livré.
+
+Tenu par `src/__tests__/toolbar-seam.test.ts`. Qu'aucune source d'un greffon ni du modèle, tests
+exceptés, ne nomme plus l'évènement est tenu par
+`packages/core/__tests__/guards/toolbar-action-direct-listener.guard.test.ts` — le nom et non la
+forme d'appel, qu'un nom rangé dans une constante contournerait ; vue rougir sur les sources
+d'avant la migration, sur un greffon muté et sur un commentaire resté.
 
 ### Le mode exclusif — par l'adaptateur trouvé, sans repli natif (18/10/2026)
 

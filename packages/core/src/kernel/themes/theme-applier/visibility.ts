@@ -39,6 +39,7 @@ import { GeoJSONShared } from "../../shared/geojson-state.js";
 import { LayerVisibilityManager } from "../../shared/layer-visibility-state.js";
 import { LayerManagerStyle } from "../../geojson/layers/style.js";
 import { reconcileStyleFields } from "../../geojson/field-reconciliation.js";
+import { syncLayerZoomRange } from "../../geojson/layers/zoom-range-sync.js";
 import { withLoadedResultClasses } from "../../geojson/loader/style-classes.js";
 import { StyleLoader } from "../../../utils/loaders/style-loader.js";
 import { getGeoLeaf } from "../../../utils/general/geoleaf-global.js";
@@ -255,6 +256,9 @@ function _onStyleLoaded(
     // Keep the full style object in currentStyle (unwrapped as `currentStyle.style
     // ?? currentStyle` where read) so the active style is preserved.
     if (layerDataForStyle) (layerDataForStyle as LayerDataLike).currentStyle = styleConfig;
+    // The theme's style may declare another scale window: re-push the native range now,
+    // from the document just restored — the latitude watcher alone would never see it.
+    syncLayerZoomRange(layerId);
     const GeoLeaf = getGeoLeaf();
     (GeoLeaf?.Labels as LabelsLike | undefined)?.initializeLayerLabels(layerId);
     (GeoLeaf?._LabelButtonManager as LabelButtonManagerLike | undefined)?.syncImmediate(layerId);

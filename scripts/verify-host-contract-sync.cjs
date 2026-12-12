@@ -163,6 +163,10 @@ const ORACLE_EXEMPT = new Map([
     ],
     ["RealtimeLayer", "monté par @geoleaf-plugins/realtime-layer"],
     [
+        "SpatialJoin",
+        "monté par @geoleaf-plugins/spatial-join — préchargé par l'app au `beforeBoot` quand le profil déclare une jointure, donc absent d'un boot core seul",
+    ],
+    [
         "Studio",
         "monté par @geoleaf-plugins/studio — paresseux (`registerLazy`) et embarqué par la seule variante de poste, donc absent d'un boot core seul",
     ],

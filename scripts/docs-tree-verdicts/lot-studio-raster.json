@@ -1,0 +1,38 @@
+{
+    "schemaVersion": 2,
+    "lot": "studio-raster",
+    "scope": [
+        "packages/plugins/studio/src/ui/raster-form.ts",
+        "packages/plugins/studio/src/ui/service-picks.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/studio/src/ui/raster-form.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Champs de la famille « Image » de l'onglet Données : sorte, adresse, service WMS/WMTS lu, emprise d'une image ; rend la source à déclarer ou le refus",
+            "confidence": "haute",
+            "rationale": "Sous-module de `source-form.ts`, qui aurait passé sa limite de taille ; à côté de lui dans `ui/`, seul à le consommer."
+        },
+        "packages/plugins/studio/src/ui/service-picks.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Listes de choix d'un service WMS ou WMTS lu (couche, format, grille), partagées par l'assistant des fonds et la couche image",
+            "confidence": "haute",
+            "rationale": "Extrait de `basemap-wizard.ts` quand la couche image en a eu besoin : un seul lecteur de capacités, une seule façon d'en choisir le contenu."
+        }
+    }
+}

@@ -99,7 +99,8 @@ function _representationWarning(
 const _ADVICE: Record<RepresentationWarning["code"], string> = {
     "count-field":
         "classes on a raw count make large areas look important because they are large — map " +
-        "a rate (per inhabitant, per km²), or show the count with proportional symbols",
+        "a rate (per inhabitant, per km²), or show the count with proportional symbols: the " +
+        'style\'s "proportional" block, which can stand beside classes on a rate',
     "kind-missing":
         'the joined field declares no "kind": say whether it is a "rate" or a "count", so a ' +
         "map of raw counts can be told apart",

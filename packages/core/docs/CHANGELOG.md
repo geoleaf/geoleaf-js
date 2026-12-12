@@ -15,6 +15,121 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.27.0] - 2026-12-12
+
+### Added
+
+- **Raster layers** (`@geoleaf/core` 3.27.0). A layer whose `data` block carries `raster` is an
+  image — XYZ tiles, WMS, WMTS, or an image placed by its four corners — drawn **at its rank**
+  among the data layers, no longer only under them as a basemap. It has its row in the layer
+  manager, with an opacity slider (a native range, read as a percentage by a screen reader);
+  themes show and hide it; the legend shows the image of `legendUrl`, or on a WMS source asks
+  `GetLegendGraphic` with `"auto"`, and an image that fails removes its own item only; a basemap
+  switch keeps it in place; a tiled source that declares `offline` gets its tiles prepared within
+  `offlineBounds`, under the exact address the map requests. The block is closed per `kind` in the
+  layer schema, which refuses `offline` on an `image`, `"auto"` outside WMS, and next to `raster`
+  every block that acts on features. `GeoLeaf.Layers.create` takes the same block; its `image`
+  source also takes a `geoleaf-<name>://` address a plugin registered with the engine. New
+  capability `raster-layer`, in the full preset.
+- **`@geoleaf-plugins/cog` 2.0.0 — breaking for a host that paints the image itself.** On the map the core drives, with a core that holds raster
+  layers, a decoded GeoTIFF becomes a layer of the map through `GeoLeaf.Layers.create`: ranked by
+  the new `zIndex` option, listed under the new `label` option. ⚠️ Its engine ids are then the
+  core's (`gl-src-<id>`, `gl-<id>-raster`), no longer `handle.id`: a host that set paint
+  properties on `handle.id` uses `handle.update()` instead. On any other map, or with an older
+  core, the image is added on top of the map as before. A profile may declare a COG layer:
+  `"plugin": "cog"` with `data.url`, its `label` and `zIndex`.
+- **`@geoleaf-plugins/studio` 1.1.0 keeps a layer's image.** A `.svg` or `.png` beside a layer's
+  configuration — a raster layer's legend — is opened, kept byte for byte and written back; it
+  was set aside as not part of a profile.
+- **`@geoleaf-plugins/studio` 1.1.0 makes a raster layer.** A layer's Data tab gets an « Image »
+  family: XYZ or TMS tiles, a WMS or WMTS service — read first by the same GetCapabilities reader
+  as the basemap assistant, to pick its layer, format and grid —, or an image placed by its north,
+  south, west and east bounds. Turning a layer into an image takes off, in one step undo takes
+  back, every block the layer schema refuses beside `data.raster`, the layer's style files and the
+  `style` of its theme entries, and says what went. The Config tab of an image shows the settings
+  its kind accepts — the parameter descriptor now says, per key, the kinds that accept it, derived
+  from the schema —, the kind read-only and no key that acts on features. The « all layers » tab
+  lists the layers as the map draws them, topmost first: by `zIndex`, with their nature and their
+  themes, and says when two layers share a rank. A profile whose layer declares `data.raster` now
+  opens with that source shown.
+- **`@geoleaf-plugins/spatial-join` 1.0.0** — a new plugin. It counts the points of one layer that
+  fall in each polygon of another, or sums or averages one of their fields, and writes the result on
+  the polygons: a style by classes reads it like any field. Declared in the profile
+  (`modules.spatial-join.joins`), computed in a `blob:` worker — on the main thread, a slice at a
+  time, when the page's Content-Security-Policy refuses it —, and again after any write of either
+  layer. Its report is `GeoLeaf.SpatialJoin.getReport(id)` and the event
+  `geoleaf:spatial-join:report`, typed in the core's event map, as is the `GeoLeaf.SpatialJoin`
+  namespace (`@geoleaf/core` 3.27.0).
+- **`GeoLeaf.Layers.restyle(layerId)`** (`@geoleaf/core` 3.27.0). A graduated style (`classes`)
+  and proportional symbols (`proportional`) are computed when the style is applied, and stay put
+  while the map is read. A host or a plugin that wrote a layer's features with values its style
+  reads now asks for the computation again: the style is resolved from its document as declared
+  — never from the drawn copy, whose proportional scale carries the old maximum —, on the
+  features the layer holds, applied like a style switch, and the legend follows. Resolves to
+  `true` once drawn, `false` without touching anything for an unknown layer, a style that computes
+  nothing, or a call a later one overtook.
+- **Proportional symbols** (`@geoleaf/core` 3.27.0). A style document's new `proportional`
+  block draws one circle per feature whose AREA is proportional to a numeric field — the radius
+  is `maxRadius × √(value / maxValue)` — over the layer:
+  `{ "field": "population", "maxRadius": 30 }`. A polygon's circle stands on a point inside it
+  (its pole of inaccessibility, never the centre of its box, which falls outside a concave
+  shape); a point's circle stands on the point; lines and vector-tile layers draw none, and the
+  console says so. `maxValue` defaults to the largest value loaded when the style is applied;
+  declared, the scale stays the same whatever the data. The smaller circles are drawn over the
+  larger ones, a feature without a positive value draws none, and the circles follow the
+  layer's visibility, filters, zoom range and every write of its data. The block combines with
+  `classes` or `styleRules` — a rate in classes and a count in circles — and needs no
+  capability. The legend gets a section of nested circles, drawn on the layer's scale, whose
+  values a screen reader reads. The console advice on classes drawn on a `kind: "count"` field
+  now names the block. New dependency: `polylabel` (ISC), loaded only by a map that draws
+  proportional symbols.
+- **Codes of another vintage join through a correspondence table** (`@geoleaf/core` 3.27.0). A
+  layer's `join` block takes a new `recode` block — a second table, read like `join.table`
+  (`url`, `format`, `delimiter`, `itemsPath`, `limits`), whose rows rewrite a code of the `from`
+  column into the code of the `to` column, after the key normalization, on one side: the
+  features' keys (`"apply": "feature"`, the default) or the table's (`"table"`). Exact matches
+  only; a row whose two codes are equal rewrites nothing, and a source with two different
+  targets (a split), a target that is itself rewritten (a chain, a cycle) are refused and
+  listed, never applied. After a merge, on the feature side each former outline receives the
+  merged territory's row — a count included —, on the table side the former rows meet as
+  duplicates, refused. The join report gets a `recode` block (`status`, `cause`, `rowsRead`,
+  `recoded`, `notInTable`, `refused`, `sharedRows`); a correspondence table that cannot be read
+  rewrites no key, the join goes on, and the console warns. A layer read from the offline store
+  keeps both tables with its features. No nomenclature is known to the library: the table is the
+  integrator's.
+- **`@geoleaf-plugins/studio` 1.1.0 imports a QGIS style.** On a layer's « all styles » tab, a
+  `.qml` — dropped, or kept with an opened profile beside the layer — becomes a new style of the
+  layer, in one step undo takes back; a style the layer already has is never replaced, the import
+  takes the next free name. Single symbol, categorized and graduated renderers are converted
+  (categories to `==` rules, ranges to `between` rules — never a `classes` block, a QGIS range
+  being fixed), with simple fills, lines and markers, the hatched brushes, casings, simple labels
+  and scale ranges. The style is checked against the profile's style schema before anything is
+  written, and what was not carried over is listed: other renderers, expressions, non-simple
+  symbol layers, data-driven properties, offsets, marker shapes other than the circle, map
+  units, label fonts.
+
+### Changed
+
+- **Plugins listen to the toolbar through one shared helper** — `@geoleaf-plugins/editor` 1.7.2,
+  `geocoding` 1.3.1, `isochrone` 1.0.6, `measure` 1.0.18, `offline-ui` 1.8.7, `position-share`
+  1.2.1, `print` 1.4.3, `routing` 1.1.5, `studio` 1.1.0 and `table` 1.2.8. Each plugin with a
+  toolbar slot carried its own copy of the `geoleaf:toolbar:action` listener; they now use the
+  one held by the internal `@geoleaf/host-runtime`, bundled into each plugin. Same filter on the
+  slot's action, same effect, subscription at load as before. Nothing changes in any plugin's
+  API, nor in the event the core emits. A plugin scaffolded from the template gets the helper.
+
+### Fixed
+
+- **A style change re-pushes the layer's native zoom range.** Applying a theme or switching a
+  layer's style to a style whose `scaleConfig` declares another scale window left the engine's
+  `minzoom`/`maxzoom` where the previous style had put them: the range was only recomputed when
+  the map moved at least 2° in latitude. A style that widened the window stayed invisible at the
+  zoom it should have appeared at. The range of the restyled layer is now recomputed at once, at
+  the map's current latitude; a style with no `scaleConfig` clears it. The other layers are left
+  as they are.
+
+---
+
 ## [3.26.2] - 2026-12-10
 
 ### Fixed

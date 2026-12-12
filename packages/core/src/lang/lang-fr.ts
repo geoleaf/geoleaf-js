@@ -228,6 +228,7 @@ const lang_fr: LangDict = {
     // ── Aria / Layer manager ─────────────────────────────────────────────────
     "aria.layer.toggle": "Afficher / masquer la couche",
     "aria.layer.toggle_named": "Afficher la couche {0}",
+    "aria.layer.opacity_named": "Opacité de la couche {0}",
     "aria.layer.loading": "Chargement de la couche {0}…",
     "aria.layer.loaded": "Couche {0} affichée",
     "aria.layer.style_select": "Sélecteur de style de la couche",
@@ -334,6 +335,7 @@ const lang_fr: LangDict = {
     "legend.classes.jenks_one": "Seuils naturels, 1 classe",
     "legend.classes.equal_one": "Intervalles égaux, 1 classe",
     "legend.classes.no_data": "Sans donnée",
+    "legend.proportional.title": "Cercles proportionnels : {0}",
     "ui.filter_panel.close": "Fermer",
     "ui.filter_panel.apply": "Appliquer",
     "ui.filter_panel.reset": "R\u00e9initialiser",

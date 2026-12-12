@@ -382,6 +382,7 @@
         () => import("./dist/geoleaf-realtime-layer.plugin.js")
     );
     gl.plugins.registerLazy("connector", () => import("./dist/geoleaf-connector.plugin.js"));
+    gl.plugins.registerLazy("spatial-join", () => import("./dist/geoleaf-spatial-join.plugin.js"));
 
     // ── navigation — LAZY, and WITHOUT a toolbar slot ────────────────────────────────────
     //
@@ -494,6 +495,36 @@ function _warnNonBooleanRealtime(rt, id) {
 }
 
 /**
+ * Reads, on one config node, the blocks of the plugins that must be preloaded when enabled.
+ *
+ * @param {object} n A config node.
+ * @param {{ websocket: boolean, geocoding: boolean, positionShare: boolean, spatialJoin: boolean }} out
+ *   The needs being collected, set in place.
+ */
+function _readPluginBlocks(n, out) {
+    // `geocoding` is in the same class as `realtime-layer`: its `entry.ts` subscribes to
+    // `geoleaf:map:ready` at import time and mounts its control only there. Left out of
+    // this scan it is loaded by nobody, and a profile enabling it gets a map with no
+    // search bar and no error. Loading it after the fact repairs nothing.
+    const gc = n.geocoding;
+    if (gc && typeof gc === "object" && gc.enabled === true) out.geocoding = true;
+    // `position-share` in `auto` mode emits from the boot: its watch request and its first
+    // emission wait for `geoleaf:app:ready`, which a bundle loaded on the first click never
+    // hears — `auto` never started. Its `websocket` transport needs the channel plugin too.
+    const ps = n["position-share"];
+    if (ps && typeof ps === "object" && ps.enabled === true && ps.mode === "auto") {
+        out.positionShare = true;
+        if (ps.transport === "websocket") out.websocket = true;
+    }
+    // `spatial-join` computes on the layers as they load: it starts on `geoleaf:app:ready`,
+    // so only a preload catches its first run. `enabled` defaults to true in the plugin.
+    const sj = n["spatial-join"];
+    if (sj && typeof sj === "object" && sj.enabled !== false && Array.isArray(sj.joins)) {
+        if (sj.joins.length > 0) out.spatialJoin = true;
+    }
+}
+
+/**
  * Walks the merged profile config and reports what the plugins need to find in it.
  *
  * 🛑 The walk is deliberate, not paranoia: a flag written at `ui.showCredentialButton` in a
@@ -505,7 +536,7 @@ function _warnNonBooleanRealtime(rt, id) {
  * plugin that would say it is not loaded for it.
  *
  * @param {unknown} node The merged profile config handed over by `beforeBoot`.
- * @returns {{ realtime: boolean, websocket: boolean, credentialButton: boolean, geocoding: boolean, positionShare: boolean }}
+ * @returns {{ realtime: boolean, websocket: boolean, credentialButton: boolean, geocoding: boolean, positionShare: boolean, spatialJoin: boolean }}
  */
 function _scanProfileNeeds(node) {
     const out = {
@@ -514,6 +545,7 @@ function _scanProfileNeeds(node) {
         credentialButton: false,
         geocoding: false,
         positionShare: false,
+        spatialJoin: false,
     };
     const seen = new Set();
     const walk = (n, ownerId) => {
@@ -527,20 +559,7 @@ function _scanProfileNeeds(node) {
             if (rt.source === "websocket") out.websocket = true;
         }
         if (n.showCredentialButton === true) out.credentialButton = true;
-        // `geocoding` is in the same class as `realtime-layer`: its `entry.ts` subscribes to
-        // `geoleaf:map:ready` at import time and mounts its control only there. Left out of
-        // this scan it is loaded by nobody, and a profile enabling it gets a map with no
-        // search bar and no error. Loading it after the fact repairs nothing.
-        const gc = n.geocoding;
-        if (gc && typeof gc === "object" && gc.enabled === true) out.geocoding = true;
-        // `position-share` in `auto` mode emits from the boot: its watch request and its first
-        // emission wait for `geoleaf:app:ready`, which a bundle loaded on the first click never
-        // hears — `auto` never started. Its `websocket` transport needs the channel plugin too.
-        const ps = n["position-share"];
-        if (ps && typeof ps === "object" && ps.enabled === true && ps.mode === "auto") {
-            out.positionShare = true;
-            if (ps.transport === "websocket") out.websocket = true;
-        }
+        _readPluginBlocks(n, out);
         for (const v of Object.values(n)) if (v && typeof v === "object") walk(v, id);
     };
     walk(node);
@@ -611,6 +630,7 @@ GeoLeaf.boot({
         if (needs.credentialButton) needed.push("connector");
         if (needs.geocoding) needed.push("geocoding");
         if (needs.positionShare) needed.push("position-share");
+        if (needs.spatialJoin) needed.push("spatial-join");
 
         // `Promise.all` rather than a sequential loop: these loads are independent and sit on
         // the boot path, so serialising them would add one round-trip per plugin.

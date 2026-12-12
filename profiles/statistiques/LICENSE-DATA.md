@@ -1,11 +1,13 @@
 # LICENSE-DATA — profil de démonstration « Statistiques publiques »
 
 > Licences et attributions des jeux de données du profil `profiles/statistiques/`. Chaque fichier
-> est un **instantané** daté : le profil ne lit aucune source en direct, pour que la vitrine ne
-> dépende ni de la disponibilité d'un tiers ni de ses en-têtes CORS.
+> est un **instantané** daté : le profil ne lit aucune donnée en direct, pour que la vitrine ne
+> dépende ni de la disponibilité d'un tiers ni de ses en-têtes CORS. Seule exception, une image :
+> l'estompage du relief (section 6) est demandé en direct au service WMS de la Géoplateforme, et la
+> carte reste lisible s'il ne répond pas.
 
 Le profil montre la jointure attributaire : une table sans géométrie, jointe à des contours par un
-code de territoire, puis classée. Les deux couches portent chacune un couple « contours × table ».
+code de territoire, puis classée. Chaque couche porte un couple « contours × table » ; la troisième relit les contours de la deuxième.
 
 ---
 
@@ -65,9 +67,35 @@ France métropolitaine et La Réunion : les quatre autres départements d'outre-
 (Guadeloupe, Martinique, Guyane, Mayotte) restent sans valeur, et le rapport de jointure le dit
 (`partial`).
 
+## 5. Insee — population des départements
+
+| Champ           | Valeur                                                                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Source**      | Insee, populations légales en vigueur (population municipale des communes), servies par l'API Découpage administratif `geo.api.gouv.fr` |
+| **Licence**     | Licence Ouverte 2.0 (Etalab)                                                                                                            |
+| **Fichier**     | `layers/departements_population/data/population_departements.csv`                                                                       |
+| **Clé**         | `code` (code de département, `2A` et `2B` compris)                                                                                      |
+| **Attribution** | Source : Insee, populations légales (obligatoire)                                                                                       |
+
+Transformation : la population municipale des communes, sommée par département et limitée aux 101
+départements des contours (les collectivités d'outre-mer servies par l'API sont écartées). La
+couche `departements_population` lit les contours de la section 3 là où ils sont, sans copie.
+
+## 6. IGN — estompage du relief
+
+| Champ           | Valeur                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------- |
+| **Source**      | IGN, Géoplateforme, service WMS raster, couche `ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW` |
+| **Licence**     | Licence Ouverte 2.0 (Etalab)                                                            |
+| **Fichier**     | aucun : image demandée en direct par la couche `relief_estompage`                       |
+| **Attribution** | IGN — Géoplateforme (obligatoire), portée par la couche                                 |
+
+La légende (`layers/relief_estompage/legend.svg`) est dessinée pour ce profil : le service ne sert
+pas `GetLegendGraphic`.
+
 ---
 
-## Instantané du 08/12/2026
+## Instantanés du 08/12/2026 et du 11/12/2026 (population)
 
 | Fichier                         | Commande                                                                                                                                                                                                           | sha256                                                             |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
@@ -75,6 +103,7 @@ France métropolitaine et La Réunion : les quatre autres départements d'outre-
 | `esperance_vie.csv`             | `curl -s 'https://ourworldindata.org/grapher/life-expectancy.csv?v=1&csvType=full&useColumnShortNames=true'`, puis années ≥ 2000                                                                                   | `e8940cc6203737987b7b4ea9490ab604c57567b8bbae1830e6ed4cdf8d6cd23e` |
 | `departements_pauvrete.geojson` | `curl -s 'https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ADMINEXPRESS-COG-CARTO-PE.LATEST:departement&OUTPUTFORMAT=application/json&SRSNAME=EPSG:4326'`, puis transformation | `0f56f74750460888e3142ae94c6b840dc12d7937902e912840eaec96a2939799` |
 | `filosofi_departements.csv`     | `curl -s 'https://api.insee.fr/melodi/data/DS_FILOSOFI_CC/to-csv?GEO=DEP' \| sed '1s/^\xEF\xBB\xBF//'`                                                                                                             | `bc223062e365f462ae1329b4ef30ade1f9281f3b23f1e853372bcc9130890a52` |
+| `population_departements.csv`   | `curl -s 'https://geo.api.gouv.fr/communes?fields=code,population,codeDepartement'`, puis somme par département                                                                                                    | `651511268a315f89242e4e1759df66c720da27c42ab06d31c7160ed74bb8f0a0` |
 
 Vérifier : `sha256sum layers/*/data/*` depuis ce dossier.
 
@@ -88,6 +117,8 @@ Vérifier : `sha256sum layers/*/data/*` depuis ce dossier.
 | Our World in Data | CC BY 4.0      |        ✅        |       ✅       |
 | IGN Admin Express | LO 2.0         |        ✅        |       ✅       |
 | Insee Filosofi    | LO 2.0         |        ✅        |       ✅       |
+| Insee populations | LO 2.0         |        ✅        |       ✅       |
+| IGN estompage     | LO 2.0         |        ✅        |       ✅       |
 
 Les contours sont simplifiés : ce ne sont pas des références géographiques faisant foi. Qui
 redistribue ces jeux respecte chacune des licences.

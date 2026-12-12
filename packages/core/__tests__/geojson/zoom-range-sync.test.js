@@ -7,12 +7,17 @@
  * would fall out of tune with the legend (which reports). Zoom itself
  * changes NOTHING in the conversion: hence `moveend` and not `zoomend`.
  *
- * Everything goes through `bindZoomRangeSync`: the module's only public
- * surface, and the real path. Exporting the internal function just to test
- * it would have created a consumer-less export — which the orphan gate
- * refuses, rightly.
+ * The latitude watcher goes through `bindZoomRangeSync`, the real path:
+ * exporting the internal function just to test it would have created a
+ * consumer-less export — which the orphan gate refuses, rightly.
+ *
+ * The other trigger is a style CHANGE: a new style may widen or narrow the
+ * scale window, and nothing in the latitude watcher sees it. Measured in a
+ * real Chromium: a style moved from 1:17 500 000 to 1:60 000 000 kept its
+ * native minzoom at 3.686 until the map travelled 5° — the widened layer
+ * stayed invisible at the zoom it should have appeared at.
  */
-const state = { layers: new Map(), adapter: null };
+const state = { layers: new Map(), adapter: null, map: null };
 vi.mock("../../src/kernel/geojson/shared.js", () => ({
     GeoJSONShared: {
         get state() {
@@ -23,7 +28,11 @@ vi.mock("../../src/kernel/geojson/shared.js", () => ({
 vi.mock("../../src/utils/general/di-accessors.js", () => ({
     getLog: () => ({ debug: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }));
-import { bindZoomRangeSync } from "../../src/kernel/geojson/layers/zoom-range-sync.js";
+import {
+    bindZoomRangeSync,
+    syncLayerZoomRange,
+} from "../../src/kernel/geojson/layers/zoom-range-sync.js";
+import { scaleToZoom } from "../../src/utils/general/scale-utils.js";
 
 const GUYANE = { minScale: 4611074, maxScale: 1126 };
 
@@ -52,6 +61,7 @@ describe("geojson/zoom-range-sync", () => {
         lat = 4;
         state.layers = new Map();
         state.adapter = { setLayerZoomRange };
+        state.map = null;
         globalThis.GeoLeaf = undefined;
     });
 
@@ -135,5 +145,93 @@ describe("geojson/zoom-range-sync", () => {
         bindZoomRangeSync(makeMap());
         moveTo(4);
         expect(setLayerZoomRange).toHaveBeenCalled();
+    });
+
+    describe("syncLayerZoomRange — à l'application d'un style", () => {
+        /** Binds a map, settles the ratchet at `startLat`, and forgets the calls. */
+        const settleAt = (startLat) => {
+            const map = makeMap();
+            state.map = map;
+            bindZoomRangeSync(map);
+            moveTo(startLat);
+            setLayerZoomRange.mockClear();
+        };
+
+        const restyle = (id, scaleConfig) => {
+            state.layers.get(id).currentStyle = scaleConfig ? { scaleConfig } : {};
+        };
+
+        it("repousse la plage d'une couche restylée, sans attendre une dérive de latitude", () => {
+            addLayer("cours_eau", { minScale: 17_500_000, maxScale: null });
+            settleAt(4);
+
+            restyle("cours_eau", { minScale: 60_000_000, maxScale: null });
+            expect(syncLayerZoomRange("cours_eau")).toBe(true);
+
+            expect(setLayerZoomRange).toHaveBeenCalledTimes(1);
+            const [id, minZoom, maxZoom] = setLayerZoomRange.mock.calls[0];
+            expect(id).toBe("cours_eau");
+            expect(minZoom).toBeCloseTo(scaleToZoom(60_000_000, 4), 6);
+            expect(minZoom).toBeLessThan(scaleToZoom(17_500_000, 4));
+            expect(maxZoom).toBeNull();
+        });
+
+        it("convertit à la latitude COURANTE, même sous le seuil de dérive", () => {
+            addLayer("cours_eau", GUYANE);
+            settleAt(4);
+            moveTo(5.5); // under the threshold: the ratchet pushes nothing
+            expect(setLayerZoomRange).not.toHaveBeenCalled();
+
+            restyle("cours_eau", { minScale: 60_000_000, maxScale: 1126 });
+            syncLayerZoomRange("cours_eau");
+            expect(setLayerZoomRange.mock.calls[0][1]).toBeCloseTo(scaleToZoom(60_000_000, 5.5), 6);
+        });
+
+        it("ne touche à aucune autre couche", () => {
+            addLayer("cours_eau", GUYANE);
+            addLayer("routes", GUYANE);
+            settleAt(4);
+
+            restyle("cours_eau", { minScale: 60_000_000, maxScale: 1126 });
+            syncLayerZoomRange("cours_eau");
+            expect(setLayerZoomRange.mock.calls.map(([id]) => id)).toEqual(["cours_eau"]);
+        });
+
+        it("laisse le cliquet de dérive où il était", () => {
+            addLayer("cours_eau", GUYANE);
+            settleAt(4);
+            lat = 5;
+            syncLayerZoomRange("cours_eau");
+            setLayerZoomRange.mockClear();
+
+            // 1.5° from the ratchet's 4°: still nothing. Had the per-layer push
+            // moved the ratchet to 5°, 6.5° would ALSO have pushed nothing.
+            moveTo(5.5);
+            expect(setLayerZoomRange).not.toHaveBeenCalled();
+            moveTo(6);
+            expect(setLayerZoomRange).toHaveBeenCalledTimes(1);
+        });
+
+        it("efface la plage quand le nouveau style ne déclare aucune fenêtre d'échelle", () => {
+            addLayer("cours_eau", GUYANE);
+            settleAt(4);
+
+            restyle("cours_eau", null);
+            syncLayerZoomRange("cours_eau");
+            expect(setLayerZoomRange).toHaveBeenCalledWith("cours_eau", null, null);
+        });
+
+        it("ne fait rien pour une couche inconnue, sans carte, ou sans l'opération", () => {
+            addLayer("cours_eau", GUYANE);
+            settleAt(4);
+
+            expect(syncLayerZoomRange("inconnue")).toBe(false);
+            state.adapter = {};
+            expect(syncLayerZoomRange("cours_eau")).toBe(false);
+            state.adapter = { setLayerZoomRange };
+            state.map = null;
+            expect(syncLayerZoomRange("cours_eau")).toBe(false);
+            expect(setLayerZoomRange).not.toHaveBeenCalled();
+        });
     });
 });

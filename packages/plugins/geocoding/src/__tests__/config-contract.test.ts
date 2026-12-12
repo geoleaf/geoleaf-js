@@ -99,12 +99,15 @@ describe("config B2 — modules.geocoding.countrycodes + bbox (provider URLs)", 
 
 // ── modules.geocoding.enabled → control mounted only when true ───────────────
 describe("config B2 — modules.geocoding.enabled (GeocodingRegistry.isEnabled)", () => {
-    let prevGeoLeaf;
+    // The namespace is reached untyped: this package declares no global, and imports no type
+    // of the core that would bring one in.
+    const host = globalThis as { GeoLeaf?: unknown };
+    let prevGeoLeaf: unknown;
     beforeEach(() => {
-        prevGeoLeaf = globalThis.GeoLeaf;
+        prevGeoLeaf = host.GeoLeaf;
     });
     afterEach(() => {
-        globalThis.GeoLeaf = prevGeoLeaf;
+        host.GeoLeaf = prevGeoLeaf;
     });
     const withModuleConfig = (cfg) => {
         // A partial namespace: only `Config.get` is read here.

@@ -1,0 +1,218 @@
+/**
+ * @geoleaf-plugins/spatial-join — when a join runs, and what keeps it from feeding itself
+ *
+ * A fake `GeoLeaf.Layers` holds the layers; like the core's, its `setData` dispatches
+ * `geoleaf:layer:updated` synchronously. The worker is off: the main-thread path computes.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { FeatureLike } from "../engine/pack.js";
+import { buildPublicApi } from "../public-api.js";
+import { initLifecycle, stopSpatialJoin } from "../spatial-join-api.js";
+
+const host = globalThis as { GeoLeaf?: unknown };
+const previous = host.GeoLeaf;
+
+const square = (x0: number, y0: number, x1: number, y1: number): FeatureLike => ({
+    geometry: {
+        type: "Polygon",
+        coordinates: [
+            [
+                [x0, y0],
+                [x1, y0],
+                [x1, y1],
+                [x0, y1],
+                [x0, y0],
+            ],
+        ],
+    },
+    properties: { name: `${x0}` },
+});
+const point = (x: number, y: number, v = 1): FeatureLike => ({
+    geometry: { type: "Point", coordinates: [x, y] },
+    properties: { v },
+});
+
+let store: Map<string, FeatureLike[]>;
+let reports: Array<{ id: string; status: string; written: boolean }>;
+const updated = (layerId: string, type = "geoleaf:layer:updated"): void => {
+    document.dispatchEvent(new CustomEvent(type, { detail: { layerId } }));
+};
+const setData = vi.fn((layerId: string, features: FeatureLike[]) => {
+    store.set(layerId, features);
+    updated(layerId);
+});
+const restyle = vi.fn(async () => true);
+const onReport = (e: Event): void => {
+    reports.push((e as CustomEvent).detail);
+};
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
+/** The application is ready: the plugin starts, as it does in a page. */
+const appReady = (): void => {
+    document.dispatchEvent(new Event("geoleaf:app:ready"));
+};
+initLifecycle();
+
+function install(branch: Record<string, unknown>): void {
+    host.GeoLeaf = {
+        Config: {
+            get: (key: string, fallback: unknown) =>
+                key === "modules.spatial-join" ? branch : fallback,
+        },
+        Layers: {
+            hasLayer: (id: string) => store.has(id),
+            getFeatures: (id: string) => store.get(id) ?? [],
+            setData,
+            restyle,
+        },
+    };
+}
+
+const JOIN = {
+    id: "par-zone",
+    points: "pts",
+    contours: "zones",
+    aggregates: [{ op: "count", as: "n" }],
+};
+
+beforeEach(() => {
+    store = new Map([
+        ["pts", [point(1, 1), point(2, 2), point(15, 5)]],
+        ["zones", [square(0, 0, 10, 10), square(10, 0, 20, 10)]],
+    ]);
+    reports = [];
+    setData.mockClear();
+    restyle.mockClear();
+    document.addEventListener("geoleaf:spatial-join:report", onReport);
+    install({ joins: [JOIN], worker: false, debounceMs: 0 });
+});
+
+afterEach(() => {
+    stopSpatialJoin();
+    document.removeEventListener("geoleaf:spatial-join:report", onReport);
+    host.GeoLeaf = previous;
+});
+
+const counts = (): unknown[] => (store.get("zones") ?? []).map((f) => f.properties?.["n"]);
+
+describe("a join's run", () => {
+    it("writes the counts on the contours, computes their style again, and reports", async () => {
+        appReady();
+        await settle();
+        expect(counts()).toEqual([2, 1]);
+        expect(restyle).toHaveBeenCalledWith("zones");
+        const report = buildPublicApi().getReport("par-zone");
+        expect(report).toMatchObject({
+            status: "ok",
+            points: 3,
+            assigned: 3,
+            outside: 0,
+            empty: 0,
+            mode: "main",
+            written: true,
+            restyled: true,
+        });
+    });
+
+    it("🛑 does not run again on the echo of its own write", async () => {
+        appReady();
+        await settle();
+        expect(setData).toHaveBeenCalledTimes(1);
+        expect(reports).toHaveLength(1);
+    });
+
+    it("🛑 a LATE echo of its write runs once, finds the values in place, and writes nothing", async () => {
+        appReady();
+        await settle();
+        updated("zones");
+        await settle();
+        expect(setData).toHaveBeenCalledTimes(1);
+        expect(reports.map((r) => r.written)).toEqual([true, false]);
+    });
+
+    it("runs again when the points change", async () => {
+        appReady();
+        await settle();
+        store.set("pts", [...(store.get("pts") ?? []), point(16, 6), point(17, 7)]);
+        updated("pts");
+        await settle();
+        expect(counts()).toEqual([2, 3]);
+    });
+
+    it("waits for a layer that is not loaded, then runs when it is built", async () => {
+        store.delete("zones");
+        appReady();
+        await settle();
+        expect(buildPublicApi().getReport("par-zone")).toMatchObject({ status: "waiting" });
+        store.set("zones", [square(0, 0, 10, 10)]);
+        updated("zones", "geoleaf:layer:added");
+        await settle();
+        expect(counts()).toEqual([2]);
+    });
+
+    it("🛑 gives up a run whose layers changed meanwhile: a stale copy is never written", async () => {
+        const read = vi.fn((id: string) => store.get(id) ?? []);
+        let once = true;
+        (host.GeoLeaf as { Layers: Record<string, unknown> }).Layers["getFeatures"] = (
+            id: string
+        ) => {
+            if (id === "zones" && once) {
+                once = false;
+                updated("zones"); // another writer, while the run reads
+            }
+            return read(id);
+        };
+        appReady();
+        await settle();
+        // The first run published nothing; the one the change asked for wrote.
+        expect(reports).toHaveLength(1);
+        expect(setData).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports a refused join, and runs the others", async () => {
+        install({
+            joins: [JOIN, { ...JOIN, id: "loop", points: "zones", contours: "other" }],
+            worker: false,
+            debounceMs: 0,
+        });
+        appReady();
+        await settle();
+        expect(
+            buildPublicApi()
+                .getReports()
+                .map((r) => [r.id, r.status])
+        ).toEqual([
+            ["loop", "refused"],
+            ["par-zone", "ok"],
+        ]);
+    });
+
+    it("runs a join on demand", async () => {
+        appReady();
+        await settle();
+        const report = await buildPublicApi().refresh("par-zone");
+        expect(report).toMatchObject({ status: "ok", written: false });
+        expect(await buildPublicApi().refresh("unknown")).toBeNull();
+    });
+});
+
+describe("the plugin's lifecycle", () => {
+    it("stays off when the profile switches it off", async () => {
+        // Same delay and thread as the other tests: a run would have had time to write.
+        install({ enabled: false, joins: [JOIN], worker: false, debounceMs: 0 });
+        appReady();
+        await settle();
+        expect(setData).not.toHaveBeenCalled();
+        expect(buildPublicApi().getReports()).toEqual([]);
+    });
+
+    it("forgets everything when the application is taken down", async () => {
+        appReady();
+        await settle();
+        stopSpatialJoin();
+        updated("pts");
+        await settle();
+        expect(setData).toHaveBeenCalledTimes(1);
+        expect(buildPublicApi().getReports()).toEqual([]);
+    });
+});

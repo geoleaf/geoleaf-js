@@ -12,6 +12,10 @@ application serves), edit its files, layers and styles with a preview on the map
 and take it out of the browser: as a zip to drop under `profiles/`, or published file by file to
 the server the application reads its profiles from.
 
+A QGIS style (`.qml`) imports as a new style of a layer: single symbol, categorized and graduated
+renderers, simple symbols, hatched fills, casings, simple labels and scale ranges; what has no
+GeoLeaf equivalent is listed after the import, and no existing style is replaced.
+
 ## Installation
 
 ```sh
@@ -72,7 +76,8 @@ attaches). **The server alone decides who may write**, and it must:
 
 - accept `PUT` and `DELETE` under the profiles folder, and nowhere else — the studio only writes
   the files of a profile's structure (`profile.json`, `config/`, `layers/`, `icons/`, the bundle,
-  the companion `.md`, `.txt` and `.qml` files), and refuses any other path before sending;
+  the companion `.md`, `.txt` and `.qml` files, and a `.svg` or `.png` image beside a layer's
+  configuration, such as a raster layer's legend), and refuses any other path before sending;
 - refuse those methods to anyone not allowed to change the application's profiles;
 - serve `profile.json` with `Cache-Control: no-cache`, so a reload sees the publication.
 

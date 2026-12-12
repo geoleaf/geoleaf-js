@@ -16,10 +16,10 @@ import { createEl, tLabel } from "@geoleaf/host-runtime";
 import type { BasemapChoice } from "../domain/basemap.js";
 import { checkUrl } from "../domain/url-policy.js";
 import { PRESETS } from "../providers/providers.js";
-import type { CapabilitiesRead } from "../services/capabilities.js";
 import type { Notice } from "../services/import.js";
 
 import type { ImportReport } from "./data-tab.js";
+import { type Picks, type ReadService, servicePicks } from "./service-picks.js";
 import { labelWith, textEl as text } from "./dom.js";
 import {
     button,
@@ -30,16 +30,6 @@ import {
     tieTo,
     translated,
 } from "./form-parts.js";
-
-/** A service read, kept until another is. */
-export interface ReadService {
-    /** The address as typed — what a WMS entry names. */
-    readonly url: string;
-    /** The GetCapabilities request as sent — what a WMTS entry names. */
-    readonly capabilitiesUrl: string;
-    readonly kind: "wms" | "wmts";
-    readonly read: Extract<CapabilitiesRead, { ok: true }>;
-}
 
 /** What the wizard shows. */
 export interface BasemapWizardView {
@@ -142,7 +132,7 @@ function manualForm(view: BasemapWizardView, act: (a: BasemapAction) => void): H
         if (!checked.ok) return act({ type: "refuse", reason: { key: checked.reason } });
         if (k === "wms" || k === "wmts") act({ type: "read", url: checked.url, kind: k });
     });
-    const picks = service ? servicePicks(service) : null;
+    const picks = service ? servicePicks(ID, service) : null;
     const sync = (): void => {
         const k = kind.input.value as Kind;
         read.hidden = k !== "wms" && k !== "wmts";
@@ -170,52 +160,6 @@ function manualForm(view: BasemapWizardView, act: (a: BasemapAction) => void): H
     form.append(kind.row, url.row, read, ...(picks ? [picks.box] : []), label.row, attribution.row);
     form.append(button("studio.basemap.add", view.busy, () => undefined, "submit"));
     return form;
-}
-
-interface Picks {
-    readonly box: HTMLElement;
-    readonly layer: HTMLSelectElement;
-    readonly format: HTMLSelectElement;
-    readonly matrixSet: HTMLSelectElement | null;
-}
-
-/** The lists a read service offers: its layers, then the formats and grids of the one picked. */
-function servicePicks(service: ReadService): Picks {
-    const box = createEl("div", "gl-studio-field");
-    const { layers, formats, truncated } = service.read;
-    const layer = select(
-        `${ID}-layer`,
-        "studio.basemap.layer",
-        layers.map((l) => [l.name, l.title === l.name ? l.name : `${l.title} (${l.name})`] as const)
-    );
-    const format = select(`${ID}-format`, "studio.basemap.format", []);
-    const matrixSet =
-        service.kind === "wmts" ? select(`${ID}-matrix`, "studio.basemap.matrixSet", []) : null;
-    const fill = (): void => {
-        const picked = layers.find((l) => l.name === layer.input.value);
-        const own = service.kind === "wms" ? formats : (picked?.formats ?? []);
-        refill(
-            format.input,
-            own.filter((f) => f.startsWith("image/"))
-        );
-        if (matrixSet) refill(matrixSet.input, picked?.matrixSets ?? [], "PM");
-    };
-    layer.input.addEventListener("change", fill);
-    fill();
-    box.append(layer.row, format.row, ...(matrixSet ? [matrixSet.row] : []));
-    if (truncated) box.append(text("p", "gl-studio-help", labelWith("studio.caps.truncated")));
-    return { box, layer: layer.input, format: format.input, matrixSet: matrixSet?.input ?? null };
-}
-
-function refill(input: HTMLSelectElement, values: readonly string[], prefer?: string): void {
-    input.replaceChildren(
-        ...values.map((value) => {
-            const option = text("option", undefined, value);
-            option.setAttribute("value", value);
-            return option;
-        })
-    );
-    if (prefer && values.includes(prefer)) input.value = prefer;
 }
 
 function choiceOf(

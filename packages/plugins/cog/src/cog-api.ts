@@ -14,8 +14,11 @@ import {
     canvasToImageUrl,
     injectImageSource,
     rastersToCanvas,
+    releaseImages,
     removeImageSource,
 } from "./cog-renderer.js";
+import { createHostImageLayer, hostLayerFactory, removeHostLayer } from "./host-layer.js";
+import type { GeoLeafHost } from "@geoleaf/host-runtime";
 import type { CogInfo, CogLayerHandle, CogLayerOptions, CogLoadOptions, MapLike } from "./types.js";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
@@ -33,7 +36,7 @@ function resolveViewportWidth(): number {
 }
 
 /**
- * Runs the full COG rendering pipeline: overview selection → raster decode → canvas → inject.
+ * Runs the full COG rendering pipeline: overview selection → raster decode → canvas → layer.
  * Shared by addLayer() and handle.update().
  */
 async function executeCogPipeline(
@@ -59,18 +62,35 @@ async function executeCogPipeline(
         ...(nodata !== null && { nodata }),
     });
     const dataUrl = await canvasToImageUrl(canvas, layerId);
-    injectImageSource(map, layerId, dataUrl, rasterData.bounds, opts);
+    const create = hostLayerFactory(map);
+    if (create) await createHostImageLayer(create, layerId, dataUrl, rasterData.bounds, opts);
+    else injectImageSource(map, layerId, dataUrl, rasterData.bounds, opts);
+}
+
+/** Removes a COG layer, from the GeoLeaf layers when the core holds it, else from the map. */
+function removeCogLayer(map: MapLike, layerId: string): void {
+    if (!removeHostLayer(layerId)) {
+        removeImageSource(map, layerId);
+        return;
+    }
+    releaseImages(layerId);
 }
 
 // ─── addLayer ─────────────────────────────────────────────────────────────────
 
 /**
- * Loads a Cloud Optimized GeoTIFF, decodes pixels, and injects the result into
- * a MapLibre map as a georeferenced image layer.
+ * Loads a Cloud Optimized GeoTIFF, decodes pixels, and shows the result on a map as a
+ * georeferenced image.
+ *
+ * On the map the GeoLeaf core drives, with a core that holds image layers (`raster-layer`
+ * capability, core ≥ 3.27.0), the image becomes a layer of the map: ranked by `opts.zIndex`
+ * among the data layers, listed in the layer manager under `opts.label`, kept across a basemap
+ * switch. On any other map it is added on top of the map's layers.
  *
  * @param url - Absolute http/https URL pointing to the COG file.
  * @param map - MapLibre `Map` instance.
- * @param opts - Layer options (id, opacity, overview, bands, colorMap, nodata). Without
+ * @param opts - Layer options (id, opacity, overview, bands, colorMap, nodata, and on the
+ *   GeoLeaf map zIndex and label). Without
  *   `nodata`, the value declared by the file is used; pixels at that value stay transparent.
  * @returns A handle exposing `.id`, `.remove()`, and `.update()`.
  */
@@ -95,27 +115,54 @@ export async function addLayer(
         id: layerId,
 
         remove(): void {
-            removeImageSource(map, layerId);
+            removeCogLayer(map, layerId);
         },
 
         async update(newOpts: Partial<CogLayerOptions>): Promise<void> {
             const mergedOpts: CogLayerOptions = { ...opts, ...newOpts, id: layerId };
-            removeImageSource(map, layerId);
+            removeCogLayer(map, layerId);
             await executeCogPipeline(url, map, layerId, mergedOpts, info);
         },
     };
 }
 
+// ─── Declared layers ──────────────────────────────────────────────────────────
+
+/**
+ * Loads a COG layer a profile declares — `{ "id", "plugin": "cog", "data": { "url" } }`, with
+ * its `label` and `zIndex` — on the GeoLeaf map. The loader the core's profile and theme loaders
+ * call for a `plugin: "cog"` layer (`GeoLeaf.plugins.registerLayerLoader`).
+ *
+ * @param def - The layer definition, as the profile declares it.
+ * @returns The created layer id.
+ * @throws {TypeError} When the definition names no absolute http(s) `data.url`.
+ * @throws {Error} When no GeoLeaf map exists yet.
+ */
+export async function loadDeclaredLayer(def: Record<string, unknown>): Promise<string> {
+    const data = def["data"] as { url?: unknown } | undefined;
+    const url = typeof data?.url === "string" ? data.url : "";
+    const host = (globalThis as { GeoLeaf?: GeoLeafHost }).GeoLeaf;
+    const map = host?.Core?.getMap?.()?.getNativeMap?.();
+    if (!map) throw new Error(`[GeoLeaf COG] No map to load layer "${String(def["id"])}" on.`);
+    const handle = await addLayer(url, map as MapLike, {
+        ...(typeof def["id"] === "string" && { id: def["id"] }),
+        ...(typeof def["label"] === "string" && { label: def["label"] }),
+        ...(typeof def["zIndex"] === "number" && { zIndex: def["zIndex"] }),
+    });
+    return handle.id;
+}
+
 // ─── removeLayer ──────────────────────────────────────────────────────────────
 
 /**
- * Removes a COG layer and its source from a MapLibre map.
+ * Removes a COG layer: from the GeoLeaf layers when the core holds it, otherwise its source
+ * and layer from the map.
  *
  * @param map - MapLibre `Map` instance.
  * @param layerId - The layer id returned by `addLayer()`.
  */
 export function removeLayer(map: MapLike, layerId: string): void {
-    removeImageSource(map, layerId);
+    removeCogLayer(map, layerId);
 }
 
 // ─── getInfo ──────────────────────────────────────────────────────────────────

@@ -294,4 +294,57 @@ function keysOf(root, start, prefix, seen, depth) {
     return out;
 }
 
-module.exports = { splitKey, locate, refuses, elementKeys };
+/**
+ * The values of a discriminant under which a key is ACCEPTED, when its object restricts its keys
+ * by that discriminant — a required enumerated property (`kind`) and one `if`/`then` branch per
+ * value that sets the keys it refuses to `false`. The nearest such object on the key's path
+ * decides. `null` when no branch refuses the key: it holds under every value, or its object has
+ * no discriminant.
+ *
+ * @param {SchemaNode} root - The whole schema document.
+ * @param {string[]} segments - From `splitKey`.
+ * @returns {Record<string, unknown[]> | null} e.g. `{ kind: ["wms"] }`.
+ * @example
+ * whenOf({ properties: { kind: { enum: ["a", "b"] }, x: {} }, required: ["kind"],
+ *   allOf: [{ if: { properties: { kind: { const: "b" } } },
+ *             then: { properties: { x: false } } }] }, ["x"]); // → { kind: ["a"] }
+ */
+function whenOf(root, segments) {
+    for (let i = segments.length - 1; i >= 0; i--) {
+        if (segments[i] === "*") continue;
+        const head = segments.slice(0, i);
+        const hit =
+            i === 0 ? { node: root } : (walk(root, root, head) ?? walk(root, root, ["*", ...head]));
+        const parent = hit && structuredBranch(root, deref(root, hit.node));
+        const found = parent ? discriminated(root, parent, segments[i]) : null;
+        if (found) return found;
+    }
+    return null;
+}
+
+/**
+ * @param {SchemaNode} root
+ * @param {SchemaNode} node - An object node.
+ * @param {string} child - One of its keys.
+ * @returns {Record<string, unknown[]> | null}
+ */
+function discriminated(root, node, child) {
+    const branches = (Array.isArray(node.allOf) ? node.allOf : [])
+        .map((b) => deref(root, b))
+        .filter((b) => b && b.if && b.if.properties && b.then);
+    const required = Array.isArray(node.required) ? node.required : [];
+    for (const name of required) {
+        const values = deref(root, node.properties?.[name])?.enum;
+        if (name === child || !Array.isArray(values)) continue;
+        const refused = new Set();
+        for (const b of branches) {
+            const cond = Object.entries(b.if.properties);
+            const at = cond.length === 1 && cond[0][0] === name ? cond[0][1] : undefined;
+            if (at && "const" in at && b.then.properties?.[child] === false) refused.add(at.const);
+        }
+        if (refused.size) return { [name]: values.filter((v) => !refused.has(v)) };
+    }
+    return null;
+}
+
+module.exports = { splitKey, locate, refuses, elementKeys, whenOf };

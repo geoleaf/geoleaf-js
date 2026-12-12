@@ -4,14 +4,16 @@ title: geocoding — la recherche d'adresse sur la carte
 plugin_id: geocoding
 package: "@geoleaf-plugins/geocoding"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: fba3cbd80
-date: 06 décembre 2026
+verifie_contre: da1f40405
+date: 11 décembre 2026
 ---
 
 # geocoding — la recherche d'adresse sur la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/geocoding` ·
 **Code :** `packages/plugins/geocoding/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — geocoding 1.3.1. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le TSDoc de `GeocodingRegistry.open` nomme le helper au lieu de l'évènement ; §Évènements : le seam n'est plus consommé par le type du core. `da1f40405` ne touche qu'une suite de tests, qui lisait le global `GeoLeaf` par cet import. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (A15, contre-recette).** `fba3cbd80` : la pilule déclare la rangée qu'elle tient, `--gl-map-search-band` (§Accessibilité, Rangée de tête déclarée).
 
@@ -335,9 +337,10 @@ EVENT-MAP scanne **tous** les paquets de l'espace de travail — pas seulement l
 consiste à ajouter sa clé dans le contrat d'événements du core puis à retirer sa ligne de la
 baseline.
 
-Le seam de barre d'outils est consommé via le **type publié** `GeoLeafRawEventMap` importé de
-`@geoleaf/core` — et non par une re-déclaration locale. C'était le geste de l'API publique S3 :
-sept plugins en portaient **quatre formes divergentes**.
+Le seam de barre d'outils est consommé par `onToolbarAction` de `@geoleaf/host-runtime`, qui tient
+la seule déclaration de la forme du détail côté greffons — et non par une re-déclaration locale :
+sept plugins en portaient **quatre formes divergentes** avant l'API publique S3, et dix une copie
+de l'écouteur jusqu'au 11/12/2026.
 
 ---
 

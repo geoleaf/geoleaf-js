@@ -4,14 +4,16 @@ title: table — la vue tabulaire des couches, et son pont vers la carte
 plugin_id: table
 package: "@geoleaf-plugins/table"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 4f7e3d222
-date: 10 décembre 2026
+verifie_contre: 5354098d3
+date: 11 décembre 2026
 ---
 
 # table — la vue tabulaire des couches, et son pont vers la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/table` ·
 **Code :** `packages/plugins/table/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — table 1.2.8. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. §Abonnements : l'écoute de la barre d'outils sort du grep d'inventaire, et c'est dit. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — table 1.2.7. `7edcee0c0` : le `field` d'une colonne et celui du tri sont lus comme `searchFields`, tel qu'écrit puis sous `properties.` (`readField`, §Écarts au CDC source). `4f7e3d222` : tiroir ouvert, la barre d'outils de gauche garde au-dessus de lui les 80 px du core, et ne couvre plus l'échelle ni le crédit (§Accessibilité, Hauteur). Relu et inchangé : le reste.
 
@@ -429,6 +431,9 @@ posé sur le mauvais bus est indiscernable d'un abonnement absent. La liste se r
 ```bash
 grep -rn 'addEventListener("geoleaf:\|\.on("geoleaf:' packages/plugins/table/src/ | grep -v __tests__
 ```
+
+Ce grep ne voit pas `geoleaf:toolbar:action` : le greffon l'écoute par `onToolbarAction` de
+`@geoleaf/host-runtime`, sur `document`, et ne nomme plus l'évènement.
 
 | Événement                            | Bus        | Où               | Effet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------------ | ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

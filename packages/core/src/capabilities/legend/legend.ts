@@ -33,8 +33,9 @@ import {
 import { getLegendConfig } from "./config.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { LEGEND_TAXONOMY_REF } from "./constants.js";
+import { rasterLegendData } from "./legend-raster.js";
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
-import { resolvedClasses } from "../../kernel/shared/index.js";
+import { resolvedClasses, resolvedProportional } from "../../kernel/shared/index.js";
 import {
     hideLoadingOverlay as _hideLoadingOverlay,
     resetOverlay as _resetOverlay,
@@ -289,16 +290,33 @@ function _resolveLayerGeometryType(
 /**
  * A graduated style's document carries a `classes` block, not the rules computed from it on the
  * layer's values: the legend draws the last resolution the kernel kept, and titles its section
- * with the method. Before the layer resolved it, the document is drawn as it is.
+ * with the method. Before the layer resolved it, the document is drawn as it is. Its
+ * `proportional` block, if any, is put on its resolved scale the same way.
  */
 function _withResolvedClasses(
     layerId: string,
     styleData: Record<string, unknown>
 ): Record<string, unknown> {
-    if (styleData.classes === undefined) return styleData;
-    const resolved = resolvedClasses(layerId, styleData.classes);
-    if (!resolved) return styleData;
-    return { ...styleData, styleRules: resolved.rules, legendSectionTitle: resolved.title };
+    const withScale = _withResolvedProportional(layerId, styleData);
+    if (withScale.classes === undefined) return withScale;
+    const resolved = resolvedClasses(layerId, withScale.classes);
+    if (!resolved) return withScale;
+    return { ...withScale, styleRules: resolved.rules, legendSectionTitle: resolved.title };
+}
+
+/**
+ * Proportional symbols are drawn on the scale the layer resolved them on — the largest value
+ * it loaded, unless declared: the document's block is replaced by that resolution, and left
+ * out until the layer has made one.
+ */
+function _withResolvedProportional(
+    layerId: string,
+    styleData: Record<string, unknown>
+): Record<string, unknown> {
+    if (styleData.proportional === undefined) return styleData;
+    const { proportional, ...rest } = styleData;
+    const resolved = resolvedProportional(layerId, proportional);
+    return resolved ? { ...rest, proportional: resolved } : rest;
 }
 
 function _applyStyleToLegend(
@@ -322,12 +340,14 @@ function _applyStyleToLegend(
         _taxonomyData
     ) as LegendData | null;
 
-    if (legendData) {
-        layerInfo.legendData = legendData;
-        _allLayers.set(layerId, layerInfo);
-        Log?.debug(`[Legend] Legend generated for ${layerId}`);
-        _scheduleRebuild();
-    }
+    if (legendData) _setLegendData(layerId, layerInfo, legendData);
+}
+
+function _setLegendData(layerId: string, layerInfo: LayerInfo, legendData: LegendData): void {
+    layerInfo.legendData = legendData;
+    _allLayers.set(layerId, layerInfo);
+    Log?.debug(`[Legend] Legend generated for ${layerId}`);
+    _scheduleRebuild();
 }
 
 const LegendModule = {
@@ -503,6 +523,13 @@ const LegendModule = {
         Log?.debug(`[Legend] SVG sprite requested for layer ${layerId}`);
 
         layerInfo.label = layerConfig.label ?? layerId;
+        // A raster layer has no style: its legend is an image, or nothing.
+        const rasterLegend = rasterLegendData(layerConfig, layerInfo.label);
+        if (rasterLegend !== undefined) {
+            layerInfo.geometryType = "raster";
+            if (rasterLegend) _setLegendData(layerId, layerInfo, rasterLegend);
+            return;
+        }
         layerInfo.geometryType = _resolveLayerGeometryType(layerConfig, layerInfo);
         layerInfo.styleId = styleId;
 

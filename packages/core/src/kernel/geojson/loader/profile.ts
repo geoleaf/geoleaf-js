@@ -14,6 +14,7 @@ import { GeoJSONShared } from "../shared.js";
 import { MAP_UNAVAILABLE_ERROR } from "./single-layer.js";
 import { resolveClusteringNormalization } from "./clustering-normalize.js";
 import { getLog } from "../../../utils/general/di-accessors.js";
+import { rasterSourceAddress } from "../../../utils/general/layer-data-path.js";
 import { resolveDefaultThemeId } from "../../config/default-theme.js";
 import type {
     GeoJSONLoaderLog,
@@ -118,7 +119,16 @@ function _resolveLayerUrl(
         const vtUrl = vt.tilesUrl as string | undefined;
         if (vtUrl) return vtUrl;
     }
-    return null;
+    // A raster source — same reason: `_loadSingleLayer` dispatches on `data.raster` itself.
+    return rasterSourceAddress(layerData?.raster);
+}
+
+/** `{ data: { raster } }` for a layer that declares a raster source, nothing otherwise. */
+function _rasterPart(layer: { data?: unknown; config?: { data?: unknown } }): {
+    data?: { raster: unknown };
+} {
+    const data = (layer.data ?? layer.config?.data) as { raster?: unknown } | undefined;
+    return data?.raster && typeof data.raster === "object" ? { data: { raster: data.raster } } : {};
 }
 
 function _applyVectorTilesConfig(nd: Record<string, unknown>, d: Record<string, unknown>): void {
@@ -650,9 +660,11 @@ Loader.loadAllLayersConfigsForLayerManager = async function (
             styles?: unknown;
             labels?: unknown;
             showInLayerManager?: boolean;
+            data?: unknown;
         };
         styles?: unknown;
         labels?: unknown;
+        data?: unknown;
     }[];
     Log.info(
         `[GeoLeaf.GeoJSON] Preparing ${layers.length} layer configurations for LayerManager...`
@@ -685,6 +697,8 @@ Loader.loadAllLayersConfigsForLayerManager = async function (
             styles,
             labels,
             ...(showInLayerManager !== undefined && { showInLayerManager }),
+            // A raster layer has no style: its legend is read from its source block.
+            ..._rasterPart(layer),
         };
     });
     Log.info("[GeoLeaf.GeoJSON] " + allConfigs.length + " configurations ready for LayerManager");

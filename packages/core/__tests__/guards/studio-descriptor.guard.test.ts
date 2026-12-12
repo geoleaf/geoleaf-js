@@ -30,6 +30,7 @@ interface Param {
     min?: number;
     max?: number;
     collection?: string;
+    when?: Record<string, unknown[]>;
     help: string;
     status: string;
     live?: true;
@@ -210,6 +211,79 @@ describe("descripteur du studio — fusion des sources", () => {
             "ui.extra.free",
             "ui.theme",
         ]);
+    });
+
+    it("restreint une clé aux valeurs du discriminant de son objet qui l'acceptent", () => {
+        const discriminated = {
+            type: "object",
+            properties: {
+                ui: {
+                    type: "object",
+                    required: ["kind"],
+                    properties: {
+                        kind: { type: "string", enum: ["a", "b", "c"] },
+                        onlyA: { type: "string" },
+                        shared: { type: "string" },
+                        box: { type: "object", properties: { n: { type: "number" } } },
+                    },
+                    allOf: [
+                        {
+                            if: { properties: { kind: { const: "b" } } },
+                            then: { properties: { onlyA: false, box: false } },
+                        },
+                        {
+                            if: { properties: { kind: { const: "c" } } },
+                            then: { properties: { onlyA: false } },
+                        },
+                    ],
+                },
+            },
+        };
+        const { descriptor } = buildDescriptor(
+            sources({
+                schemas: { "ui.schema.json": discriminated },
+                records: [
+                    row("B3", "ui.json", "ui.kind", "string"),
+                    row("B3", "ui.json", "ui.onlyA", "string"),
+                    row("B3", "ui.json", "ui.shared", "string"),
+                    row("B3", "ui.json", "ui.box.n", "number"),
+                ],
+            })
+        );
+        const file = "config/core/ui.json";
+        expect(param(descriptor, file, "ui.onlyA")?.when).toEqual({ kind: ["a"] });
+        // A nested key follows the key of the discriminated object it sits under.
+        expect(param(descriptor, file, "ui.box.n")?.when).toEqual({ kind: ["a", "c"] });
+        expect(param(descriptor, file, "ui.shared")?.when).toBeUndefined();
+        expect(param(descriptor, file, "ui.kind")?.when).toBeUndefined();
+    });
+
+    it("ne restreint rien quand le discriminant n'est pas requis", () => {
+        const optional = {
+            type: "object",
+            properties: {
+                ui: {
+                    type: "object",
+                    properties: {
+                        kind: { type: "string", enum: ["a", "b"] },
+                        onlyA: { type: "string" },
+                    },
+                    allOf: [
+                        {
+                            if: { properties: { kind: { const: "b" } } },
+                            then: { properties: { onlyA: false } },
+                        },
+                    ],
+                },
+            },
+        };
+        const { descriptor } = buildDescriptor(
+            sources({
+                schemas: { "ui.schema.json": optional },
+                records: [row("B3", "ui.json", "ui.onlyA", "string")],
+            })
+        );
+        expect(param(descriptor, "config/core/ui.json", "ui.onlyA")?.when).toBeUndefined();
     });
 
     it("range une ligne de `geoleaf.config.json` hors profil, sans champ", () => {

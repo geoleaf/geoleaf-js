@@ -153,3 +153,10 @@ export {
     type ResolvedStyleClasses,
     type StyleClassesResolver,
 } from "./style-classes-slot.js";
+
+// The last resolution of a style's `proportional` block (core 3.27.0) — re-exported for the
+// same reason as the classes above: the legend draws the circles on the scale the layer was
+// resolved on (the largest value loaded), which its style document does not carry, and it cannot
+// import deep under `kernel/**`. `recordResolvedProportional` stays out: its only caller is in
+// `kernel/`.
+export { resolvedProportional } from "./proportional-slot.js";

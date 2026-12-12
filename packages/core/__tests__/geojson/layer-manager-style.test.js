@@ -64,6 +64,21 @@ describe("geojson/layers/style", () => {
             expect(setLayerStyle).toHaveBeenCalled();
         });
 
+        it("follows the sub-layers a style adds or removes (proportional symbols)", () => {
+            let ids = ["lyr5-fill", "lyr5-proportional"];
+            state.adapter = {
+                setLayerStyle: vi.fn(),
+                getLayerRegistry: () => ({ getSubLayerIds: () => ids }),
+            };
+            const layerData = { layer: null, config: {}, _maplibreSubLayerIds: ["lyr5-fill"] };
+            state.layers.set("lyr5", layerData);
+            LayerManagerStyle.setLayerStyle("lyr5", { style: {} });
+            expect(layerData._maplibreSubLayerIds).toEqual(["lyr5-fill", "lyr5-proportional"]);
+            ids = ["lyr5-fill"];
+            LayerManagerStyle.setLayerStyle("lyr5", { style: {} });
+            expect(layerData._maplibreSubLayerIds).toEqual(["lyr5-fill"]);
+        });
+
         it("returns false when adapter has no setLayerStyle method", () => {
             state.adapter = {}; // adapter without setLayerStyle
             state.layers.set("lyr4", { layer: null, config: {} });

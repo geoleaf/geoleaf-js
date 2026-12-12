@@ -4,6 +4,11 @@
 // the labels (core), the measure plugin, the COG plugin, and the editor's drawing engine
 // (terra-draw).
 //
+// ⚠️ Since COG 2.0.0, on the GeoLeaf map of a core holding image layers, the COG image is a raster
+// layer of the map — inside the registry, under `gl-src-<id>` and `gl-<id>-raster`. It stays
+// measured here: the outcome the spec guards is the same, by the registry instead of a
+// declaration. The declared path (a core without image layers) is held by the plugin's tests.
+//
 // 🛑 THE DEFECT. `setStyle(next, { transformStyle })` carries into the incoming style what the
 // adapter OWNS — its registered layers, the POI clusters, the sentinel. Every other layer was
 // erased by the diff, and nothing brought it back:
@@ -282,8 +287,8 @@ test("un changement de style garde les étiquettes, la mesure, le COG et le trac
     );
 
     const ids = {
-        layers: [LABEL_LAYER, ...MEASURE.layers, COG_ID, ...drawLayers],
-        sources: [...MEASURE.sources, COG_ID, ...drawSources],
+        layers: [LABEL_LAYER, ...MEASURE.layers, `gl-${COG_ID}-raster`, ...drawLayers],
+        sources: [...MEASURE.sources, `gl-src-${COG_ID}`, ...drawSources],
     };
     const before = await survey(page, ids);
     expect(before.missingLayers, "absentes AVANT la bascule : la spec ne mesure rien").toEqual([]);

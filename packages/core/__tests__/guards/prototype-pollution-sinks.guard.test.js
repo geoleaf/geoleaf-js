@@ -89,6 +89,10 @@ const EXPECTED_SINK_FILES = [
     // read off every feature's `properties`: an unsafe name is refused, and an inherited
     // property is never read as the field's value.
     "capabilities/join/classes-entry.ts",
+    // A style's `proportional` block names the field the circles are sized by, read off every
+    // feature's `properties` to find the largest value: an unsafe name is refused, and an
+    // inherited property is never read as the field's value.
+    "kernel/geojson/loader/style-proportional.ts",
 ];
 
 function walkTs(dir, out = []) {

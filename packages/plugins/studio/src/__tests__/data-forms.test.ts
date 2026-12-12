@@ -217,6 +217,18 @@ describe("the Data tab — the current source and the drop zone", () => {
             { data: { vectorTiles: { enabled: true, tilesUrl: "https://t.example.org/{z}" } } },
             "https://t.example.org/{z}",
         ],
+        [
+            { data: { raster: { kind: "wms", url: "https://example.org/wms", layers: "a" } } },
+            "https://example.org/wms",
+        ],
+        [
+            { data: { raster: { kind: "wmts", getCapabilitiesUrl: "https://example.org/caps" } } },
+            "https://example.org/caps",
+        ],
+        [
+            { data: { raster: { kind: "xyz", tiles: ["https://a.example.org/{z}/{x}/{y}.png"] } } },
+            "https://a.example.org/{z}/{x}/{y}.png",
+        ],
     ])("names where %o reads, a key masked", (config, shown) => {
         const { panel } = render(view(config as JsonObject));
         expect(panel.querySelector(".gl-studio-source code")?.textContent).toBe(shown);

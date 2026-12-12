@@ -37,10 +37,11 @@ import registry from "./scripts/lib/packages.cjs";
  * ⚠️ `ignoreDependencies: ["@geoleaf/core"]` holds ONLY for plugins that declare
  * the core as a dependency without importing anything from it — they reach it
  * through the `window.GeoLeaf` global, which knip cannot link to the package.
- * The 7 plugins that now import a published type (`GeoLeafRawEventMap`) no
- * longer need it and remove it explicitly below: `check-dead-code.cjs` fails on
+ * The plugins that import a published type of the core (an event map, mostly)
+ * no longer need it and remove it explicitly below: `check-dead-code.cjs` fails on
  * a config entry that no longer matches, precisely so a suppression does not
- * outlive its motive.
+ * outlive its motive. The toolbar listener moved to `@geoleaf/host-runtime`
+ * took the only core import of five plugins with it — they are back on the base.
  */
 const PLUGIN_BASE = {
     // No `entry`. `src/entry.ts` was declared here until the knip 6 bump (26/07/2026),
@@ -135,7 +136,7 @@ const BY_NAME = {
         ...PLUGIN_BASE,
         ignoreDependencies: ["@geoleaf/core", "topojson-specification"],
     },
-    "@geoleaf-plugins/geocoding": PLUGIN_BASE_IMPORTS_CORE,
+    "@geoleaf-plugins/geocoding": PLUGIN_BASE,
     // `happy-dom` removed at the knip 6 bump: the exemption no longer matched
     // anything. Useful irony — knip is what DETECTED this undeclared dependency
     // in the first place (cf. the 07-22 CHANGELOG), and knip is what now flags
@@ -148,9 +149,9 @@ const BY_NAME = {
     // anything (blocking hint). Its namesakes on `addpoi`, `print` and `table`
     // still match — so this is not a global knip change, it is measure's test
     // perimeter that moved.
-    "@geoleaf-plugins/measure": PLUGIN_WITH_API_IMPORTS_CORE,
+    "@geoleaf-plugins/measure": PLUGIN_WITH_API,
     "@geoleaf-plugins/print": {
-        ...PLUGIN_WITH_API_IMPORTS_CORE,
+        ...PLUGIN_WITH_API,
         ignore: ["**/__tests__/**"],
     },
     // `ignoreDependencies: ["geojson"]` removed on 2026-08-10: it silenced a
@@ -177,10 +178,16 @@ const BY_NAME = {
         ignoreDependencies: ["@geoleaf/core"],
     },
     "@geoleaf-plugins/position-share": PLUGIN_WITH_API,
-    "@geoleaf-plugins/isochrone": PLUGIN_WITH_API_IMPORTS_CORE,
+    "@geoleaf-plugins/isochrone": PLUGIN_WITH_API,
+    // No dictionaries: no user-facing text — `lang/*.ts` would match nothing.
+    "@geoleaf-plugins/spatial-join": {
+        entry: ["src/public-api.ts"],
+        project: ["src/**/*.ts"],
+        ignoreDependencies: ["@geoleaf/core"],
+    },
     // The studio's build plugin is a root of its own: it compiles the profile schemas with ajv.
     "@geoleaf-plugins/studio": {
-        ...PLUGIN_WITH_API_IMPORTS_CORE,
+        ...PLUGIN_WITH_API,
         entry: [...PLUGIN_WITH_API.entry, "tools/validators.mjs"],
         project: ["src/**/*.ts", "tools/**/*.mjs"],
     },

@@ -22,6 +22,7 @@ import { coreConfigGet } from "../config-seam.js";
 import { parseDataOrigins, prefetchVerdict, pullVerdict } from "../data-origins.js";
 import { CacheStorage } from "./storage.js";
 import { CacheCalculator } from "./calculator.js";
+import { enumerateRasterLayerTiles } from "./raster-layer-tiles.js";
 import { StyleResolver, type ResolverZone } from "./style-resolver.js";
 
 interface CacheResource {
@@ -463,10 +464,12 @@ const ResourceEnumerator = {
             // equivalent to its absence. Hoisted out of the pushes to avoid adding
             // three branches to this method's complexity (ESLint ceiling: 20).
             const layerIdPart = layer.id !== undefined ? { layerId: layer.id } : {};
+            // The layer's config, read below by the raster tiles: inline, or fetched.
+            let layerConfig: unknown = layer.inlineConfig;
 
             // If the layer has a configFile, load it to obtain the dataFile
             if (layer.configFile) {
-                await this._addConfigFileResources(
+                layerConfig = await this._addConfigFileResources(
                     resources,
                     layer,
                     profileId,
@@ -534,7 +537,36 @@ const ResourceEnumerator = {
                 Log.info(`[ResourceEnumerator] Layer ${layer.id}: ${tiles.length} tiles`);
                 resources.push(...tiles);
             }
+            await this._addRasterLayerTiles(resources, layerConfig, layer.id, selection, trace);
         }
+    },
+
+    /**
+     * Pushes the tiles of a raster layer whose `data.raster` sets `offline: true` — only those of
+     * an origin that allows the preparation, and only when the preparation asks for tiles.
+     *
+     * @param resources - The resource accumulator.
+     * @param layerConfig - The layer's config, inline or fetched; `undefined` when unreadable.
+     * @param layerId - Layer identifier, for the trace and the log.
+     * @param selection - The user's selection; tiles are left out unless it asks for them.
+     * @param trace - The preparation trace.
+     */
+    async _addRasterLayerTiles(
+        resources: CacheResource[],
+        layerConfig: unknown,
+        layerId: string | undefined,
+        selection: LayerSelection | null,
+        trace?: TilePreparationTrace
+    ): Promise<void> {
+        if (!_tilesRequested(selection)) return;
+        const tiles = _keepPrefetchable(
+            await enumerateRasterLayerTiles(layerConfig, layerId, trace),
+            `layer ${layerId}`,
+            trace
+        );
+        if (tiles.length === 0) return;
+        Log.info(`[ResourceEnumerator] Raster layer ${layerId}: ${tiles.length} tiles`);
+        resources.push(...tiles);
     },
 
     /**
@@ -551,6 +583,7 @@ const ResourceEnumerator = {
      * @param basePath - Profiles URL base, the caller's convention.
      * @param layerIdPart - `{layerId}` object part, or empty.
      * @param trace - The preparation trace, completed with the option lists refused.
+     * @returns The layer's config as fetched, for the raster tiles; `undefined` when unreadable.
      * @private
      */
     async _addConfigFileResources(
@@ -560,8 +593,8 @@ const ResourceEnumerator = {
         basePath: string,
         layerIdPart: { layerId?: string },
         trace?: TilePreparationTrace
-    ): Promise<void> {
-        if (!layer.configFile) return;
+    ): Promise<unknown> {
+        if (!layer.configFile) return undefined;
 
         const configUrl = `${basePath}/${profileId}/${layer.configFile}`;
 
@@ -642,12 +675,14 @@ const ResourceEnumerator = {
                         layerIdPart
                     );
                 }
+                return layerConfig;
             }
         } catch (error) {
             Log.warn(
                 `[ResourceEnumerator] Failed to load config for ${layer.id}: ${(error as Error).message}`
             );
         }
+        return undefined;
     },
 
     /**

@@ -225,7 +225,7 @@ export const GeocodingRegistry = {
 
     /**
      * Toggles the floating pill on mobile and focuses the input when revealing.
-     * Invoked by the toolbar `geoleaf:toolbar:action` handler (action `"geocoding"`).
+     * Invoked by the plugin's toolbar handler (`onToolbarAction`, action `"geocoding"`).
      * No-op until the control is mounted (map ready + `enabled`).
      *
      * @param button - Optional toolbar button element to sync active state with.

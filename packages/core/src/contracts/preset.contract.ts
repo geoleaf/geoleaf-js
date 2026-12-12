@@ -86,11 +86,13 @@ export interface CapabilityInstaller {
     /**
      * Factory for the capability's lifecycle module (`ICoreModule`).
      *
-     * **Absent** for the four *pull-based* capabilities — they answer when asked and
+     * **Absent** for the five *pull-based* capabilities — they answer when asked and
      * subscribe to nothing, so there is no lifecycle to drive:
      *   - `cluster` — pure resolvers queried on demand ;
      *   - `join` — fills the kernel's layer-data enricher slot, which the GeoJSON loader calls
      *     for each layer that declares a `join` ;
+     *   - `raster-layer` — publishes the `_RasterLayer` seam; the GeoJSON loader reads it back
+     *     lazily through `_loaderDeps.getRasterLayer()` for each layer declaring `data.raster` ;
      *   - `taxonomy` — supplies paint expressions and symbol ids to whoever asks ;
      *   - `vector-tiles` — publishes the `_VectorTiles` seam; the GeoJSON loader reads it
      *     back lazily through `_loaderDeps.getVectorTiles()`.

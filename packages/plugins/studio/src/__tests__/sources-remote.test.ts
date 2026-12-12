@@ -127,6 +127,38 @@ describe("probeSource — the connection test names the cause", () => {
         ]);
     });
 
+    it("asks a raster template for its first tile, an image for itself, a service for nothing", async () => {
+        const fetch = vi.fn(() => Promise.resolve(answer(200, { "content-type": "image/png" })));
+        const env = { fetch, events: null };
+        await probeSource(
+            {
+                kind: "raster",
+                raster: {
+                    kind: "xyz",
+                    url: "https://{s}.example.org/{z}/{x}/{y}.png",
+                    subdomains: "bc",
+                },
+            },
+            env
+        );
+        await probeSource(
+            { kind: "raster", raster: { kind: "image", url: "https://example.org/plan.png" } },
+            env
+        );
+        const wms = await probeSource(
+            {
+                kind: "raster",
+                raster: { kind: "wms", url: "https://example.org/wms", layers: "a" },
+            },
+            env
+        );
+        expect(fetch.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+            "https://b.example.org/0/0/0.png",
+            "https://example.org/plan.png",
+        ]);
+        expect(wms.notice.key).toBe("studio.probe.untestable");
+    });
+
     it("names an HTTP error by its status", async () => {
         const fetch = () => Promise.resolve(answer(403));
         expect(await probeSource(geojson, { fetch, events: null })).toEqual({

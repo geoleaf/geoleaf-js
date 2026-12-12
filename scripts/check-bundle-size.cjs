@@ -140,9 +140,13 @@ const SOURCEMAP_WARN_GZ_KB = 900; // SOFT — warning only, never fails
 //   - `classes-entry` — class breaks for graduated styles (quantiles, natural breaks, equal
 //     intervals) and their rules; never loads the join engine. Measured at 2.6 KB gz on
 //     08/12/2026; budget decided the same day.
+//   - `interior-point` — the pole of inaccessibility of a shape (`polylabel` and its queue),
+//     loaded by a map that draws proportional symbols on polygons. Measured at 2.3 KB gz on
+//     11/12/2026; budget set the same day on the `classes-entry` pattern.
 const LAZY_CHUNK_BUDGETS_GZ_KB = {
     "join-engine-entry": { warn: 12, fail: 14 },
     "classes-entry": { warn: 3, fail: 4 },
+    "interior-point": { warn: 3, fail: 4 },
 };
 
 const ROOT = path.resolve(__dirname, "..");
@@ -483,6 +487,10 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // its own (`navigator.geolocation` watch), the emitter's status and its event, and the checks
     // of five profile keys — the fail fired. `ceil(×1.15)` and `ceil(×1.30)` render 9 and 10.
     "position-share": { boot: { warn: 9, fail: 10 }, total: { warn: 9, fail: 10 } }, // 7.6
+    // spatial-join: zero npm deps — the point-in-polygon engine is a uniform grid of the points
+    // written in the plugin (measured against a k-d tree of the points: faster, and 1.9 KB gz
+    // lighter). Anchored the day it landed, at its measure: `ceil(×1.15)` and `ceil(×1.30)`.
+    "spatial-join": { boot: { warn: 5, fail: 6 }, total: { warn: 5, fail: 6 } }, // 4.3
 };
 // Plugins to scan — derived from package.json#workspaces, not typed
 // out. The BUDGETS above stay hand-written on purpose: they are data (a measured

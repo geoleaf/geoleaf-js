@@ -23,7 +23,13 @@
 "use strict";
 
 const { parseStated, canon } = require("./config-defaults-read.cjs");
-const { splitKey, locate, refuses, elementKeys } = require("./studio-descriptor-schema.cjs");
+const {
+    splitKey,
+    locate,
+    refuses,
+    elementKeys,
+    whenOf,
+} = require("./studio-descriptor-schema.cjs");
 
 /**
  * @typedef {import("./config-inventory-read.cjs").InventoryRecord} InventoryRecord
@@ -39,7 +45,7 @@ const { splitKey, locate, refuses, elementKeys } = require("./studio-descriptor-
  * }} DescriptorSources
  * @typedef {{ key: string, type: string, widget: string, default?: unknown, enum?: unknown[],
  *   min?: number, max?: number, collection?: string, help: string, status: string,
- *   live?: true, advanced?: true }} Param
+ *   when?: Record<string, unknown[]>, live?: true, advanced?: true }} Param
  * @typedef {{ target: string, schema?: string } | { module: string } | { outside: string }} Place
  */
 
@@ -231,6 +237,11 @@ function buildParam(r, place, src, errors) {
     if (at?.min !== undefined) p.min = at.min;
     if (at?.max !== undefined) p.max = at.max;
     if (at?.collection) p.collection = at.collection;
+    // The values of its object's discriminant under which the schema accepts the key: a form
+    // shows it only then, rather than offer a key the profile could not carry.
+    const when =
+        "target" in place ? whenOf(src.schemas[TARGETS[place.target]], splitKey(key)) : null;
+    if (when) p.when = when;
     return p;
 }
 
