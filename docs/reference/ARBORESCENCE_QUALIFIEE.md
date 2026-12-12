@@ -30,7 +30,7 @@ awk -F'|' '$5 ~ /déplacer/ {print $1, $6}' ARBORESCENCE_QUALIFIEE.md
 | Packages | 24 |
 | Répertoires | 223 |
 | Fichiers | **1558** — 1281 `.ts` · 67 `.css` · 210 `scripts/` |
-| Lignes de code | 324 625 |
+| Lignes de code | 324 632 |
 | Artefacts qualifiés | **1781 / 1781** (100.0 %) |
 
 | Verdict | Artefacts |
@@ -2981,7 +2981,7 @@ Outillage du dépôt : 62 exécutables à la racine et 8 modules partagés sous 
 ├── probe-tile-cache-trim.mjs           |  214 |  ok |  ok | justifié  | (en-tête absent — fichier de données ou baril)
 ├── probe-typedoc-surface.mjs           |  321 |  ok |  ok | justifié  | Sonde de la surface que TypeDoc rendrait s'il était élargi (expand +…
 ├── publish-one.cjs                     |  142 |  ok |  ok | justifié  | (en-tête absent — fichier de données ou baril)
-├── publish-plugins.cjs                 |  237 |  ok |  ok | justifié  | Publie sur npm la liste de plugins retenue par politique, identifiés par…
+├── publish-plugins.cjs                 |  244 |  ok |  ok | justifié  | Publie sur npm la liste de plugins retenue par politique, identifiés par…
 ├── purge-dist.cjs                      |   62 |  ok |  ok | justifié  | (en-tête absent — fichier de données ou baril)
 ├── purge-turbo-cache.cjs               |  309 |  ok |  ok | justifié  | Ramène `.turbo/cache` sous un budget de taille — le seul critère qui…
 ├── push-check.cjs                      |  217 |  ok |  ok | justifié  | Décide ce qu'un push vers le dépôt d'atelier doit passer : `ci:local`…

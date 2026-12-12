@@ -86,6 +86,12 @@ const { alreadyPublished } = require("./lib/npm-registry.cjs");
 // trusted publisher can precede the first one. The hand publication needs a terminal: npm
 // offers the security-key link only when stdin and stdout are TTYs, and otherwise fails in
 // `EOTP` asking for a code a security-key account cannot give (`script -q -c` provides one).
+//
+// ✅ **FIFTH WIDENING, 2026-12-12 — Mattieu's decision.** `spatial-join` joins, **17 to 18**,
+// in the same order: `spatial-join@1.0.0` published by hand through `publish-one.cjs`
+// (`dist.attestations: null`), its trusted publisher declared next, and only then this line.
+// The workflow published the core and twelve plugins the same day without it: a name on this
+// list with no trusted publisher would have died in `E404` mid-run, after the core.
 const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/cog",
     "@geoleaf-plugins/connector",
@@ -101,6 +107,7 @@ const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/print",
     "@geoleaf-plugins/realtime-layer",
     "@geoleaf-plugins/routing",
+    "@geoleaf-plugins/spatial-join",
     "@geoleaf-plugins/studio",
     "@geoleaf-plugins/table",
     "@geoleaf-plugins/websocket",

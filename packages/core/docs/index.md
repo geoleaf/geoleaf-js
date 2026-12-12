@@ -31,20 +31,34 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.26.2 <Badge type="tip" text="2026-12-10" />
+## Release v3.27.0 <Badge type="tip" text="2026-12-12" />
 
-A patch release of `@geoleaf/core`. Its subject is a joined layer written through the API, and
-every default is unchanged.
+A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 1.1.0,
+`@geoleaf-plugins/cog` 2.0.0, the first release of `@geoleaf-plugins/spatial-join` 1.0.0 and
+nine plugins in patch. Every default is unchanged.
 
 **Highlights:**
 
-- **Fixed** — `GeoLeaf.Layers.setData`, `mergeFeatures` and `addFeature` keep a layer's joined
-  fields: the features written through the API reach the map joined, and a style by classes on a
-  joined field draws them with the right rule. The three members stay synchronous.
-- **Fixed** — `@geoleaf-plugins/connector` 1.7.2, published the same day: on a touch screen, the
-  sign-in buttons no longer keep the hover tint.
+- **Added** — raster layers: XYZ tiles, WMS, WMTS or an image placed by its corners, declared in
+  a layer's `data.raster` block and drawn at their rank among the data layers, with their row in
+  the layer manager, an opacity slider, themes, legend and offline tiles.
+- **Added** — proportional symbols: a style's `proportional` block sizes a circle by a field, set
+  inside the polygon, with a legend of nested circles.
+- **Added** — a correspondence table in `join.recode`, for codes of another vintage, counted by
+  the join report. `GeoLeaf.Layers.restyle(layerId)` computes a graduated style again.
+- **Added** — `@geoleaf-plugins/spatial-join` 1.0.0 counts and aggregates, in a worker, the
+  points of one layer by polygon of another. `@geoleaf-plugins/studio` 1.1.0 imports a QGIS
+  style and makes a raster layer.
+- **Breaking** — `@geoleaf-plugins/cog` 2.0.0: on the map the core drives, a GeoTIFF becomes a
+  layer of the map, and its engine ids are the core's; a host that painted `handle.id` uses
+  `handle.update()`.
+- **Fixed** — a style change re-pushes the layer's native zoom range.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.26.2 (2026-12-10) — a patch release of `@geoleaf/core`: `GeoLeaf.Layers.setData`,
+`mergeFeatures` and `addFeature` keep a layer's joined fields; published with
+`@geoleaf-plugins/connector` 1.7.2.
 
 Release v3.26.1 (2026-12-10) — a patch release of `@geoleaf/core`, published with the first
 release of `@geoleaf-plugins/studio` 1.0.0, a profile editor that runs inside the application,
