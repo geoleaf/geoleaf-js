@@ -1,0 +1,12 @@
+{
+    "_comment": "modules.spatial-join — read by @geoleaf-plugins/spatial-join (README: its keys). Counts the accommodations of each department, written on the departments as they load and again after any write of either layer. The style `hebergements` of `departements` reads the count.",
+    "enabled": true,
+    "joins": [
+        {
+            "id": "hebergements-par-departement",
+            "points": "hebergements",
+            "contours": "departements",
+            "aggregates": [{ "op": "count", "as": "nb_hebergements" }]
+        }
+    ]
+}

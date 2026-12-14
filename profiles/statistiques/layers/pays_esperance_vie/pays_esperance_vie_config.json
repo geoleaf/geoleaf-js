@@ -1,0 +1,105 @@
+{
+    "id": "pays_esperance_vie",
+    "label": "Espérance de vie (2023)",
+    "zIndex": 50,
+    "geometry": "polygon",
+    "interactiveShape": true,
+    "data": {
+        "directory": "data",
+        "file": "pays_esperance_vie.geojson"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/statistiques/layers/pays_esperance_vie/data/esperance_vie.csv",
+            "format": "csv",
+            "delimiter": ","
+        },
+        "on": {
+            "feature": "ADM0_A3",
+            "table": "code"
+        },
+        "where": {
+            "year": "2023"
+        },
+        "keys": {
+            "table": {
+                "stripPrefix": ["OWID_"]
+            }
+        },
+        "fields": {
+            "esperance_vie": {
+                "column": "life_expectancy_0",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "quantiles.json",
+        "available": [
+            {
+                "id": "quantiles",
+                "label": "Quantiles",
+                "file": "quantiles.json"
+            },
+            {
+                "id": "seuils-naturels",
+                "label": "Seuils naturels",
+                "file": "seuils-naturels.json"
+            },
+            {
+                "id": "intervalles-egaux",
+                "label": "Intervalles égaux",
+                "file": "intervalles-egaux.json"
+            }
+        ]
+    },
+    "attributes": {
+        "titleField": "properties.NAME_FR",
+        "fields": [
+            {
+                "field": "properties.NAME_FR",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.esperance_vie",
+                "label": "Espérance de vie (ans)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "emptyText": "Pas de donnée",
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.NAME_FR",
+                "label": "Pays",
+                "sortable": true
+            },
+            {
+                "field": "properties.esperance_vie",
+                "label": "Espérance de vie (ans)",
+                "sortable": true,
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.esperance_vie",
+            "order": "desc"
+        }
+    }
+}

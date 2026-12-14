@@ -1,0 +1,32 @@
+{
+    "ui": {
+        "theme": "light",
+        "language": "fr",
+        "showBaseLayerControls": false,
+        "showLayerManager": true
+    },
+    "layerManagerConfig": {
+        "title": "Couches",
+        "collapsedByDefault": false,
+        "sections": [
+            {
+                "id": "data-monde",
+                "label": "Monde",
+                "order": 1,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-france",
+                "label": "France",
+                "order": 2,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "basemap",
+                "label": "Fond de carte",
+                "order": 3,
+                "collapsedByDefault": true
+            }
+        ]
+    }
+}

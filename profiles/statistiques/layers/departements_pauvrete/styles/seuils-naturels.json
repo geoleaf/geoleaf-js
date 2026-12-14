@@ -1,0 +1,21 @@
+{
+    "id": "seuils-naturels",
+    "label": "Seuils naturels",
+    "description": "Taux de pauvreté (%), 2023 — Insee, Filosofi",
+    "style": {
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.5
+    },
+    "classes": {
+        "field": "taux_pauvrete",
+        "method": "jenks",
+        "count": 4,
+        "colors": ["#fdd49e", "#fc8d59", "#d7301f", "#7f0000"],
+        "decimals": 1
+    },
+    "legend": {
+        "label": "Taux de pauvreté (%), 2023 — Insee, Filosofi"
+    }
+}

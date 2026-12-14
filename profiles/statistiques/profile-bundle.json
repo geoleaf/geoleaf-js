@@ -1,0 +1,816 @@
+{
+  "_bundleVersion": "1.0",
+  "_profileId": "statistiques",
+  "themes": {
+    "defaultTheme": "monde",
+    "config": {
+      "primaryThemes": {
+        "enabled": true,
+        "position": "top-map"
+      },
+      "secondaryThemes": {
+        "enabled": false
+      }
+    },
+    "themes": [
+      {
+        "id": "monde",
+        "label": "Monde",
+        "type": "primary",
+        "description": "Espérance de vie à la naissance par pays",
+        "icon": "🌍",
+        "layers": [
+          {
+            "id": "pays_esperance_vie",
+            "visible": true,
+            "style": "quantiles"
+          },
+          {
+            "id": "departements_pauvrete",
+            "visible": false,
+            "style": "quantiles"
+          },
+          {
+            "id": "relief_estompage",
+            "visible": false
+          },
+          {
+            "id": "departements_population",
+            "visible": false,
+            "style": "effectif"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              -55,
+              -170
+            ],
+            [
+              75,
+              175
+            ]
+          ]
+        }
+      },
+      {
+        "id": "france",
+        "label": "France",
+        "type": "primary",
+        "description": "Taux de pauvreté par département",
+        "icon": "🇫🇷",
+        "layers": [
+          {
+            "id": "pays_esperance_vie",
+            "visible": false,
+            "style": "quantiles"
+          },
+          {
+            "id": "departements_pauvrete",
+            "visible": true,
+            "style": "quantiles"
+          },
+          {
+            "id": "relief_estompage",
+            "visible": true
+          },
+          {
+            "id": "departements_population",
+            "visible": false,
+            "style": "effectif"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              41.2,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        }
+      },
+      {
+        "id": "population",
+        "label": "Population",
+        "type": "primary",
+        "description": "Population par département, en cercles proportionnels",
+        "icon": "👥",
+        "layers": [
+          {
+            "id": "pays_esperance_vie",
+            "visible": false,
+            "style": "quantiles"
+          },
+          {
+            "id": "departements_pauvrete",
+            "visible": false,
+            "style": "quantiles"
+          },
+          {
+            "id": "relief_estompage",
+            "visible": true
+          },
+          {
+            "id": "departements_population",
+            "visible": true,
+            "style": "effectif"
+          }
+        ],
+        "view": {
+          "bounds": [
+            [
+              41.2,
+              -5.3
+            ],
+            [
+              51.2,
+              9.7
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "basemaps": {
+    "basemaps": {
+      "gris-clair": {
+        "id": "gris-clair",
+        "label": "Gris clair",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Esri, DeLorme, NAVTEQ",
+        "minZoom": 0,
+        "maxZoom": 16,
+        "defaultBasemap": true,
+        "offline": false
+      },
+      "street": {
+        "id": "street",
+        "label": "Street",
+        "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        "attribution": "Tiles © Esri — Source: Esri, DeLorme, NAVTEQ",
+        "minZoom": 0,
+        "maxZoom": 16,
+        "offline": false
+      }
+    }
+  },
+  "ui": {
+    "ui": {
+      "theme": "light",
+      "language": "fr",
+      "showBaseLayerControls": false,
+      "showLayerManager": true
+    },
+    "layerManagerConfig": {
+      "title": "Couches",
+      "collapsedByDefault": false,
+      "sections": [
+        {
+          "id": "data-monde",
+          "label": "Monde",
+          "order": 1,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "data-france",
+          "label": "France",
+          "order": 2,
+          "collapsedByDefault": false
+        },
+        {
+          "id": "basemap",
+          "label": "Fond de carte",
+          "order": 3,
+          "collapsedByDefault": true
+        }
+      ]
+    }
+  },
+  "features": {},
+  "modules": {
+    "table": {
+      "showButton": true
+    },
+    "theme-selector": {
+      "enabled": true
+    },
+    "legend": {
+      "enabled": true
+    },
+    "feature-info": {
+      "enabled": true
+    },
+    "filter": {
+      "enabled": true,
+      "title": "Filtrer",
+      "fields": [
+        {
+          "id": "searchText",
+          "kind": "text",
+          "label": "Recherche",
+          "placeholder": "Pays, département…",
+          "searchFields": [
+            "properties.NAME_FR",
+            "properties.nom_officiel"
+          ]
+        },
+        {
+          "id": "esperanceVie",
+          "kind": "range",
+          "label": "Espérance de vie (ans)",
+          "field": "properties.esperance_vie",
+          "min": 50,
+          "max": 90,
+          "step": 1,
+          "bounds": "both",
+          "layers": [
+            "pays_esperance_vie"
+          ]
+        },
+        {
+          "id": "tauxPauvrete",
+          "kind": "range",
+          "label": "Taux de pauvreté (%)",
+          "field": "properties.taux_pauvrete",
+          "min": 5,
+          "max": 40,
+          "step": 1,
+          "bounds": "both",
+          "layers": [
+            "departements_pauvrete"
+          ]
+        },
+        {
+          "id": "population",
+          "kind": "range",
+          "label": "Population",
+          "field": "properties.population",
+          "min": 0,
+          "max": 2700000,
+          "step": 50000,
+          "bounds": "both",
+          "layers": [
+            "departements_population"
+          ]
+        }
+      ],
+      "actions": {
+        "applyLabel": "Appliquer",
+        "resetLabel": "Réinitialiser"
+      }
+    }
+  },
+  "layersFile": {
+    "layers": [
+      {
+        "id": "pays_esperance_vie",
+        "configFile": "layers/pays_esperance_vie/pays_esperance_vie_config.json",
+        "layerManagerId": "data-monde"
+      },
+      {
+        "id": "departements_pauvrete",
+        "configFile": "layers/departements_pauvrete/departements_pauvrete_config.json",
+        "layerManagerId": "data-france"
+      },
+      {
+        "id": "relief_estompage",
+        "configFile": "layers/relief_estompage/relief_estompage_config.json",
+        "layerManagerId": "data-france"
+      },
+      {
+        "id": "departements_population",
+        "configFile": "layers/departements_population/departements_population_config.json",
+        "layerManagerId": "data-france"
+      }
+    ]
+  },
+  "layerConfigs": {
+    "pays_esperance_vie": {
+      "id": "pays_esperance_vie",
+      "label": "Espérance de vie (2023)",
+      "zIndex": 50,
+      "geometry": "polygon",
+      "interactiveShape": true,
+      "data": {
+        "directory": "data",
+        "file": "pays_esperance_vie.geojson"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/statistiques/layers/pays_esperance_vie/data/esperance_vie.csv",
+          "format": "csv",
+          "delimiter": ","
+        },
+        "on": {
+          "feature": "ADM0_A3",
+          "table": "code"
+        },
+        "where": {
+          "year": "2023"
+        },
+        "keys": {
+          "table": {
+            "stripPrefix": [
+              "OWID_"
+            ]
+          }
+        },
+        "fields": {
+          "esperance_vie": {
+            "column": "life_expectancy_0",
+            "type": "number",
+            "kind": "rate"
+          }
+        }
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "quantiles.json",
+        "available": [
+          {
+            "id": "quantiles",
+            "label": "Quantiles",
+            "file": "quantiles.json"
+          },
+          {
+            "id": "seuils-naturels",
+            "label": "Seuils naturels",
+            "file": "seuils-naturels.json"
+          },
+          {
+            "id": "intervalles-egaux",
+            "label": "Intervalles égaux",
+            "file": "intervalles-egaux.json"
+          }
+        ]
+      },
+      "attributes": {
+        "titleField": "properties.NAME_FR",
+        "fields": [
+          {
+            "field": "properties.NAME_FR",
+            "label": "Pays",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ]
+            }
+          },
+          {
+            "field": "properties.esperance_vie",
+            "label": "Espérance de vie (ans)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "emptyText": "Pas de donnée",
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.NAME_FR",
+            "label": "Pays",
+            "sortable": true
+          },
+          {
+            "field": "properties.esperance_vie",
+            "label": "Espérance de vie (ans)",
+            "sortable": true,
+            "type": "number"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.esperance_vie",
+          "order": "desc"
+        }
+      }
+    },
+    "departements_pauvrete": {
+      "id": "departements_pauvrete",
+      "label": "Taux de pauvreté (2023)",
+      "zIndex": 60,
+      "geometry": "polygon",
+      "interactiveShape": true,
+      "data": {
+        "directory": "data",
+        "file": "departements_pauvrete.geojson"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/statistiques/layers/departements_pauvrete/data/filosofi_departements.csv",
+          "format": "csv",
+          "delimiter": ";"
+        },
+        "on": {
+          "feature": "code_insee",
+          "table": "GEO"
+        },
+        "where": {
+          "FILOSOFI_MEASURE": "PR_MD60",
+          "TIME_PERIOD": "2023"
+        },
+        "fields": {
+          "taux_pauvrete": {
+            "column": "OBS_VALUE",
+            "type": "number",
+            "kind": "rate"
+          }
+        }
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "quantiles.json",
+        "available": [
+          {
+            "id": "quantiles",
+            "label": "Quantiles",
+            "file": "quantiles.json"
+          },
+          {
+            "id": "seuils-naturels",
+            "label": "Seuils naturels",
+            "file": "seuils-naturels.json"
+          },
+          {
+            "id": "intervalles-egaux",
+            "label": "Intervalles égaux",
+            "file": "intervalles-egaux.json"
+          }
+        ]
+      },
+      "attributes": {
+        "titleField": "properties.nom_officiel",
+        "fields": [
+          {
+            "field": "properties.nom_officiel",
+            "label": "Département",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ]
+            }
+          },
+          {
+            "field": "properties.taux_pauvrete",
+            "label": "Taux de pauvreté (%)",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "emptyText": "Pas de donnée",
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom_officiel",
+            "label": "Département",
+            "sortable": true
+          },
+          {
+            "field": "properties.taux_pauvrete",
+            "label": "Taux de pauvreté (%)",
+            "sortable": true,
+            "type": "number"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.taux_pauvrete",
+          "order": "desc"
+        }
+      }
+    },
+    "relief_estompage": {
+      "id": "relief_estompage",
+      "label": "Relief (estompage)",
+      "zIndex": 61,
+      "data": {
+        "raster": {
+          "kind": "xyz",
+          "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",
+          "opacity": 0.85,
+          "blend": "multiply",
+          "attribution": "Relief — Sources: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR, N Robinson, NCEAS, NLS, OS, NMA, Geodatastyrelsen, Rijkswaterstaat, GSA, Geoland, FEMA, Intermap, and the GIS user community",
+          "maxZoom": 13,
+          "legendUrl": "profiles/statistiques/layers/relief_estompage/legend.svg"
+        }
+      }
+    },
+    "departements_population": {
+      "id": "departements_population",
+      "label": "Population (populations légales)",
+      "zIndex": 62,
+      "geometry": "polygon",
+      "interactiveShape": true,
+      "data": {
+        "_comment": "The département shapes of the neighbouring layer, read where they are: one file, two layers.",
+        "dataUrl": "profiles/statistiques/layers/departements_pauvrete/data/departements_pauvrete.geojson"
+      },
+      "join": {
+        "table": {
+          "url": "profiles/statistiques/layers/departements_population/data/population_departements.csv",
+          "format": "csv",
+          "delimiter": ";"
+        },
+        "on": {
+          "feature": "code_insee",
+          "table": "code"
+        },
+        "fields": {
+          "population": {
+            "column": "population",
+            "type": "number",
+            "kind": "count"
+          }
+        }
+      },
+      "styles": {
+        "directory": "styles",
+        "default": "effectif.json",
+        "available": [
+          {
+            "id": "effectif",
+            "label": "Cercles proportionnels",
+            "file": "effectif.json"
+          }
+        ]
+      },
+      "attributes": {
+        "titleField": "properties.nom_officiel",
+        "fields": [
+          {
+            "field": "properties.nom_officiel",
+            "label": "Département",
+            "primitive": "string",
+            "widget": "text",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ]
+            }
+          },
+          {
+            "field": "properties.population",
+            "label": "Population",
+            "primitive": "number",
+            "widget": "number",
+            "display": {
+              "surfaces": [
+                "tooltip",
+                "popup",
+                "sidepanel"
+              ],
+              "emptyText": "Pas de donnée",
+              "presentation": {
+                "label": true
+              }
+            }
+          }
+        ]
+      },
+      "table": {
+        "enabled": true,
+        "columns": [
+          {
+            "field": "properties.nom_officiel",
+            "label": "Département",
+            "sortable": true
+          },
+          {
+            "field": "properties.population",
+            "label": "Population",
+            "sortable": true,
+            "type": "number"
+          }
+        ],
+        "defaultSort": {
+          "field": "properties.population",
+          "order": "desc"
+        }
+      }
+    }
+  },
+  "layerStyleDocuments": {
+    "departements_pauvrete": {
+      "intervalles-egaux": {
+        "id": "intervalles-egaux",
+        "label": "Intervalles égaux",
+        "description": "Taux de pauvreté (%), 2023 — Insee, Filosofi",
+        "style": {
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.5
+        },
+        "classes": {
+          "field": "taux_pauvrete",
+          "method": "equal",
+          "count": 4,
+          "colors": [
+            "#fdd49e",
+            "#fc8d59",
+            "#d7301f",
+            "#7f0000"
+          ],
+          "decimals": 1
+        },
+        "legend": {
+          "label": "Taux de pauvreté (%), 2023 — Insee, Filosofi"
+        }
+      },
+      "quantiles": {
+        "id": "quantiles",
+        "label": "Quantiles",
+        "description": "Taux de pauvreté (%), 2023 — Insee, Filosofi",
+        "style": {
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.5
+        },
+        "classes": {
+          "field": "taux_pauvrete",
+          "method": "quantile",
+          "count": 4,
+          "colors": [
+            "#fdd49e",
+            "#fc8d59",
+            "#d7301f",
+            "#7f0000"
+          ],
+          "decimals": 1
+        },
+        "legend": {
+          "label": "Taux de pauvreté (%), 2023 — Insee, Filosofi"
+        }
+      },
+      "seuils-naturels": {
+        "id": "seuils-naturels",
+        "label": "Seuils naturels",
+        "description": "Taux de pauvreté (%), 2023 — Insee, Filosofi",
+        "style": {
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.5
+        },
+        "classes": {
+          "field": "taux_pauvrete",
+          "method": "jenks",
+          "count": 4,
+          "colors": [
+            "#fdd49e",
+            "#fc8d59",
+            "#d7301f",
+            "#7f0000"
+          ],
+          "decimals": 1
+        },
+        "legend": {
+          "label": "Taux de pauvreté (%), 2023 — Insee, Filosofi"
+        }
+      }
+    },
+    "departements_population": {
+      "effectif": {
+        "id": "effectif",
+        "label": "Cercles proportionnels",
+        "description": "Population municipale par département — Insee, populations légales",
+        "style": {
+          "fillColor": "#d9d9d9",
+          "fillOpacity": 0.35,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.5
+        },
+        "proportional": {
+          "field": "population",
+          "maxRadius": 34,
+          "minRadius": 3,
+          "fillColor": "#3a6ea5",
+          "fillOpacity": 0.65,
+          "strokeColor": "#ffffff",
+          "strokeWidth": 1
+        }
+      }
+    },
+    "pays_esperance_vie": {
+      "intervalles-egaux": {
+        "id": "intervalles-egaux",
+        "label": "Intervalles égaux",
+        "description": "Espérance de vie à la naissance (ans), 2023 — Our World in Data",
+        "style": {
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.5
+        },
+        "classes": {
+          "field": "esperance_vie",
+          "method": "equal",
+          "count": 5,
+          "colors": [
+            "#fde725",
+            "#5ec962",
+            "#21918c",
+            "#3b528b",
+            "#440154"
+          ],
+          "decimals": 1
+        },
+        "legend": {
+          "label": "Espérance de vie à la naissance (ans), 2023 — Our World in Data"
+        }
+      },
+      "quantiles": {
+        "id": "quantiles",
+        "label": "Quantiles",
+        "description": "Espérance de vie à la naissance (ans), 2023 — Our World in Data",
+        "style": {
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.5
+        },
+        "classes": {
+          "field": "esperance_vie",
+          "method": "quantile",
+          "count": 5,
+          "colors": [
+            "#fde725",
+            "#5ec962",
+            "#21918c",
+            "#3b528b",
+            "#440154"
+          ],
+          "decimals": 1
+        },
+        "legend": {
+          "label": "Espérance de vie à la naissance (ans), 2023 — Our World in Data"
+        }
+      },
+      "seuils-naturels": {
+        "id": "seuils-naturels",
+        "label": "Seuils naturels",
+        "description": "Espérance de vie à la naissance (ans), 2023 — Our World in Data",
+        "style": {
+          "fillOpacity": 0.8,
+          "color": "#ffffff",
+          "opacity": 0.9,
+          "weight": 0.5
+        },
+        "classes": {
+          "field": "esperance_vie",
+          "method": "jenks",
+          "count": 5,
+          "colors": [
+            "#fde725",
+            "#5ec962",
+            "#21918c",
+            "#3b528b",
+            "#440154"
+          ],
+          "decimals": 1
+        },
+        "legend": {
+          "label": "Espérance de vie à la naissance (ans), 2023 — Our World in Data"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+    "layers": [
+        {
+            "id": "pays_esperance_vie",
+            "configFile": "layers/pays_esperance_vie/pays_esperance_vie_config.json",
+            "layerManagerId": "data-monde"
+        },
+        {
+            "id": "departements_pauvrete",
+            "configFile": "layers/departements_pauvrete/departements_pauvrete_config.json",
+            "layerManagerId": "data-france"
+        },
+        {
+            "id": "relief_estompage",
+            "configFile": "layers/relief_estompage/relief_estompage_config.json",
+            "layerManagerId": "data-france"
+        },
+        {
+            "id": "departements_population",
+            "configFile": "layers/departements_population/departements_population_config.json",
+            "layerManagerId": "data-france"
+        }
+    ]
+}

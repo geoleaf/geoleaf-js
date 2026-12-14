@@ -1,0 +1,7 @@
+/*!
+ * @geoleaf-plugins/realtime-layer v1.0.13
+ * © 2026 Mattieu Pottier
+ * Released under the MIT License
+ * https://geoleaf.dev
+ */
+import{L as m,a as g,m as c}from"./geoleaf-realtime-layer.runtime-CqrrRWTC.js";const f={"realtime-layer.stale.announce":"{layer} : {count} entit\xE9(s) sans mise \xE0 jour r\xE9cente"};const p={"realtime-layer.stale.announce":"{layer}: {count} feature(s) with no recent update"};const y={"realtime-layer.stale.announce":"{layer}: {count} entidad(es) sin actualizaci\xF3n reciente"};const d={"realtime-layer.stale.announce":"{layer}: {count} Objekt(e) ohne aktuelle Aktualisierung"};const T={"realtime-layer.stale.announce":"{layer}: {count} entit\xE0 senza aggiornamento recente"};const w={"realtime-layer.stale.announce":"{layer}: {count} entidade(s) sem atualiza\xE7\xE3o recente"};const i=6e4;c()?.I18n?.registerDict?.("realtime-layer",{fr:f,en:p,es:y,de:d,it:T,pt:w});function _(e){const t=c()?.Config?.getActiveProfile?.()?.layers?.find(a=>a?.id===e)?.label;return typeof t=="string"&&t!==""?t:e}const r=new Map,l=new Map;function u(e,n){const t=m("realtime-layer.stale.announce","{layer}: {count}").replace("{layer}",_(e)).replace("{count}",String(n));r.set(e,Date.now()),g(t,{key:`realtime:stale:${e}`})}function b(e,n){const t=r.get(e),a=Date.now();if(t===void 0||a-t>=i){u(e,n);return}const o=l.get(e);l.set(e,(o??0)+n),o===void 0&&setTimeout(()=>{const s=l.get(e)??0;l.delete(e),s>0&&u(e,s)},i-(a-t))}export{b as sayStale};
