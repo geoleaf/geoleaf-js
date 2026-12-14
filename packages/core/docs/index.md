@@ -31,30 +31,31 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.27.0 <Badge type="tip" text="2026-12-12" />
+## Release v3.28.0 <Badge type="tip" text="2026-12-14" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 1.1.0,
-`@geoleaf-plugins/cog` 2.0.0, the first release of `@geoleaf-plugins/spatial-join` 1.0.0 and
-nine plugins in patch. Every default is unchanged.
+A minor release of `@geoleaf/core`, published with seven plugins in patch. It moves to MapLibre
+GL JS 6.22: the core's peer goes from `^6.0.0` to `^6.22.0`, so a host that installs
+`maplibre-gl` itself installs `maplibre-gl@^6.22.0` before updating.
 
 **Highlights:**
 
-- **Added** — raster layers: XYZ tiles, WMS, WMTS or an image placed by its corners, declared in
-  a layer's `data.raster` block and drawn at their rank among the data layers, with their row in
-  the layer manager, an opacity slider, themes, legend and offline tiles.
-- **Added** — proportional symbols: a style's `proportional` block sizes a circle by a field, set
-  inside the polygon, with a legend of nested circles.
-- **Added** — a correspondence table in `join.recode`, for codes of another vintage, counted by
-  the join report. `GeoLeaf.Layers.restyle(layerId)` computes a graduated style again.
-- **Added** — `@geoleaf-plugins/spatial-join` 1.0.0 counts and aggregates, in a worker, the
-  points of one layer by polygon of another. `@geoleaf-plugins/studio` 1.1.0 imports a QGIS
-  style and makes a raster layer.
-- **Breaking** — `@geoleaf-plugins/cog` 2.0.0: on the map the core drives, a GeoTIFF becomes a
-  layer of the map, and its engine ids are the core's; a host that painted `handle.id` uses
-  `handle.update()`.
-- **Fixed** — a style change re-pushes the layer's native zoom range.
+- **Added** — a sky and its fog declared in the profile (`map.sky`, overridden per basemap),
+  rounded polygon corners (`style.cornerRadius`), labels hidden above a tilt (`label.maxPitch`)
+  and raster blending modes (`data.raster.blend`).
+- **Added** — a Trusted Types policy of the core's own, `geoleaf-core`, and
+  `GeoLeaf.Security.parseXml`; the map credit is rendered by the core.
+- **Fixed** — a basemap switch no longer stays pending behind a tile that never answers; and when
+  the new style itself never arrives, the switch is abandoned after 15 s and the previous basemap
+  is restored.
+- **Fixed** — a feature filtered out keeps no label, and cluster counts ask for a font the
+  basemap serves.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.27.0 (2026-12-12) — a minor release of `@geoleaf/core`: raster layers, proportional
+symbols and `join.recode`; published with `@geoleaf-plugins/studio` 1.1.0,
+`@geoleaf-plugins/cog` 2.0.0 (major), the first release of `@geoleaf-plugins/spatial-join`
+1.0.0 and nine plugins in patch.
 
 Release v3.26.2 (2026-12-10) — a patch release of `@geoleaf/core`: `GeoLeaf.Layers.setData`,
 `mergeFeatures` and `addFeature` keep a layer's joined fields; published with
