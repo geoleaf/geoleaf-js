@@ -24,6 +24,11 @@
  *   A style it diffs (`setStyle` above) leaves the terrain alone;
  * - a lost WebGL context is restored with its terrain: `style.load` fires, nothing was reset.
  *
+ * And of the SKY half (`Style.setSky`, MapLibre 6.22): the sky is the root `sky` of the style, so
+ * a style rebuilt or diffed holds the incoming one. `setSky` throws while a style is being
+ * rebuilt, and compares ONLY the properties it is given to the live ones: when those all match,
+ * nothing is written — a property left out keeps its previous value.
+ *
  * The CAMERA half is driven by hand (`move`, `rest`, `stop`): `jumpTo` and `easeTo` stay spies
  * that move nothing, so a test says exactly which tilt the kernel reads and when a movement ends.
  *
@@ -203,6 +208,16 @@ export function createStyleEngine() {
             return map;
         }),
         getTerrain: vi.fn(() => (terrain ? clone(terrain) : null)),
+        setSky: vi.fn((sky: Record<string, unknown> | undefined) => {
+            if (rebuilding) throw new Error("Style is not done loading.");
+            const live = style.sky as Record<string, unknown> | undefined;
+            if (!sky && !live) return map;
+            const same = sky && live && Object.keys(sky).every((key) => sky[key] === live[key]);
+            if (same) return map;
+            if (sky) style.sky = clone(sky);
+            else delete style.sky;
+            return map;
+        }),
         getPitch: vi.fn(() => pitch),
         getZoom: vi.fn(() => zoom),
         getMaxPitch: vi.fn(() => 60),

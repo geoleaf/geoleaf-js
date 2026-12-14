@@ -4,8 +4,8 @@ title: realtime-layer — les couches qui se mettent à jour toutes seules
 plugin_id: realtime-layer
 package: "@geoleaf-plugins/realtime-layer"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: f59ffa03d
-date: 10 décembre 2026
+verifie_contre: 043132dc7
+date: 12 décembre 2026
 ---
 
 # realtime-layer — les couches qui se mettent à jour toutes seules

@@ -123,9 +123,16 @@ const _LabelRenderer: LabelRendererApi = {
             type: "symbol",
             source: sourceId,
             ...(sourceLayer !== undefined && { "source-layer": sourceLayer }),
+            // The tilt condition lives in the layer's OWN filter. `["pitch"]` is valid only in
+            // a symbol layer's filter, so it can never go through the registry's per-layer filter
+            // owners, which reach the fill, line and circle sub-layers too.
+            ..._buildLabelFilter(style),
             layout: _buildLabelSymbolLayout(labelConfig, style, textFont),
             paint: _buildLabelSymbolPaint(style),
         });
+        // A feature filtered out on the GPU path must lose its label too: the layer's filters
+        // are composed with the tilt bound built above, never substituted for it.
+        mapAdapter.followLayerFilter?.(layerId, labelLayerId);
         // Store a removal function so _clearTooltips() can remove the symbol layer
         tooltipsMap.set(labelLayerId, {
             remove: () => {
@@ -239,6 +246,17 @@ function _buildLabelSymbolLayout(
         // Spreading null is a no-op: a centred label emits exactly the five keys above.
         ..._buildLabelOffsetLayout(style, textSize),
     };
+}
+
+/**
+ * The symbol layer's filter for a style that hides its labels above a tilt: `{ filter }`, or
+ * nothing to spread when the style declares no usable `maxPitch`. The schema bounds it to
+ * 0..85; the guard here covers a configuration that reached the renderer without a schema.
+ */
+function _buildLabelFilter(style: LabelStyleLike): { filter: unknown[] } | null {
+    const maxPitch = style.maxPitch;
+    if (typeof maxPitch !== "number" || !Number.isFinite(maxPitch) || maxPitch < 0) return null;
+    return { filter: ["<=", ["pitch"], maxPitch] };
 }
 
 /** Builds the MapLibre symbol `paint` (text colour/opacity + optional halo) for a label layer. */

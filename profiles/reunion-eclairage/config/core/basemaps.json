@@ -43,6 +43,15 @@
                 "default3D": true,
                 "pitch": 60,
                 "bearing": 0
+            },
+            "sky": {
+                "skyColor": "#1e2a4a",
+                "horizonColor": "#f2a65a",
+                "fogColor": "#c7b6c9",
+                "fogGroundBlend": 0.6,
+                "horizonFogBlend": 0.7,
+                "skyHorizonBlend": 0.6,
+                "atmosphereBlend": 0.8
             }
         },
         "satellite-3d": {
@@ -61,6 +70,15 @@
                 "default3D": true,
                 "pitch": 60,
                 "bearing": 0
+            },
+            "sky": {
+                "skyColor": "#1e2a4a",
+                "horizonColor": "#f2a65a",
+                "fogColor": "#c7b6c9",
+                "fogGroundBlend": 0.6,
+                "horizonFogBlend": 0.7,
+                "skyHorizonBlend": 0.6,
+                "atmosphereBlend": 0.8
             }
         },
         "ign-satellite": {

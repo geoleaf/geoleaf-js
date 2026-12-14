@@ -41,6 +41,20 @@ This table is the minimum required by the **core**, not the policy of the deploy
 
 > **`worker-src 'self' blob:`** — `'self'` is what the workers need: the MapLibre worker is a same-origin `.mjs` module loaded by its URL, and so is GeoLeaf's GeoJSON worker. `blob:` covers the engine's fallback, taken only when MapLibre itself is loaded from another origin than the page (a CDN): it then starts its worker from a blob URL.
 
+### Trusted Types
+
+A page that enforces Trusted Types (`require-trusted-types-for 'script'`) refuses a plain string at the `DOMParser parseFromString` sink. The core parses markup and XML only through its own policy, named **`geoleaf-core`** — a name that does not change between versions. List it in the page's `trusted-types` directive, next to the policies of your own:
+
+```http
+Content-Security-Policy:
+  require-trusted-types-for 'script';
+  trusted-types geoleaf-core default;
+```
+
+- **What the policy covers.** Every `DOMParser` parse of the core: stripping markup to text, the HTML and SVG sanitisers, the profile's icon sprite, WMTS capabilities, the map credit. These parses are inert — a document built by `DOMParser` runs nothing — and the core rebuilds through an allowlist, or reduces to text, whatever it keeps. The policy object is never exposed. The engine's own credit control, which handed each credit to `DOMParser` as a string, is not used: the core renders the credit itself, with the same markup and display rules. The plugins of this repository parse through the core's `GeoLeaf.Security.parseXml` and `GeoLeaf.Security.stripHtml`.
+- **When the name is not listed.** Creating the policy fails, silently: no exception, nothing logged. The core then parses plain strings, as it always did, and the page's `default` policy decides whether they pass.
+- **What it does not cover.** A few other sinks are still reached with plain values: `innerHTML` assignments in some interface components and in the engine's popup, and the URL a worker is started from. A page enforcing Trusted Types keeps a `default` policy for those; with `geoleaf-core` listed, that policy no longer needs to accept the `DOMParser parseFromString` sink.
+
 ---
 
 ## 2. GeoLeaf Core security architecture

@@ -2,7 +2,7 @@
 /**
  * 133 — A RASTER LAYER STACKS BETWEEN VECTOR LAYERS, AND STAYS THERE
  *
- * The `statistiques` demonstration profile declares a WMS layer (`data.raster`) at a rank between
+ * The `statistiques` demonstration profile declares a tiled layer (`data.raster`) at a rank between
  * two vector layers. What only the delivered bundle in a real engine establishes:
  *
  * - the raster sub-layer is drawn between the two layers' sub-layers, under the points of interest;
@@ -12,10 +12,13 @@
  * - the layer manager's slider sets its opacity on the map;
  * - the legend shows the image the layer declares.
  *
- * The WMS server is answered locally (`context.route`): its address is the profile's, the tile is
- * a stub — the subject is where the layer sits, not what the server draws.
+ * The tile server is answered locally (`context.route`): its address is the profile's, the tile is
+ * a stub — the subject is where the layer sits, not what the server draws. The route is laid after
+ * the basemaps' one, which answers the same host: the later route is tried first.
  */
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
@@ -28,13 +31,26 @@ const RASTER = "relief_estompage";
 const BELOW = "departements_pauvrete";
 const ABOVE = "departements_population";
 const RASTER_SUB = `gl-${RASTER}-raster`;
-const WMS_HOST = "data.geopf.fr";
+/** The opacity the profile declares, which the layer manager's slider starts from. */
+const DECLARED_OPACITY = JSON.parse(
+    readFileSync(
+        fileURLToPath(
+            new URL(
+                `../profiles/${PROFILE}/layers/${RASTER}/${RASTER}_config.json`,
+                import.meta.url
+            )
+        ),
+        "utf8"
+    )
+).data.raster.opacity;
+/** The layer's tiles: the profile's hillshade, on the host of the basemaps. */
+const RASTER_TILES = "/Elevation/World_Hillshade/";
 const VECTOR_KEY = "e2e-vector";
 const STYLE_PATH = "/__e2e__/raster-layer-vector-style.json";
 const STYLE_NAME = "e2e-raster-layer-fixture";
 const WAIT_MS = 30_000;
 
-/** A 1×1 transparent PNG — a valid WMS answer for any bbox. */
+/** A 1×1 transparent PNG — a valid answer for any tile. */
 const TILE = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
     "base64"
@@ -142,11 +158,11 @@ test.describe("133 — a raster layer between vector layers", () => {
         page,
         context,
     }) => {
-        let wmsServed = 0;
+        let rasterServed = 0;
         await context.route(
-            (url) => url.hostname === WMS_HOST,
+            (url) => url.pathname.includes(RASTER_TILES),
             (route) => {
-                wmsServed += 1;
+                rasterServed += 1;
                 return route.fulfill({ status: 200, contentType: "image/png", body: TILE });
             }
         );
@@ -180,8 +196,8 @@ test.describe("133 — a raster layer between vector layers", () => {
         const atBoot = await survey(page);
         expectBetween(atBoot, "au boot");
         expect(
-            wmsServed,
-            "aucune tuile WMS demandée : la couche n'est pas dessinée"
+            rasterServed,
+            "aucune tuile de la couche demandée : la couche n'est pas dessinée"
         ).toBeGreaterThan(0);
 
         // 2. Raster → vector basemap: the style downloads, the layer is carried across.
@@ -233,7 +249,10 @@ test.describe("133 — a raster layer between vector layers", () => {
             `.gl-layer-manager__item[data-layer-id='${RASTER}'] input[type='range']`
         );
         await expect(slider).toBeVisible({ timeout: 10_000 });
-        await expect(slider).toHaveValue("45");
+        // The slider starts from the profile's opacity — a value other than the default, or the
+        // check could not tell the declared value from the default one.
+        expect(DECLARED_OPACITY, "le profil ne déclare plus d'opacité propre").toBeLessThan(1);
+        await expect(slider).toHaveValue(String(Math.round(DECLARED_OPACITY * 100)));
         await slider.fill("20");
         await expect.poll(async () => (await survey(page)).opacity).toBeCloseTo(0.2, 5);
         await expect(slider).toHaveAttribute("aria-valuetext", "20 %");

@@ -5,10 +5,11 @@
     "labelScale": { "minScale": null, "maxScale": null },
     "style": {
         "fillColor": "#fde68a",
-        "fillOpacity": 0.3,
+        "fillOpacity": 0.35,
         "color": "#d97706",
         "opacity": 0.8,
-        "weight": 2
+        "weight": 0,
+        "cornerRadius": 40
     },
     "legend": { "label": "Secteurs d'éclairage" }
 }

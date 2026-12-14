@@ -12,6 +12,7 @@
 import type { Feature, Geometry, Point, LineString } from "geojson";
 import type { IFileConverter, ConvertResult, GeoJSONFeatureCollection } from "./i-converter.js";
 import { emptyFC } from "./i-converter.js";
+import { parseXmlDocument } from "@geoleaf/host-runtime";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -364,8 +365,7 @@ export const gpxConverter: IFileConverter = {
         const warnings: string[] = [];
 
         try {
-            const parser = new DOMParser();
-            const gpxDoc = parser.parseFromString(gpxString, "text/xml");
+            const gpxDoc = parseXmlDocument(gpxString, "text/xml");
 
             const parseError = gpxDoc.getElementsByTagName("parsererror")[0];
             if (parseError) {

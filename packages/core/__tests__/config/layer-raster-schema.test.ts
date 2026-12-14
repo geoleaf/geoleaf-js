@@ -9,6 +9,7 @@ import Ajv from "ajv";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { latest } from "@maplibre/maplibre-gl-style-spec";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const layerSchema = JSON.parse(
@@ -102,6 +103,22 @@ describe("layer-config — `data.raster`", () => {
         ]) {
             expect(validate({ id: "r", data: { raster: XYZ, ...data } })).toBe(false);
         }
+    });
+
+    it("admits a blend mode on every kind, and refuses one the engine does not know", () => {
+        for (const raster of [XYZ, WMS, WMTS, IMAGE]) {
+            expect(validate(layer({ ...raster, blend: "multiply" }))).toBe(true);
+            expect(validate(layer({ ...raster, blend: "burn" }))).toBe(false);
+        }
+    });
+
+    it("lists exactly the blend modes of the pinned style specification", () => {
+        const declared = layerSchema.properties.data.properties.raster.properties.blend.enum;
+        const spec = latest as unknown as {
+            paint_raster: { "raster-layer-blend": { values: Record<string, unknown> } };
+        };
+        const engine = Object.keys(spec.paint_raster["raster-layer-blend"].values);
+        expect([...declared].sort()).toEqual([...engine].sort());
     });
 
     it("leaves a layer without raster as it was", () => {

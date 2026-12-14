@@ -81,9 +81,14 @@ const FEATURES = {
     ],
 };
 
-/** What each sub-layer may draw: lines also draw the polygons' outlines. */
+/**
+ * What each sub-layer may draw: lines also draw the polygons' outlines. `hit` is the transparent
+ * band under the lines that lets a thin line be clicked beside its stroke: guarded to lines
+ * proper, a polygon being clicked by its fill.
+ */
 const CONFINED = {
     fill: ["multipolygon", "polygon"],
+    hit: ["line", "multiline"],
     line: ["line", "multiline", "multipolygon", "polygon"],
     circle: ["multipoint", "point"],
 };
@@ -212,7 +217,7 @@ test("[vector-tiles] une couche « mixed » dessine chaque géométrie sur la so
 }) => {
     await bootWithMixedLayer(page);
 
-    // Polled as a whole: the three sub-layers fill as the tiles land, in no given order. An empty
+    // Polled as a whole: the four sub-layers fill as the tiles land, in no given order. An empty
     // sub-layer never equals its list, so a guard that matched nothing fails here too.
     await expect
         .poll(() => rendered(page), {
@@ -275,12 +280,13 @@ test("[vector-tiles] une couche déclarée « polyline » ou « multiline » des
     await bootWithLayers(page, layers);
 
     for (const { id, geometry } of layers) {
+        // A line layer builds its line and, under it, its hit band — no fill, no circle.
         await expect
-            .poll(async () => Object.keys(await rendered(page, id)), {
+            .poll(async () => Object.keys(await rendered(page, id)).sort(), {
                 timeout: WAIT_MS,
-                message: `« ${geometry} » bâtit une sous-couche de lignes, et elle seule`,
+                message: `« ${geometry} » bâtit une sous-couche de lignes et sa bande de clic, et elles seules`,
             })
-            .toEqual(["line"]);
+            .toEqual(["hit", "line"]);
         // The layer is not `mixed`, so its sub-layer is not confined: over this fixture it also
         // draws the outlines of the polygons. The lines are the subject — both encodings of them.
         await expect

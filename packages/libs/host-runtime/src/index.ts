@@ -94,6 +94,7 @@ export { registerPluginModule, type PluginModule } from "./lifecycle-seam.js";
 // The toolbar listener every plugin with a slot carried its own copy of.
 export { onToolbarAction, type ToolbarActionDetail } from "./toolbar-seam.js";
 export { createEl, applyStyleText } from "./dom-seam.js";
+export { parseXmlDocument, stripMarkup, type XmlType } from "./security-seam.js";
 export { adoptStylesheet } from "./ui/css-adopt.js";
 export { wireDrag } from "./ui/drag.js";
 export { wireTouchDrag } from "./ui/touch-drag.js";

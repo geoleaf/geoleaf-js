@@ -4,8 +4,8 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5354098d3
-date: 11 décembre 2026
+verifie_contre: 043132dc7
+date: 12 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
@@ -168,6 +168,26 @@ l'objet monté sur `GeoLeaf.MapAccess` quand il peut servir, `null` sinon :
 Tenu par `src/__tests__/map-access-seam.test.ts`, vu rougir. Lecteurs : `table` (ouvrir la fiche
 depuis une ligne), `print` (emprise au clavier), `isochrone` (origine), `measure` (sommets des
 outils de pointage) et `editor` (tracé, placement et déplacement au clavier).
+
+### Le seam de sécurité — les analyses des greffons sous la policy Trusted Types du cœur (12/12/2026)
+
+`src/security-seam.ts`. Une page qui impose Trusted Types refuse une chaîne brute au puits
+`DOMParser parseFromString` ; le cœur analyse sous sa propre policy, `geoleaf-core`. Deux
+accesseurs, lus à l'appel, y conduisent les greffons :
+
+- `parseXmlDocument(text, type?)` passe par `GeoLeaf.Security.parseXml` (`application/xml` par
+  défaut, ou `text/xml`) ;
+- `stripMarkup(html)` passe par `GeoLeaf.Security.stripHtml` (entités décodées, corps des
+  `<script>` et `<style>` retirés).
+
+Sans le cœur, ou avec un cœur antérieur à `parseXml` (core 3.28.0), chacun retombe sur l'analyse
+d'avant — `DOMParser` sur la chaîne brute, et, sans DOM, le retrait des balises : un greffon
+fonctionne sur tout cœur de sa plage de pairs, et seule une page sous Trusted Types voit la
+différence. Ces deux replis portent les seules exemptions de la garde de lint
+`no-restricted-syntax` (`new DOMParser()` interdit dans les sources des greffons et des libs).
+
+Tenu par `src/__tests__/security-seam.test.ts`, vu rougir. Lecteurs : `print` (crédit du fond),
+`file-import` (GPX, KML et descriptions KML) et `studio` (styles QGIS, documents GetCapabilities).
 
 ### `registerPluginModule` — le démontage d'un greffon, sur ses deux chemins de chargement (04/10/2026)
 

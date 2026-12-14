@@ -4,14 +4,22 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: f5457994f
-date: 12 décembre 2026
+verifie_contre: 45646ad61
+date: 13 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **L'estampille `45646ad61` (core 3.28.0) est collatérale** — studio 1.1.1, non publié. Elle régénère le descripteur sur `data.raster.blend` du schéma de couche : une liste des dix-sept modes de fusion, proposée à l'onglet Config d'une couche image comme toute clé `data.raster.*` (D-ML3 : aucun champ au formulaire de conversion). Rien de ce que la fiche décrit ne change : relu, inchangé.
+>
+> ⚠️ **L'estampille `f820e9edb` (core 3.28.0) est collatérale** — studio 1.1.1, non publié. `4ffd61aa0` régénère le descripteur sur la clé `cornerRadius` du schéma de style, `f820e9edb` sur `label.maxPitch` des schémas de style et de couche. Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
+
+> ⚠️ **L'estampille `13e55898f` (core 3.28.0) était collatérale** — studio 1.1.1, non publié. Elle régénère le descripteur sur le bloc `map.sky` et ses sept clés du schéma de profil, et sur `basemaps[].sky` du schéma des fonds (objet ou `false`, par le repli JSON). Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
+
+> ⚠️ **Ce que l'estampille du 12/12/2026 couvre** — studio 1.1.1. `0326a5426` : seul le tableau de l'inspecteur défile, dans une région focalisable et nommée (§L'inspecteur). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 12/12/2026 couvre (couche image au studio)** — studio 1.1.0, non publié. `50a67973e` : le descripteur dit, pour chaque clé `data.raster.*`, les sortes d'image qui l'acceptent (`when`), tiré des branches du schéma (§Les formulaires de paramètres). `155d7f795` et `ed41bca76` : la famille « Image » de l'onglet Données, la conversion d'une couche et ce qu'elle retire, l'onglet Config d'une couche image (§Une couche image, ST-21). `bbc5c48ab` : la vue « Couches » rangée comme la carte dessine (§Les couches). `f5457994f` : l'adresse d'une image repart vide après déclaration, comme toute adresse ; E2E 134. Le reste n'a pas été re-mesuré.
 
@@ -449,7 +457,10 @@ le portent et ses premières valeurs distinctes. Chaque compte est borné — at
 valeurs gardées, valeurs comptées — et le résumé dit ce qu'il a laissé de côté. Le résumé est gardé
 avec le fichier ; un nom d'attribut ou une valeur s'affiche comme texte. Il s'affiche juste sous
 la zone d'import, avant les formulaires de source distante. Sur un écran étroit, son tableau
-défile, et ses en-têtes ne se coupent pas au milieu d'un mot.
+défile, et ses en-têtes ne se coupent pas au milieu d'un mot. Seul le tableau défile, dans une
+région nommée d'après lui (`role="region"`) qui prend le focus du clavier (1.1.1) : en 1.1.0, toute la
+section défilait sans rien de focalisable, et sans pointeur les colonnes hors du bord restaient
+inatteignables (WCAG 2.1.1, gardé par `e2e/129-studio-a11y.spec.js` à 320 px).
 
 ### Une source distante
 
@@ -709,7 +720,7 @@ mutation de sa parade.
 | STM-05 — SVG piégé                                            | `Security.sanitizeSvgContent` du cœur, aucun second assainisseur                                      | `src/__tests__/input-guards.guard.test.ts`                                |
 | STM-06 — adresse `javascript:`, `data:`, `file:` ou `http:`   | `https:` seul (`wss:` pour le temps réel), refus à la saisie et à la validation                       | `src/__tests__/input-guards.guard.test.ts`                                |
 | STM-07 — libellé hostile rendu                                | texte seul, aucun puits HTML dans le studio : onglets, inspecteur, validation, rapport de publication | `src/__tests__/hostile-label.guard.test.ts`                               |
-| STM-08 — `GetCapabilities` hostile                            | `DOMParser`, plafond de taille, nœuds attendus seuls                                                  | `src/__tests__/input-guards.guard.test.ts`                                |
+| STM-08 — `GetCapabilities` hostile                            | `parseXml` du cœur (sous sa policy Trusted Types), plafond de taille, nœuds attendus seuls            | `src/__tests__/input-guards.guard.test.ts`                                |
 | STM-09 — clé d'API dans une adresse                           | avertissement, affichage masqué, jamais journalisée                                                   | `src/__tests__/input-guards.guard.test.ts`                                |
 | STM-10 — identifiant dans le zip, le brouillon ou une requête | aucun identifiant détenu ; même origine, sans en-tête                                                 | `src/__tests__/publish-http.guard.test.ts`                                |
 | STM-11 — publication coupée laissant un profil mêlé           | ordre, noms neufs, `profile.json` en dernier                                                          | `src/__tests__/publish.guard.test.ts`                                     |

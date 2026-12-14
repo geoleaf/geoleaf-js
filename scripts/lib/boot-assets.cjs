@@ -143,8 +143,11 @@ function extractHtmlAssetRefs(html) {
  *
  * The three other derivations only see what the document references and what
  * `dist/geoleaf.esm.js` imports from `./chunks/`. Since MapLibre 6 the engine is a module
- * graph: `global.mjs` → `maplibre-gl.mjs` → `maplibre-gl-shared.mjs`, plus a worker. Only
- * the first is in the HTML. Without this closure the pre-cache held ONE of the FOUR —
+ * graph: `global.mjs` → `maplibre-gl.mjs`, plus a worker — and, up to 6.12, a third module,
+ * `maplibre-gl-shared.mjs`, that both imported. From 6.13 that module is published EMPTY and
+ * imported by nobody (its code is copied into the entry and the worker), so `build-deploy.cjs`
+ * no longer copies it: the closure followed on its own, being derived from the code. Only
+ * `global.mjs` is in the HTML. Without this closure the pre-cache held ONE of the FOUR —
  * measured on 2026-08-08 — and the service worker went green on a shell that could not
  * paint a map offline. `deriveBootCriticalAssets` does verify that every derived URL has a
  * file behind it; **never the reverse**, and this is exactly that hole.
@@ -256,6 +259,45 @@ function extractWorkerUrl(outDir) {
     return m ? m[1] : null;
 }
 
+/**
+ * Gives the engine's worker the key the engine will REQUEST, version query included.
+ *
+ * From 6.13 MapLibre no longer asks for `maplibre-gl-worker.mjs` bare: its entry builds the
+ * URL with `new URL("./maplibre-gl-worker.mjs", import.meta.url)` and then
+ * `searchParams.set("v", <its version>)`. `cache.match()` does not ignore the query, so an
+ * entry pre-cached without it is never read: every first start of the worker went to the
+ * network, through the service worker. On a remount, that load was seen cut mid-flight, and
+ * the map came back without its basemap.
+ *
+ * The query is added ONLY when the entry carries that gesture (up to 6.12 it does not), and
+ * the version is read off the entry's own licence header — the file that is served, not the
+ * package that was installed. A gesture found without a version THROWS: pre-caching the
+ * bare key would put the dead entry back while the build stays green.
+ *
+ * @param {string} outDir Output directory of the variant.
+ * @param {string[]} closure URLs returned by `extractVendorModuleClosure`.
+ * @returns {string[]} The same URLs, the worker's keyed as the engine requests it.
+ * @throws {Error} If the entry versions its worker URL but names no version.
+ */
+function keyEngineWorker(outDir, closure) {
+    const WORKER = "vendor/maplibre-gl/maplibre-gl-worker.mjs";
+    const ENTRY = "vendor/maplibre-gl/maplibre-gl.mjs";
+    const entryFile = path.join(outDir, ENTRY);
+    if (!closure.includes(WORKER) || !fs.existsSync(entryFile)) return closure;
+    const code = fs.readFileSync(entryFile, "utf8");
+    const versioned =
+        /maplibre-gl-worker\.mjs[`"'][\s\S]{0,160}?searchParams\.set\(\s*[`"']v[`"']/.test(code);
+    if (!versioned) return closure;
+    const m = /maplibre-gl-js\/blob\/v(\d+\.\d+\.\d+[\w.-]*)\//.exec(code.slice(0, 2000));
+    if (!m) {
+        throw new Error(
+            `keyEngineWorker: ${ENTRY} versionne l'URL de son worker (?v=) mais son en-tête ` +
+                `ne nomme aucune version — le pré-cache garderait une clé que rien ne demande.`
+        );
+    }
+    return closure.map((u) => (u === WORKER ? `${WORKER}?v=${m[1]}` : u));
+}
+
 function deriveBootCriticalAssets({ outDir, patchedHtml, eagerChunks }) {
     const assets = [];
     const htmlRefs = extractHtmlAssetRefs(patchedHtml);
@@ -270,7 +312,8 @@ function deriveBootCriticalAssets({ outDir, patchedHtml, eagerChunks }) {
         ...htmlRefs,
         // What the document's modules pull in turn. The HTML only names the entry of the
         // MapLibre graph; its three dependencies appear nowhere else.
-        ...extractVendorModuleClosure(outDir, htmlRefs),
+        // The worker under the key the engine asks for (`?v=` from 6.13).
+        ...keyEngineWorker(outDir, extractVendorModuleClosure(outDir, htmlRefs)),
         ...eagerChunks,
         // The GeoJSON worker: asked for by `new Worker()` the first time a layer is parsed off
         // the main thread, hence by nothing the markup names. Without it, a visit that goes

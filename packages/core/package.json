@@ -1,6 +1,6 @@
 {
     "name": "@geoleaf/core",
-    "version": "3.27.0",
+    "version": "3.28.0",
     "description": "GeoLeaf — field mapping client built on MapLibre GL JS: an application defined by JSON profiles, edits recorded offline and replayed to any server that honours its contracts, a measured weight budget. Agnostic of any backend and of any business domain. TypeScript, MIT.",
     "homepage": "https://geoleaf.dev",
     "repository": {
@@ -231,11 +231,11 @@
         "prepublishOnly": "npm run build"
     },
     "peerDependencies": {
-        "maplibre-gl": "^6.0.0"
+        "maplibre-gl": "^6.22.0"
     },
     "devDependencies": {
         "@geoleaf/build-config": "*",
-        "@maplibre/maplibre-gl-style-spec": "^26.4.4",
+        "@maplibre/maplibre-gl-style-spec": "^27.2.0",
         "@rollup/plugin-commonjs": "^29.0.3",
         "@rollup/plugin-node-resolve": "^16.0.3",
         "@rollup/plugin-replace": "^6.0.3",

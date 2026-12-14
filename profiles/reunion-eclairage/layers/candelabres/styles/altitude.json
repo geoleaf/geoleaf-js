@@ -3,6 +3,7 @@
     "label": {
         "enabled": true,
         "visibleByDefault": true,
+        "maxPitch": 45,
         "field": "id",
         "font": {
             "sizePt": 7

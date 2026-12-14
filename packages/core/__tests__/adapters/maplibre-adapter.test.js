@@ -456,7 +456,8 @@ describe("MaplibreAdapter", () => {
             const el = document.createElement("div");
             corner.appendChild(el);
             adapter.addControl(el, "bottomleft");
-            const wrapped = mockMapInstance.addControl.mock.calls[0][0];
+            // The last call: init() already added the core's credit control.
+            const wrapped = mockMapInstance.addControl.mock.calls.at(-1)[0];
             wrapped.onRemove();
             expect(el.parentNode).toBeNull();
             expect(() => wrapped.onRemove()).not.toThrow();
@@ -465,7 +466,8 @@ describe("MaplibreAdapter", () => {
         it("wrapped IControl onAdd returns the element", () => {
             const el = document.createElement("div");
             adapter.addControl(el, "topright");
-            const wrapped = mockMapInstance.addControl.mock.calls[0][0];
+            // The last call: init() already added the core's credit control.
+            const wrapped = mockMapInstance.addControl.mock.calls.at(-1)[0];
             expect(wrapped.onAdd()).toBe(el);
         });
     });

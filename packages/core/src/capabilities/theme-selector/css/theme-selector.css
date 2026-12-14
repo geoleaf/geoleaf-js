@@ -378,6 +378,19 @@
             --gl-theme-proximity-offset: 0px;
         }
 
+        /* `--gl-map-search-reach` is how far a control holding the top-left of this row (a
+           search field) reaches into it from the map's left edge. Centred, the bar keeps that
+           far, plus an 8 px gap, from BOTH edges — which also clears the secondary bar on the
+           right — and scrolls beyond. A bar of five themes (719 px) ran 8 px under the search field at 1440 px: the
+           row was laid out for a bar of about 484 px. Absent the token, the 52 px corner margin
+           stands. */
+        #gl-theme-primary-container {
+            max-width: calc(
+                100% - var(--gl-map-left-column, 0px) - 2 *
+                    max(52px, var(--gl-map-search-reach, 0px) + 8px)
+            );
+        }
+
         #gl-theme-secondary-container {
             top: calc(10px + var(--gl-map-top-inset, 0px));
             right: 76px; /* toggle right:10px + width:3.6rem (~58px) = edge at 68px, 8px gap */
@@ -417,8 +430,14 @@
    Moved out of mobile-toolbar-responsive.css at S6.
    ========================================================================== */
     @media (max-width: 768px) {
+        /* 🛑 ONE ROW, SCROLLED — never wrapped. The container IS the pill bar. Laid out as a
+           block from `left: 50%`, it was only as wide as the half of the map right of that
+           point (187 px on a 375 px phone): five themes wrapped onto a second row, which ran
+           over the offline badge set below the first one. `max-content` gives the row its own
+           width, `max-width` bounds it, and past that it scrolls sideways. */
         #gl-theme-primary-container {
-            display: block !important;
+            display: flex !important;
+            width: max-content !important;
             position: absolute !important;
             /* The sync strip's footprint is added here as everywhere else in this sheet: this
    rule restates `top` with `!important`, so leaving the token out silently undid it on a
@@ -427,10 +446,17 @@
                 0.65rem + var(--gl-map-top-inset, 0px) + var(--gl-proximity-bar-height, 0px) +
                     var(--gl-proximity-bar-gap, 0px)
             ) !important;
-            left: 50% !important;
-            transform: translateX(-50%) !important;
+            /* Centred in the room the toolbar down the left edge leaves (8 px + 50 px + an 8 px
+               gap), to 10 px from the right edge — never in the whole map. Centred in the map
+               and bounded to `100% - 70px`, a wide bar reached under the toolbar: at 320 px, the
+               five themes of the demo ran 2 px over it. `left` + `right` + auto margins centre
+               the row in that room; `max-width` is the room itself. */
+            left: 66px !important;
+            right: 10px !important;
+            margin-inline: auto !important;
+            transform: none !important;
             z-index: calc(var(--gl-z-floating) + 1) !important;
-            max-width: calc(100% - 70px) !important; /* room for the left pill bar */
+            max-width: calc(100% - 76px) !important;
             overflow-x: auto !important;
             scrollbar-width: none !important;
             transition: top 0.2s ease !important;

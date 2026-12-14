@@ -6,17 +6,18 @@
  */
 
 /**
- * @description The single door a map credit goes through before it reaches the engine.
+ * @description The single door a map credit goes through before it reaches the page.
  *
- * A credit is HTML written by a profile (a basemap's `attribution`) or by a caller (a layer's
- * `attribution` option), and it ends in the engine's attribution control. Both pass here, so the
- * two can never be cleaned two different ways.
+ * A credit is HTML written by a profile (a basemap's `attribution`), by a caller (a layer's
+ * `attribution` option) or by a remote style or TileJSON, and it ends in the map's credit control.
+ * All of them pass here, so no two can be cleaned two different ways.
  *
- * ⚠️ Why the core cleans although the engine does too: the peer range admits every MapLibre 6.x,
- * and up to 6.10 the attribution control cleaned by BLOCKLIST — `<script>` and dangerous
- * attributes — then re-injected the result through `innerHTML`, a parse, serialise, parse round
- * trip. From 6.11 it builds a DOM fragment from an allowlist. This module does not rely on which
- * engine is loaded: what it hands over already holds only allowlisted markup.
+ * Two steps. `sanitizeAttribution` cleans a declared credit before it is set on a source.
+ * `buildCreditFragment` turns whatever a source carries — cleaned here or not: a remote style's
+ * credit was never seen by the core before — into the nodes the core's credit control shows
+ * (`adapters/maplibre/maplibre-attribution-control.ts`). The engine's own control is not used:
+ * it hands each credit as a string to `DOMParser`, which a host enforcing Trusted Types refuses.
+ * Both steps parse through `parseHtmlSafely`, under the core's Trusted Types policy.
  *
  * Deliberately NOT re-exported by `kernel/security/index.ts`: it is an internal seam, not a member
  * of `GeoLeaf.Security`.
@@ -31,7 +32,7 @@ import { parseHtmlSafely } from "./sanitizers.js";
 const CREDIT_TAGS = ["a", "span", "strong", "em", "b", "i", "br"];
 
 /**
- * Cleans a map credit for the engine's attribution control.
+ * Cleans a map credit before it is set on a source.
  *
  * Keeps text, inline formatting and links whose URL `validateUrl` accepts (a kept link opens in a
  * new tab, `rel="noopener noreferrer"`); every other element becomes its text, and attributes
@@ -50,4 +51,21 @@ export function sanitizeAttribution(html: string): string {
     const holder = document.createElement("div");
     holder.appendChild(parseHtmlSafely(html, CREDIT_TAGS));
     return holder.innerHTML.trim();
+}
+
+/**
+ * Builds the nodes of one credit for the map's credit control, through the same allowlist as
+ * `sanitizeAttribution`: text, inline formatting, and links whose URL `validateUrl` accepts.
+ *
+ * Returned as nodes, never as a string: the control appends them as they are, so no markup is
+ * parsed a second time on its way to the page.
+ *
+ * @param html - The credit a source carries — HTML allowed, cleaned or not.
+ * @returns The credit's nodes; an empty fragment when there is nothing to show.
+ * @example
+ * inner.append(buildCreditFragment('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'));
+ */
+export function buildCreditFragment(html: string): DocumentFragment {
+    if (typeof html !== "string" || html.trim() === "") return document.createDocumentFragment();
+    return parseHtmlSafely(html, CREDIT_TAGS);
 }

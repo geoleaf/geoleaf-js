@@ -37,6 +37,12 @@
                             "type": "boolean",
                             "description": "Labels visible on layer load without user action. When set, it WINS over the caller: a plugin asking for its labels (routing's step numbers) is overridden by `false`. When absent, the caller decides — shown if it asks for them, hidden until the user toggles them otherwise."
                         },
+                        "maxPitch": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 85,
+                            "description": "Tilt of the map, in degrees, above which these labels are hidden (MapLibre `[\"pitch\"]` in the label layer's filter, engine 6.22 or later). Not `map.maxPitch`, which caps how far the camera tilts. Absent: labels at every tilt."
+                        },
                         "field": {
                             "type": "string",
                             "description": "GeoJSON properties field name to display as label text."
@@ -278,6 +284,11 @@
                     "minimum": 0,
                     "maximum": 1,
                     "description": "Fill opacity (0–1)."
+                },
+                "cornerRadius": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Polygon layers: distance in metres over which each corner is rounded (MapLibre `fill-rounded-corner-distance`, engine 6.22 or later). 0 or absent: sharp corners. Only the fill is rounded: the outline (`weight`) keeps square corners and hides the rounding unless it is thin or 0. One value per layer: in a style rule it is ignored, with a warning, and the default style's value is kept. A `paint` entry for the same property wins."
                 },
                 "color": { "type": "string", "description": "Stroke/line color (hex/CSS)." },
                 "weight": {

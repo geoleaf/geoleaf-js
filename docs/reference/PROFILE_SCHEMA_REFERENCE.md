@@ -56,6 +56,14 @@ basemaps.json — basemap tile source definitions for a GeoLeaf profile. Strict 
 | `basemaps.{id}.offlineBounds.north` | number | oui | — | — | — |
 | `basemaps.{id}.offlineBounds.south` | number | oui | — | — | — |
 | `basemaps.{id}.offlineBounds.west` | number | oui | — | — | — |
+| `basemaps.{id}.sky` | oneOf | — | — | — | Sky of this basemap: replaces the map's `sky` and the one its style may carry. `false` draws no sky on it at all. Absent: the map's `sky`, or else the style's own. |
+| `basemaps.{id}.sky.atmosphereBlend` | number | — | — | — | Blend of the atmosphere seen from far out (`atmosphere-blend`). Engine default: 0.8. |
+| `basemaps.{id}.sky.fogColor` | string | — | — | — | Color of the fog (`fog-color`). Engine default: `#ffffff`. |
+| `basemaps.{id}.sky.fogGroundBlend` | number | — | — | — | Where the fog starts on the ground (`fog-ground-blend`): 0 at the camera, 1 at the horizon - no fog on the ground. Engine default: 0.5. |
+| `basemaps.{id}.sky.horizonColor` | string | — | — | — | Color of the horizon (`horizon-color`). Engine default: `#ffffff`. |
+| `basemaps.{id}.sky.horizonFogBlend` | number | — | — | — | Blend of the fog into the horizon (`horizon-fog-blend`). Engine default: 0.8. |
+| `basemaps.{id}.sky.skyColor` | string | — | — | — | Color of the sky (`sky-color`). Engine default: `#88C6FC`. |
+| `basemaps.{id}.sky.skyHorizonBlend` | number | — | — | — | Blend of the sky into the horizon (`sky-horizon-blend`). Engine default: 0.8. |
 | `basemaps.{id}.style` | string | — | — | — | MapLibre GL style URL. Only for type: "maplibre". |
 | `basemaps.{id}.subdomains` | oneOf | — | — | — | Tile subdomains. |
 | `basemaps.{id}.terrain` | object | — | — | — | 3D terrain / raster-dem configuration, read whatever the basemap type. What puts the relief on is `activation`: the selection of the basemap, when `default3D` is true, or the tilt of the camera. |
@@ -273,6 +281,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.ogcApi.url` | string | oui | — | — | Base endpoint URL of the OGC API Features service (may include the collection items path). |
 | `data.raster` | object | — | — | — | Raster overlay source: an image drawn as a LAYER — ranked by `zIndex` among the vector layers, switched by themes, shown in the layer manager and the legend. Not a basemap: the basemap stays alone of its kind. `kind` selects the source; each kind accepts its own keys only. Loaded by the in-core `raster-layer` capability. |
 | `data.raster.attribution` | string | — | — | — | Credit shown in the map attribution. |
+| `data.raster.blend` | string | — | — | "normal" \| "multiply" \| "color" \| "luminosity" \| "plus-lighter" \| "screen" \| "overlay" \| "difference" \| "exclusion" \| "soft-light" \| "hard-light" \| "darken" \| "lighten" \| "color-dodge" \| "color-burn" \| "hue" \| "saturation" | Blend mode of the layer with what lies under it (MapLibre `raster-layer-blend`, engine 6.22 or later), for every kind. One value for the whole layer, not interpolated by zoom. Omitted, the layer draws over (`normal`). |
 | `data.raster.cacheMaxZoom` | number | — | — | — | Highest zoom prepared offline. Default: `maxZoom`, else 15. |
 | `data.raster.cacheMinZoom` | number | — | — | — | Lowest zoom prepared offline. Default: `minZoom`, else 1. |
 | `data.raster.coordinates` | array | — | — | — | `image` only, required: the image corners as [lng, lat], in the order top-left, top-right, bottom-right, bottom-left. |
@@ -391,6 +400,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `labels.field` | string | — | — | — | GeoJSON properties field name to display as label text. |
 | `labels.font` | object | — | — | — | — |
 | `labels.font.sizePt` | number | — | `9` | — | Label text size in points, mapped to MapLibre `text-size`. Absent: 12 px, which is 9 pt. It is the only font key: the font stack comes from the loaded map style. |
+| `labels.maxPitch` | number | — | — | — | Tilt of the map, in degrees, above which these labels are hidden (MapLibre `["pitch"]` in the label layer's filter, engine 6.22 or later). Not `map.maxPitch`, which caps how far the camera tilts. Absent: labels at every tilt. |
 | `labels.offset` | object | — | — | — | Label placement relative to the feature — LIVE (mapped to MapLibre text-anchor + text-radial-offset by _buildLabelOffsetLayout). Absent, or placement 'center', renders exactly as before: no anchor property is emitted at all. |
 | `labels.offset.distancePx` | number | — | `12` | — | Gap in CSS pixels between the feature and the nearest edge of the text box; converted to ems of text-size. Ignored when placement is 'center'. Rule of thumb: at least the marker radius plus 3 px, or half the drawn icon height. Below roughly 0.3 x text-size the engine's baseline correction cancels it out. |
 | `labels.offset.placement` | string | — | `"center"` | "center" \| "top" \| "bottom" \| "left" \| "right" \| "top-left" \| "top-right" \| "bottom-left" \| "bottom-right" | Side the LABEL sits on, NOT the MapLibre anchor (whose vocabulary is the opposite: a label above its feature anchors by its 'bottom'). The renderer holds the conversion table. |
@@ -531,6 +541,14 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `map.padding.right` | number | — | — | — | — |
 | `map.padding.top` | number | — | — | — | — |
 | `map.positionFixed` | boolean | — | — | — | — |
+| `map.sky` | object | — | — | — | Sky, horizon and fog of the tilted map, the default of every basemap: replaces the `sky` of the basemap style and is put back after each basemap switch. Constant values only. With a sky the engine fogs the ground even without a 3D terrain: `fogGroundBlend: 1` keeps it clear. |
+| `map.sky.atmosphereBlend` | number | — | — | — | Blend of the atmosphere seen from far out (`atmosphere-blend`). Engine default: 0.8. |
+| `map.sky.fogColor` | string | — | — | — | Color of the fog (`fog-color`). Engine default: `#ffffff`. |
+| `map.sky.fogGroundBlend` | number | — | — | — | Where the fog starts on the ground (`fog-ground-blend`): 0 at the camera, 1 at the horizon - no fog on the ground. Engine default: 0.5. |
+| `map.sky.horizonColor` | string | — | — | — | Color of the horizon (`horizon-color`). Engine default: `#ffffff`. |
+| `map.sky.horizonFogBlend` | number | — | — | — | Blend of the fog into the horizon (`horizon-fog-blend`). Engine default: 0.8. |
+| `map.sky.skyColor` | string | — | — | — | Color of the sky (`sky-color`). Engine default: `#88C6FC`. |
+| `map.sky.skyHorizonBlend` | number | — | — | — | Blend of the sky into the horizon (`sky-horizon-blend`). Engine default: 0.8. |
 | `map.target` | string | — | — | — | Id of the HTML element that hosts the map, without `#` - it is resolved with `document.getElementById`, not as a CSS selector. Read by `GeoLeaf.boot()`; absent, the boot looks for `geoleaf-map`. `GeoLeaf.mount()` hosts the map in the element it is given and does not read this key. |
 | `map.zoom` | number | — | — | — | — |
 | `modules` | object | — | — | — | Configuration blocks keyed by module id — in-core capabilities such as `offline`, and plugins (Plugin Contract v1, INV-CONFIG). Every block stays additionalProperties:true: the schema does not describe its keys. A block is named below only if something reads it. For a plugin block, neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
@@ -579,6 +597,7 @@ Style definition for a GeoLeaf layer (flat format). Used in layers/*/styles/*.js
 | `label.field` | string | — | — | — | GeoJSON properties field name to display as label text. |
 | `label.font` | object | — | — | — | — |
 | `label.font.sizePt` | number | — | `9` | — | Label text size in points, mapped to MapLibre `text-size`. Absent: 12 px, which is 9 pt. It is the only font key: the font stack comes from the loaded map style. |
+| `label.maxPitch` | number | — | — | — | Tilt of the map, in degrees, above which these labels are hidden (MapLibre `["pitch"]` in the label layer's filter, engine 6.22 or later). Not `map.maxPitch`, which caps how far the camera tilts. Absent: labels at every tilt. |
 | `label.offset` | object | — | — | — | Label placement relative to the feature — LIVE (mapped to MapLibre text-anchor + text-radial-offset by _buildLabelOffsetLayout). Absent, or placement 'center', renders exactly as before: no anchor property is emitted at all. |
 | `label.offset.distancePx` | number | — | `12` | — | Gap in CSS pixels between the feature and the nearest edge of the text box; converted to ems of text-size. Ignored when placement is 'center'. Rule of thumb: at least the marker radius plus 3 px, or half the drawn icon height. Below roughly 0.3 x text-size the engine's baseline correction cancels it out. |
 | `label.offset.placement` | string | — | `"center"` | "center" \| "top" \| "bottom" \| "left" \| "right" \| "top-left" \| "top-right" \| "bottom-left" \| "bottom-right" | Side the LABEL sits on, NOT the MapLibre anchor (whose vocabulary is the opposite: a label above its feature anchors by its 'bottom'). The renderer holds the conversion table. |
@@ -611,6 +630,7 @@ Style definition for a GeoLeaf layer (flat format). Used in layers/*/styles/*.js
 | `style.casing.opacity` | number | — | — | — | — |
 | `style.casing.widthPx` | number | — | — | — | — |
 | `style.color` | string | — | — | — | Stroke/line color (hex/CSS). |
+| `style.cornerRadius` | number | — | — | — | Polygon layers: distance in metres over which each corner is rounded (MapLibre `fill-rounded-corner-distance`, engine 6.22 or later). 0 or absent: sharp corners. Only the fill is rounded: the outline (`weight`) keeps square corners and hides the rounding unless it is thin or 0. One value per layer: in a style rule it is ignored, with a warning, and the default style's value is kept. A `paint` entry for the same property wins. |
 | `style.dashArray` | string \| null | — | — | — | Dash pattern, e.g. "5 10". null = solid line. |
 | `style.expressionPaint` | object | — | — | — | Native MapLibre GL paint properties (expression form) passed through as-is. |
 | `style.extends` | string | — | — | — | Style id this rule-style inherits from (style inheritance). |
@@ -652,6 +672,7 @@ Style definition for a GeoLeaf layer (flat format). Used in layers/*/styles/*.js
 | `styleRules[].style.casing.opacity` | number | — | — | — | — |
 | `styleRules[].style.casing.widthPx` | number | — | — | — | — |
 | `styleRules[].style.color` | string | — | — | — | Stroke/line color (hex/CSS). |
+| `styleRules[].style.cornerRadius` | number | — | — | — | Polygon layers: distance in metres over which each corner is rounded (MapLibre `fill-rounded-corner-distance`, engine 6.22 or later). 0 or absent: sharp corners. Only the fill is rounded: the outline (`weight`) keeps square corners and hides the rounding unless it is thin or 0. One value per layer: in a style rule it is ignored, with a warning, and the default style's value is kept. A `paint` entry for the same property wins. |
 | `styleRules[].style.dashArray` | string \| null | — | — | — | Dash pattern, e.g. "5 10". null = solid line. |
 | `styleRules[].style.expressionPaint` | object | — | — | — | Native MapLibre GL paint properties (expression form) passed through as-is. |
 | `styleRules[].style.extends` | string | — | — | — | Style id this rule-style inherits from (style inheritance). |

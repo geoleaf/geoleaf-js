@@ -41,7 +41,11 @@ import { announceTruncation } from "./truncation-notice.js";
 import { reconcileLayerFields } from "../field-reconciliation.js";
 import { enrichLayerData, warnJoinNotApplied } from "./layer-enrichment.js";
 import { applyLoadedStyleClasses } from "./style-classes.js";
-import { whenStyleReady, type StyleReadyMap } from "../../../utils/general/style-ready.js";
+import {
+    isStyleEditable,
+    whenStyleReady,
+    type StyleReadyMap,
+} from "../../../utils/general/style-ready.js";
 import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
 
 const getState = () => GeoJSONShared.state;
@@ -573,7 +577,7 @@ async function _addWhenStyleAllows(
         return;
     } catch (err) {
         const styleMap = nativeMap as StyleReadyMap | null | undefined;
-        if (typeof styleMap?.isStyleLoaded !== "function" || styleMap.isStyleLoaded()) throw err;
+        if (typeof styleMap?.isStyleLoaded !== "function" || isStyleEditable(styleMap)) throw err;
         await whenStyleReady(styleMap);
     }
     adapter.addGeoJSONLayer(layerId, data, options);

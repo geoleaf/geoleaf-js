@@ -81,14 +81,25 @@ Transformation : la population municipale des communes, sommée par département
 départements des contours (les collectivités d'outre-mer servies par l'API sont écartées). La
 couche `departements_population` lit les contours de la section 3 là où ils sont, sans copie.
 
-## 6. IGN — estompage du relief
+## 6. Esri — estompage du relief
 
-| Champ           | Valeur                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------- |
-| **Source**      | IGN, Géoplateforme, service WMS raster, couche `ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW` |
-| **Licence**     | Licence Ouverte 2.0 (Etalab)                                                            |
-| **Fichier**     | aucun : image demandée en direct par la couche `relief_estompage`                       |
-| **Attribution** | IGN — Géoplateforme (obligatoire), portée par la couche                                 |
+| Champ           | Valeur                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Source**      | Esri, ArcGIS Online, service de tuiles `Elevation/World_Hillshade` (`server.arcgisonline.com`)                  |
+| **Conditions**  | Conditions d'utilisation d'Esri, comme les fonds `Canvas/World_Light_Gray_Base` et `World_Street_Map` du profil |
+| **Fichier**     | aucun : tuiles demandées en direct par la couche `relief_estompage`                                             |
+| **Attribution** | le texte de copyright du service (`copyrightText`), recopié tel quel, porté par la couche                       |
+
+Le service sert un ombrage **opaque, en gris sur blanc** : c'est ce que la couche fusionne en
+`multiply` avec les communes, le blanc les laissant intactes. L'estompage de la Géoplateforme, retenu
+d'abord, est servi en noir sur un canal alpha, et une fusion n'y change rien. La légende
+(`layers/relief_estompage/legend.svg`) est dessinée pour ce profil.
+
+--------------- | --------------------------------------------------------------------------------------- |
+| **Source** | IGN, Géoplateforme, service WMS raster, couche `ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW` |
+| **Licence** | Licence Ouverte 2.0 (Etalab) |
+| **Fichier** | aucun : image demandée en direct par la couche `relief_estompage` |
+| **Attribution** | IGN — Géoplateforme (obligatoire), portée par la couche |
 
 La légende (`layers/relief_estompage/legend.svg`) est dessinée pour ce profil : le service ne sert
 pas `GetLegendGraphic`.

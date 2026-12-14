@@ -113,8 +113,10 @@ const SEAMS = [
                 rel: "src/kernel/security/sanitizers.ts",
                 // Re-pinned when `sanitizeSvgContent` became an allowlist, then when it stopped
                 // handing `style` attributes to the parser: the copy carries no SVG code and never
-                // calls it, so there was nothing to carry over either time.
-                hash: "73519496c2be09f2283de20c9e016520e08b3b56c74ebf07569fc373fcf2b4ff",
+                // calls it, so there was nothing to carry over either time. Re-pinned again when
+                // its three parses went through the core's Trusted Types door (`trusted-parse.ts`):
+                // the copy parses nothing with `DOMParser`, so again nothing to carry over.
+                hash: "4409d54ab33aa64b9b8491a637f4f8f0c7624956c34a223909d5af3d8da00dce",
             },
             {
                 pkg: "field-renderer",

@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "sky",
+    "scope": ["packages/core/src/kernel/basemaps/sky.ts"],
+    "verdicts": {
+        "packages/core/src/kernel/basemaps/sky.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Ciel et brouillard déclarés au profil (`map.sky`, `basemaps.<id>.sky`) : priorité fond > carte > style, écriture entière par `setSky`, reposés après chaque reconstruction du style",
+            "confidence": "haute",
+            "rationale": "Dans `kernel/basemaps/`, à côté de `terrain.ts` dont il reprend le patron de reprise sur `style.load` ; un module à part parce que `terrain.ts` dépasse déjà 800 lignes, et appelé aux mêmes points que lui (bascule de fond, `onStyleLoad`, rafraîchissement)."
+        }
+    }
+}

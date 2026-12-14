@@ -9,7 +9,8 @@
  * MapLibre Style Converter
  *
  * Converts GeoLeaf style format (flat) to MapLibre GL paint/layout properties.
- * Pure module — no engine dependency, no side effects, fully testable in isolation.
+ * No engine dependency, fully testable in isolation. One side effect only: a warning when a
+ * style rule declares a value the engine takes once per layer (see {@link styleRulesToPaint}).
  *
  * **Style input formats supported:**
  * 1. Flat: `{ fillColor, fillOpacity, color, weight, ... }`
@@ -26,6 +27,7 @@ import type {
     GeoJSONStyleRuleCondition,
 } from "../../kernel/geojson/geojson-types.js";
 import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
+import { Log } from "../../utils/log/index.js";
 
 import { buildHatchPatternId, type HatchConfig } from "./maplibre-hatch-patterns.js";
 import {
@@ -57,6 +59,14 @@ export interface FlatStyle {
     /** fill-extrusion: base height in metres. Number = fixed, string = feature field name. */
     fillExtrusionBase?: number | string;
     /**
+     * Polygons: distance, in metres, over which each corner of the FILL is rounded (MapLibre
+     * `fill-rounded-corner-distance`, engine 6.22+); the outline line keeps square corners and
+     * hides the rounding unless `weight` is thin or `0`. `0` or absent: sharp corners. ONE value
+     * per layer: a style rule cannot vary it, the default style's value is kept. A native
+     * `paint` or `expressionPaint` entry for the same property wins over it.
+     */
+    cornerRadius?: number;
+    /**
      * Native MapLibre GL paint properties (literal form) passed through as-is.
      * Keys must be MapLibre paint property names (e.g. `"fill-color"`, `"circle-radius"`).
      * Merged into the layer paint, overriding GeoLeaf-derived keys for the same key;
@@ -79,8 +89,15 @@ export interface FillPaint {
     "fill-opacity"?: number | unknown[];
     "fill-outline-color"?: string | unknown[];
     "fill-pattern"?: string;
+    "fill-rounded-corner-distance"?: number;
     [key: string]: unknown;
 }
+
+/**
+ * Paint properties the engine evaluates once per layer (`data-constant` in the style
+ * specification): a per-feature `case` expression on them is refused, and the layer with it.
+ */
+const LAYER_CONSTANT_PAINT_KEYS: ReadonlySet<string> = new Set(["fill-rounded-corner-distance"]);
 
 /** MapLibre paint properties for a line layer. */
 export interface LinePaint {
@@ -248,6 +265,8 @@ export function toFillPaint(style: FlatStyle, layerId?: string): FillPaint {
     if (style.fillColor) paint["fill-color"] = style.fillColor;
     if (typeof style.fillOpacity === "number") paint["fill-opacity"] = style.fillOpacity;
     if (style.color) paint["fill-outline-color"] = style.color;
+    if (typeof style.cornerRadius === "number" && style.cornerRadius > 0)
+        paint["fill-rounded-corner-distance"] = style.cornerRadius;
 
     const hatch = style.hatch as HatchConfig | undefined;
     if (hatch?.enabled && layerId) {
@@ -555,10 +574,15 @@ function _resolveRuleStyle(style: Record<string, unknown>): Record<string, unkno
     return result;
 }
 
-/** Collects all paint keys and builds static or case-expression values per key. */
+/**
+ * Collects all paint keys and builds static or case-expression values per key. A key the
+ * engine takes once per layer keeps its default value when the rules vary it, and is pushed
+ * to `ignored`: a `case` on it would get the whole layer refused.
+ */
 function _buildPaintFromRules(
     basePaint: Record<string, unknown>,
-    ruleEntries: { expression: unknown[]; paint: Record<string, unknown> }[]
+    ruleEntries: { expression: unknown[]; paint: Record<string, unknown> }[],
+    ignored: string[]
 ): Record<string, unknown> {
     const result: Record<string, unknown> = {};
     const allKeys = new Set<string>(Object.keys(basePaint));
@@ -575,7 +599,8 @@ function _buildPaintFromRules(
         const varies = ruleEntries.some(
             (e) => e.paint[key] !== undefined && e.paint[key] !== defaultVal
         );
-        if (!varies) {
+        if (!varies || LAYER_CONSTANT_PAINT_KEYS.has(key)) {
+            if (varies) ignored.push(key);
             if (defaultVal !== undefined) result[key] = defaultVal;
             continue;
         }
@@ -605,7 +630,9 @@ function _buildCaseExpr(
  * paint expressions.
  *
  * For each paint property that varies across rules, builds a
- * `["case", cond1, val1, cond2, val2, ..., defaultVal]` expression.
+ * `["case", cond1, val1, cond2, val2, ..., defaultVal]` expression — except for a property
+ * the engine takes once per layer (`cornerRadius`): the default style's value is kept, the
+ * rules' values are ignored, and a warning names the layer.
  *
  * If `defaultStyle.expressionPaint` is set, those native MapLibre paint
  * properties are injected last, overriding any GeoLeaf-derived or
@@ -648,7 +675,15 @@ export function styleRulesToPaint(
 
     if (ruleEntries.length === 0) return basePaint;
 
-    const result = _buildPaintFromRules(basePaint, ruleEntries);
+    const ignored: string[] = [];
+    const result = _buildPaintFromRules(basePaint, ruleEntries, ignored);
+    if (ignored.length > 0) {
+        Log.warn(
+            "[GeoLeaf.Style] a style rule cannot vary a value the map takes once per layer; the default style's is kept:",
+            layerId ?? "(layer)",
+            ignored.join(", ")
+        );
+    }
 
     // Apply expressionPaint from default style as final overrides — bypass case builder,
     // keys are validated to prevent prototype pollution. (style.paint is already merged

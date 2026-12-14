@@ -232,6 +232,16 @@ body.gl-poi-sidepanel-open:has(.gl-map-access) .gl-geocoding-ctrl {
     }
 }
 
+/* From 1440 px the theme bar stays on the pill's row, centred. The pill declares how far it
+   reaches into that row from the map's left edge, `--gl-map-search-reach` (its 3rem inset + its
+   320 px): the core keeps a centred bar that far, plus a gap, from both edges. A bar of five themes
+   (719 px) ran 8 px under the pill at 1440 px. Declared at every width, outside any media
+   query: the core reads it from 1440 px only, and the plugin's boot budget had no room for the
+   wrapper. */
+:root:has(.gl-geocoding-ctrl--top-left) {
+    --gl-map-search-reach: calc(3rem + 320px);
+}
+
 /* Mobile toggle visibility — the pill is hidden by default in the mobile
    breakpoint (see @media below) and revealed by the toolbar geocoding button
    (registry.open → control.reveal) via .gl-geocoding-ctrl--mobile-visible. */

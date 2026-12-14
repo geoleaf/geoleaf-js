@@ -592,6 +592,14 @@ const ALLOWLIST = {
     // protocol lives as long as the page — so no production caller will ever appear.
     "adapters/maplibre/maplibre-pmtiles.ts": ["_resetPmtilesProtocolForTests"],
 
+    // ── Same class again — the Trusted Types policy attempt is made once per page.
+    //
+    // `_resetTrustedParsePolicy` forgets that attempt. Without it, the first case to parse
+    // would fix the outcome — created, refused, or no Trusted Types — for every later case,
+    // and the « creation refused » and « no Trusted Types » cases would prove nothing.
+    // A page never resets it: no production caller will ever appear.
+    "kernel/security/trusted-parse.ts": ["_resetTrustedParsePolicy"],
+
     // ── A closed list exported FOR ITS GUARD, which holds it equal to the full manifest ──
     //
     // `IN_CORE_CAPABILITY_IDS` is read in production by its own module only

@@ -4,14 +4,12 @@
     "zIndex": 61,
     "data": {
         "raster": {
-            "kind": "wms",
-            "url": "https://data.geopf.fr/wms-r/wms",
-            "layers": "ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW",
-            "version": "1.3.0",
-            "format": "image/png",
-            "transparent": true,
-            "opacity": 0.45,
-            "attribution": "IGN — Géoplateforme",
+            "kind": "xyz",
+            "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",
+            "opacity": 0.85,
+            "blend": "multiply",
+            "attribution": "Relief — Sources: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR, N Robinson, NCEAS, NLS, OS, NMA, Geodatastyrelsen, Rijkswaterstaat, GSA, Geoland, FEMA, Intermap, and the GIS user community",
+            "maxZoom": 13,
             "legendUrl": "profiles/statistiques/layers/relief_estompage/legend.svg"
         }
     }

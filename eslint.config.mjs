@@ -103,6 +103,16 @@ const ANY_HARDENED_PLUGIN_PACKAGES = [
  * @param {string} name npm package name, e.g. "@geoleaf-plugins/offline-ui"
  * @param {string} rest glob suffix, e.g. "src/**"
  */
+/**
+ * `new DOMParser()` outside the core's Trusted Types door. Shared by the core block and the
+ * plugins-and-libs block, so the two say the same thing.
+ */
+const DOMPARSER_RESTRICTION = {
+    selector: "NewExpression[callee.name='DOMParser']",
+    message:
+        "Pas de DOMParser sur une chaîne brute : sous Trusted Types l'hôte la refuse. Dans le core, passer par kernel/security/trusted-parse.ts (parseInertHtml, parseInertSvg, parseXml) ; dans un greffon, par parseXmlDocument ou stripMarkup de @geoleaf/host-runtime.",
+};
+
 function pkgGlob(name, rest) {
     const pkg = registry.byName(name);
     if (!pkg) {
@@ -980,7 +990,25 @@ export default [
                     message:
                         "Rayon terrestre IUGG : le kernel utilise la moyenne WGS-84 (`EARTH_RADIUS_M`, utils/geo/haversine.js). Deux rayons = deux frontières pour un même cercle (S10).",
                 },
+                // Shares this block for the per-rule-key reason above. Its one owner,
+                // `kernel/security/trusted-parse.ts`, carries a commented line exemption.
+                DOMPARSER_RESTRICTION,
             ],
+        },
+    },
+
+    // ── 6ter quinquies. No plain-string DOMParser in plugins and libs ────────
+    // A host enforcing Trusted Types refuses a plain string at the `DOMParser
+    // parseFromString` sink; the core parses under its own policy, and plugins reach it
+    // through `@geoleaf/host-runtime` (`parseXmlDocument`, `stripMarkup`), whose fallback
+    // carries the one commented line exemption. Separate block, same rule key as the core's
+    // above but on files it does not cover: no other block sets `no-restricted-syntax` on
+    // plugin or lib sources, so nothing is overridden.
+    {
+        files: ["packages/plugins/*/src/**/*.ts", "packages/libs/*/src/**/*.ts"],
+        ignores: ["**/__tests__/**", "**/*.test.ts", "**/*.spec.ts"],
+        rules: {
+            "no-restricted-syntax": ["error", DOMPARSER_RESTRICTION],
         },
     },
 

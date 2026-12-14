@@ -18,6 +18,7 @@ import {
     getActiveLayer,
     resetBasemapRegistry,
 } from "./registry.js";
+import { setMapSky } from "./sky.js";
 import { createBaseLayerControlsUI, bindUIOnce, refreshUI, destroyUI } from "./ui.js";
 import type { BasemapDefinition, BaselayersInitOptions } from "./basemaps-types.js";
 
@@ -61,7 +62,8 @@ function _basemapsToRegister(declared: unknown): Record<string, BasemapDefinitio
  *
  * @param options - `map` is the MapLibre instance to drive; `baselayers` maps keys to the
  *   basemap definitions to register; `activeKey` selects the basemap to activate. Without
- *   it, the first registered basemap is activated.
+ *   it, the first registered basemap is activated. `sky` is the sky of the map, drawn on every
+ *   basemap that declares none of its own.
  * @returns The active key and the registered layers, as they stand at the end of the call —
  *   ⚠️ `activeKey` may still be `null`, activation being deferred until the style is loaded.
  *
@@ -80,6 +82,8 @@ function init(options?: BaselayersInitOptions): {
     options = options || {};
 
     registerBaseLayers(_basemapsToRegister(options.baselayers));
+    // Before any activation: the first basemap applied reads it.
+    setMapSky(options.sky);
 
     if (options.map) {
         setMap(options.map);

@@ -12,7 +12,7 @@
  * page is a canvas: whatever is not drawn on it is not printed.
  */
 
-import { getGeoLeaf } from "@geoleaf/host-runtime";
+import { getGeoLeaf, stripMarkup } from "@geoleaf/host-runtime";
 
 /** The two places a basemap definition declares its credit. */
 interface CreditedDefinition {
@@ -23,13 +23,12 @@ interface CreditedDefinition {
 /**
  * Reduces an attribution — commonly HTML: an entity, a link — to its text.
  *
- * Parsed as an inert document, never assigned to a live element: nothing in it runs,
- * and only its text is kept.
+ * Through the core's `GeoLeaf.Security.stripHtml` (`stripMarkup`): an inert parse under the
+ * core's Trusted Types policy, never an assignment to a live element — nothing in it runs, and
+ * only its text is kept.
  */
 function _toPlainText(html: string): string {
-    if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "").trim();
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
+    return stripMarkup(html).replace(/\s+/g, " ").trim();
 }
 
 /**

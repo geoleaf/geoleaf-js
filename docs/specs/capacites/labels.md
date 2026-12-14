@@ -4,14 +4,18 @@ title: labels — les étiquettes de texte par couche
 capability_id: labels
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 22f02aebd
-date: 05 décembre 2026
+verifie_contre: d4b498ac8
+date: 14 décembre 2026
 ---
 
 # labels — les étiquettes de texte par couche
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/labels/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 14/12/2026 couvre (étiquettes et filtre au chemin GPU, core 3.28.0).** `d4b498ac8` : la couche d'étiquettes suit les filtres de sa couche par `adapter.followLayerFilter`, composés avec sa borne d'inclinaison (§Configuration). Le reste de la fiche, relu, reste vrai.
+
+> ⚠️ **Ce que l'estampille du 13/12/2026 couvre (étiquettes selon l'inclinaison, core 3.28.0).** `f820e9edb` : `label.maxPitch`, porté par le filtre de construction de la couche d'étiquettes (§Configuration). Le reste de la fiche, relu, reste vrai.
 
 > 🧭 **Contrat ici, mode d'emploi ailleurs.** Cette fiche dit ce que le sujet **doit**
 > faire : périmètre, table de configuration gatée, contrat exposé, frontières. Les recettes
@@ -134,17 +138,37 @@ réapparaissait au premier changement de visibilité, de style ou de thème.
 
 Les clés lues dans le style de couche :
 
-| Clé de style                     | Effet                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------ |
-| `label.enabled`                  | **Doit valoir exactement `true`** — toute autre valeur désactive               |
-| `label.field`                    | Attribut d'entité affiché (`text-field`)                                       |
-| `label.visibleByDefault`         | Étiquettes montrées dès le chargement ; l'emporte sur la demande de l'appelant |
-| `label.font.sizePt`              | Taille en **points**, convertie en pixels                                      |
-| `label.color` · `label.opacity`  | Couleur et opacité du texte                                                    |
-| `label.buffer.*`                 | Halo : `enabled`, `color`, `sizePx`                                            |
-| `label.offset.placement`         | Côté où se pose l'étiquette — `center` (défaut) n'émet **aucune** propriété    |
-| `label.offset.distancePx`        | Écart en pixels jusqu'au bord de la boîte de texte (défaut `12`)               |
-| `labelScale.{minScale,maxScale}` | Plage d'**échelle** — prime sur les bornes de zoom                             |
+| Clé de style                     | Effet                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `label.enabled`                  | **Doit valoir exactement `true`** — toute autre valeur désactive                                     |
+| `label.field`                    | Attribut d'entité affiché (`text-field`)                                                             |
+| `label.visibleByDefault`         | Étiquettes montrées dès le chargement ; l'emporte sur la demande de l'appelant                       |
+| `label.font.sizePt`              | Taille en **points**, convertie en pixels                                                            |
+| `label.color` · `label.opacity`  | Couleur et opacité du texte                                                                          |
+| `label.buffer.*`                 | Halo : `enabled`, `color`, `sizePx`                                                                  |
+| `label.offset.placement`         | Côté où se pose l'étiquette — `center` (défaut) n'émet **aucune** propriété                          |
+| `label.offset.distancePx`        | Écart en pixels jusqu'au bord de la boîte de texte (défaut `12`)                                     |
+| `labelScale.{minScale,maxScale}` | Plage d'**échelle** — prime sur les bornes de zoom                                                   |
+| `label.maxPitch`                 | Inclinaison, en degrés (0 à 85), au-delà de laquelle les étiquettes s'effacent (3.28.0, moteur 6.22) |
+
+🛑 **`label.maxPitch` vit dans le filtre de CONSTRUCTION de la couche d'étiquettes, jamais dans un
+propriétaire de filtre du registre.** La condition est `["<=", ["pitch"], maxPitch]`, et la
+spécification n'accepte `["pitch"]` que dans le filtre d'une couche de symboles. Or la couche
+`gl-<id>-label-text` est ajoutée directement au moteur, hors du registre des sous-couches ; un
+propriétaire de ce registre filtrerait toutes les sous-couches de la couche — remplissage,
+contour, cercle —, où le moteur refuse `["pitch"]`.
+
+🛑 **La couche d'étiquettes suit pourtant les filtres de sa couche, COMPOSÉS avec la condition**
+(3.28.0). Sur le chemin GPU du filtre (toutes les entités portent un `id` unique), les filtres du
+panneau, du sous-ensemble visible et de `hideFeatures` s'écrivent dans les sous-couches ; la
+couche d'étiquettes n'en étant pas, une entité filtrée gardait son étiquette. Après chaque
+`addLayer`, `label-renderer.ts` appelle `adapter.followLayerFilter(layerId, labelLayerId)` :
+l'adaptateur relit le filtre de construction de la couche recréée et y compose les filtres
+actifs (`["all", construction, filtres]`), puis les suivants à chaque `setLayerFilter`. La
+condition d'inclinaison n'est jamais remplacée. Gardé par l'E2E 140.
+`_buildLabelFilter` (`label-renderer.ts`) construit le filtre ; sans valeur numérique positive ou
+nulle, la couche est construite sans filtre, comme avant. Ce n'est pas `map.maxPitch`, qui borne
+l'inclinaison de la caméra.
 
 ⚠️ **Le décalage se traduit en `text-anchor` + `text-radial-offset`, jamais en `text-offset`.**
 Et `text-anchor` **est l'inverse** de ce que la clé publique nomme : il désigne le bord du TEXTE

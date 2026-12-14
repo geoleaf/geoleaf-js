@@ -90,18 +90,19 @@ The "styles" row above covers the only path where they are copied.
 
 ### Sanitisation functions
 
-| Function                        | Input                          | Output guarantee                                                                           | Usage                    |
-| ------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------ |
-| `escapeHtml(str)`               | Any string                     | HTML characters (`<`, `>`, `&`, `"`, `'`) escaped as entities                              | Text content in the DOM  |
-| `escapeAttribute(str)`          | Any string                     | Same characters plus `'` escaped                                                           | HTML attribute values    |
-| `containsDangerousHtml(str)`    | Any string                     | `true` when XSS patterns are detected                                                      | Fast detection/rejection |
-| `stripHtml(html)`               | HTML string                    | Plain text with every tag removed                                                          | Plain-text display       |
-| `sanitizeSvgContent(svg)`       | Raw SVG string                 | An SVGElement without `<script>`, `<foreignObject>`, `on*` handlers or `javascript:` hrefs | External SVG icons       |
-| `parseHtmlSafely(html, tags)`   | HTML string plus tag allowlist | A DocumentFragment containing only the allowed tags                                        | Controlled rich content  |
-| `sanitizeHTML(el, html, opts)`  | DOM element plus HTML          | Sanitised injection through `parseHtmlSafely`                                              | Main wrapper             |
-| `validateUrl(url, base, opts)`  | URL string                     | A validated URL (allowlisted protocol), or throws                                          | Links, images, media     |
-| `validateCoordinates(lat, lng)` | Numbers                        | A valid `[lat, lng]` tuple, or throws                                                      | Map coordinates          |
-| `validateNumber(val, min, max)` | Any value                      | A finite number within [min, max], or `null`                                               | Numeric parameters       |
+| Function                        | Input                                       | Output guarantee                                                                                                                       | Usage                    |
+| ------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `escapeHtml(str)`               | Any string                                  | HTML characters (`<`, `>`, `&`, `"`, `'`) escaped as entities                                                                          | Text content in the DOM  |
+| `escapeAttribute(str)`          | Any string                                  | Same characters plus `'` escaped                                                                                                       | HTML attribute values    |
+| `containsDangerousHtml(str)`    | Any string                                  | `true` when XSS patterns are detected                                                                                                  | Fast detection/rejection |
+| `stripHtml(html)`               | HTML string                                 | Plain text with every tag removed                                                                                                      | Plain-text display       |
+| `sanitizeSvgContent(svg)`       | Raw SVG string                              | An SVGElement without `<script>`, `<foreignObject>`, `on*` handlers or `javascript:` hrefs                                             | External SVG icons       |
+| `parseHtmlSafely(html, tags)`   | HTML string plus tag allowlist              | A DocumentFragment containing only the allowed tags                                                                                    | Controlled rich content  |
+| `sanitizeHTML(el, html, opts)`  | DOM element plus HTML                       | Sanitised injection through `parseHtmlSafely`                                                                                          | Main wrapper             |
+| `parseXml(text, type?)`         | XML string, `application/xml` or `text/xml` | An XML document, parsed under the core's Trusted Types policy (`geoleaf-core`) when the page allows it; refuses the HTML and SVG types | Plugins' XML files       |
+| `validateUrl(url, base, opts)`  | URL string                                  | A validated URL (allowlisted protocol), or throws                                                                                      | Links, images, media     |
+| `validateCoordinates(lat, lng)` | Numbers                                     | A valid `[lat, lng]` tuple, or throws                                                                                                  | Map coordinates          |
+| `validateNumber(val, min, max)` | Any value                                   | A finite number within [min, max], or `null`                                                                                           | Numeric parameters       |
 
 ### Safe DOM functions
 

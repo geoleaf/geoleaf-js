@@ -15,6 +15,132 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.28.0] - 2026-12-14
+
+> ⚠️ **This release requires MapLibre GL JS 6.22**: the core's peer goes from `^6.0.0` to `^6.22.0`. A host that installs `maplibre-gl` itself installs `maplibre-gl@^6.22.0` before updating the core; a host that copies the deployed folder gets the engine with it. See _Changed_ below.
+
+### Added
+
+- **A Trusted Types policy of the core's own, `geoleaf-core`** (`@geoleaf/core` 3.28.0). On a page
+  that enforces Trusted Types (`require-trusted-types-for 'script'`), every `DOMParser` parse of the
+  core — text stripping, the HTML and SVG sanitisers, the icon sprite, WMTS capabilities, the map
+  credit — goes through it, so the page's `default` policy no longer has to accept any string at
+  the `DOMParser parseFromString` sink. List the name in the page's `trusted-types` directive;
+  without it, the core parses plain strings as before, without throwing or logging. What the policy
+  does not cover is listed in the Security guide.
+- **`GeoLeaf.Security.parseXml(text, type?)`** (`@geoleaf/core` 3.28.0): parses an XML document
+  (`application/xml` or `text/xml`) under that policy. It refuses the HTML and SVG types.
+- **A sky and its fog, declared in the profile** (`@geoleaf/core` 3.28.0, MapLibre 6.22). `map.sky`
+  is the sky of every basemap; `basemaps.<id>.sky` replaces it on one basemap, and `sky: false`
+  draws none there. Seven flat keys — `skyColor`, `horizonColor`, `fogColor`, `fogGroundBlend`,
+  `horizonFogBlend`, `skyHorizonBlend`, `atmosphereBlend` —, constant values. A declared sky
+  replaces the one the basemap's style carries and is put back after every basemap switch; a
+  profile that declares none keeps the style's own, and nothing is written. The studio
+  (`@geoleaf-plugins/studio` 1.1.1) offers the keys through its generated form. Over a terrain,
+  the engine can leave a band undrawn between the sky and the ground, looking over low, wide
+  ground at a strong tilt; while a declared sky stands, the upper half of the map container is
+  painted with its horizon color behind the canvas, so that band takes the horizon's color
+  instead of the page's.
+- **Rounded polygon corners: `style.cornerRadius`** (`@geoleaf/core` 3.28.0, MapLibre 6.22). A
+  distance in metres over which each corner of a polygon is rounded, translated into MapLibre's
+  `fill-rounded-corner-distance`; `0` or absent keeps sharp corners. Only the fill is rounded:
+  the outline keeps square corners, so the rounding shows with a thin outline or `weight: 0`.
+  The engine takes one value
+  per layer: in a style rule the key is ignored, with a warning, and the default style's value is
+  kept. A `paint` or `expressionPaint` entry for the same property still wins — a zoom-driven
+  radius goes there. The legend draws the layer's swatches with rounded corners. The studio offers
+  the key through its generated form.
+- **Labels hidden above a tilt: `label.maxPitch`** (`@geoleaf/core` 3.28.0, MapLibre 6.22). In a
+  style's `label` object or a layer's `labels` block, a tilt in degrees (0 to 85) above which the
+  layer's labels are hidden; the engine evaluates `["<=", ["pitch"], maxPitch]` at every placement.
+  Absent, labels show at every tilt, as before. Not `map.maxPitch`, which caps the camera's tilt.
+- **Blending a raster layer with what lies under it: `data.raster.blend`** (`@geoleaf/core` 3.28.0,
+  MapLibre 6.22). One of the seventeen modes of MapLibre's `raster-layer-blend` — `multiply`,
+  `screen`, `overlay`… —, on every `kind`, one value per layer. On an opaque image, `multiply`
+  leaves the data untouched under white and darkens it under grey, where `normal` would cover it.
+  ⚠️ On a black, semi-transparent image, whose alpha alone carries the shade, `multiply` renders
+  exactly as `normal`. Absent, the image draws over, as before, and nothing is written. The schema accepts the specification's modes only; a profile that is not validated and
+  names an unknown mode loses the blending, with a warning, never the image. The studio offers the
+  key through its generated form.
+
+### Changed
+
+- **MapLibre GL JS 6.22 is now the minimum engine — the peer goes from `^6.0.0` to `^6.22.0`**
+  (`@geoleaf/core` 3.28.0). A host that copies the deployed folder gets the engine with it, in
+  `vendor/maplibre-gl/`, and has nothing to do. ⚠️ A host that installs `maplibre-gl` itself, on a
+  6.x below 6.22, gets a peer conflict from npm when it updates within `^3`: install
+  `maplibre-gl@^6.22.0` first, then update the core. A host that loads both from a CDN pins
+  `maplibre-gl@6.22`. The plugins keep their `^6.0.0` range: the core's own peer is the one that
+  requires the engine.
+- **The engine weighs more on the first page.** From 6.13, MapLibre ships its shared code twice,
+  in its entry module and again in its worker: about 151 KB gz more than 6.12 for the engine's
+  modules (about 306 → 458 KB gz), so roughly 11 % more on the first page of each deployed
+  variant, and as much more in the offline pre-cache. `maplibre-gl-shared.mjs` is now published
+  empty and no longer loaded: the deployed folder ships the entry, the worker, the shim and the
+  style sheet.
+- **A style with a `sky` now gets fog without terrain** (engine 6.22). A third-party basemap
+  style that declares a `sky` block shows fog where it showed none; `fog-ground-blend: 1` in that
+  block turns it off. None of the basemaps the repository's profiles use declares one.
+- **Every CDN recipe loads `maplibre-gl@6.22`** — the core's pages, the README, and the README of
+  `@geoleaf-plugins/offline-ui` 1.8.8 (its only change).
+- **The map credit is rendered by the core** (`@geoleaf/core` 3.28.0). The engine's attribution
+  control handed each credit to `DOMParser` as a string; the map is now created without it, and the
+  core's own control takes its place, with the same markup, classes and display rules (expanded at
+  load, folded at the first drag at most 640 px wide). Every credit, a remote style's included,
+  goes through the core's allowlist.
+- **`@geoleaf-plugins/print` 1.4.4, `@geoleaf-plugins/file-import` 1.1.2 and
+  `@geoleaf-plugins/studio` 1.1.1 parse through the core**: the printed credit, KML descriptions,
+  GPX and KML files, QGIS styles and capabilities documents go through `GeoLeaf.Security.parseXml`
+  and `GeoLeaf.Security.stripHtml`, with a fallback for a core that predates them.
+- **`@geoleaf-plugins/editor` 1.7.3 and `@geoleaf-plugins/realtime-layer` 1.0.13 are rebuilt**
+  with no change of behaviour: they embed the shared runtime library, which gained the two parsing
+  accessors above, and their bundles differ from the published ones in export names only.
+
+### Fixed
+
+- **A tile that never answers no longer blocks a basemap switch, nor a layer being added**
+  (`@geoleaf/core` 3.28.0). The map engine sets no deadline on a tile request, and the core waited
+  for every tile of every source before switching basemaps, adding a raster or vector-tile layer,
+  or registering the profile's icons. When a tile server left a request unanswered — seen on the
+  IGN vector plan, tilted with relief — the wait never ended: switching back to a raster basemap
+  left the map with no basemap at all, while the selector showed the new one. The core now waits
+  only for the style's own document, as the engine does before it accepts a source or a layer,
+  and gives up after 10 s, with a warning, if that document never arrives.
+- **A basemap style that never arrives no longer leaves the switch pending** (`@geoleaf/core`
+  3.28.0). The engine sets no deadline on the download of a style document either: when the IGN
+  plan's document did not answer, the map kept the previous basemap while `getActiveKey()` named
+  the new one, no `geoleaf:basemap:change` was emitted, and choosing that basemap again did
+  nothing. After 15 s the switch is given up, with a warning: the download is aborted, the
+  previous basemap is the active one again, its relief and sky put back, and choosing the
+  basemap again starts a new switch.
+- **A feature filtered out keeps no label** (`@geoleaf/core` 3.28.0). When every feature of a
+  layer carries a unique id, the filter is drawn on the GPU, through the filters of the layer's
+  sub-layers; the label layer was not one of them, and a filtered-out feature kept its label on
+  the map. The label layer now follows the layer's filters, composed with its own `label.maxPitch`
+  bound. Map adapters get an optional `followLayerFilter(id, subLayerId)`.
+- **Cluster counts ask for a font the basemap serves** (`@geoleaf/core` 3.28.0). They asked for
+  `Noto Sans Bold` whatever the basemap, a font the IGN plan's glyph server does not serve: every
+  count fetched its glyphs in vain. The font is now read from the basemap style's own labels —
+  the first bold one, else the first — when the counts are built and again after a basemap switch.
+- **On a phone, the primary theme bar keeps one row** (`@geoleaf/core` 3.28.0). Laid out from the
+  middle of the map, it was only as wide as the half right of that point: from five themes on a
+  375 px screen, it wrapped onto a second row, which covered the offline badge set below the
+  first. The bar now takes its own width and scrolls sideways past the room it has. That room
+  is what the toolbar down the left edge leaves, to 10 px from the right edge, and the bar is
+  centred in it: centred in the whole map, a bar wide enough ran under the toolbar — at 320 px
+  the five themes of the demo already did, by 2 px.
+- **From 1440 px, the primary theme bar stays clear of the address search**
+  (`@geoleaf/core` 3.28.0, `@geoleaf-plugins/geocoding` 1.3.2). The row was laid out for a bar of
+  about 484 px: one of five themes (719 px), centred, ran 8 px under the search field at 1440 px.
+  The search field declares how far it reaches into the row (`--gl-map-search-reach`), and a
+  centred bar keeps that far from both edges, scrolling beyond.
+- **`@geoleaf-plugins/studio` 1.1.1: the data inspector's table scrolls in a region the keyboard
+  reaches.** On a narrow panel the whole inspector scrolled sideways with nothing focusable in it:
+  without a pointer, the columns past the edge could not be reached (WCAG 2.1.1). The table alone
+  scrolls now, in a focusable region named after it.
+
+---
+
 ## [3.27.0] - 2026-12-12
 
 ### Added

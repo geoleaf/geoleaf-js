@@ -20,20 +20,55 @@ import { buildWmsUrl, resolveWmtsTilesUrl } from "./wmts-resolver.js";
 import { buildImageSourceSpec } from "./image-source.js";
 import type { BasemapDefinition } from "./basemaps-types.js";
 import type {
+    RasterBlendMode,
     RasterImageCorners,
     RasterLayerSpec,
     RasterSourceConfig,
 } from "../../contracts/raster-layer.contract.js";
 
-/** The rank, opacity, zoom range and credit every kind carries the same way. */
+/** The values of `raster-layer-blend` in the pinned style specification. */
+const BLEND_MODES: ReadonlySet<string> = new Set<RasterBlendMode>([
+    "normal",
+    "multiply",
+    "color",
+    "luminosity",
+    "plus-lighter",
+    "screen",
+    "overlay",
+    "difference",
+    "exclusion",
+    "soft-light",
+    "hard-light",
+    "darken",
+    "lighten",
+    "color-dodge",
+    "color-burn",
+    "hue",
+    "saturation",
+]);
+
+/**
+ * The declared blend mode, when the engine knows it. An unknown value would make the engine
+ * refuse the whole layer: it is dropped with a warning, and the layer draws over.
+ */
+function _blendOf(cfg: RasterSourceConfig): RasterBlendMode | undefined {
+    if (cfg.blend === undefined) return undefined;
+    if (typeof cfg.blend === "string" && BLEND_MODES.has(cfg.blend)) return cfg.blend;
+    Log.warn(`[GeoLeaf.RasterLayer] Unknown blend mode "${String(cfg.blend)}", ignored.`);
+    return undefined;
+}
+
+/** The rank, opacity, blend, zoom range and credit every kind carries the same way. */
 function _common(
     cfg: RasterSourceConfig,
     zIndex: number
-): Pick<RasterLayerSpec, "zIndex" | "opacity" | "minZoom" | "maxZoom" | "attribution"> {
+): Pick<RasterLayerSpec, "zIndex" | "opacity" | "blend" | "minZoom" | "maxZoom" | "attribution"> {
     const opacity = typeof cfg.opacity === "number" ? Math.max(0, Math.min(1, cfg.opacity)) : 1;
+    const blend = _blendOf(cfg);
     return {
         zIndex,
         opacity,
+        ...(blend !== undefined && { blend }),
         ...(typeof cfg.minZoom === "number" && { minZoom: cfg.minZoom }),
         ...(typeof cfg.maxZoom === "number" && { maxZoom: cfg.maxZoom }),
         ...(typeof cfg.attribution === "string" && { attribution: cfg.attribution }),

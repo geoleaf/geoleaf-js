@@ -16,6 +16,7 @@
 import type { Geometry, FeatureCollection } from "geojson";
 import type { IFileConverter, ConvertResult } from "./i-converter.js";
 import { emptyFC } from "./i-converter.js";
+import { parseXmlDocument, stripMarkup } from "@geoleaf/host-runtime";
 
 // @tmcw/togeojson — built-in TypeScript typings, zero runtime dependencies
 import { kml as kmlToGeoJSON } from "@tmcw/togeojson";
@@ -23,15 +24,13 @@ import { kml as kmlToGeoJSON } from "@tmcw/togeojson";
 // ─── Enrichment helpers ───────────────────────────────────────────────────────
 
 /**
- * Strip HTML tags from a description string via a real HTML parse.
- * `convert()` already relies on DOMParser, so this adds no capability requirement —
- * and unlike a `/<[^>]*>/g` regex it does not leave `<script>` bodies as text, nor
- * break on a `>` inside a quoted attribute value.
+ * Strip HTML tags from a description string via a real HTML parse — the core's
+ * `GeoLeaf.Security.stripHtml`, under its Trusted Types policy (`stripMarkup`). Unlike a
+ * `/<[^>]*>/g` regex it does not leave `<script>` bodies as text, nor break on a `>` inside
+ * a quoted attribute value.
  */
 function _stripHtml(html: string): string {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    doc.body.querySelectorAll("script, style").forEach((el) => el.remove());
-    return (doc.body.textContent ?? "").trim();
+    return stripMarkup(html).trim();
 }
 
 /** Extract folder path for a Placemark by walking up parent <Folder> elements. */
@@ -118,8 +117,7 @@ export const kmlConverter: IFileConverter = {
         const warnings: string[] = [];
 
         try {
-            const parser = new DOMParser();
-            const kmlDoc = parser.parseFromString(kmlString, "text/xml");
+            const kmlDoc = parseXmlDocument(kmlString, "text/xml");
 
             const parseError = kmlDoc.getElementsByTagName("parsererror")[0];
             if (parseError) {

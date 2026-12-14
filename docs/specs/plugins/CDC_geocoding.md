@@ -4,14 +4,16 @@ title: geocoding — la recherche d'adresse sur la carte
 plugin_id: geocoding
 package: "@geoleaf-plugins/geocoding"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: da1f40405
-date: 11 décembre 2026
+verifie_contre: 3637d6bdc
+date: 12 décembre 2026
 ---
 
 # geocoding — la recherche d'adresse sur la carte
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/geocoding` ·
 **Code :** `packages/plugins/geocoding/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 12/12/2026 couvre.** `b41ae32e3` et `3637d6bdc` (1.3.2) : dès 1440 px, la pilule déclare jusqu'où elle s'étend dans la rangée de tête, `--gl-map-search-reach` (§Accessibilité, Rangée de tête déclarée). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — geocoding 1.3.1. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le TSDoc de `GeocodingRegistry.open` nomme le helper au lieu de l'évènement ; §Évènements : le seam n'est plus consommé par le type du core. `da1f40405` ne touche qu'une suite de tests, qui lisait le global `GeoLeaf` par cet import. Le reste n'a pas été re-mesuré.
 
@@ -232,7 +234,10 @@ tient. Le détail de chaque comportement est dans la ligne de `## Fonctionnalit�
   rangée qu'elle tient (`--gl-map-search-band`, 50 px) : la barre des thèmes, et la consigne
   d'impression rangée sous elle, partent dessous ; la barre de proximité, qui s'ouvre dans cette
   rangée, part après la pilule (`geoleaf-geocoding.css`, gardé par
-  `e2e/119-focus-not-obscured.spec.js`). Dès 1440 px, le noyau dispose les deux autour de la pilule.
+  `e2e/119-focus-not-obscured.spec.js`). Dès 1440 px, le noyau dispose les deux autour de la pilule, qui déclare
+  jusqu'où elle s'étend dans la rangée (`--gl-map-search-reach`, 3rem + 320 px, posé à toutes les largeurs) : la
+  barre des thèmes centrée garde cette distance des deux bords et défile au-delà (1.3.2 — une barre
+  de cinq thèmes passait de 8 px sous la pilule à 1440 px).
 - **Annonces.** Le nombre de résultats est dit par une ligne d'état (`role="status"`) hors de la
   vue ; « Aucun résultat » reste visible (GC-25). Le plugin n'emploie pas l'annonceur partagé, pour
   son poids au boot (motif dans GC-25).

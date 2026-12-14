@@ -91,6 +91,12 @@ export interface LabelStyleLike {
     textTransform?: string;
     visibleByDefault?: boolean;
     labelScale?: LabelScaleConfig;
+    /**
+     * Tilt, in degrees (0 to 85), above which the labels are hidden: the symbol layer is built
+     * with the filter `["<=", ["pitch"], maxPitch]`, evaluated by the engine at every placement.
+     * Not `map.maxPitch`, which caps how far the camera can tilt. Absent: labels at every tilt.
+     */
+    maxPitch?: number;
     [key: string]: unknown;
 }
 
@@ -145,6 +151,12 @@ export interface LayerStyleLabel {
     enabled?: boolean;
     visibleByDefault?: boolean;
     labelScale?: LabelScaleConfig;
+    /**
+     * Tilt, in degrees (0 to 85), above which the labels are hidden: the symbol layer is built
+     * with the filter `["<=", ["pitch"], maxPitch]`, evaluated by the engine at every placement.
+     * Not `map.maxPitch`, which caps how far the camera can tilt. Absent: labels at every tilt.
+     */
+    maxPitch?: number;
     [key: string]: unknown;
 }
 
@@ -208,6 +220,8 @@ export interface LabelsMapHandle {
     getZoom(): number;
     getNativeMap?: () => LabelsNativeMap;
     getLayerRegistry?: () => LabelsLayerRegistry | undefined;
+    /** Makes the label layer follow the filters its layer carries (the adapter's). */
+    followLayerFilter?: (layerId: string, subLayerId: string) => void;
     [key: string]: unknown;
 }
 

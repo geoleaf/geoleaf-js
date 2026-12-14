@@ -1669,12 +1669,13 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         // ── MapLibre 6: this block changed nature, not only file names ──
         //
         // v6 is ESM-only. `maplibre-gl.js` and `maplibre-gl-csp.js` ARE NO
-        // LONGER PUBLISHED; the entry is `maplibre-gl.mjs`, which imports
-        // `maplibre-gl-shared.mjs` by RELATIVE path and instantiates its
-        // worker with `new Worker(new URL("./maplibre-gl-worker.mjs",
-        // import.meta.url), {type:"module"})`. Three consequences, all structural:
+        // LONGER PUBLISHED; the entry is `maplibre-gl.mjs`, which instantiates
+        // its worker with `new Worker(new URL("./maplibre-gl-worker.mjs",
+        // import.meta.url), {type:"module"})` (up to 6.12 both also imported
+        // `maplibre-gl-shared.mjs` by RELATIVE path; see the empty-module rule
+        // below). Three consequences, all structural:
         //
-        //   ① The directory must stay FLAT AND COMPLETE — the three modules
+        //   ① The directory must stay FLAT AND COMPLETE — the modules
         //     look for each other side by side. A vendor missing a single
         //     one does not raise at build: it fails at first load, in the browser.
         //   ② The `maplibregl` global no longer exists. The ~20 files of

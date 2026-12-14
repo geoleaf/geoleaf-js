@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import {
     buildRasterLayer,
     setRasterLayerOpacity,
@@ -161,6 +162,41 @@ describe("buildRasterLayer — the source", () => {
         build("risk", TILES);
         expect(map.order.filter((id) => id === "gl-risk-raster")).toHaveLength(1);
         expect(map.removeSource).toHaveBeenCalledWith("gl-src-risk");
+    });
+});
+
+describe("buildRasterLayer — the blend mode", () => {
+    it("🔴 writes raster-layer-blend beside the opacity (mutation: blend not written)", () => {
+        const { map, build } = setup();
+        build("relief", { ...TILES, blend: "multiply" });
+        expect(map.paint.get("gl-relief-raster")).toEqual({
+            "raster-opacity": 0.7,
+            "raster-layer-blend": "multiply",
+        });
+    });
+
+    it("writes nothing when the layer declares no blend mode", () => {
+        const { map, build } = setup();
+        build("risk", TILES);
+        expect(map.paint.get("gl-risk-raster")).not.toHaveProperty("raster-layer-blend");
+    });
+
+    it("produces a layer the style specification accepts", () => {
+        const { map, build } = setup();
+        build("relief", { ...TILES, blend: "soft-light" });
+        const style = {
+            version: 8,
+            sources: { s: { type: "raster", tiles: TILES.tiles, tileSize: 256 } },
+            layers: [
+                {
+                    id: "gl-relief-raster",
+                    type: "raster",
+                    source: "s",
+                    paint: map.paint.get("gl-relief-raster"),
+                },
+            ],
+        };
+        expect(validateStyleMin(style as never).map((e) => e.message)).toEqual([]);
     });
 });
 

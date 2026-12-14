@@ -1,6 +1,6 @@
 /**
- * Basemap attribution is displayed — by MapLibre's own control — and a vector basemap's declared
- * credit reaches it.
+ * Basemap attribution is displayed — by the core's own credit control since the Trusted Types
+ * work, MapLibre's before — and a vector basemap's declared credit reaches it.
  *
  * The adapter created the map with `attributionControl: false`, copied from the Leaflet-era
  * adapter with no motive, and nothing replaced it: the `attribution` a raster basemap sets on its
@@ -9,6 +9,9 @@
  * Decided on 13/09/2026: MapLibre's native control, collapsing only below 640 px — expanded at
  * load, collapsed at the first drag. That is `attributionControl: {}`, NOT an omitted key: the
  * map's own default is `{ compact: true }`, a button at every width.
+ * Since then the engine's control is off again (`false`) and the core adds its own in its place:
+ * the engine's handed each credit as a string to `DOMParser`, refused under Trusted Types. Same
+ * markup and rules (`maplibre-attribution-control.test.ts`).
  *
  * The cases marked 🔴 were seen red on the code that disabled the control.
  */
@@ -26,6 +29,7 @@ const { registerBaseLayer, setBaseLayer, setMap, _resetStateForTesting, _baseLay
 type MapOptions = Record<string, unknown>;
 const g = globalThis as unknown as Record<string, unknown>;
 let constructed: MapOptions[] = [];
+let added: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
     constructed = [];
@@ -36,7 +40,9 @@ beforeEach(() => {
         remove: vi.fn(),
         fitBounds: vi.fn(),
         getContainer: vi.fn(() => document.createElement("div")),
+        addControl: vi.fn(),
     };
+    added = instance.addControl;
     g.maplibregl = {
         // A class, given to `vi.fn` itself: the adapter calls `new`, and `mockImplementation`
         // is typed for plain functions only.
@@ -73,12 +79,16 @@ function vectorStyle() {
 
 const NOTHING_OWNED = { layerIds: new Set<string>(), sourceIds: new Set<string>() };
 
-describe("attribution des fonds — contrôle natif", () => {
-    it("🔴 la carte est créée avec le contrôle d'attribution, repli seulement sous 640 px", () => {
+describe("attribution des fonds — contrôle du core", () => {
+    it("🔴 la carte est créée sans le contrôle du moteur, et le core pose le sien en bas à droite", async () => {
+        const { CoreAttributionControl } =
+            await import("../../src/adapters/maplibre/maplibre-attribution-control.js");
         new MaplibreAdapter().init({ container: "map" } as never);
         expect(constructed).toHaveLength(1);
-        // `{}`: no `compact` → responsive. `false` hid it; the map default forces a button.
-        expect(constructed[0]?.attributionControl).toEqual({});
+        expect(constructed[0]?.attributionControl).toBe(false);
+        expect(added).toHaveBeenCalledTimes(1);
+        expect(added.mock.calls[0]?.[0]).toBeInstanceOf(CoreAttributionControl);
+        expect(added.mock.calls[0]?.[1]).toBe("bottom-right");
     });
 });
 

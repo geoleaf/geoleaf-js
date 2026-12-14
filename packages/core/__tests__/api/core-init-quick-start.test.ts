@@ -47,6 +47,7 @@ function fakeMap(): Record<string, unknown> {
         getZoom: vi.fn(() => 6),
         fitBounds: vi.fn(),
         getContainer: vi.fn(() => container),
+        addControl: vi.fn(),
     };
 }
 

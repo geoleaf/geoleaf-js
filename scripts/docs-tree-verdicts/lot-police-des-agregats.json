@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "police-des-agregats",
+    "scope": ["packages/core/src/adapters/maplibre/maplibre-font-stack.ts"],
+    "verdicts": {
+        "packages/core/src/adapters/maplibre/maplibre-font-stack.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "`boldFontStack` — la pile de polices d'un texte que dessine l'adaptateur, lue dans les couches de symboles du style du fond plutôt que nommée",
+            "confidence": "haute",
+            "rationale": "Le moteur demande une plage de glyphes par nom de police au serveur `glyphs` du style : un nom qu'il ne sert pas coûte un 404 par plage et aucun texte. Le compte des agrégats nommait `Noto Sans Bold`, que le serveur du plan IGN ne sert pas. Un module à part parce que deux voisins le lisent — `maplibre-cluster-builders.ts` à la construction et `maplibre-style-transform.ts` quand une bascule porte les comptes dans un autre style — et que l'adaptateur n'a plus de marge sous son plafond de lignes. Tenu par `__tests__/adapters/maplibre-font-stack.test.ts`, vu rouge sur une mutation des deux lecteurs"
+        }
+    }
+}

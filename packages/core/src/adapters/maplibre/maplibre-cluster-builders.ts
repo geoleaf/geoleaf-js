@@ -16,6 +16,7 @@ import { toClusterCirclePaint } from "./maplibre-style-converter.js";
 import { SENTINEL_POI, toSubLayerId } from "./maplibre-layer-registry.js";
 import { isExclusiveMode } from "../../kernel/shared/map-cursor.js";
 import { buildZoomProps } from "./maplibre-primitives.js";
+import { boldFontStack, type FontStyleLike } from "./maplibre-font-stack.js";
 import type {
     MaplibreMap,
     MaplibreLayerSpec,
@@ -58,8 +59,15 @@ export function addClusterSubLayers(
         beforeId
     );
 
-    // Cluster count labels
+    // Cluster count labels, in a font the basemap's glyph server serves. A style switch
+    // re-reads it for the incoming style (`maplibre-style-transform.ts`).
     const clusterCountId = toSubLayerId(id, "cluster-count");
+    let style: FontStyleLike | undefined;
+    try {
+        style = map.getStyle() as FontStyleLike | undefined;
+    } catch {
+        style = undefined; // No style loaded yet: the transform corrects it when one lands.
+    }
     map.addLayer(
         {
             id: clusterCountId,
@@ -69,7 +77,7 @@ export function addClusterSubLayers(
             layout: {
                 ...layoutBase,
                 "text-field": ["get", "point_count_abbreviated"],
-                "text-font": ["Noto Sans Bold"],
+                "text-font": boldFontStack(style),
                 "text-size": 12,
             },
             paint: { "text-color": "#333333" },

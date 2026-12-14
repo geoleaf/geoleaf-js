@@ -22,6 +22,7 @@ import type { DroppedFile, Notice } from "../services/import.js";
 import type { AssetStore } from "../services/persistence.js";
 import { importQml, styleIdFor } from "../services/qml-import.js";
 import { loadValidators } from "../services/validate.js";
+import { parseXmlDocument } from "@geoleaf/host-runtime";
 
 /** What the QGIS import needs from the controller. */
 interface QmlHost {
@@ -73,8 +74,7 @@ export function createQmlActions(host: QmlHost): QmlActions {
     const run = async (layerId: string, file: DroppedFile): Promise<void> => {
         const route = qmlRoute(layerId);
         try {
-            const parse = (text: string): Document =>
-                new DOMParser().parseFromString(text, "application/xml");
+            const parse = (text: string): Document => parseXmlDocument(text);
             const result = await importQml(file, parse, await loadValidators());
             if (!result.ok) return host.report(route, [result.reason], true);
             const draft = host.draft();

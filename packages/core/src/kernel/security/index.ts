@@ -10,7 +10,7 @@
  *
  * Public barrel: re-exports the escaping, validation and sanitization sub-modules and
  * exposes the aggregate `Security` facade. Implementation lives in `./escaping.js`,
- * `./validators.js` and `./sanitizers.js`.
+ * `./validators.js`, `./sanitizers.js` and `./trusted-parse.js`.
  */
 
 export type { SafeElementOptions } from "./escaping.js";
@@ -35,6 +35,10 @@ export {
     parseHtmlSafely,
     sanitizeHTML,
 } from "./sanitizers.js";
+// Only `parseXml` is re-exported: the HTML and SVG parsers of `trusted-parse.ts` stay internal
+// to the core's sanitisers, so the public door never hands out markup nodes.
+export { parseXml } from "./trusted-parse.js";
+export type { XmlMimeType } from "./trusted-parse.js";
 
 // STRUCT S6 — `DOMSecurity` joined this directory (ex-`utils/general/dom-security.ts`, verdict
 // E3: it was the DOM façade of this very module and carried the only `utils/ → kernel/` edge
@@ -55,6 +59,7 @@ import {
     parseHtmlSafely,
     sanitizeHTML,
 } from "./sanitizers.js";
+import { parseXml } from "./trusted-parse.js";
 
 // ── Aggregate export (facade) ──
 
@@ -78,6 +83,7 @@ export const Security = {
     validateNumber,
     parseHtmlSafely,
     sanitizeHTML,
+    parseXml,
     // 🛑 No `CSRFToken` any more (removed in 3.4.0). It minted its token in the browser and
     // checked it in the same context: no server could verify it, so it protected nothing
     // while reading like a protection. Writes are authenticated by the connector's bearer

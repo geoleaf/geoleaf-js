@@ -42,7 +42,7 @@ Used to **spread work out** and keep the UI responsive:
 
 ## 4. MapLibre GL JS rendering
 
-GeoLeaf uses **MapLibre GL JS ^6.0.0** as its map engine. Key characteristics:
+GeoLeaf uses **MapLibre GL JS ^6.22.0** as its map engine. Key characteristics:
 
 - **WebGL rendering**: all vector and raster layers are rendered on the GPU through WebGL.
 - **Style expressions**: filters, colours and visibility are expressed as MapLibre GL Style Spec expressions — evaluated by the rendering engine, not in JavaScript.

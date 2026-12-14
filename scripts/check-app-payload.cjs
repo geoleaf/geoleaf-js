@@ -134,12 +134,12 @@ const DETAIL = process.argv.includes("--detail");
 // names, i.e. a few hundred bytes. 5 % is ~58 KB — nobody gets there without meaning
 // to. The budget is then edited BY HAND, with the matching history line.
 //
-//   deploy-core : 1,304.2 measured → warn 1,331, fail 1,370
-//   deploy-full : 1,351.2 measured → warn 1,379, fail 1,419
+//   deploy-core : 1,461.9 measured → warn 1,492, fail 1,535
+//   deploy-full : 1,509.5 measured → warn 1,540, fail 1,585
 //
 // ⚠️ These two lines read `1,192.5 → 1,217 / 1,253` and `1,223.9 → 1,249 / 1,286` from
 // 08/08 to 05/10/2026, then `1,245.4 → 1,271 / 1,308` and `1,286.4 → 1,313 / 1,351` until
-// 06/12/2026. The anchoring they describe is the LAST line of the history below
+// 06/12/2026, then `1,304.2 → 1,331 / 1,370` and `1,351.2 → 1,379 / 1,419` until 12/12/2026. The anchoring they describe is the LAST line of the history below
 // that says so, not the last line of the history.
 //
 // 📉 Ratchet history, so the descent is readable and a climb shows:
@@ -156,6 +156,23 @@ const DETAIL = process.argv.includes("--detail");
 //                              ≈ +15) 🔺 climb — WARNING LINE ONLY re-anchored, see below
 //   06/12 — 1,304.2 / 1,351.2  (+30.6 / +35.4 KB gz, itemised below) 🔺 CLIMB,
 //                              BOTH LINES RE-ANCHORED, see below
+//   12/12 — 1,461.9 / 1,509.5  (MapLibre 6.12.0 → 6.22.0: +147.6 KB gz) 🔺 CLIMB,
+//                              BOTH LINES RE-ANCHORED, see below
+//
+// 🔺 **SIXTH CLIMB — 12/12/2026, on the maintainer's decision: both lines re-anchored, for
+// the ENGINE alone.** The 6.13.0 refusal recorded under the fourth climb is lifted on purpose:
+// the core now needs what 6.20 to 6.22 bring (rounded fill corners, the pitch in a symbol
+// filter, raster blending, fog without terrain), and the peer moved to `^6.22.0`. From 6.13
+// MapLibre copies its shared code into BOTH its entry and its worker, `maplibre-gl-shared.mjs`
+// shipping empty and imported by nobody. Measured on this tree, same profile and theme, the
+// day before (6.12.0) and after (6.22.0): 1,314.3 → 1,461.9 and 1,361.9 → 1,509.5, i.e.
+// +147.6 KB gz on both variants, all of it in `vendor/maplibre-gl/` (entry 152.1 → 299.5,
+// worker 6.1 → 148.4, shared 148.2 → gone). The shell went from 19 / 20 to 18 / 19 assets:
+// the shared module left the closure, and the four remaining engine entries were checked
+// present in every variant's `sw-core.js`. The 10.1 / 10.7 KB gz the product had grown since
+// 06/12 are inside the 1,314.3 / 1,361.9 starting point, under the old warning lines.
+// Re-anchoring by the retained rule hands out a fresh 5 % (73.1 / 75.5 KB gz) on top of the
+// engine: that margin is the product's, and the next history line itemises what spends it.
 //
 // 🔺 **FIFTH CLIMB — 06/12/2026, on the maintainer's decision: both lines re-anchored.**
 // `deploy-full` crossed its fail line, 1,351.2 / 1,351, on the run that closed a set of
@@ -269,8 +286,8 @@ const DETAIL = process.argv.includes("--detail");
 // `build-deploy.cjs`, at the `GEOJSON_TOLERANCE_DEG` comment. Do not "reclaim" those
 // 25 KB without re-reading that record.
 const BUDGETS = {
-    "deploy-core": { warn: 1331, fail: 1370 },
-    "deploy-full": { warn: 1379, fail: 1419 },
+    "deploy-core": { warn: 1492, fail: 1535 },
+    "deploy-full": { warn: 1540, fail: 1585 },
 };
 
 // Variants deliberately out of budget, with their reason. ⚠️ The reason is not

@@ -4,14 +4,16 @@ title: legend — la légende cartographique, déduite des fichiers de style
 capability_id: legend
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d4b01c210
-date: 11 décembre 2026
+verifie_contre: ca64c6d15
+date: 13 décembre 2026
 ---
 
 # legend — la légende cartographique, déduite des fichiers de style
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/legend/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 13/12/2026 couvre (coins arrondis, core 3.28.0).** `ca64c6d15` : la vignette arrondie d'un style qui déclare `cornerRadius` — LG-25. Le reste de la fiche, relu, reste vrai.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre (couche raster, core 3.27.0).** `d4b01c210` : l'entrée image d'une couche raster — LG-24. Le reste de la fiche, relu, reste vrai.
 
@@ -92,6 +94,7 @@ catégories, les couleurs et les icônes. Elle **reflète** la visibilité ; ell
 | LG-22  | Style par classes : règles résolues, méthode en titre (3.25.0) | Style qui déclare `classes` au lieu de `styleRules`                                                                         | Le fichier ne porte pas de règles : la légende lit celles que la capacité `join` a résolues au chargement de la couche, dans le registre de l'emplacement `kernel/shared/style-classes-slot.ts` (clé : couche et bloc `classes`). Une entrée par classe, « a – b » aux bornes formatées dans la langue active, l'entrée « Sans donnée » en dernier, et la section titrée par la méthode (« Quantiles, 5 classes », clés `legend.classes.*`, six langues). Sans résolution (capacité absente ou bloc invalide), le style est passé tel quel au générateur                                                                               | `legend.ts` → `_withResolvedClasses` ; `legend-generator.ts` (titre de section) ; `types.ts` → `StyleData.legendSectionTitle`                         |
 | LG-23  | Symboles proportionnels : cercles emboîtés (3.27.0)            | Style qui déclare `proportional`, sur une couche de points ou de contours                                                   | Une section de plus, après celles du remplissage et des classes, titrée par le champ (« Cercles proportionnels : population », clé `legend.proportional.title`, six langues). Trois cercles emboîtés, alignés en bas, aux valeurs rondes (1, 2 ou 5 × 10ⁿ) tirées du maximum résolu, de rayon ∝ √valeur comme sur la carte ; valeurs formatées dans la langue active, le dessin `aria-hidden` et les valeurs dites en texte au lecteur d'écran. Le maximum se lit dans `kernel/shared/proportional-slot.ts` (clé : couche et bloc) ; sans résolution, pas de section. Aucune section pour une couche de lignes                         | `legend.ts` → `_withResolvedProportional` ; `legend-proportional.ts` ; `legend-generator.ts` ; `kernel/ui/legend-symbols.ts` (symbole `proportional`) |
 | LG-24  | Couche raster : son image (3.27.0)                             | Couche qui déclare `data.raster` avec `legendUrl`                                                                           | Une entrée image (symbole `image`) sous le nom de la couche, sans section de style. `legendUrl` explicite, ou `"auto"` sur une source WMS, qui demande `GetLegendGraphic` (version 1.3.0 par défaut, première couche WMS, paramètres de l'URL gardés). L'URL passe la validation de sécurité avant le DOM ; l'image est posée en propriété, `alt` vide. Une image en échec retire son seul item. Sans `legendUrl`, aucune entrée. ⚠️ La projection des configurations lue au boot doit porter `data.raster` : sans elle, la légende avertissait « Style configuration missing »                                                        | `legend-raster.ts` → `rasterLegendData` ; `legend.ts` → `loadLayerLegend` ; `kernel/ui/legend-symbols.ts` (symbole `image`)                           |
+| LG-25  | Polygones arrondis : symbole arrondi (3.28.0)                  | Style de polygones qui déclare `cornerRadius` > 0                                                                           | Le symbole porte `rounded` et sa vignette est dessinée aux coins arrondis, d'un rayon visuel fixe de 4 px — le rayon du style, en mètres, n'a pas de sens à l'échelle d'une vignette ; les deux rendus (vignette pleine et SVG des hachures) l'appliquent. La carte ne prend qu'un rayon par couche, celui du style par défaut : une entrée de règle reçoit ce rayon-là, et le rayon propre d'une règle n'est dessiné nulle part                                                                                                                                                                                                       | `legend-generator.ts` → `generateLegendItem`, `_applyPolygonDecorations` ; `kernel/ui/legend-symbols.ts` (symbole `polygon`)                          |
 
 Les tests qui couvrent ces lignes vivent dans **deux** répertoires — `__tests__/capabilities/legend/`
 et `__tests__/legend/`, hérité. C'est la seule capacité du dépôt dans ce cas ; le décompte se

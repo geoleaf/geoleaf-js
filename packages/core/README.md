@@ -25,7 +25,7 @@ any server that honours its contracts. What it is, and what it is not:
 npm install @geoleaf/core maplibre-gl
 ```
 
-`maplibre-gl` is a **peerDependency** (`^6.0.0`): the engine stays outside the bundle, and **you**
+`maplibre-gl` is a **peerDependency** (`^6.22.0`): the engine stays outside the bundle, and **you**
 supply it. **ESM only** on both sides — no UMD, no CommonJS, for GeoLeaf as for MapLibre since its
 v6. Compilation target: **ES2022**.
 
@@ -139,6 +139,19 @@ if (!validateProfile(profile)) console.error(validateProfile.errors);
 The types are an upper bound of the schemas — the verdict belongs to the schemas. Which schema
 judges which file, and the editor setup:
 [JSON Schema documentation](https://www.geoleaf.dev/docs/schema/README.html).
+
+---
+
+## Security
+
+The recommended Content Security Policy, the security architecture and the disclosure process are
+in the [Security guide](https://www.geoleaf.dev/docs/SECURITY.html).
+
+On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), the core parses
+markup and XML only through its own policy, **`geoleaf-core`**. List it in the page's directive
+(`trusted-types geoleaf-core <your policies>`). When it is not listed, the core falls back to plain
+strings, without throwing or logging, and the page's `default` policy decides. What the policy does
+not cover is listed in the guide.
 
 ---
 

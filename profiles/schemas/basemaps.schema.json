@@ -268,6 +268,59 @@
                         }
                     }
                 },
+                "sky": {
+                    "description": "Sky of this basemap: replaces the map's `sky` and the one its style may carry. `false` draws no sky on it at all. Absent: the map's `sky`, or else the style's own.",
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "description": "Sky, horizon and fog of this basemap. Constant values only.",
+                            "additionalProperties": false,
+                            "patternProperties": { "^_comment": {} },
+                            "properties": {
+                                "skyColor": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$",
+                                    "description": "Color of the sky (`sky-color`). Engine default: `#88C6FC`."
+                                },
+                                "horizonColor": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$",
+                                    "description": "Color of the horizon (`horizon-color`). Engine default: `#ffffff`."
+                                },
+                                "fogColor": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$",
+                                    "description": "Color of the fog (`fog-color`). Engine default: `#ffffff`."
+                                },
+                                "fogGroundBlend": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Where the fog starts on the ground (`fog-ground-blend`): 0 at the camera, 1 at the horizon - no fog on the ground. Engine default: 0.5."
+                                },
+                                "horizonFogBlend": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Blend of the fog into the horizon (`horizon-fog-blend`). Engine default: 0.8."
+                                },
+                                "skyHorizonBlend": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Blend of the sky into the horizon (`sky-horizon-blend`). Engine default: 0.8."
+                                },
+                                "atmosphereBlend": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Blend of the atmosphere seen from far out (`atmosphere-blend`). Engine default: 0.8."
+                                }
+                            }
+                        },
+                        { "const": false }
+                    ]
+                },
                 "terrain": {
                     "type": "object",
                     "description": "3D terrain / raster-dem configuration, read whatever the basemap type. What puts the relief on is `activation`: the selection of the basemap, when `default3D` is true, or the tilt of the camera.",

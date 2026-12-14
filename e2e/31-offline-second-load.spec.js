@@ -211,15 +211,19 @@ test.describe("31 — le second chargement hors ligne", () => {
                     chunks: await Promise.all(chunks.map(probe)),
                     // The ENGINE, in full. Since MapLibre 6 it is no longer a file but
                     // a graph: the document names only the shim, which imports the
-                    // entry, which imports the shared chunk, which instantiates the
-                    // worker. Three of the four are named NOWHERE in the markup — so
-                    // no naive derivation sees them.
+                    // entry, which instantiates the worker. Two of the three are named
+                    // NOWHERE in the markup — so no naive derivation sees them. (Up to
+                    // 6.12 a shared chunk sat between the entry and the worker; from
+                    // 6.13 it ships empty and is no longer vendored.)
                     engine: await Promise.all(
                         [
                             "vendor/maplibre-gl/global.mjs",
                             "vendor/maplibre-gl/maplibre-gl.mjs",
-                            "vendor/maplibre-gl/maplibre-gl-shared.mjs",
-                            "vendor/maplibre-gl/maplibre-gl-worker.mjs",
+                            // Under the key the engine REQUESTS: from 6.13 it appends its
+                            // version to its worker's URL, and `cache.match()` keeps the query.
+                            `vendor/maplibre-gl/maplibre-gl-worker.mjs?v=${
+                                /** @type {any} */ (window).maplibregl.getVersion()
+                            }`,
                             "vendor/maplibre-gl/maplibre-gl.css",
                         ].map(probe)
                     ),

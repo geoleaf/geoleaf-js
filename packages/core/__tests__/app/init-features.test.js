@@ -191,6 +191,9 @@ describe("app/init-features (R5)", () => {
             ["hillshade", { demUrl: "https://dem.example.com/{z}/{x}/{y}.png", exaggeration: 0.4 }],
             ["imageSource", { url: "https://img.example.com/a.png", coordinates: [] }],
             ["wms", { url: "https://wms.example.com/ows", layers: "plan" }],
+            ["sky", { skyColor: "#1a2b3c", fogGroundBlend: 0.7 }],
+            // `false` is a declaration: it turns the sky off on that basemap.
+            ["sky", false],
         ])("transmet le bloc `%s` d'un fond de profil", (block, value) => {
             const initFn = vi.fn();
             const GeoLeaf = { BaseLayers: { init: initFn } };
@@ -207,9 +210,16 @@ describe("app/init-features (R5)", () => {
             const cfg = { basemaps: { fond: { id: "fond", label: "Fond", url: "u" } } };
             initBasemaps({ GeoLeaf, cfg, map, AppLog });
             const entry = initFn.mock.calls[0][0].baselayers.fond;
-            for (const block of ["terrain", "wmts", "hillshade", "imageSource", "wms"]) {
+            for (const block of ["terrain", "wmts", "hillshade", "imageSource", "wms", "sky"]) {
                 expect(block in entry).toBe(false);
             }
+        });
+        it("transmet le ciel de la carte (`map.sky`) au registre des fonds", () => {
+            const initFn = vi.fn();
+            const GeoLeaf = { BaseLayers: { init: initFn } };
+            const sky = { skyColor: "#102030", atmosphereBlend: 0.4 };
+            initBasemaps({ GeoLeaf, cfg: { map: { sky }, basemaps: {} }, map, AppLog });
+            expect(initFn.mock.calls[0][0].sky).toBe(sky);
         });
         it("warn si BaseLayers.init throw", () => {
             const GeoLeaf = {

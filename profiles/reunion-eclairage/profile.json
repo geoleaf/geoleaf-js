@@ -18,6 +18,7 @@
             "right": 40
         },
         "positionFixed": true,
+        "maxPitch": 80,
         "boundsMargin": 0.7
     },
     "Files": {

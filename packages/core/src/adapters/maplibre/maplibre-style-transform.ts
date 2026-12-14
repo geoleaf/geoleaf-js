@@ -41,6 +41,10 @@
  */
 
 import { sanitizeAttribution } from "../../kernel/security/map-credit.js";
+import { boldFontStack, type FontStyleLike } from "./maplibre-font-stack.js";
+
+/** The id suffix of a cluster count sub-layer (`toSubLayerId(id, "cluster-count")`). */
+const CLUSTER_COUNT_SUFFIX = "-cluster-count";
 
 /** Set of MapLibre source + layer ids that GeoLeaf owns and must preserve. */
 export interface OwnedStyleIds {
@@ -57,6 +61,7 @@ export interface OwnedStyleIds {
 interface StyleLayerLike {
     id: string;
     source?: string;
+    layout?: Record<string, unknown>;
 }
 
 /** Minimal structural view of a MapLibre style spec (sources map + ordered layers). */
@@ -153,10 +158,23 @@ export function buildGeoLeafStyleTransform(
         // the next style already defines (guards against an accidental collision).
         const nextLayers = Array.isArray(next.layers) ? next.layers : [];
         const nextLayerIds = new Set(nextLayers.map((layer) => layer.id));
-        const layersToAppend = preservedLayers.filter((layer) => !nextLayerIds.has(layer.id));
+        const layersToAppend = preservedLayers
+            .filter((layer) => !nextLayerIds.has(layer.id))
+            .map((layer) => _withIncomingFont(layer, next));
 
         return { ...next, sources: mergedSources, layers: [...nextLayers, ...layersToAppend] };
     };
+}
+
+/**
+ * Gives a carried cluster count the font the incoming style's glyph server serves: the one it
+ * was built with was read from the outgoing style, whose server may be another
+ * (`maplibre-font-stack.ts`). Any other layer is carried as it is.
+ */
+function _withIncomingFont(layer: StyleLayerLike, next: StyleSpecLike): StyleLayerLike {
+    if (!layer.id.endsWith(CLUSTER_COUNT_SUFFIX)) return layer;
+    const font = boldFontStack(next as FontStyleLike);
+    return { ...layer, layout: { ...(layer.layout ?? {}), "text-font": font } };
 }
 
 /**

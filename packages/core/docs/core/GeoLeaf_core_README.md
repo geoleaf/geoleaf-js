@@ -4,7 +4,7 @@ title: "GeoLeaf.Core — Core module documentation"
 
 # GeoLeaf.Core — Core module documentation
 
-**Applies to**: @geoleaf/core v3.x (MapLibre GL JS ^6.0.0)
+**Applies to**: @geoleaf/core v3.x (MapLibre GL JS ^6.22.0)
 **Source (monorepo)**: `packages/core/src/modules/built-in/map/`
 
 ---

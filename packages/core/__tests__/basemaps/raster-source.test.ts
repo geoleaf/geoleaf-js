@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveRasterLayerSpec } from "../../src/kernel/basemaps/raster-source.js";
 import { _clearWmtsCache } from "../../src/kernel/basemaps/wmts-resolver.js";
+import { Log } from "../../src/utils/log/index.js";
 
 const CAPS = `<?xml version="1.0"?>
 <Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1">
@@ -156,5 +157,39 @@ describe("resolveRasterLayerSpec", () => {
         expect(await image("evil-cog://cog-1/1")).toBeNull();
         expect(await image("file:///etc/passwd")).toBeNull();
         expect(await image("geoleaf-cog:alert(1)")).toBeNull();
+    });
+});
+
+describe("resolveRasterLayerSpec — the blend mode", () => {
+    it("🔴 carries a known blend mode into the spec (mutation: blend dropped)", async () => {
+        const spec = await resolveRasterLayerSpec(
+            { kind: "xyz", url: "https://t.example.test/{z}/{x}/{y}.png", blend: "multiply" },
+            3
+        );
+        expect(spec?.blend).toBe("multiply");
+    });
+
+    it("leaves the spec without blend when none is declared", async () => {
+        const spec = await resolveRasterLayerSpec(
+            { kind: "xyz", url: "https://t.example.test/{z}/{x}/{y}.png" },
+            3
+        );
+        expect(spec).not.toHaveProperty("blend");
+    });
+
+    it("🔴 drops an unknown mode with a warning, so the engine never refuses the layer (mutation: no check)", async () => {
+        const warn = vi.spyOn(Log, "warn").mockImplementation(() => {});
+        const spec = await resolveRasterLayerSpec(
+            {
+                kind: "xyz",
+                url: "https://t.example.test/{z}/{x}/{y}.png",
+                blend: "burn" as never,
+            },
+            3
+        );
+        expect(spec).not.toBeNull();
+        expect(spec).not.toHaveProperty("blend");
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('"burn"'));
+        warn.mockRestore();
     });
 });

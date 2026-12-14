@@ -170,6 +170,53 @@
                 "boundsMargin": {
                     "type": "number"
                 },
+                "sky": {
+                    "type": "object",
+                    "description": "Sky, horizon and fog of the tilted map, the default of every basemap: replaces the `sky` of the basemap style and is put back after each basemap switch. Constant values only. With a sky the engine fogs the ground even without a 3D terrain: `fogGroundBlend: 1` keeps it clear.",
+                    "additionalProperties": false,
+                    "patternProperties": { "^_comment": {} },
+                    "properties": {
+                        "skyColor": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "description": "Color of the sky (`sky-color`). Engine default: `#88C6FC`."
+                        },
+                        "horizonColor": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "description": "Color of the horizon (`horizon-color`). Engine default: `#ffffff`."
+                        },
+                        "fogColor": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "description": "Color of the fog (`fog-color`). Engine default: `#ffffff`."
+                        },
+                        "fogGroundBlend": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Where the fog starts on the ground (`fog-ground-blend`): 0 at the camera, 1 at the horizon - no fog on the ground. Engine default: 0.5."
+                        },
+                        "horizonFogBlend": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Blend of the fog into the horizon (`horizon-fog-blend`). Engine default: 0.8."
+                        },
+                        "skyHorizonBlend": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Blend of the sky into the horizon (`sky-horizon-blend`). Engine default: 0.8."
+                        },
+                        "atmosphereBlend": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Blend of the atmosphere seen from far out (`atmosphere-blend`). Engine default: 0.8."
+                        }
+                    }
+                },
                 "maxPitch": {
                     "type": "number",
                     "minimum": 0,

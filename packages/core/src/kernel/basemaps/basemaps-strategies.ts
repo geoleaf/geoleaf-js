@@ -21,6 +21,7 @@ import { dispatchGeoLeafEvent } from "../events/event-bus.js";
 import {
     _core,
     _map,
+    _activeType,
     _styleGeneration,
     _wmtsAbort,
     _setActiveKey,
@@ -31,6 +32,7 @@ import {
 } from "./basemaps-state.js";
 import { applyLibertyFilters } from "./providers.js";
 import { suspendTerrainForStyleSwap, syncTerrainToBasemap } from "./terrain.js";
+import { syncSkyToBasemap } from "./sky.js";
 import { applyImageBasemap } from "./image-source.js";
 import {
     applyHillshadeBasemap,
@@ -62,6 +64,13 @@ import type {
  * so that the raster source and layer can be injected cleanly.
  */
 const EMPTY_STYLE = { version: 8 as const, sources: {}, layers: [] as never[] };
+
+/**
+ * How long a switch that replaces the style waits for it before giving up, in milliseconds.
+ * The engine sets no deadline on the download of a style document: one that never answers left
+ * the switch pending for good (see `_applyViaStyleChange`).
+ */
+const STYLE_CHANGE_DEADLINE_MS = 15_000;
 
 // ─── Raster basemap apply (state-mutating) ───────────────────────────────────
 
@@ -169,7 +178,7 @@ export function _applyWmtsBasemap(
             }
 
             syncHillshadeOverlay(nativeMap, definition, key);
-            _handleTerrainOnSyncSwitch(key, definition);
+            _syncTerrainAndSkyOnSwitch(key, definition);
             if (!options.silent) _dispatchBasemapChange(key, previousKey, definition);
         })
         .catch((e) => {
@@ -212,9 +221,11 @@ export function _applyViaStyleChange(
     targetType: BasemapRenderType,
     key: string,
     previousKey: string | null,
-    options: SetBaseLayerOptions
+    options: SetBaseLayerOptions,
+    previousDefinition: BasemapDefinition | null = null
 ): void {
     const generation = _nextStyleGeneration();
+    const previousType = _activeType;
 
     // Set state immediately so getActiveKey() is consistent during async gap
     _setActiveKey(key);
@@ -268,8 +279,11 @@ export function _applyViaStyleChange(
     // Register the listener BEFORE calling setStyle(). For inline style
     // objects (e.g. EMPTY_STYLE) MapLibre may fire `style.load` synchronously
     // during setStyle(), so the handler must already be in place.
+    // Armed once `setStyle` has returned without landing; cleared by the landing.
+    const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
     function onStyleLoad(): void {
         finished = true;
+        clearTimeout(deadline.timer);
         // Guard against superseded style changes (rapid basemap switching)
         if (_styleGeneration !== generation) return;
 
@@ -303,8 +317,9 @@ export function _applyViaStyleChange(
         }
         syncHillshadeOverlay(nativeMap, definition, key, landmarks);
 
-        // 3. Terrain (directly — no nested style.load)
+        // 3. Terrain and sky (directly — no nested style.load)
         syncTerrainToBasemap(nativeMap, definition, key);
+        syncSkyToBasemap(nativeMap, definition);
 
         // 4. Notify
         Log.info("[GeoLeaf.Baselayers] Active basemap:", key);
@@ -319,6 +334,52 @@ export function _applyViaStyleChange(
     nativeMap.setStyle(
         styleTarget,
         transform ? { diff: true, transformStyle: transform } : undefined
+    );
+
+    // 🛑 The engine sets no deadline on the download of a style document. One that never
+    // answered left the switch pending for good: the map kept the previous basemap, the active
+    // key named the new one, no `geoleaf:basemap:change` came, and asking for that basemap again
+    // was a no-op — it was "already active". Past the deadline the switch is given up.
+    if (finished) return;
+    deadline.timer = setTimeout(() => {
+        if (finished || _styleGeneration !== generation) return;
+        nativeMap.off("style.load", onStyleLoad);
+        _abandonStyleChange(nativeMap, key, previousKey, previousType, previousDefinition);
+    }, STYLE_CHANGE_DEADLINE_MS);
+}
+
+/**
+ * Gives up a style replacement whose style never came: the download is aborted, and the previous
+ * basemap — whose style the map still holds — is the active one again, its terrain and sky put
+ * back. Asking for the abandoned basemap again then starts a new switch.
+ */
+function _abandonStyleChange(
+    nativeMap: NativeMap,
+    key: string,
+    previousKey: string | null,
+    previousType: BasemapRenderType | null,
+    previousDefinition: BasemapDefinition | null
+): void {
+    // Supersedes the abandoned switch: nothing it armed may act any more.
+    _nextStyleGeneration();
+    // The engine aborts a pending style download on the next `setStyle`. Diffing the held style
+    // against itself changes nothing and emits nothing: left running, the late document would
+    // still replace the style, under a basemap the state no longer names.
+    try {
+        const held = nativeMap.getStyle();
+        if (held) nativeMap.setStyle(held, { diff: true });
+    } catch (e) {
+        Log.warn("[GeoLeaf.Baselayers] could not abort the pending style download:", e);
+    }
+    _setActiveKey(previousKey);
+    _setActiveType(previousType);
+    if (previousKey && previousDefinition) {
+        _syncTerrainAndSkyOnSwitch(previousKey, previousDefinition);
+    }
+    Log.warn(
+        `[GeoLeaf.Baselayers] the style of basemap "${key}" did not arrive within ` +
+            `${STYLE_CHANGE_DEADLINE_MS} ms; back to:`,
+        previousKey
     );
 }
 
@@ -354,17 +415,19 @@ export function _dispatchBasemapChange(
 }
 
 /**
- * Brings the terrain in line with the basemap a switch that replaced no style just applied: the
- * sync raster path, a WMTS resolution, two vector basemaps sharing one style. Whatever the
- * previous basemap held is released, and the new one's terrain is put on or bound to the tilt —
- * which of the two is `terrain.ts`'s to decide.
+ * Brings the terrain and the sky in line with the basemap a switch that replaced no style just
+ * applied: the sync raster path, a WMTS resolution, two vector basemaps sharing one style.
+ * Whatever the previous basemap held is released, and the new one's terrain is put on or bound
+ * to the tilt — which of the two is `terrain.ts`'s to decide —; its sky is written, or the
+ * style's own given back (`sky.ts`).
  *
- * The async vector path (`_applyViaStyleChange`) handles terrain directly
- * inside its `style.load` callback.
+ * The async vector path (`_applyViaStyleChange`) handles both directly inside its `style.load`
+ * callback.
  * @internal
  */
-export function _handleTerrainOnSyncSwitch(key: string, definition: BasemapDefinition): void {
+export function _syncTerrainAndSkyOnSwitch(key: string, definition: BasemapDefinition): void {
     syncTerrainToBasemap(_map, definition, key);
+    syncSkyToBasemap(_map, definition);
 }
 
 /**

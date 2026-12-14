@@ -411,6 +411,29 @@
                             "maximum": 1,
                             "description": "Initial opacity, 0 to 1. Default 1. The layer manager's slider starts from it."
                         },
+                        "blend": {
+                            "type": "string",
+                            "enum": [
+                                "normal",
+                                "multiply",
+                                "color",
+                                "luminosity",
+                                "plus-lighter",
+                                "screen",
+                                "overlay",
+                                "difference",
+                                "exclusion",
+                                "soft-light",
+                                "hard-light",
+                                "darken",
+                                "lighten",
+                                "color-dodge",
+                                "color-burn",
+                                "hue",
+                                "saturation"
+                            ],
+                            "description": "Blend mode of the layer with what lies under it (MapLibre `raster-layer-blend`, engine 6.22 or later), for every kind. One value for the whole layer, not interpolated by zoom. Omitted, the layer draws over (`normal`)."
+                        },
                         "attribution": {
                             "type": "string",
                             "description": "Credit shown in the map attribution."
@@ -1544,6 +1567,12 @@
                 "visibleByDefault": {
                     "type": "boolean",
                     "description": "Labels visible on layer load without user action. When set, it WINS over the caller: a plugin asking for its labels (routing's step numbers) is overridden by `false`. When absent, the caller decides — shown if it asks for them, hidden until the user toggles them otherwise."
+                },
+                "maxPitch": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 85,
+                    "description": "Tilt of the map, in degrees, above which these labels are hidden (MapLibre `[\"pitch\"]` in the label layer's filter, engine 6.22 or later). Not `map.maxPitch`, which caps how far the camera tilts. Absent: labels at every tilt."
                 },
                 "field": {
                     "type": "string",

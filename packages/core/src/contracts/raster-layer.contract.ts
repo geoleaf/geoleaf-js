@@ -25,6 +25,29 @@ export type RasterImageCorners = [
     [number, number],
 ];
 
+/**
+ * How a raster layer's pixels mix with what is drawn under it — the values of MapLibre's
+ * `raster-layer-blend` (engine 6.22 or later). `normal` draws over, as without the key.
+ */
+export type RasterBlendMode =
+    | "normal"
+    | "multiply"
+    | "color"
+    | "luminosity"
+    | "plus-lighter"
+    | "screen"
+    | "overlay"
+    | "difference"
+    | "exclusion"
+    | "soft-light"
+    | "hard-light"
+    | "darken"
+    | "lighten"
+    | "color-dodge"
+    | "color-burn"
+    | "hue"
+    | "saturation";
+
 /** Extent of the tiles prepared offline, in degrees. */
 interface RasterOfflineBounds {
     north: number;
@@ -72,6 +95,12 @@ export interface RasterSourceConfig {
     coordinates?: RasterImageCorners;
     /** Initial opacity, 0 to 1. Default 1. */
     opacity?: number;
+    /**
+     * Blend mode of the layer with what lies under it, written to `raster-layer-blend`. One value
+     * for the whole layer, never interpolated by zoom. Omitted, nothing is written and the layer
+     * draws over (`normal`). An unknown value is ignored with a warning.
+     */
+    blend?: RasterBlendMode;
     /** Credit shown in the map attribution. */
     attribution?: string;
     /** Zoom under which the layer is not drawn. */
@@ -99,6 +128,8 @@ export type RasterLayerSpec = {
     zIndex: number;
     /** Initial `raster-opacity`, already bounded to 0..1. */
     opacity: number;
+    /** `raster-layer-blend`, present only when the profile declares a known mode. */
+    blend?: RasterBlendMode;
     minZoom?: number;
     maxZoom?: number;
     attribution?: string;

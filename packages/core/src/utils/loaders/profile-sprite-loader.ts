@@ -35,6 +35,7 @@
 import { Log } from "../log/index.js";
 import { getGeoLeaf } from "../general/geoleaf-global.js";
 import { validateUrl } from "../../kernel/security/index.js";
+import { parseInertSvg } from "../../kernel/security/trusted-parse.js";
 
 /** Sprite / icon config (`modules.taxonomy.icons`) as read by the sprite loader. */
 type IconsConfig = { spriteUrl?: unknown } | null;
@@ -123,8 +124,7 @@ function _buildSvgElement(svgText: string): Element | null {
     // and a sound defence-in-depth against an untrusted profile sprite. Hiding the
     // sprite container is re-applied via the CSSOM in _appendSvgToBody.
     const safeSvgText = svgText.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, "");
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(safeSvgText, "image/svg+xml");
+    const doc = parseInertSvg(safeSvgText);
     const parserError = doc.querySelector("parsererror");
     if (parserError) {
         if (Log) Log.warn("[POI] SVG sprite parsing error :", parserError.textContent);

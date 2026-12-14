@@ -10,9 +10,9 @@
  */
 
 import { Log } from "../../utils/log/index.js";
-// The events a deferred activation re-tests `isStyleLoaded()` on — ONE list for every wait on
-// the style. The measurement that chose them is written out in `setBaseLayer`, below.
-import { STYLE_READY_EVENTS } from "../../utils/general/style-ready.js";
+// The ONE wait on the style — its predicate, its events and its deadline. Why each, measured, is
+// written out in `setBaseLayer`, below, and in the module itself.
+import { isStyleEditable, onStyleEditable } from "../../utils/general/style-ready.js";
 import { hasDrawableBasemapShape } from "../../utils/general/basemap-shape.js";
 import {
     _core,
@@ -35,10 +35,11 @@ import {
     _applyWmtsBasemap,
     _applyViaStyleChange,
     _dispatchBasemapChange,
-    _handleTerrainOnSyncSwitch,
+    _syncTerrainAndSkyOnSwitch,
     _applySyncBasemapByType,
 } from "./basemaps-strategies.js";
 import { resetTerrain, syncTerrainToBasemap, validateTerrainConfig } from "./terrain.js";
+import { resetSky, syncSkyToBasemap } from "./sky.js";
 import {
     removeHillshadeOverlay,
     resolveHillshadeOverlay,
@@ -308,7 +309,7 @@ function _finishSyncSwitch(
     // The landmarks only matter to a vector basemap, which reaches this function through the
     // shared-style switch alone: they are those of the style the map already holds.
     if (_map) syncHillshadeOverlay(_map, definition, key, _landedStyleLandmarks);
-    _handleTerrainOnSyncSwitch(key, definition);
+    _syncTerrainAndSkyOnSwitch(key, definition);
     if (!options.silent) _dispatchBasemapChange(key, previousKey, definition);
 }
 
@@ -462,39 +463,28 @@ export function setBaseLayer(key: string, options: SetBaseLayerOptions = {}) {
     const requestId = _nextActivationRequest();
 
     // Boot regression (F0/S8): the profile GeoJSON layers now load earlier (GeoJSONModule.init,
-    // phase B5), so at initBasemaps time (UI #17) those sources are still in flight and the map
-    // is not settled — `isStyleLoaded()` is false. The activation is therefore deferred, and
-    // WHICH EVENT IT WAITS ON IS THE WHOLE QUESTION. Two constraints bound the answer, and each
-    // one was paid for:
+    // phase B5), so at initBasemaps time (UI #17) the map's style may still be loading. The
+    // activation is therefore deferred, and WHAT IT WAITS FOR IS THE WHOLE QUESTION. Each
+    // constraint below was paid for:
     //
     // 🛑 NOT the one-shot `load` (nor its predicate `loaded()`): it may ALREADY have fired when
     // the deferral is armed, the handler then never runs, and the basemap is never applied.
     //
-    // 🛑 NOT `idle` ALONE either, though it was the previous answer. `idle` fires once the map
-    // is FULLY settled — style, sources, tiles, no transition in flight — which is strictly
-    // stronger than what this deferral needs, and a rich profile may simply never reach it.
-    // Measured on the public nightly E2E run 35580569108 (21/09/2026), `tourism`, 43 layers and
-    // third-party tiles: no `idle` at boot at all. The run's first one was provoked ~20 s later
-    // by the user's own first gesture — and the basemap, applied at last, tilted the camera to
-    // `pitch: 60` through `terrain.default3D` IN THE MIDDLE OF THAT GESTURE (see
-    // `_applyTerrainToMap` in `terrain.ts` — animated then, posted at once since). The drag was
-    // lost and the edit persisted an unmoved geometry.
+    // 🛑 NOT `idle` ALONE: a rich profile may never reach it. Measured on the public nightly E2E
+    // run 35580569108 (21/09/2026), `tourism`: no `idle` at boot at all — the first was provoked
+    // ~20 s later by the user's own gesture, and the basemap, applied at last, tilted the camera
+    // through `terrain.default3D` in the middle of that gesture. The drag was lost.
     //
-    // 🛑 AND NOT `styledata` ALONE — the correction this replaces, measured wrong on
-    // `deploy-full`/`tourism` at boot, with no interaction:
+    // 🛑 NOT `styledata` ALONE: on `deploy-full`/`tourism` at boot the last `styledata` landed
+    // 140 ms BEFORE the predicate flipped, carried by a `sourcedata`; hence all three events.
     //
-    //     232 / 275 / 291 / 429 / 489 ms   styledata   isStyleLoaded() === false
-    //     629 ms                           isStyleLoaded() flips — carried by `sourcedata`
-    //     804 / 1940 ms                    idle        isStyleLoaded() === true
-    //
-    // The last `styledata` lands 140 ms BEFORE the predicate flips, and none follows: the
-    // listener woke five times, read `false` five times, and was never called again. Being
-    // emitted repeatedly is NOT the property that matters — coming AFTER the flip is.
-    //
-    // Hence all three. `isStyleLoaded()` covers the style AND its sources, so the emission that
-    // carries it over the line is a `sourcedata` as often as a `styledata`; `idle` stays as a
-    // net for a map that settles without either. The listener re-tests the predicate on each
-    // emission and detaches from all three as soon as it applies.
+    // 🛑 AND NOT `isStyleLoaded()`, the predicate this used to test: it is false while ANY tile is
+    // in flight, and the engine sets no deadline on a tile. Measured on 12/12/2026, `ign-plan-3d`
+    // tilted, then `street`: a few tiles the server never answered held it false for good, the
+    // map emitted nothing more, and the switch never ran — the user was left with no basemap at
+    // all. The wait is on the style's own document (`isStyleEditable`), with a deadline as a net
+    // for a document that never arrives: past it, the switch runs anyway, and a `setStyle` is
+    // precisely what replaces a stalled style.
     //
     // ⚠️ The ticket check is what makes the deferral safe. Without it, this closure
     // re-applies the key it captured whenever it finally wakes — including LONG after the
@@ -502,47 +492,60 @@ export function setBaseLayer(key: string, options: SetBaseLayerOptions = {}) {
     // `tourism` profile: `positron` applied, then ~500 ms later the map snapped back to the
     // boot basemap `terrain-terrarium`, and the layer labels were destroyed by the round trip
     // without being rebuilt. Nothing was logged on either side.
-    if (typeof _map.isStyleLoaded === "function" && !_map.isStyleLoaded()) {
-        const deferredMap = _map;
-        const detach = () => {
-            for (const evt of STYLE_READY_EVENTS) deferredMap.off?.(evt, onStyleReady);
-        };
-        const onStyleReady = () => {
-            if (requestId !== _activationRequest) {
-                detach();
-                Log.info("[GeoLeaf.Baselayers] deferred activation superseded, skipping:", key);
-                return;
-            }
-            if (typeof deferredMap.isStyleLoaded === "function" && !deferredMap.isStyleLoaded())
-                return;
-            detach();
+    if (!isStyleEditable(_map)) {
+        onStyleEditable(_map, (byDeadline) => {
             // 🛑 NOT HERE, IN THE ENGINE'S OWN EMISSION. MapLibre 6.7.0 fires a `sourcedata`
             // (`visibility`) from INSIDE `Style.update`, while looping over its tile managers —
             // when a source's layers were hidden for a frame and shown again. Replacing the style
             // here removed tile managers under that loop, which resumed on one that was gone:
             // `TypeError: Cannot read properties of undefined (reading 'used')` out of
             // `Map._render`, uncaught. A microtask runs once the render callback has returned,
-            // still before the next frame; the ticket is read again there, since a newer request
-            // may have come in between.
+            // still before the next frame; the ticket is read there, since a newer request may
+            // have come in between.
             queueMicrotask(() => {
                 if (requestId !== _activationRequest) {
                     Log.info("[GeoLeaf.Baselayers] deferred activation superseded, skipping:", key);
                     return;
                 }
-                setBaseLayer(key, options);
+                if (!byDeadline) {
+                    _activate(key, options);
+                    return;
+                }
+                Log.warn(
+                    "[GeoLeaf.Baselayers] the map's style is still loading; activating anyway:",
+                    key
+                );
+                // Past the deadline the engine may still refuse an in-place raster write: say so
+                // rather than throw out of a microtask nobody awaits.
+                try {
+                    _activate(key, options);
+                } catch (err) {
+                    Log.error(
+                        "[GeoLeaf.Baselayers] activation past the deadline failed:",
+                        key,
+                        err
+                    );
+                }
             });
-        };
-        for (const evt of STYLE_READY_EVENTS) deferredMap.on(evt, onStyleReady);
+        });
         return;
     }
 
+    _activate(key, options);
+}
+
+/** Applies a registered basemap now, by the path its type and the current one call for. */
+function _activate(key: string, options: SetBaseLayerOptions): void {
+    if (!_map || !_baseLayers[key] || _activeKey === key) return;
+    const previousKey = _activeKey;
     const definition = _baseLayers[key].definition;
     const targetType = _resolveBasemapType(definition);
 
     if (_sharesLandedStyle(previousKey, definition, targetType)) {
         _applySameStyleSwitch(definition, key, previousKey, options);
     } else if (targetType === "vector" || _activeType === "vector") {
-        _applyViaStyleChange(_map, definition, targetType, key, previousKey, options);
+        const previous = previousKey ? (_baseLayers[previousKey]?.definition ?? null) : null;
+        _applyViaStyleChange(_map, definition, targetType, key, previousKey, options, previous);
     } else if (definition.type === "wmts") {
         _removeCurrentBasemap();
         _applyWmtsBasemap(_map, definition, key, previousKey, options);
@@ -586,7 +589,7 @@ export function refreshBasemap(): void {
     // re-apply, but the overlay and the terrain are checked all the same — they can go missing
     // under a basemap still in place.
     if (_activeType !== "raster" || _map.getSource?.(BASEMAP_SOURCE_ID)) {
-        if (_activeType === "vector" && _map.isStyleLoaded?.() === false) return;
+        if (_activeType === "vector" && !isStyleEditable(_map)) return;
         _syncBasemapExtras(_map, entry.definition, _activeKey);
         return;
     }
@@ -614,13 +617,14 @@ export function refreshBasemap(): void {
     _syncBasemapExtras(_map, entry.definition, _activeKey);
 }
 
-/** The active basemap's overlay and terrain, written only where they went missing. */
+/** The active basemap's overlay, terrain and sky, written only where they went missing. */
 function _syncBasemapExtras(map: NativeMap, definition: BasemapDefinition, key: string): void {
     try {
         syncHillshadeOverlay(map, definition, key);
         syncTerrainToBasemap(map, definition, key);
+        syncSkyToBasemap(map, definition);
     } catch (e) {
-        Log.error("[GeoLeaf.Baselayers] refreshBasemap: overlay or terrain not checked:", e);
+        Log.error("[GeoLeaf.Baselayers] refreshBasemap: overlay, terrain or sky not checked:", e);
     }
 }
 
@@ -661,6 +665,8 @@ export function resetBasemapRegistry(): void {
     // The relief goes with the map: left for active, it made the next map's first basemap
     // "leave" a relief that map never had, and flatten its camera doing so.
     resetTerrain();
+    // So does the sky: its `style.load` listener is detached, and the map's declared sky dropped.
+    resetSky();
     _setMap(null);
     for (const key of Object.keys(_baseLayers)) delete _baseLayers[key];
 }

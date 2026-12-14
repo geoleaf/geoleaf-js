@@ -306,6 +306,19 @@ export interface IMapAdapter {
     setLayerFilter(id: string, filter: unknown, owner?: string): void;
 
     /**
+     * Makes a layer drawn over `id`'s source, but built outside `id`'s own sub-layers — its
+     * labels — follow the filters `id` carries, AND-ed with the filter it was built with.
+     *
+     * Called by its builder after each (re)creation: the filters active at that moment are
+     * drawn at once, and every later {@link IMapAdapter.setLayerFilter} on `id` reaches it too.
+     * Without it, a feature filtered out on the GPU path kept its label on the map.
+     *
+     * @param id - The layer whose filters are followed.
+     * @param subLayerId - The engine layer that follows them.
+     */
+    followLayerFilter?(id: string, subLayerId: string): void;
+
+    /**
      * Updates the zoom range of an existing layer, on every one of its sub-layers.
      *
      * Maps to `map.setLayerZoomRange()`. Needed because a scale bound converts to a zoom

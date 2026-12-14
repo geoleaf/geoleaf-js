@@ -49,12 +49,26 @@ export function renderInspector(stored: JsonObject): HTMLElement {
         const bbox = summary.bbox.map((v) => String(Math.round(v * 1e5) / 1e5)).join(", ");
         section.append(text("p", "gl-studio-help", labelWith("studio.inspect.bbox", { bbox })));
     }
-    section.append(fieldTable(summary.fields));
+    section.append(scrollRegion(fieldTable(summary.fields)));
     if (summary.fieldsOmitted > 0) {
         const n = String(summary.fieldsOmitted);
         section.append(text("p", "gl-studio-help", labelWith("studio.inspect.omitted", { n })));
     }
     return section;
+}
+
+/**
+ * Wraps the table in the region that scrolls it sideways on a narrow panel. The region takes the
+ * keyboard's focus and is named after the table: a scrolling box with nothing focusable inside
+ * cannot be scrolled without a pointer (WCAG 2.1.1).
+ */
+function scrollRegion(table: HTMLElement): HTMLElement {
+    const region = createEl("div", "gl-studio-table-scroll");
+    region.tabIndex = 0;
+    region.setAttribute("role", "region");
+    region.setAttribute("aria-label", labelWith("studio.inspect.fields"));
+    region.append(table);
+    return region;
 }
 
 function fieldTable(fields: readonly FieldSummary[]): HTMLElement {

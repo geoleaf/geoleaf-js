@@ -52,6 +52,12 @@ interface SymbolConfig {
     iconColor?: string;
     iconUrl?: string;
     hatch?: HatchConfig;
+    /**
+     * Polygon symbols: draw the swatch with rounded corners, because the layer's style rounds
+     * its polygons. The radius is a fixed visual one — the style's, in metres, means nothing at
+     * the scale of a swatch.
+     */
+    rounded?: boolean;
     /** Nested circles of a proportional legend, largest first. */
     circles?: readonly { radius: number; label: string }[];
     /** Address of an `image` symbol — a raster layer's legend, checked before it gets here. */
@@ -255,6 +261,9 @@ function _resolveFillOpacity(config: SymbolConfig): number {
     return 1;
 }
 
+/** Corner radius, in pixels, of a polygon swatch whose layer rounds its polygons. */
+const ROUNDED_SWATCH_RADIUS_PX = 4;
+
 function _buildPolygonSvgEl(
     config: SymbolConfig,
     borderColor: string,
@@ -273,6 +282,10 @@ function _buildPolygonSvgEl(
     rect.setAttribute("height", "22");
     rect.setAttribute("stroke", borderColor);
     rect.setAttribute("stroke-width", String(borderWidth));
+    if (config.rounded) {
+        rect.setAttribute("rx", String(ROUNDED_SWATCH_RADIUS_PX));
+        rect.setAttribute("ry", String(ROUNDED_SWATCH_RADIUS_PX));
+    }
     if (hasHatch) {
         const patternId = _buildLegendHatchDefs(svg, config);
         rect.setAttribute("fill", `url(#${patternId})`);
@@ -482,6 +495,7 @@ const _LegendSymbols = {
         polygonEl.style.backgroundColor = color;
         polygonEl.style.border = borderWidth + "px solid " + borderColor;
         if (fillOpacity !== 1) polygonEl.style.opacity = String(fillOpacity);
+        if (config.rounded) polygonEl.style.borderRadius = ROUNDED_SWATCH_RADIUS_PX + "px";
         return polygonEl;
     },
 

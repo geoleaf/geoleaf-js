@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "trusted-types",
+    "scope": [
+        "packages/core/src/adapters/maplibre/maplibre-attribution-control.ts",
+        "packages/core/src/kernel/security/trusted-parse.ts",
+        "packages/libs/host-runtime/src/security-seam.ts"
+    ],
+    "verdicts": {
+        "packages/core/src/adapters/maplibre/maplibre-attribution-control.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Contrôle des crédits de la carte rendu par le cœur à la place de celui du moteur : même balisage, mêmes règles d'affichage, chaque crédit par l'allowlist du cœur",
+            "confidence": "haute",
+            "rationale": "Rangé sous `adapters/maplibre/` : c'est une `IControl` du moteur, lue par son API publique seule ; à côté de `maplibre-attribution-clearance.ts`, qui dégage le coin du même crédit."
+        },
+        "packages/core/src/kernel/security/trusted-parse.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La seule porte du cœur vers `DOMParser`, sous sa policy Trusted Types `geoleaf-core` ; `parseXml` public, analyses HTML et SVG internes",
+            "confidence": "haute",
+            "rationale": "Dans `kernel/security/`, la surface XSS du noyau, à côté des assainisseurs qui l'appellent ; un module à part pour que l'objet policy n'en sorte jamais."
+        },
+        "packages/libs/host-runtime/src/security-seam.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Couture des greffons vers `GeoLeaf.Security.parseXml` et `stripHtml`, avec repli sur l'analyse d'avant pour un cœur plus ancien",
+            "confidence": "haute",
+            "rationale": "Une couture accesseur parmi les `*-seam.ts` de host-runtime, sur le modèle de `i18n-seam.ts` : lue à l'appel, sans import du cœur."
+        }
+    }
+}

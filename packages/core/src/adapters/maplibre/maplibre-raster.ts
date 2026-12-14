@@ -52,7 +52,7 @@ function _sourceOf(spec: RasterLayerSpec): MaplibreSourceSpec {
  * @param registry - The adapter's layer registry.
  * @param ensureSentinel - Creates the points-of-interest sentinel when it is not there yet.
  * @param layerId - GeoLeaf layer id.
- * @param spec - The resolved source, rank, opacity and zoom range.
+ * @param spec - The resolved source, rank, opacity, blend mode and zoom range.
  * @returns The created sub-layer id, in a list.
  */
 export function buildRasterLayer(
@@ -73,7 +73,10 @@ export function buildRasterLayer(
         id: subId,
         type: "raster",
         source: sourceId,
-        paint: { "raster-opacity": spec.opacity },
+        paint: {
+            "raster-opacity": spec.opacity,
+            ...(spec.blend !== undefined && { "raster-layer-blend": spec.blend }),
+        },
         ...(spec.minZoom !== undefined && { minzoom: spec.minZoom }),
         ...(spec.maxZoom !== undefined && { maxzoom: spec.maxZoom }),
     } as Parameters<MaplibreMap["addLayer"]>[0];

@@ -11,6 +11,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { validateUrl } from "./validators.js";
+import { parseInertHtml, parseInertSvg } from "./trusted-parse.js";
 
 // ── Types ──
 
@@ -70,9 +71,7 @@ export function containsDangerousHtml(str: unknown): boolean {
 export function stripHtml(html: string): string {
     if (typeof html !== "string") return "";
 
-    const parser = new DOMParser();
-
-    const doc = parser.parseFromString(html, "text/html");
+    const doc = parseInertHtml(html);
     doc.body.querySelectorAll("script, style").forEach((el) => el.remove());
     return doc.body.textContent ?? doc.body.innerText ?? "";
 }
@@ -282,10 +281,7 @@ export function sanitizeSvgContent(svgContent: string | null | undefined): SVGEl
     if (!svgContent || typeof svgContent !== "string") return null;
 
     try {
-        const doc = new DOMParser().parseFromString(
-            _hideStyleAttributes(svgContent),
-            "image/svg+xml"
-        );
+        const doc = parseInertSvg(_hideStyleAttributes(svgContent));
 
         const parserError = doc.querySelector("parsererror");
         if (parserError) {
@@ -328,9 +324,7 @@ export function parseHtmlSafely(
     if (!html || typeof html !== "string") return fragment;
 
     try {
-        const parser = new DOMParser();
-
-        const doc = parser.parseFromString(html, "text/html");
+        const doc = parseInertHtml(html);
 
         const cleanNode = (node: ChildNode): Text | HTMLElement | SVGElement | null => {
             if (node.nodeType === Node.TEXT_NODE) {

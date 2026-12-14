@@ -342,8 +342,8 @@ Recettes prêtes à coller, dans ce même dossier :
 
 **L'exigence.** Le serveur doit rendre les fichiers \`.mjs\` avec un type MIME JavaScript.
 
-**Pourquoi.** Le moteur cartographique (MapLibre GL JS 6) est *ESM-only* : il est livré sous
-forme de modules \`.mjs\`, dans \`vendor/maplibre-gl/\`. Or la table de types par défaut de nginx
+**Pourquoi.** Le moteur cartographique (MapLibre GL JS 6, version 6.22 au moins) est *ESM-only* :
+il est livré sous forme de modules \`.mjs\`, dans \`vendor/maplibre-gl/\`. Or la table de types par défaut de nginx
 ne connaît que \`.js\` — un \`.mjs\` part donc en \`application/octet-stream\`, et les navigateurs
 **refusent d'exécuter un module servi sous un type non-JavaScript**. C'est une règle stricte de
 la spécification HTML, pas une préférence : il n'y a pas de repli, pas d'avertissement, et

@@ -4,14 +4,16 @@ title: theme-selector — la barre de commutation des thèmes de carte
 capability_id: theme-selector
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: b5154e886
-date: 06 décembre 2026
+verifie_contre: d6874afcb
+date: 12 décembre 2026
 ---
 
 # theme-selector — la barre de commutation des thèmes de carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/theme-selector/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 12/12/2026 couvre.** `b41ae32e3`, `3637d6bdc` et `d6874afcb` (3.27.1) : au téléphone, la barre primaire sur une rangée qui défile, jamais deux (`flex`, `max-content`), centrée dans ce que la barre d'outils laisse ; à partir de 1440 px, la barre centrée tenue à `--gl-map-search-reach` des deux bords — §Au téléphone, une seule rangée, §À partir de 1440 px. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (O4, contre-recette).** `b5154e886` : la secondaire sous la primaire jusqu'à 1079 px ; la primaire bornée à la place laissée moins 52 px de chaque côté (contrôles d'angle), défilante au-delà, et un thème focalisé ramené entier dans la barre (`revealInBar`) — §Une colonne tenue à gauche, §La secondaire sous la primaire.
 
@@ -393,6 +395,17 @@ flux en tête de `.gl-main` ne les pousse pas, elle les **recouvre**. C'est arri
 bande de synchronisation du hors-ligne, dont le `z-index: 2` passait sous ces deux-là — les
 pastilles peignaient par-dessus son texte et son bouton.
 
+🛑 **Au téléphone, une seule rangée qui défile, jamais deux (3.27.1).** Le conteneur est la barre
+elle-même. Posé en bloc à partir de `left: 50%`, il ne prenait que la moitié de la carte à droite de
+ce point (187 px sur un écran de 375 px) : dès cinq thèmes, les boutons passaient sur une seconde
+rangée, qui couvrait le badge hors ligne rangé sous la première. La règle de téléphone le pose en
+`flex` à la largeur de son contenu (`max-content`), et la fait défiler au-delà de la place qu'elle a.
+Cette place est ce que la barre d'outils du bord gauche laisse (8 + 50 px, plus un écart de 8 px),
+jusqu'à 10 px du bord droit ; la barre s'y centre (`left`, `right`, marges `auto`). Centrée dans
+toute la carte et bornée à `100% - 70px`, une barre assez large passait sous la barre d'outils :
+à 320 px, les cinq thèmes de la démo la couvraient déjà de 2 px.
+Gardé par `e2e/81-phone-surfaces-stay-in-view.spec.js` (badge hors ligne ; barre d'outils à 320 px, et à 375 px avec huit thèmes).
+
 ⚠️ **Le remède est d'EMPILER, pas de monter un z-index**, et le dépôt l'avait déjà tranché une fois
 pour le bandeau de navigation contre le badge de partage de position. La surface qui occupe la bande
 haute publie sa hauteur **mesurée** dans `--gl-map-top-inset` ; les `top` de cette feuille
@@ -426,6 +439,15 @@ elles ne descendent que de ce qu'elle ajoute au-delà
 (`--gl-theme-proximity-offset-below-band`) ; la secondaire, dans la première rangée de 1025 à
 1439 px, garde le décalage entier. Ce fichier ne nomme pas le producteur. Gardé par
 `e2e/119-focus-not-obscured.spec.js` (1280, 1024, 900, 800 px).
+
+🛑 **À partir de 1440 px, la même rangée bornée par `--gl-map-search-reach` (3.27.1).** La barre
+primaire y reste dans la première rangée, centrée, et la rangée avait été réglée pour une barre
+d'environ 484 px : celle de cinq thèmes (719 px) passait de 8 px sous la recherche d'adresse à
+1440 px. Le contrôle qui tient le début de la rangée déclare jusqu'où il s'y étend depuis le bord
+gauche de la carte, `--gl-map-search-reach` ; la barre centrée garde cette distance, plus 8 px, des DEUX bords
+(`max-width`, avec au moins les 52 px des contrôles d'angle), ce qui la tient aussi à l'écart de la
+secondaire, à droite, et défile au-delà. Ce fichier ne nomme pas le producteur. Gardé par
+`e2e/119-focus-not-obscured.spec.js` (« top bars », 1440 px).
 
 **Une colonne tenue à gauche : `--gl-map-left-column` (3.23.0).** La barre primaire, et la
 secondaire de tablette, se centrent dans ce qu'une colonne déclarée laisse de la carte — la liste

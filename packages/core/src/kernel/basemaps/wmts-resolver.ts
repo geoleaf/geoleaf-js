@@ -25,7 +25,7 @@
  *
  * Security:
  *   - All input URLs validated via validateUrl() before fetch.
- *   - XML parsed with DOMParser (no eval, no innerHTML, no XSS risk).
+ *   - XML parsed by `parseXml` (DOMParser under the core's Trusted Types policy; no eval, no innerHTML).
  *   - External entity expansion (XXE) is not possible in browser DOMParser.
  *   - URLs extracted from XML are validated before use or caching.
  *   - AbortController on all fetch requests (cooperative cancellation).
@@ -35,6 +35,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { validateUrl } from "../../utils/general/utils-base.js";
+import { parseXml } from "../security/trusted-parse.js";
 import type { BasemapDefinition, WmtsConfig, WmsConfig } from "./basemaps-types.js";
 
 // ─── In-memory WMTS cache ─────────────────────────────────────────────────────
@@ -451,8 +452,7 @@ export function parseWmtsCapabilities(
     let doc: Document;
 
     try {
-        const parser = new DOMParser();
-        doc = parser.parseFromString(xml, "application/xml");
+        doc = parseXml(xml);
     } catch (e) {
         Log.error("[GeoLeaf.WMTS] Failed to parse GetCapabilities XML:", e);
         return null;

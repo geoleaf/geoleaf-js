@@ -46,6 +46,7 @@ function createMockMap() {
     const _images = {};
     /** The map's one and only canvas — see `getCanvas` below for why it must be stable. */
     const _canvas = { style: { cursor: "" } };
+    const _canvasContainer = document.createElement("div");
 
     const map = {
         // View / Navigation
@@ -92,6 +93,7 @@ function createMockMap() {
         }),
         getLayer: vi.fn((id) => _layers[id] || null),
         getLayersOrder: vi.fn(() => [..._order]),
+        getLayoutProperty: vi.fn((id, name) => _layers[id]?.layout?.[name]),
         setFilter: vi.fn(),
         setLayoutProperty: vi.fn(),
         setPaintProperty: vi.fn(),
@@ -153,6 +155,8 @@ function createMockMap() {
 
         // Container
         getContainer: vi.fn(() => document.createElement("div")),
+        // Read by the core's credit control (its fold rule), like the engine's own control did.
+        getCanvasContainer: vi.fn(() => _canvasContainer),
         // ⚠️ STABLE, like the real one. This used to build a fresh object on every call, which
         // made the whole "someone overwrote the cursor" class of defects structurally
         // invisible: each reader saw its own pristine object, so no test could ever observe a

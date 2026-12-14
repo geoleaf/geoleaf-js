@@ -51,15 +51,19 @@ function _resolveNativeMap(GeoLeaf: GeoLeafGlobal, map: IMapAdapter | null): unk
  * for it — whatever the schema accepts: `hillshade`, `imageSource` and `wms` used to be dropped,
  * and a profile basemap of those three types arrived without its configuration.
  */
-const PASS_THROUGH_BLOCKS = ["terrain", "wmts", "hillshade", "imageSource", "wms"] as const;
+const PASS_THROUGH_BLOCKS = ["terrain", "wmts", "hillshade", "imageSource", "wms", "sky"] as const;
 
 /**
  * Picks the blocks a basemap declares, and only those: `registerBaseLayer` shallow-merges over
  * a default of the same key, so a key set to `undefined` would erase the default's own block.
+ * A block declared `false` is one: `sky: false` turns the sky off on that basemap.
  */
 function _passThroughBlocks(def: BasemapConfig): Record<string, unknown> {
     return Object.fromEntries(
-        PASS_THROUGH_BLOCKS.filter((block) => def[block]).map((block) => [block, def[block]])
+        PASS_THROUGH_BLOCKS.filter((block) => def[block] != null).map((block) => [
+            block,
+            def[block],
+        ])
     );
 }
 
@@ -129,6 +133,7 @@ export function initBasemaps({ GeoLeaf, cfg, map, AppLog }: FeatureInitContext) 
             activeKey: activeKey,
             ui: cfg.ui,
             basemaps: cfg.basemaps,
+            sky: cfg.map?.sky,
         });
     } catch (e) {
         AppLog.warn("BaseLayers.init threw an exception:", e);

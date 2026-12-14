@@ -106,6 +106,47 @@ test.describe("phone, core variant", () => {
         ).toBe(true);
     });
 
+    // The theme bar shares the top row with the toolbar down the left edge. Centred in the map
+    // and bounded to `100% - 70px`, it reached under the toolbar once wide enough: measured on
+    // the deployed bundle, at 320 px the five themes of the demo ran 2 px over it (bar from 56 px,
+    // toolbar to 58 px). A profile's theme count is not the subject: themes are added by cloning
+    // a button — the layout is CSS alone — until the bar is wider than the row and scrolls.
+    for (const { width, themes } of [
+        { width: 320, themes: 0 },
+        { width: 375, themes: 8 },
+    ]) {
+        test(`the theme bar stays clear of the toolbar at ${width} px${themes ? `, ${themes} themes` : ""}`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 812 });
+            await bootMapUntilLoaded(page);
+            await page.locator("#gl-theme-primary-container button").first().waitFor();
+            if (themes) {
+                await page.evaluate((n) => {
+                    const bar = /** @type {Element} */ (
+                        document.querySelector("#gl-theme-primary-container")
+                    );
+                    const button = /** @type {Element} */ (bar.querySelector("button"));
+                    while (bar.querySelectorAll("button").length < n) {
+                        bar.append(button.cloneNode(true));
+                    }
+                }, themes);
+            }
+            const bar = await settledBox(page, "#gl-theme-primary-container");
+            const tools = await box(page, ".gl-map-toolbar-wrapper");
+            const apart =
+                bar.left >= tools.right ||
+                bar.right <= tools.left ||
+                bar.top >= tools.bottom ||
+                bar.bottom <= tools.top;
+            expect(
+                apart,
+                `theme bar ${JSON.stringify(bar)} runs over the toolbar ${JSON.stringify(tools)}`
+            ).toBe(true);
+            expect(bar.right, "the theme bar ends inside the screen").toBeLessThanOrEqual(width);
+        });
+    }
+
     test("the sync strip keeps its action and its close button on screen", async ({
         page,
         context,

@@ -4,7 +4,7 @@ title: offline-ui — l'interface du hors-ligne, sur un moteur qu'elle ne contie
 plugin_id: offline-ui
 package: "@geoleaf-plugins/offline-ui"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5354098d3
+verifie_contre: e42d3a6ef
 date: 11 décembre 2026
 ---
 
@@ -13,7 +13,7 @@ date: 11 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/offline-ui` ·
 **Code :** `packages/plugins/offline-ui/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — offline-ui 1.8.7. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. §Évènements : l'écoute de la barre d'outils sort du grep d'inventaire, et c'est dit. Le reste n'a pas été re-mesuré.
+> ⚠️ **Ce que l'estampille du 12/12/2026 couvre** — offline-ui 1.8.8. `e42d3a6ef` : seul le README publié change, sa recette CDN chargeant `maplibre-gl@6.22` ; aucun code. Avant elle, l'estampille du 11/12/2026 — offline-ui 1.8.7. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. §Évènements : l'écoute de la barre d'outils sort du grep d'inventaire, et c'est dit. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 10/12/2026 couvre** — offline-ui 1.8.6. `f59ffa03d` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime`, dont le piège de focus ne répond plus que pour la fenêtre du dessus — Échap, sur une fenêtre ouverte au-dessus d'une autre, ne ferme qu'elle. Le reste n'a pas été re-mesuré.
 
@@ -35,7 +35,7 @@ date: 11 décembre 2026
 > ⚠️ **L'estampille du 30/11/2026 est collatérale.** `13bfe26b1` met en anglais les messages d'erreur et de journal de neuf modules (offline-ui 1.8.2, non publiée à cette date) ; aucun texte affiché ne bouge. Relu : inchangé.
 
 > ⚠️ **Ce que l'estampille du 20/10/2026 couvre** — offline-ui 1.7.1, deux commits. `808e99a00` :
-> aucun source — la recette CDN du README épingle `maplibre-gl@6.12`, la mineure que le dépôt
+> aucun source — la recette CDN du README épingle `maplibre-gl@6.22`, la mineure que le dépôt
 > éprouve, comme toutes les autres recettes. `b494a12b1` :
 > l'export de la file en attente lit tous les profils (`listPendingEdits({ allProfiles: true })`)
 > et porte la colonne `_profileId` — ligne OU-11. Le type `PendingEdit` gagne `profileId`

@@ -120,12 +120,50 @@ beforeEach(() => {
 
 describe("registerSpriteIcons", () => {
     describe("style loading guard", () => {
-        it("awaits styledata event when style is not yet loaded", async () => {
-            const map = createMockMap({ isLoaded: false });
-            const spriteEl = createSpriteEl();
-            spriteEl.appendChild(createSymbol("icon-a", svgEl("path", { d: "M0 0 L24 24" })));
+        /** A map whose style document and tiles load separately, with a working emitter. */
+        function createLoadingMap({ documentLoaded, tilesLoaded }) {
+            const listeners = new Map();
+            return {
+                style: { _loaded: documentLoaded },
+                isStyleLoaded: vi.fn(() => documentLoaded && tilesLoaded),
+                on: vi.fn((evt, fn) => listeners.set(fn, evt)),
+                off: vi.fn((evt, fn) => listeners.delete(fn)),
+                once: vi.fn(),
+                emit(evt) {
+                    for (const [fn, e] of [...listeners]) if (e === evt) fn();
+                },
+                addImage: vi.fn(),
+                hasImage: vi.fn().mockReturnValue(false),
+            };
+        }
+
+        it("does not wait for tiles: a style whose document has loaded takes the icons", async () => {
+            // A tile of the basemap that never answers keeps `isStyleLoaded()` false for good.
+            const map = createLoadingMap({ documentLoaded: true, tilesLoaded: false });
+            createSpriteEl().appendChild(
+                createSymbol("icon-t", svgEl("path", { d: "M0 0 L24 24" }))
+            );
             await registerSpriteIcons(map);
-            expect(map.once).toHaveBeenCalledWith("styledata", expect.any(Function));
+            expect(map.addImage).toHaveBeenCalled();
+            expect(map.on).not.toHaveBeenCalled();
+        });
+
+        it("waits while the style's document loads, and resumes once it has", async () => {
+            const map = createLoadingMap({ documentLoaded: false, tilesLoaded: false });
+            createSpriteEl().appendChild(
+                createSymbol("icon-a", svgEl("path", { d: "M0 0 L24 24" }))
+            );
+            const done = registerSpriteIcons(map);
+            await Promise.resolve();
+            map.emit("styledata");
+            await Promise.resolve();
+            expect(map.addImage, "icônes posées sur un style qui charge").not.toHaveBeenCalled();
+
+            map.style._loaded = true;
+            map.emit("styledata");
+            await done;
+            expect(map.addImage).toHaveBeenCalled();
+            expect(map.off).toHaveBeenCalled();
         });
 
         it("does not await when style is already loaded", async () => {

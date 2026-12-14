@@ -33,6 +33,7 @@ import type { Map as MaplibreMap } from "maplibre-gl";
 
 import type {
     BasemapConfig,
+    SkyConfig,
     TerrainConfig,
     ImageSourceConfig,
     HillshadeConfig,
@@ -45,6 +46,7 @@ import type { StyleTransform } from "../../adapters/maplibre/maplibre-style-tran
 
 export type {
     BasemapConfig,
+    SkyConfig,
     TerrainConfig,
     ImageSourceConfig,
     HillshadeConfig,
@@ -92,7 +94,12 @@ export interface BasemapDefinition extends BasemapConfig {
 export interface NativeStyleView {
     layers?: Array<{ id?: string; type?: string }>;
     sources?: Record<string, unknown>;
+    /** The root `sky` block of the style, when it holds one. */
+    sky?: EngineSky;
 }
+
+/** A root `sky` block as the engine takes it: kebab-case properties, constant values. */
+export type EngineSky = Record<string, string | number>;
 
 /**
  * Where a vector basemap's OWN layers stand, read off its style before anything is carried over
@@ -155,6 +162,17 @@ export interface NativeMap {
     setTerrain(options: { source: string; exaggeration?: number } | null): void;
     /** The terrain the map holds, or `null` — the engine resets it whenever it rebuilds a style. */
     getTerrain(): { source: string; exaggeration?: number } | null;
+    /**
+     * Replaces the root `sky` of the style; `undefined` takes it off. Throws while the engine
+     * rebuilds a style. Only the properties passed are compared to the live ones: a property
+     * left out may keep its previous value.
+     */
+    setSky(sky: EngineSky | undefined): void;
+    /**
+     * The element the map is drawn in. Optional: a map that does not say gets no horizon fill.
+     * Throws once the map is torn down.
+     */
+    getContainer?(): HTMLElement;
     getFilter(layerId: string): unknown;
     setFilter(layerId: string, filter: unknown): void;
     setLayoutProperty(layerId: string, name: string, value: unknown): void;
@@ -231,6 +249,8 @@ export interface BaselayersInitOptions {
     map?: unknown;
     baselayers?: Record<string, unknown>;
     activeKey?: string;
+    /** The sky of the map, the default of every basemap (`map.sky` of the profile). */
+    sky?: SkyConfig;
 }
 
 /** Options accepted by `setBaseLayer()`. */

@@ -8,8 +8,8 @@
 /**
  * Keeps the bottom-left controls clear of the basemap credit while it is expanded.
  *
- * The credit is shown expanded at load (the adapter passes `attributionControl: {}`: below
- * 640 px MapLibre opens it at load and folds it at the first drag), which is what the providers'
+ * The credit is shown expanded at load (the core's credit control, `maplibre-attribution-control.ts`:
+ * at most 640 px wide it opens at load and folds at the first drag), which is what the providers'
  * terms ask for. On a phone, expanded, it spans the whole width of the bottom edge — measured on a
  * 412-px screen: x 10 → 402, y 785 → 829 — and covered the scale bar and the branding overlay of
  * the bottom-left corner until the user's first drag.

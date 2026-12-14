@@ -30,7 +30,7 @@ title: "GeoLeaf-JS — Architecture Guide"
 
 ## Overview
 
-GeoLeaf-JS is a **TypeScript library for interactive mapping** built on **MapLibre GL JS ^6.0.0**. It is organised as a **monorepo** (npm workspaces + Turborepo):
+GeoLeaf-JS is a **TypeScript library for interactive mapping** built on **MapLibre GL JS ^6.22.0**. It is organised as a **monorepo** (npm workspaces + Turborepo):
 
 | Package                       | Licence | Registry           |
 | ----------------------------- | ------- | ------------------ |
@@ -214,6 +214,7 @@ interface IMapAdapter {
     setFeatureState?(id: string, featureId: string | number, state: Record<string, unknown>): void;
     setLayerStyle(id: string, style: GeoLeafStyleOptions): void;
     setLayerFilter(id: string, filter: unknown, owner?: string): void;
+    followLayerFilter?(id: string, subLayerId: string): void;
     setLayerZoomRange(id: string, minZoom: number | null, maxZoom: number | null): void;
     setLayerZIndex?(id: string, zIndex: number): boolean;
 

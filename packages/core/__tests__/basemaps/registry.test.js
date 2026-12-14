@@ -460,6 +460,40 @@ describe("basemaps/registry (MapLibre native)", () => {
     // the loop on a manager that was gone — `TypeError … reading 'used'`, uncaught, seen in a
     // browser. The real engine is judged by `e2e/88-basemap-switch-inside-style-update.spec.js`;
     // here, the order: nothing is applied during the emission, everything right after it.
+    // 🛑 A tile that never answers held `isStyleLoaded()` false for good: the engine sets no
+    // deadline on a request, and once the rest settled the map emitted nothing more. The switch
+    // waited on that predicate and never ran — measured on `ign-plan-3d`, then `street`. The
+    // engine itself only needs the style's document (`style._loaded`).
+    it("une tuile qui ne répond jamais ne retient pas la bascule : seul le style compte", () => {
+        const map = makeMockMap({ styleLoaded: false });
+        map.style = { _loaded: true };
+        setMap(map);
+        registerBaseLayer("st", { tiles: ["https://tile.example/{z}/{x}/{y}.png"] });
+        setBaseLayer("st");
+        expect(getActiveKey(), "la bascule attend des tuiles").toBe("st");
+    });
+
+    it("un style dont le document ne vient jamais : la bascule part au délai", async () => {
+        vi.useFakeTimers();
+        try {
+            const map = makeMockMap({ styleLoaded: false });
+            map.style = { _loaded: false };
+            setMap(map);
+            registerBaseLayer("vec", { style: "https://style.example/vec.json" });
+            setBaseLayer("vec");
+            expect(map.setStyle).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect(map.setStyle, "rien n'a remplacé le style bloqué").toHaveBeenCalled();
+            expect(Log.warn).toHaveBeenCalledWith(
+                expect.stringContaining("activating anyway"),
+                "vec"
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("le réveil n'applique pas le fond DANS l'émission du moteur, mais juste après", async () => {
         const map = makeMockMap({ styleLoaded: false });
         setMap(map);

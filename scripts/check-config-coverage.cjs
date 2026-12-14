@@ -71,6 +71,9 @@ const FAMILIES = {
             },
         ],
         codeOnly: ["data.useProfilePoiMapping", "data.useMapping"],
+        // The `map.sky` block has a row of its own (the guide states its default), on top
+        // of its seven leaves, which flattenLeaves reaches.
+        explicitLeaves: ["map.sky"],
     },
     B2: {
         label: "B2 — features (config/core/features.json)",
@@ -161,6 +164,9 @@ const FAMILIES = {
             "basemaps[].terrain.activation",
             "basemaps[].terrain.activateFromPitch",
             "basemaps[].terrain.deactivateBelowPitch",
+            // One row for the block: its seven keys are those of `map.sky` (B1), and `false`
+            // turns it off — a leaf, not a container, for this inventory.
+            "basemaps[].sky",
             "basemaps[].terrain.demMaxZoom",
             "basemaps[].wms.crs",
             "basemaps[].wms.styles",

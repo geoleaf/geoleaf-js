@@ -54,6 +54,7 @@ import {
 } from "./maplibre-style-transform.js";
 import { flushMapCleanups } from "./maplibre-event-subscriptions.js";
 import { watchAttributionClearance } from "./maplibre-attribution-clearance.js";
+import { CoreAttributionControl } from "./maplibre-attribution-control.js";
 import { registerPmtilesProtocol } from "./maplibre-pmtiles.js";
 import {
     attachWrappedHandler,
@@ -121,6 +122,8 @@ export class MaplibreAdapter implements IMapAdapter {
     private readonly _markers: Map<string, MaplibreMarker> = new Map();
     /** Each layer's filters, by owner — see {@link MaplibreAdapter._composeFilterSlots}. */
     private readonly _filterSlots: Map<string, Map<string, unknown>> = new Map();
+    /** Engine layers built outside a layer's sub-layers that follow its filters (its labels). */
+    private readonly _filterFollowers: Map<string, Set<string>> = new Map();
     /** The filter each sub-layer was built with — see {@link MaplibreAdapter._builtFilter}. */
     private readonly _builtFilters: Map<string, unknown> = new Map();
     /** What each GeoJSON layer was created with, and the style set on it since — see `_growLayer`. */
@@ -200,15 +203,13 @@ export class MaplibreAdapter implements IMapAdapter {
                 // Through its OWN converter: a limit spanning a full turn of longitude makes the
                 // engine throw here, and the map is never created.
                 ...(maxBoundsRaw && { maxBounds: toMapLibreMaxBounds(maxBoundsRaw) }),
-                // 🛑 THE BASEMAP CREDIT IS SHOWN — `false` here, copied from the Leaflet-era
-                // adapter with no motive, left the credit a basemap sets on its source unseen,
-                // although providers require it. MapLibre's own control renders it and
-                // sanitises its HTML.
-                // ⚠️ `{}` and NOT an omitted key: the map's default is `{ compact: true }` plus a
-                // MapLibre link, i.e. a button at every width. With no `compact`, the control
-                // collapses only below 640 px — expanded at load, collapsed at the first drag —
-                // and stays expanded where it fits, which is what the providers' terms ask for.
-                attributionControl: {},
+                // 🛑 THE BASEMAP CREDIT IS SHOWN — by the core's own control, added right after
+                // construction (`CoreAttributionControl`), not by the engine's: the engine's
+                // hands each credit as a string to `DOMParser`, which a host enforcing Trusted
+                // Types refuses. Same markup, same rules as the engine's default — expanded at
+                // load, folded at the first drag at most 640 px wide, always expanded wider —
+                // which is what the providers' terms ask for.
+                attributionControl: false,
                 // The engine's own labels (map name, popup close, controls) in the page's
                 // language — English otherwise. Read at construction only; see the module.
                 locale: buildMaplibreLocale(),
@@ -228,6 +229,9 @@ export class MaplibreAdapter implements IMapAdapter {
         }
         // Before any layer exists: the engine asks this before it reports a profile icon missing.
         installSpriteImageResolver(this._map);
+        // First control of the bottom-right corner, as the engine's own was: added before any
+        // other, it stays the bottom-most there.
+        this._map.addControl(new CoreAttributionControl(), "bottom-right");
         // On a phone the expanded basemap credit covered the bottom-left controls.
         watchAttributionClearance(this._map);
         if (options.bounds)
@@ -312,6 +316,7 @@ export class MaplibreAdapter implements IMapAdapter {
         }
         this._markers.clear();
         this._filterSlots.clear();
+        this._filterFollowers.clear();
         this._builtFilters.clear();
         this._declaredStyleIds.clear();
         this._controls.clear();
@@ -513,6 +518,8 @@ export class MaplibreAdapter implements IMapAdapter {
         this._layerRegistry.unregister(id);
         // A layer created again under this id starts with no filter.
         this._filterSlots.delete(id);
+        for (const subId of this._filterFollowers.get(id) ?? []) this._builtFilters.delete(subId);
+        this._filterFollowers.delete(id);
         this._createdWith.delete(id);
     }
 
@@ -629,9 +636,8 @@ export class MaplibreAdapter implements IMapAdapter {
         const added = growGeoJSONLayer(map, this._layerRegistry, id, data, created.options);
         if (added.length === 0) return;
         if (created.style) applyLayerStyle(map, this._layerRegistry, id, created.style);
-        const active = [...(this._filterSlots.get(id)?.values() ?? [])];
-        if (active.length === 0) return;
-        const filter = active.length === 1 ? active[0] : ["all", ...active];
+        const filter = this._activeFilter(id);
+        if (filter == null) return;
         this._filterSubLayers(
             map,
             added.map((type) => toSubLayerId(id, type)),
@@ -652,14 +658,8 @@ export class MaplibreAdapter implements IMapAdapter {
         const subId = this._proportional.wear(map, this._layerRegistry, id, style, data);
         if (!subId) return;
         this._builtFilters.delete(subId);
-        const active = [...(this._filterSlots.get(id)?.values() ?? [])];
-        if (active.length > 0) {
-            this._filterSubLayers(
-                map,
-                [subId],
-                active.length === 1 ? active[0] : ["all", ...active]
-            );
-        }
+        const filter = this._activeFilter(id);
+        if (filter != null) this._filterSubLayers(map, [subId], filter);
     }
 
     // ── Layer filtering ──────────────────────────────────────────────────────
@@ -697,8 +697,40 @@ export class MaplibreAdapter implements IMapAdapter {
         filter = this._composeFilterSlots(id, owner, filter);
 
         // Every sub-layer, whatever built it — a vector-tile one included, built with no
-        // filter: the caller's is then drawn as it is.
-        this._filterSubLayers(map, this._layerRegistry.getSubLayerIds(id), filter);
+        // filter: the caller's is then drawn as it is —, and the layers that follow them.
+        const followers = this._filterFollowers.get(id) ?? [];
+        this._filterSubLayers(
+            map,
+            [...this._layerRegistry.getSubLayerIds(id), ...followers],
+            filter
+        );
+    }
+
+    /**
+     * Makes `subId`, built over `id`'s source outside its sub-layers — its labels — follow the
+     * filters `id` carries, AND-ed with the one it was built with: the filters active now are
+     * drawn at once, the later ones as they come (`setLayerFilter`).
+     *
+     * 🛑 Without it, a feature the GPU path filtered out kept its label: the label layer is
+     * none of the registry's sub-layers, so the filter never reached it. Its builder removes and
+     * re-adds it on each render, with a filter of its own — the tilt bound —, so the filter it
+     * was built with is read again on each call.
+     */
+    followLayerFilter(id: string, subId: string): void {
+        const map = this._requireMap();
+        let followers = this._filterFollowers.get(id);
+        if (!followers) this._filterFollowers.set(id, (followers = new Set<string>()));
+        followers.add(subId);
+        this._builtFilters.delete(subId);
+        const filter = this._activeFilter(id);
+        if (filter != null) this._filterSubLayers(map, [subId], filter);
+    }
+
+    /** What layer `id`'s filter owners draw together: one filter, all of them AND-ed, or `null`. */
+    private _activeFilter(id: string): unknown {
+        const active = [...(this._filterSlots.get(id)?.values() ?? [])];
+        if (active.length === 0) return null;
+        return active.length === 1 ? active[0] : ["all", ...active];
     }
 
     /** Draws `filter` on each of `subIds`, AND-ed with the filter the sub-layer was built with. */
@@ -737,9 +769,7 @@ export class MaplibreAdapter implements IMapAdapter {
         if (!slots) this._filterSlots.set(id, (slots = new Map<string, unknown>()));
         if (filter == null) slots.delete(owner);
         else slots.set(owner, filter);
-        const active = [...slots.values()];
-        if (active.length === 0) return null;
-        return active.length === 1 ? active[0] : ["all", ...active];
+        return this._activeFilter(id);
     }
 
     /**

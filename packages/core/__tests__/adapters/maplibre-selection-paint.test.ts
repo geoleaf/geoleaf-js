@@ -84,6 +84,7 @@ beforeEach(() => {
         hasImage: vi.fn(() => false),
         loaded: vi.fn(() => true),
         isStyleLoaded: vi.fn(() => true),
+        addControl: vi.fn(),
     };
     // A class, given to `vi.fn` itself: the adapter calls `new`.
     g.maplibregl = {

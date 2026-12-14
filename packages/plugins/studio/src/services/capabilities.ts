@@ -14,6 +14,8 @@
  *   every string kept is plain text, shown as text.
  */
 
+import { parseXmlDocument } from "@geoleaf/host-runtime";
+
 /** Characters read at most — a national WMTS catalogue weighs a few megabytes. */
 export const MAX_CAPABILITIES_CHARS = 8 * 1024 * 1024;
 /** Layers listed at most; beyond, the list says it was cut. */
@@ -52,7 +54,8 @@ export type CapabilitiesRead =
 export function readCapabilities(text: string): CapabilitiesRead {
     if (text.length > MAX_CAPABILITIES_CHARS) return { ok: false, reason: "studio.caps.tooLarge" };
     if (/<!(?:DOCTYPE|ENTITY)/i.test(text)) return { ok: false, reason: "studio.caps.doctype" };
-    const doc = new DOMParser().parseFromString(text, "application/xml");
+    // Through the core's parser, under its Trusted Types policy when the host enforces them.
+    const doc = parseXmlDocument(text);
     const root = doc.documentElement;
     if (!root || doc.getElementsByTagName("parsererror").length) {
         return { ok: false, reason: "studio.caps.badXml" };

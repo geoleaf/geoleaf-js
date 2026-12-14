@@ -354,6 +354,20 @@ the current map. On each zoom end, every layer whose labels are on is re-evaluat
   zoom level;
 - labels are created when the layer enters its window, and removed when it leaves it.
 
+### 4. Tilt handling (3.28.0)
+
+A label may declare `maxPitch`, in degrees (0 to 85): above that tilt its labels are hidden, and
+they come back below it. Unlike the zoom window, nothing listens to the map for it: the label
+layer is BUILT with the filter `["<=", ["pitch"], maxPitch]`, which the engine re-evaluates at
+each placement (MapLibre 6.22 or later; `["pitch"]` is valid only in a symbol layer's filter).
+The label layer stays outside the registry whose filters a panel or a visible subset writes, so
+none of them erases the condition. Absent, negative or not a finite number: no filter, as
+before. It is not `map.maxPitch`, which bounds the camera itself.
+
+```json
+{ "label": { "enabled": true, "field": "name", "maxPitch": 45 } }
+```
+
 ---
 
 ## Limitations and notes

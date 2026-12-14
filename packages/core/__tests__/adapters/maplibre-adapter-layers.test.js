@@ -705,6 +705,63 @@ describe("MaplibreAdapter — Layers", () => {
         });
     });
 
+    // 🛑 The label layer is built over the layer's source, outside its sub-layers: the filter
+    // never reached it, and a feature filtered out on the GPU path kept its label on the map.
+    describe("followLayerFilter", () => {
+        const TILT = ["<=", ["pitch"], 45];
+        const pts = { type: "FeatureCollection", features: [{ geometry: { type: "Point" } }] };
+        const addLabels = (id) =>
+            mockMapInstance.addLayer({
+                id: `gl-${id}-label-text`,
+                type: "symbol",
+                source: `gl-src-${id}`,
+                filter: TILT,
+            });
+
+        it("draws the active filter at once, composed with the tilt bound", () => {
+            const adapter = createInitedAdapter();
+            adapter.addGeoJSONLayer("lab", pts);
+            const panel = ["in", ["id"], ["literal", [1, 3]]];
+            adapter.setLayerFilter("lab", panel);
+            addLabels("lab");
+            adapter.followLayerFilter("lab", "gl-lab-label-text");
+            expect(mockMapInstance.getFilter("gl-lab-label-text")).toEqual(["all", TILT, panel]);
+        });
+
+        it("follows the later filters, and gives the tilt bound back when cleared", () => {
+            const adapter = createInitedAdapter();
+            adapter.addGeoJSONLayer("lab", pts);
+            addLabels("lab");
+            adapter.followLayerFilter("lab", "gl-lab-label-text");
+            expect(mockMapInstance.getFilter("gl-lab-label-text")).toEqual(TILT);
+            const panel = ["==", ["get", "type"], "park"];
+            adapter.setLayerFilter("lab", panel);
+            expect(mockMapInstance.getFilter("gl-lab-label-text")).toEqual(["all", TILT, panel]);
+            adapter.setLayerFilter("lab", null);
+            expect(mockMapInstance.getFilter("gl-lab-label-text")).toEqual(TILT);
+        });
+
+        it("reads the built filter again when the label layer is re-created", () => {
+            const adapter = createInitedAdapter();
+            adapter.addGeoJSONLayer("lab", pts);
+            const panel = ["==", ["get", "type"], "park"];
+            adapter.setLayerFilter("lab", panel);
+            addLabels("lab");
+            adapter.followLayerFilter("lab", "gl-lab-label-text");
+            // The renderer removes and re-adds it on each render, with its own filter.
+            mockMapInstance.removeLayer("gl-lab-label-text");
+            const tilt30 = ["<=", ["pitch"], 30];
+            mockMapInstance.addLayer({
+                id: "gl-lab-label-text",
+                type: "symbol",
+                source: "gl-src-lab",
+                filter: tilt30,
+            });
+            adapter.followLayerFilter("lab", "gl-lab-label-text");
+            expect(mockMapInstance.getFilter("gl-lab-label-text")).toEqual(["all", tilt30, panel]);
+        });
+    });
+
     describe("getLayerRegistry", () => {
         it("returns the layer registry instance", () => {
             const registry = new MaplibreAdapter().getLayerRegistry();

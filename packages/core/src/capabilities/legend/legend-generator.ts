@@ -373,6 +373,7 @@ function _applyPolygonDecorations(
     if (dashArray) symbol.dashArray = dashArray;
     if (style.fillPattern) symbol.fillPattern = style.fillPattern;
     if (style.hatch) symbol.hatch = style.hatch;
+    if (typeof style.cornerRadius === "number" && style.cornerRadius > 0) symbol.rounded = true;
 }
 
 /**
@@ -572,7 +573,14 @@ function generateLegendItem(
         return null;
     }
 
-    const mergedStyle = baseStyle ? Object.assign({}, baseStyle, style) : style;
+    const mergedStyle: Record<string, unknown> = Object.assign({}, baseStyle, style);
+    // The map takes ONE corner radius per layer, the default style's: a rule's own is ignored
+    // there, so its legend entry must not draw it either.
+    if (rule) {
+        if (baseStyle?.cornerRadius !== undefined)
+            mergedStyle.cornerRadius = baseStyle.cornerRadius;
+        else delete mergedStyle.cornerRadius;
+    }
 
     const item: LegendItemData = {
         label: legend.label || "Sans label",

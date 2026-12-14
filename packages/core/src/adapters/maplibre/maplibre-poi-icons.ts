@@ -21,6 +21,7 @@
 import { Log } from "../../utils/log/index.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
 import { ensureProfileSpriteInjectedSync } from "../../utils/loaders/profile-sprite-loader.js";
+import { whenStyleReady, type StyleReadyMap } from "../../utils/general/style-ready.js";
 import type { MaplibreMap } from "./maplibre-adapter-types.js";
 // Type-only — erased at build time, so it opens no import cycle with the taxonomy
 // capability (which imports this module for `ensureSprite`).
@@ -464,16 +465,9 @@ export async function registerSpriteIcons(mapArg: unknown): Promise<void> {
     // Cross-module callers (poi/core, vector-tiles) pass a permissive structural
     // map view; the runtime value is always the native MapLibre map.
     const map = mapArg as MaplibreMap;
-    if (!map.isStyleLoaded()) {
-        await new Promise<void>((resolve) => {
-            // `once(type, listener)` returns the map, not a promise — MapLibre unions
-            // both in a single signature. ⚠️ `resolve` is NOT passed directly: it is a
-            // continuation, not an event listener. Its parameter is `void | PromiseLike<void>`,
-            // which MapLibre's `Listener` argument is not assignable to since 6.3.0 typed it
-            // (TS2769). Wrapping states the truth — resume when the event fires, ignore it.
-            void map.once("styledata", () => resolve());
-        });
-    }
+    // The style's own document, not its tiles: one `styledata` awaited on `isStyleLoaded()`
+    // resumed on a style still loading, or never, when a tile of the basemap never answered.
+    await whenStyleReady(mapArg as StyleReadyMap);
 
     _registerSpriteImages(map);
 }

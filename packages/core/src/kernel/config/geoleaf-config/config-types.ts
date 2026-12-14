@@ -52,6 +52,15 @@ export interface MapConfig {
      * `GeoLeaf.init()`.
      */
     mapOptions?: Record<string, unknown>;
+    /**
+     * The sky, the horizon and the fog drawn behind and over a tilted map: the default of every
+     * basemap. A basemap's own `sky` replaces it; `sky: false` on a basemap draws none there.
+     *
+     * Declared, it replaces the `sky` the basemap's style may carry, and it is put back each
+     * time the engine rebuilds the style — a basemap switch drops it. Absent, and absent from
+     * the basemap too, the style keeps its own sky and nothing is written.
+     */
+    sky?: SkyConfig;
 }
 
 /**
@@ -333,6 +342,36 @@ export interface TerrainConfig {
 }
 
 /**
+ * Sky, horizon and fog of the map, written to the engine's root `sky` block. Seven flat keys,
+ * each translated to its engine property (`skyColor` → `sky-color`). A key left out keeps the
+ * engine's default, given below. Constant values only: a zoom expression is not accepted.
+ *
+ * ⚠️ With a sky, the engine also draws a fog over the ground, even without a 3D terrain:
+ * `fogGroundBlend: 1` keeps the ground clear of it.
+ */
+export interface SkyConfig {
+    /** Color of the sky, as `#rrggbb`. Engine default: `#88C6FC`. */
+    skyColor?: string;
+    /** Color of the horizon, as `#rrggbb`. Engine default: `#ffffff`. */
+    horizonColor?: string;
+    /** Color of the fog, as `#rrggbb`. Engine default: `#ffffff`. */
+    fogColor?: string;
+    /**
+     * Where the fog starts on the ground, from 0 (at the camera, the whole ground fogged) to 1
+     * (at the horizon, no fog on the ground). Engine default: 0.5.
+     */
+    fogGroundBlend?: number;
+    /** Blend of the fog into the horizon, from 0 (none) to 1 (all of it). Engine default: 0.8. */
+    horizonFogBlend?: number;
+    /** Blend of the sky into the horizon, from 0 (none) to 1 (all of it). Engine default: 0.8. */
+    skyHorizonBlend?: number;
+    /**
+     * Blend of the atmosphere seen from far out, from 0 (none) to 1 (full). Engine default: 0.8.
+     */
+    atmosphereBlend?: number;
+}
+
+/**
  * Static image overlay configuration for basemaps with `type: "image"`.
  * The image is rendered at fixed geographic coordinates (georeferenced).
  */
@@ -514,6 +553,12 @@ export interface BasemapConfig {
     wmts?: WmtsConfig;
     /** WMS service configuration. Required when `type: "wms"`. */
     wms?: WmsConfig;
+    /**
+     * The sky of this basemap: replaces the map's `sky` while the basemap is active, and the
+     * `sky` its style may carry. `false` draws no sky at all on it — neither the map's nor the
+     * style's. Absent: the map's `sky`, or else the style's own.
+     */
+    sky?: SkyConfig | false;
 }
 
 /**
