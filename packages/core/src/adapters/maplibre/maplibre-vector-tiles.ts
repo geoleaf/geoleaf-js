@@ -131,8 +131,17 @@ function _removeStaleVtSource(map: MaplibreMap, layerId: string, sourceId: strin
     if (Log) Log.debug(`[GeoLeaf.VectorTiles] Removed stale source/layers for "${layerId}".`);
 }
 
-/** Builds the MapLibre vector source config (scheme/bounds applied from the spec). */
+/**
+ * Builds the MapLibre vector source config (scheme/bounds applied from the spec).
+ *
+ * A `pmtiles://` address is a source URL, not a tile template: the protocol handler answers it
+ * with a TileJSON read from the archive header — zoom range and bounds included, which MapLibre
+ * applies over any declared value — and the tiles are then read by range.
+ */
 function _buildVtSourceConfig(spec: VectorTileLayerSpec): MaplibreSourceSpec {
+    if (spec.tileUrl.startsWith("pmtiles://")) {
+        return { type: "vector", url: spec.tileUrl } as MaplibreSourceSpec;
+    }
     const src = spec.source ?? {};
     const sourceConfig: Record<string, unknown> = {
         type: "vector",

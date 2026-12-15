@@ -81,6 +81,23 @@ describe("geojson/vector-tiles", () => {
                 })
             ).toBe(false);
         });
+        it("returns true for a pmtiles:// address of an absolute archive", () => {
+            expect(
+                VectorTiles.shouldUseVectorTiles({
+                    vectorTiles: {
+                        enabled: true,
+                        tilesUrl: "pmtiles://https://data.example.org/zones.pmtiles",
+                    },
+                })
+            ).toBe(true);
+        });
+        it("returns false for a pmtiles:// address of a relative archive", () => {
+            expect(
+                VectorTiles.shouldUseVectorTiles({
+                    vectorTiles: { enabled: true, tilesUrl: "pmtiles://zones.pmtiles" },
+                })
+            ).toBe(false);
+        });
     });
 
     describe("_getVTConfig", () => {
@@ -137,6 +154,20 @@ describe("geojson/vector-tiles", () => {
             const def = {};
             const vtConfig = { tilesUrl: "//cdn.example.com/tiles/{z}/{x}/{y}.pbf" };
             expect(VectorTiles._resolveTileUrl(def, vtConfig)).toBe(vtConfig.tilesUrl);
+        });
+        it("hands a .pmtiles archive over as its pmtiles:// address, query string kept", () => {
+            const vtConfig = { tilesUrl: "https://data.example.org/zones.pmtiles?v=2" };
+            expect(VectorTiles._resolveTileUrl({}, vtConfig)).toBe(
+                "pmtiles://https://data.example.org/zones.pmtiles?v=2"
+            );
+        });
+        it("keeps a pmtiles:// address as declared", () => {
+            const vtConfig = { tilesUrl: "pmtiles:///tiles/zones.pmtiles" };
+            expect(VectorTiles._resolveTileUrl({}, vtConfig)).toBe(vtConfig.tilesUrl);
+        });
+        it("leaves a template that merely contains .pmtiles in a path segment untouched", () => {
+            const vtConfig = { tilesUrl: "https://x/a.pmtiles/{z}/{x}/{y}.pbf" };
+            expect(VectorTiles._resolveTileUrl({}, vtConfig)).toBe(vtConfig.tilesUrl);
         });
         it("returns vtConfig.url when profileId missing (fallback)", () => {
             const def = { _layerDirectory: "d" };

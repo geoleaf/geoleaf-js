@@ -153,12 +153,45 @@ function _resolvedStyleOf(styleData: GeoJSONCurrentStyle | null): unknown {
     return Object.keys(flat).length > 0 ? flat : undefined;
 }
 
+// ─── Tile address ────────────────────────────────────────────────────────────
+
+/** The scheme MapLibre resolves through the handler the adapter registers at init. */
+const PMTILES_SCHEME = "pmtiles://";
+
+/** A `.pmtiles` file, whatever query string or fragment follows it. */
+const PMTILES_FILE = /\.pmtiles(?:[?#]|$)/i;
+
+/** An address the page can reach without a profile directory: absolute, or root-relative. */
+function _isAddressable(url: string): boolean {
+    return url.startsWith("http") || url.startsWith("//") || url.startsWith("/");
+}
+
+/**
+ * The address the engine is given for a declared `tilesUrl`: a `{z}/{x}/{y}` template unchanged, a
+ * PMTiles archive as `pmtiles://<archive>` — `null` when neither is reachable.
+ *
+ * 🛑 An archive handed over as a tile template draws nothing and says nothing: the engine fetches
+ * the whole file, without a range, for every tile, and decodes no tile from it. Only the
+ * `pmtiles://` scheme reads the archive by range.
+ *
+ * @param url - The declared `tilesUrl`.
+ * @returns The engine address, or `null` for a relative or unreachable URL.
+ */
+function _engineTileUrl(url: string): string | null {
+    if (url.startsWith(PMTILES_SCHEME)) {
+        return _isAddressable(url.slice(PMTILES_SCHEME.length)) ? url : null;
+    }
+    if (!_isAddressable(url)) return null;
+    return PMTILES_FILE.test(url) ? `${PMTILES_SCHEME}${url}` : url;
+}
+
 // ─── VectorTiles module ──────────────────────────────────────────────────────
 
 const VectorTiles = {
     /**
      * Determines if a layer definition should use vector tiles.
-     * Returns true only when the VT config provides an **absolute** tile URL.
+     * Returns true only when the VT config provides an **absolute** tile URL: a `{z}/{x}/{y}`
+     * template, a `.pmtiles` archive, or a `pmtiles://` address of one.
      * Relative paths (auto-generated from profile structure) are not used
      * because PBF files may not exist — the layer falls back to GeoJSON.
      */
@@ -170,11 +203,7 @@ const VectorTiles = {
         // Only use VT when an explicit absolute URL is configured.
         // Relative tile paths (auto-generated) may point to non-existent PBF files.
         const url = vtConfig.tilesUrl;
-        if (!url) return false;
-        if (url.startsWith("http") || url.startsWith("//") || url.startsWith("/")) {
-            return true;
-        }
-        return false;
+        return !!url && _engineTileUrl(url) !== null;
     },
 
     /**
@@ -191,7 +220,8 @@ const VectorTiles = {
     },
 
     /**
-     * Resolves the full tile URL template from the layer definition.
+     * Resolves the full tile URL template from the layer definition. A PMTiles archive — a
+     * `.pmtiles` file or a `pmtiles://` address — resolves to its `pmtiles://` address.
      *
      * ⚠️ The `tilesDirectory` fallback below is UNREACHABLE from the production flow,
      * and deliberately so. `_createVectorTileLayer` only calls this after
@@ -210,15 +240,8 @@ const VectorTiles = {
      */
     _resolveTileUrl(def: VtLayerDef, vtConfig: VtConfig): string | null {
         const directUrl = vtConfig.tilesUrl;
-        if (directUrl) {
-            if (
-                directUrl.startsWith("http") ||
-                directUrl.startsWith("//") ||
-                directUrl.startsWith("/")
-            ) {
-                return directUrl;
-            }
-        }
+        const engineUrl = directUrl ? _engineTileUrl(directUrl) : null;
+        if (engineUrl) return engineUrl;
 
         const { basePath: profilesBasePath, profileId, layerDir } = _resolveProfileBasePath(def);
         if (!profileId || !layerDir) return vtConfig.tilesUrl || null;

@@ -3094,9 +3094,9 @@ CallSignature | GeoLeaf Core API.capabilities/vector-tiles/types.LayerConfigModu
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/types.LayerManagerModuleLike.updateLayerVisibilityByZoom.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles-layer-data.buildVtLayerData.buildVtLayerData | doc:c35546f1e1c0
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type._getVTConfig._getVTConfig | doc:48a37271fd11
-CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type._resolveTileUrl._resolveTileUrl | doc:f10e4dfdb888
+CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type._resolveTileUrl._resolveTileUrl | doc:231b3285b589
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.loadVectorTileLayer.loadVectorTileLayer | doc:0e1a1791f0ed
-CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:0d1112d5a3b9
+CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:c3c2831721c5
 CallSignature | GeoLeaf Core API.capabilities/vector-tiles/vector-tiles.VectorTiles.__type.updateLayerStyle.updateLayerStyle | doc:5a449a805985
 CallSignature | GeoLeaf Core API.contracts/api.contract.IAPIManagerRecord.factory.__type.createMap.createMap | doc:-
 CallSignature | GeoLeaf Core API.contracts/api.contract.IAPIManagerRecord.factory.__type.init.init | doc:3a4d751bf97c
@@ -3492,9 +3492,9 @@ CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._UITheme.__type.initAutoTh
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._UITheme.__type.initThemeToggle.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._UITheme.__type.toggleTheme.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type._getVTConfig._getVTConfig | doc:48a37271fd11
-CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type._resolveTileUrl._resolveTileUrl | doc:f10e4dfdb888
+CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type._resolveTileUrl._resolveTileUrl | doc:231b3285b589
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.loadVectorTileLayer.loadVectorTileLayer | doc:0e1a1791f0ed
-CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:0d1112d5a3b9
+CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.shouldUseVectorTiles.shouldUseVectorTiles | doc:c3c2831721c5
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._VectorTiles.__type.updateLayerStyle.updateLayerStyle | doc:5a449a805985
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.boot.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.bootInfo.__type.buildMessage.__type.__type | doc:ccc70c145a5d
@@ -22183,7 +22183,7 @@ Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtConfig.maxZoom | d
 Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtConfig.minZoom | doc:-
 Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtConfig.scheme | doc:378663d9bd49
 Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtConfig.tilesDirectory | doc:b9d0a274292a
-Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtConfig.tilesUrl | doc:10cf4235a729
+Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtConfig.tilesUrl | doc:9451dd957421
 Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtLayerDef._layerDirectory | doc:-
 Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtLayerDef._profileId | doc:-
 Property | GeoLeaf Core API.capabilities/vector-tiles/types.VtLayerDef.data | doc:-
@@ -22987,7 +22987,7 @@ Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.subLayerZoom | doc:f669b773ea3a
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.subLayerZoom.__type.maxZoom | doc:-
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.subLayerZoom.__type.minZoom | doc:-
-Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.tileUrl | doc:289be35e64f5
+Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.tileUrl | doc:59d4e6d7cc5f
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileLayerSpec.zIndex | doc:f80b62b78bcc
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileStyleInput.defaultStyle | doc:6796af92beee
 Property | GeoLeaf Core API.contracts/vector-tiles.contract.VectorTileStyleInput.resolvedStyle | doc:3fffe2aae526

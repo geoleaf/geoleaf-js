@@ -15,6 +15,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.28.1] - 2026-12-14
+
+### Fixed
+
+- **A vector-tile layer declared on a PMTiles archive draws its features.** `data.vectorTiles.tilesUrl`
+  was documented as taking a `{z}/{x}/{y}` template or a `.pmtiles` file, but an archive drew
+  nothing: an `https://….pmtiles` URL reached the engine as a tile template — the whole file
+  fetched, without a range, for every tile, and the layer left empty without any error — and a
+  `pmtiles://…` URL was refused before the layer was created. Both forms now read the archive by
+  range through the `pmtiles://` protocol the basemaps already used; the source's zoom range and
+  bounds come from the archive header, and `minZoom`, `maxNativeZoom`, `scheme` and `bounds` of the
+  block no longer apply to it (`minZoom` and `maxZoom` still bound the drawn sub-layers). As
+  before, the archive's address must be absolute or root-relative.
+
+---
+
 ## [3.28.0] - 2026-12-14
 
 > ⚠️ **This release requires MapLibre GL JS 6.22**: the core's peer goes from `^6.0.0` to `^6.22.0`. A host that installs `maplibre-gl` itself installs `maplibre-gl@^6.22.0` before updating the core; a host that copies the deployed folder gets the engine with it. See _Changed_ below.

@@ -33,7 +33,10 @@ export interface VectorTileStyleInput {
  * describe *what* to render without importing MapLibre builders.
  */
 export interface VectorTileLayerSpec {
-    /** Full tile URL template (`.../{z}/{x}/{y}.pbf`). */
+    /**
+     * Full tile URL template (`.../{z}/{x}/{y}.pbf`), or the `pmtiles://` address of a PMTiles
+     * archive — then a source URL, its zoom range and bounds read from the archive.
+     */
     tileUrl: string;
     /** MVT source-layer name to render. */
     sourceLayer: string;

@@ -20,7 +20,7 @@ import type { GeoJSONCurrentStyle } from "../../kernel/geojson/core-types.js";
 /** The `vectorTiles` config block on a layer definition. */
 export interface VtConfig {
     enabled?: boolean;
-    /** Absolute or relative tile-URL template. */
+    /** Absolute or relative tile-URL template, or a PMTiles archive (`.pmtiles` or `pmtiles://`). */
     tilesUrl?: string;
     /** Directory name holding `{z}/{x}/{y}.pbf` tiles when no explicit URL. */
     tilesDirectory?: string;

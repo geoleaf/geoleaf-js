@@ -69,6 +69,24 @@ describe("adapters/maplibre-vector-tiles — buildVectorTileLayer (socle B.1)", 
         expect(map.addSource.mock.calls[0][1]).toMatchObject({ type: "vector", scheme: "tms" });
     });
 
+    it("declares a pmtiles:// archive as a source URL, never as a tile template", () => {
+        buildVectorTileLayer(
+            map,
+            registry,
+            ensureSentinel,
+            "rp",
+            spec({
+                tileUrl: "pmtiles://https://x/zones.pmtiles",
+                source: { minZoom: 2, maxNativeZoom: 9, scheme: "tms" },
+            })
+        );
+        // Zoom range and bounds come from the archive header, through the protocol's TileJSON.
+        expect(map.addSource.mock.calls[0][1]).toEqual({
+            type: "vector",
+            url: "pmtiles://https://x/zones.pmtiles",
+        });
+    });
+
     it("omits scheme when not 'tms' (MapLibre xyz default)", () => {
         buildVectorTileLayer(map, registry, ensureSentinel, "rp", spec({ source: {} }));
         expect(map.addSource.mock.calls[0][1].scheme).toBeUndefined();
