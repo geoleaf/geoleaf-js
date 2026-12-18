@@ -242,7 +242,7 @@
         "@rollup/plugin-typescript": "^12.3.0",
         "@types/geojson": "^7946.0.16",
         "@types/node": "^22.20.1",
-        "@types/papaparse": "^5.5.2",
+        "@types/papaparse": "^5.5.3",
         "@vitest/coverage-istanbul": "^4.1.11",
         "ajv": "^8.20.0",
         "eslint": "^10.9.1",
@@ -297,7 +297,7 @@
         "access": "public"
     },
     "dependencies": {
-        "papaparse": "^5.6.0",
+        "papaparse": "^5.7.2",
         "pmtiles": "^4.5.0",
         "polylabel": "^2.1.0",
         "qrcode-generator": "^2.0.4"
