@@ -7,9 +7,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { addLayer } from "../domain/commands/structure.js";
-import type { Finding } from "../domain/checks.js";
-import { createEmptyDraft } from "../domain/draft.js";
+import { addLayer, createEmptyDraft, type Finding } from "@geoleaf/profile-kit";
 import { routeOf } from "../domain/tree.js";
 import {
     focusFinding,

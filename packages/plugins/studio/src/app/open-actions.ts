@@ -17,8 +17,7 @@ import { chooseDialog, confirmDialog, tLabel } from "@geoleaf/host-runtime";
 import { digestHex, sanitizeSvg } from "../adapters/files.js";
 import { listServedProfiles, readServedProfile } from "../adapters/served-profile.js";
 import { readZip, ZipRefusedError } from "../adapters/zip.js";
-import type { ProfileDraft } from "../domain/draft.js";
-import { isIdentifier } from "../domain/paths.js";
+import { type AssetStore, isIdentifier, type ProfileDraft } from "@geoleaf/profile-kit";
 import {
     type OpenDeps,
     type OpenResult,
@@ -26,7 +25,6 @@ import {
     openProfile,
     unwrapFolder,
 } from "../services/open.js";
-import type { AssetStore } from "../services/persistence.js";
 import { labelWith } from "../ui/dom.js";
 import { askOpenSource, showSetAside } from "../ui/open-dialog.js";
 

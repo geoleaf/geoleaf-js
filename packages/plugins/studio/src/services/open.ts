@@ -8,26 +8,27 @@
  * Opens a profile from the files of an archive or of a server: sorts them by the profile
  * structure, keeps the bytes of the data and companion files in the byte store, and builds the
  * draft. Where the files come from is the caller's business; what may come in is decided here and
- * in `domain/open-draft.ts`.
+ * in the profile kit's `open-draft.ts`.
  */
 
-import type { DataAsset } from "../domain/assets.js";
-import { MAX_FILE_BYTES, MAX_PROFILE_BYTES } from "../domain/assets.js";
-import type { ProfileDraft } from "../domain/draft.js";
-import type { JsonValue } from "../domain/json.js";
 import {
+    type AssetStore,
     type ByteEntry,
-    type ReadEntry,
-    type SetAside,
+    type DataAsset,
     draftFromFiles,
+    type JsonValue,
+    MAX_FILE_BYTES,
+    MAX_PROFILE_BYTES,
     mediaTypeOf,
     openedProfileId,
+    PROFILE_FILE,
+    type ProfileDraft,
     readCollection,
+    type ReadEntry,
+    type SetAside,
     sortEntries,
-} from "../domain/open-draft.js";
-import { summarize } from "../domain/inspect.js";
-import { PROFILE_FILE } from "../domain/paths.js";
-import type { AssetStore } from "./persistence.js";
+    summarize,
+} from "@geoleaf/profile-kit";
 
 /** What reading an archive of a profile may cost — the byte limits of a draft, plus its JSON. */
 export const PROFILE_ZIP_LIMITS = {

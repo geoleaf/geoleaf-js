@@ -7,15 +7,19 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createController } from "../app/controller.js";
 import { createQmlActions, layerQmlFiles, qmlRoute } from "../app/qml-actions.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { importStyle } from "../domain/commands/style-set.js";
-import { createEmptyDraft, type ProfileDraft } from "../domain/draft.js";
-import type { JsonObject } from "../domain/json.js";
-import { materialize } from "../domain/materialize.js";
+import {
+    addLayer,
+    type AssetStore,
+    createEmptyDraft,
+    importStyle,
+    type JsonObject,
+    loadValidators,
+    materialize,
+    type ProfileDraft,
+} from "@geoleaf/profile-kit";
 import type { DroppedFile, Notice } from "../services/import.js";
-import { type AssetStore, createMemoryAssetStore } from "../services/persistence.js";
+import { createMemoryAssetStore } from "../services/persistence.js";
 import { importQml, styleIdFor } from "../services/qml-import.js";
-import { loadValidators } from "../services/validate.js";
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell } from "../ui/shell.js";
 

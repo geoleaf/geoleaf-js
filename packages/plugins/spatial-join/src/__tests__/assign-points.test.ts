@@ -192,3 +192,20 @@ describe("packPoints", () => {
         expect(packed.invalid).toBe(2);
     });
 });
+
+describe("a malformed contour", () => {
+    it("skips a MultiPolygon member that is not an array, and packs the others", () => {
+        const ring = [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 0],
+        ];
+        const bad: FeatureLike = {
+            geometry: { type: "MultiPolygon", coordinates: [null, 5, [ring]] as never },
+            properties: {},
+        };
+        const packed = packContours([bad]);
+        expect(Array.from(packed.bbox)).toEqual([0, 0, 1, 1]);
+    });
+});

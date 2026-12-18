@@ -12,8 +12,7 @@
 
 import { createEl } from "@geoleaf/host-runtime";
 
-import { type FieldSummary, readSummary } from "../domain/inspect.js";
-import type { JsonObject } from "../domain/json.js";
+import { type FieldSummary, type JsonObject, readSummary } from "@geoleaf/profile-kit";
 
 import { labelWith, textEl as text } from "./dom.js";
 

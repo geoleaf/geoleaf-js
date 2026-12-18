@@ -68,8 +68,15 @@ e2e/fixtures/**/*.topojson
 # posait, et la copie dérivait aussitôt de sa source. Elle se corrige à la source, pas ici.
 .claude/skills/
 # 08/12/2026 — même régime, même question (« qui écrit ce fichier ? ») : le descripteur de
-# paramètres du studio est GÉNÉRÉ par `npm run gen:studio-descriptor` et vérifié à l'octet
-# près par `gen:studio-descriptor:check` (et par `verify:config-coverage`). Il est émis un
-# paramètre par ligne ; Prettier le déplierait. Motif sans parent, pour survivre à un
+# paramètres de la boîte à outils de profils (lu par le studio) est GÉNÉRÉ par
+# `npm run gen:studio-descriptor` et vérifié à l'octet près par `gen:studio-descriptor:check`
+# (et par `verify:config-coverage`). Il est émis un paramètre par ligne ; Prettier le déplierait. Motif sans parent, pour survivre à un
 # déplacement du paquet.
 **/src/generated/
+# 16/12/2026 — même régime (la forme JSON du guide est déjà sous `**/src/generated/`) : le guide
+# des sources du serveur MCP et l'instantané de la liste
+# externe sont GÉNÉRÉS par `npm run gen:sources-guide` (l'instantané par son mode `--fetch`) et
+# vérifiés à l'octet près par `gen:sources-guide:check`. Prettier réaligne les colonnes du guide
+# et réindente l'instantané : la gate serait rouge sans qu'aucune source ait bougé.
+packages/mcp/docs/SOURCES_GUIDE.md
+packages/mcp/guide/list-snapshot.json

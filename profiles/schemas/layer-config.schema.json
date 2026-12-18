@@ -204,9 +204,13 @@
                     "type": "string",
                     "description": "Source URL of a PLUGIN-BACKED layer (e.g. flatgeobuf), resolved by the plugin rather than the core loader. ⚠️ NOT an alias of `dataUrl`: the theme applier's `_resolveDataFilePath` reads it ONLY when `plugin` is set, and falls through to `dataUrl` otherwise. The two keys select two different loaders — merging them would break the plugin path."
                 },
+                "attribution": {
+                    "type": "string",
+                    "description": "Where the layer's data comes from — the producer, the dataset. Shown in the map's attribution while the layer is drawn, followed by `licence`: \"© IGN France — BD TOPO · Licence Ouverte 2.0\". HTML is cleaned: inline formatting and links with a safe URL are kept. A raster layer's `raster.attribution`, when given, stands for it."
+                },
                 "licence": {
                     "type": "string",
-                    "description": "Data licence label."
+                    "description": "The licence of the layer's data (\"Licence Ouverte 2.0\", \"ODbL\"). Shown in the map's attribution while the layer is drawn, after `attribution` — alone when the layer declares no credit."
                 },
                 "format": {
                     "type": "string"
@@ -436,7 +440,7 @@
                         },
                         "attribution": {
                             "type": "string",
-                            "description": "Credit shown in the map attribution."
+                            "description": "Credit shown in the map attribution, in place of `data.attribution`; `data.licence` follows it."
                         },
                         "minZoom": {
                             "type": "number",

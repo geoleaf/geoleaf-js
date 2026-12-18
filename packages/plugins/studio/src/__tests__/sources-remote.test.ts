@@ -5,11 +5,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { probeSource } from "../adapters/http-probe.js";
-import { declareSource } from "../domain/commands/source.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft } from "../domain/draft.js";
-import { materialize } from "../domain/materialize.js";
-import { checkUrl, maskUrl } from "../domain/url-policy.js";
+import {
+    addLayer,
+    checkUrl,
+    createEmptyDraft,
+    declareSource,
+    maskUrl,
+    materialize,
+} from "@geoleaf/profile-kit";
 
 const MAPPING_FILE = "config/core/mapping.json";
 

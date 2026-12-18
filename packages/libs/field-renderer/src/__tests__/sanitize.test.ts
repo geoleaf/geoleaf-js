@@ -113,6 +113,18 @@ describe("validateUrl — ce qui jette", () => {
         );
     });
 
+    it("lit le type au début de l'URL analysée, pas un data: plus loin dans la chaîne", () => {
+        // Both are documents the browser runs as HTML: the scheme in capitals, or split by a tab
+        // the parser drops, must not let a later `data:image/png` stand for the type.
+        expect(() =>
+            validateUrl("DATA:text/html;data:image/png,<script>alert(1)</script>")
+        ).toThrow(/data: URL type not allowed/);
+        expect(() =>
+            validateUrl("da\tta:text/html;data:image/png,<script>alert(1)</script>")
+        ).toThrow(/data: URL type not allowed/);
+        expect(() => validateUrl("DATA:image/png;base64,AAAA")).not.toThrow();
+    });
+
     it("refuse un data: de type image inconnu", () => {
         expect(() => validateUrl("data:image/tiff;base64,AAAA")).toThrow(
             /data: URL type not allowed/

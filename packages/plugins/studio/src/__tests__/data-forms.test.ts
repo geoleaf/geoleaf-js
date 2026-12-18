@@ -6,8 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fetchCapabilities, probeSource } from "../adapters/http-probe.js";
-import type { JsonObject } from "../domain/json.js";
-import { readSummary, summarize } from "../domain/inspect.js";
+import { type JsonObject, readSummary, summarize } from "@geoleaf/profile-kit";
 import { type DataTabView, renderDataTab } from "../ui/data-tab.js";
 import { renderSourceForm, type SourceAction } from "../ui/source-form.js";
 

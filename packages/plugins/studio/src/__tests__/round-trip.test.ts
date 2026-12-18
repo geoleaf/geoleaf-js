@@ -17,14 +17,16 @@ import { assembleBundle } from "@geoleaf/profile-bundle";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { digestHex } from "../adapters/files.js";
-import type { ReadEntry } from "../domain/open-draft.js";
-import type { JsonObject } from "../domain/json.js";
-import { compileProfile } from "../services/compile.js";
-import { loadDescriptor } from "../services/descriptor.js";
-import { archiveFiles } from "../services/export.js";
+import {
+    archiveFiles,
+    type AssetStore,
+    compileProfile,
+    type JsonObject,
+    loadDescriptor,
+    loadValidators,
+    type ReadEntry,
+} from "@geoleaf/profile-kit";
 import { openProfile } from "../services/open.js";
-import type { AssetStore } from "../services/persistence.js";
-import { loadValidators } from "../services/validate.js";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const PROFILES = path.join(REPO, "profiles");

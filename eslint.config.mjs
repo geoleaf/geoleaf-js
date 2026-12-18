@@ -1077,16 +1077,30 @@ export default [
         },
     },
 
-    // ── 6ter quinquies. Studio — the domain imports nothing ─────────────────────
+    // ── 6ter quinquies. Studio and profile kit — the domain imports nothing ──────
     // The studio's `domain/` is the profile being edited, its commands and its history: pure
-    // functions over JSON, tested under Node. It reaches neither the window nor the page nor the
-    // store — the app wires those around it. An import of `ui/`, `adapters/`, `services/`,
-    // `app/`, of the core or of host-runtime, or a read of a browser global, would tie the
-    // domain to a runtime it must not need. Its sibling modules are the only imports it takes.
+    // functions over JSON, tested under Node. The profile kit is that domain, taken out so the
+    // studio and other tools share it: the same rule holds for all of it. It reaches neither the
+    // window nor the page nor the store — the app wires those around it. An import of `ui/`,
+    // `adapters/`, `services/`, `app/`, of the core or of host-runtime, or a read of a browser
+    // global, would tie the domain to a runtime it must not need. Its sibling modules are the
+    // only imports it takes — and the two private libs that are themselves pure: the kit for the
+    // studio's domain, the bundle assembly for the kit.
     // Base rule (value AND type imports): a type of the window is already a coupling.
-    {
-        files: [pkgGlob("@geoleaf-plugins/studio", "src/domain/**/*.ts")],
-        ignores: [pkgGlob("@geoleaf-plugins/studio", "src/**/__tests__/**")],
+    ...[
+        {
+            files: [pkgGlob("@geoleaf-plugins/studio", "src/domain/**/*.ts")],
+            ignores: [pkgGlob("@geoleaf-plugins/studio", "src/**/__tests__/**")],
+            allowed: "@geoleaf/profile-kit",
+        },
+        {
+            files: [pkgGlob("@geoleaf/profile-kit", "src/**/*.ts")],
+            ignores: [pkgGlob("@geoleaf/profile-kit", "src/**/__tests__/**")],
+            allowed: "@geoleaf/profile-bundle",
+        },
+    ].map(({ files, ignores, allowed }) => ({
+        files,
+        ignores,
         rules: {
             "no-restricted-imports": [
                 "error",
@@ -1098,7 +1112,12 @@ export default [
                                 "The studio's domain/ imports only its own modules — the app wires the window, the store and the services around it.",
                         },
                         {
-                            group: ["@geoleaf/*", "@geoleaf-plugins/*", "maplibre-gl"],
+                            group: [
+                                "@geoleaf/*",
+                                `!${allowed}`,
+                                "@geoleaf-plugins/*",
+                                "maplibre-gl",
+                            ],
                             message:
                                 "The studio's domain/ is pure: no core, no host-runtime, no engine. It runs under Node as it is.",
                         },
@@ -1123,7 +1142,7 @@ export default [
                 })),
             ],
         },
-    },
+    })),
 
     // ── 7. Offline UI / AddPOI — relax stylistic rules (accepted patterns) ────
     // The exemption rests on the business logic's DENSITY in these two packages,

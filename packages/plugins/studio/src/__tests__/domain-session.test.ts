@@ -5,10 +5,20 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { addLayer, addModule, removeLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft, createFile } from "../domain/draft.js";
-import { execute, modifiedPaths, redo, startSession, undo } from "../domain/session.js";
-import { fromSnapshot, toSnapshot } from "../domain/snapshot.js";
+import {
+    addLayer,
+    addModule,
+    createEmptyDraft,
+    createFile,
+    execute,
+    fromSnapshot,
+    modifiedPaths,
+    redo,
+    removeLayer,
+    startSession,
+    toSnapshot,
+    undo,
+} from "@geoleaf/profile-kit";
 import { ADD_TAB, OVERVIEW_TAB, childrenOf, normalizeRoute } from "../domain/tree.js";
 
 const empty = createEmptyDraft("demo");

@@ -25,6 +25,7 @@ import {
 import { getLog } from "../../utils/general/di-accessors.js";
 import { buildVtLayerData } from "./vector-tiles-layer-data.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { layerCredit } from "../../utils/general/layer-credit.js";
 import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
 import { whenStyleReady, type StyleReadyMap } from "../../utils/general/style-ready.js";
 import type { VectorTileLayerSpec } from "../../contracts/map-adapter.contract.ts";
@@ -103,6 +104,7 @@ function _buildVtSpec(
     styleData: GeoJSONCurrentStyle | null,
     state: GeoJSONSharedState
 ): VectorTileLayerSpec {
+    const credit = layerCredit(def.data);
     return {
         tileUrl,
         sourceLayer: vtLayerName,
@@ -131,6 +133,7 @@ function _buildVtSpec(
             }),
             ...(styleData?.styleRules !== undefined && { styleRules: styleData.styleRules }),
         },
+        ...(credit !== "" && { attribution: credit }),
     };
 }
 

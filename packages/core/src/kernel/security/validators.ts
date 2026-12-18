@@ -82,16 +82,20 @@ export function isAllowedDataUrlType(mimeType: string): boolean {
  * @returns The MIME type (`image/png`), or `null` when the URL is malformed.
  *
  * @remarks
- * Stops at the first `;` or `,`, so encoding parameters stay out of the result.
+ * Stops at the first `;` or `,`, so encoding parameters stay out of the result. The scheme
+ * must open the string (case ignored): the type is the one the browser will act on, never a
+ * `data:` that appears further along.
  * Exported as the single parser for this format: a hand-rolled variant in
  * `utils/validators/general-validators.ts` used to return `image/png;base64`
  * — harmless against a `startsWith("image/")` test, but wrong against an exact
  * whitelist. Sharing the parser is what makes sharing the whitelist safe.
  */
 export function extractDataUrlMimeType(url: string): string | null {
-    const [dataPrefix = ""] = url.split(",");
+    const [dataPrefix = ""] = url.trim().split(",");
 
-    return dataPrefix.match(/data:([^;,]+)/)?.[1] ?? null;
+    // Anchored and case-blind: an unanchored match read `image/png` out of
+    // `DATA:text/html;data:image/png,…`, a document the browser runs as HTML.
+    return dataPrefix.match(/^data:([^;,]+)/i)?.[1] ?? null;
 }
 
 function _validateDataUrl(url: string): void {
@@ -143,7 +147,9 @@ export function validateUrl(url: string, baseUrl?: string, options?: ValidateUrl
         }
 
         if (parsed.protocol === "data:") {
-            _validateDataUrl(url);
+            // The parsed form, not the input: the parser lower-cases the scheme and drops the
+            // tabs and newlines a browser ignores, so the type checked is the type it runs.
+            _validateDataUrl(parsed.href);
         }
 
         return parsed.href;

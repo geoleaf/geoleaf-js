@@ -10,8 +10,9 @@
  * A join runs once both its layers are there, then again after any write of either layer — a
  * point added, an OGC refresh, a contour layer built again by a theme. Writes are watched on
  * `document`: `geoleaf:layer:added` (a layer built) and `geoleaf:layer:updated` (a layer's store
- * written). A burst of writes gives one run, `debounceMs` after the last; the runs of one join
- * never overlap — the next waits for the current.
+ * written). A burst of writes gives one run, `debounceMs` after the last; the runs that write the
+ * same contours never overlap — two joins counting different points into one layer each read the
+ * other's write, the next waiting for the current.
  *
  * 🛑 **The plugin writes the contours, and that write is itself a `geoleaf:layer:updated`.** Two
  * things keep it from feeding itself. Its own write is bracketed (`_writing`): its synchronous
@@ -39,7 +40,10 @@ let _wired = false;
 let _config: PluginConfig | null = null;
 let _joins: JoinDeclaration[] = [];
 const _timers = new Map<string, ReturnType<typeof setTimeout>>();
+/** Per contour layer, the last run queued: the runs that write one layer, one after the other. */
 const _chains = new Map<string, Promise<unknown>>();
+/** Bumped by every stop: a run of an earlier start is stale, so it writes and reports nothing. */
+let _epoch = 0;
 /** Per layer, how many writes the plugin did not make itself. */
 const _generation = new Map<string, number>();
 const _writing = new Set<string>();
@@ -47,9 +51,10 @@ const _writing = new Set<string>();
 const layers = (): LayersSeam => (getGeoLeaf()?.["Layers"] ?? {}) as LayersSeam;
 const generationOf = (layerId: string): number => _generation.get(layerId) ?? 0;
 
-/** One run of a join, queued after the current one. Resolves with its report. */
+/** One run of a join, queued after the runs writing the same contours. Resolves with its report. */
 function enqueue(join: JoinDeclaration): Promise<SpatialJoinReport | null> {
     const run = async (): Promise<SpatialJoinReport | null> => {
+        const epoch = _epoch;
         const start = [generationOf(join.points), generationOf(join.contours)];
         let report: SpatialJoinReport | null;
         try {
@@ -57,6 +62,7 @@ function enqueue(join: JoinDeclaration): Promise<SpatialJoinReport | null> {
                 layers: layers(),
                 useWorker: _config?.worker !== false,
                 isStale: () =>
+                    epoch !== _epoch ||
                     generationOf(join.points) !== start[0] ||
                     generationOf(join.contours) !== start[1],
                 writing: (layerId, on) => (on ? _writing.add(layerId) : _writing.delete(layerId)),
@@ -68,9 +74,9 @@ function enqueue(join: JoinDeclaration): Promise<SpatialJoinReport | null> {
         if (report && _config) publishReport(report);
         return report;
     };
-    const next = (_chains.get(join.id) ?? Promise.resolve()).then(run);
+    const next = (_chains.get(join.contours) ?? Promise.resolve()).then(run);
     _chains.set(
-        join.id,
+        join.contours,
         next.catch(() => undefined)
     );
     return next;
@@ -132,6 +138,7 @@ function startSpatialJoin(): boolean {
  * stopSpatialJoin();
  */
 export function stopSpatialJoin(): void {
+    _epoch++;
     document.removeEventListener("geoleaf:layer:added", onLayerEvent);
     document.removeEventListener("geoleaf:layer:updated", onLayerEvent);
     for (const timer of _timers.values()) clearTimeout(timer);

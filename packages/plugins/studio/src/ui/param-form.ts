@@ -16,10 +16,14 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { DraftFile } from "../domain/draft.js";
-import type { JsonValue } from "../domain/json.js";
-import { keyState } from "../domain/materialize.js";
-import { type FileEntry, type Param, pointerOf } from "../services/descriptor.js";
+import {
+    type DraftFile,
+    type FileEntry,
+    type JsonValue,
+    keyState,
+    type Param,
+    pointerOf,
+} from "@geoleaf/profile-kit";
 
 import { textEl } from "./dom.js";
 import { renderCollection } from "./param-array.js";

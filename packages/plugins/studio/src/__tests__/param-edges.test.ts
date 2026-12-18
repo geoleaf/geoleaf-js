@@ -5,11 +5,17 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { createFile, type DraftFile } from "../domain/draft.js";
-import { getAt, removeAt } from "../domain/json-pointer.js";
-import { type JsonValue, sameJson } from "../domain/json.js";
-import { keyState, materialize } from "../domain/materialize.js";
-import type { Param } from "../services/descriptor.js";
+import {
+    createFile,
+    type DraftFile,
+    getAt,
+    type JsonValue,
+    keyState,
+    materialize,
+    type Param,
+    removeAt,
+    sameJson,
+} from "@geoleaf/profile-kit";
 import { renderCollection } from "../ui/param-array.js";
 import { type ParamState, registerFormComponents, renderParam } from "../ui/param-field.js";
 

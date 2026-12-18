@@ -23,12 +23,20 @@ import {
     readProfilesBasePath,
 } from "@geoleaf/host-runtime";
 
-import { MAX_FILE_BYTES, MAX_PROFILE_BYTES } from "../domain/assets.js";
-import { type JsonObject, isJsonObject, sanitizeJson } from "../domain/json.js";
-import type { ReadEntry } from "../domain/open-draft.js";
-import { LAYERS_DIR, PROFILE_FILE, isIdentifier, isSafeProfilePath } from "../domain/paths.js";
-import { profileFileKind } from "../domain/profile-tree.js";
-import { flatgeobufPath } from "../domain/source.js";
+import {
+    flatgeobufPath,
+    isIdentifier,
+    isJsonObject,
+    isSafeProfilePath,
+    type JsonObject,
+    LAYERS_DIR,
+    MAX_FILE_BYTES,
+    MAX_PROFILE_BYTES,
+    PROFILE_FILE,
+    profileFileKind,
+    type ReadEntry,
+    sanitizeJson,
+} from "@geoleaf/profile-kit";
 import { type OpenDeps, type OpenResult, openProfile } from "../services/open.js";
 
 /** Longest wait for one file, in milliseconds — a data file can weigh tens of megabytes. */

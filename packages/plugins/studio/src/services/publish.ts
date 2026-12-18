@@ -18,11 +18,19 @@
 
 import { assembleBundle } from "@geoleaf/profile-bundle";
 
-import type { DataAsset } from "../domain/assets.js";
-import { type JsonObject, isJsonObject, sanitizeJson } from "../domain/json.js";
-import { LAYERS_DIR, PROFILE_FILE, isSafeProfilePath } from "../domain/paths.js";
-import { sourceText } from "../domain/profile-out.js";
-import { profileFileKind } from "../domain/profile-tree.js";
+import {
+    type AssetStore,
+    bundleSources,
+    type DataAsset,
+    isJsonObject,
+    isSafeProfilePath,
+    type JsonObject,
+    LAYERS_DIR,
+    PROFILE_FILE,
+    profileFileKind,
+    sanitizeJson,
+    sourceText,
+} from "@geoleaf/profile-kit";
 import {
     type PublishStep,
     contentNamedPath,
@@ -30,8 +38,6 @@ import {
     publishOrder,
     renameDataReferences,
 } from "../domain/publish-plan.js";
-import { bundleSources } from "./compile.js";
-import type { AssetStore } from "./persistence.js";
 
 /** The server, seen from the profile's folder. Paths are profile-relative and already checked. */
 export interface PublishTransport {

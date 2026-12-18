@@ -90,6 +90,12 @@ const INTERNAL_PATTERNS = [
         dir: true,
         why: "recettes jouées sur le poste — sources, scripts, outillage d'isolation",
     },
+    {
+        // The disk-cleanup register names workstation paths and backups; read at this location only.
+        pattern: "docs/reference/menage-disque.md",
+        dir: false,
+        why: "registre du ménage disque — chemins et sauvegardes du poste",
+    },
 ];
 
 /**

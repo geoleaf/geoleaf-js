@@ -471,7 +471,7 @@ function renderHoursTable(config: RenderField, value: unknown): HTMLElement | nu
  *
  * ⚠️ ROUTES, does not implement — decision Q4. Both widgets were declared in the
  * legacy union and absent from BOTH dispatch tables, so a field declaring one
- * disappeared with no warning. `renderLink` already carries the `safeUrl` guard, so
+ * disappeared with no warning. `renderLink` already carries the `safeLinkUrl` guard, so
  * routing to it is what makes them safe as well as visible.
  *
  * @param config - Field configuration.
@@ -502,7 +502,7 @@ function renderSchemeLink(
     if (anchor) return anchor;
 
     // 🛑 The sanitiser refused the address, and that decision is NOT overridden here.
-    // `safeUrl` delegates to `GeoLeaf.Security.validateUrl`, falling back to
+    // `safeLinkUrl` delegates to `GeoLeaf.Security.validateUrl`, falling back to
     // http(s)-only — so a `mailto:` is refused unless the host allows it. Widening
     // the URL allowlist to make `email` clickable would be a change to the XSS
     // boundary, and this sprint has no mandate for that.

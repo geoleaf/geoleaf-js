@@ -14,16 +14,22 @@
 
 import { classify } from "../adapters/join.js";
 import { framePreview, hidePreview, restylePreview, showPreview } from "../adapters/preview.js";
-import type { DataAsset } from "../domain/assets.js";
-import { layerAssets } from "../domain/commands/source.js";
-import type { ProfileDraft } from "../domain/draft.js";
-import { readSummary } from "../domain/inspect.js";
-import { type JsonObject, type JsonValue, isJsonObject } from "../domain/json.js";
-import { materialize } from "../domain/materialize.js";
-import { layerOfStylePath } from "../domain/paths.js";
-import { flatStyle, frozenRules, numericValues } from "../domain/style-rules.js";
+import {
+    type AssetStore,
+    type DataAsset,
+    flatStyle,
+    frozenRules,
+    isJsonObject,
+    type JsonObject,
+    type JsonValue,
+    layerAssets,
+    layerOfStylePath,
+    materialize,
+    numericValues,
+    type ProfileDraft,
+    readSummary,
+} from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
-import type { AssetStore } from "../services/persistence.js";
 import { freezeLabels } from "./style-actions.js";
 
 /** What the preview needs from the controller. */

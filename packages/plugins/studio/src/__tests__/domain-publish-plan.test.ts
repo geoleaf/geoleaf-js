@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { JsonObject } from "../domain/json.js";
+import type { JsonObject } from "@geoleaf/profile-kit";
 import { contentNamedPath, isContentNamed, renameDataReferences } from "../domain/publish-plan.js";
 
 const HASH = "89abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567";

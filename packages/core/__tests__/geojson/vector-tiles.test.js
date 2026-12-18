@@ -322,6 +322,26 @@ describe("geojson/vector-tiles — branches T18", () => {
             );
         });
 
+        it("hands the adapter the layer's credit and licence, and none when it declares neither", async () => {
+            const def = (data) => ({
+                id: "roads",
+                _profileId: "p1",
+                _layerDirectory: "dir-r",
+                vectorTiles: { enabled: true },
+                data,
+            });
+            const spec = () => adapterMock.addVectorTileLayer.mock.calls.at(-1)[1];
+            await VectorTiles.loadVectorTileLayer(
+                "roads",
+                "R",
+                def({ attribution: "© OSM France", licence: "ODbL" }),
+                {}
+            );
+            expect(spec().attribution).toBe("© OSM France · ODbL");
+            await VectorTiles.loadVectorTileLayer("roads", "R", def({}), {});
+            expect(spec()).not.toHaveProperty("attribution");
+        });
+
         // The hit band of the layer's lines: the layer's tolerance, else the profile's, else 6 —
         // none when the tiles are not interactive, since the band only serves a gesture.
         it("hands the adapter the line hit tolerance — layer, profile, default, none", async () => {

@@ -28,8 +28,7 @@ import {
 } from "@geoleaf/field-renderer";
 import { createEl, getActiveLang, tLabel } from "@geoleaf/host-runtime";
 
-import type { JsonValue } from "../domain/json.js";
-import type { Param } from "../services/descriptor.js";
+import type { JsonValue, Param } from "@geoleaf/profile-kit";
 
 import { textEl } from "./dom.js";
 import { renderJsonField } from "./param-json.js";

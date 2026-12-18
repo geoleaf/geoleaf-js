@@ -1,7 +1,7 @@
 {
     "_comment": "NMA-01/02 — appels à `getNativeMap()` par fichier de production, hors `adapters/maplibre/`, gelés à la pose. Un appel de plus rougit : passer par l'adaptateur, ou relever CE compte dans un commit qui dit pourquoi l'accès natif est nécessaire. Un appel de moins rougit aussi, jusqu'à ce que le gel soit resserré. Clés sans numéro de ligne — les lignes dérivent sans information.",
     "_generated": "node scripts/check-native-map-access.cjs --update-baseline",
-    "total": 57,
+    "total": 58,
     "entries": {
         "packages/core/src/app/init-features.ts": 2,
         "packages/core/src/capabilities/feature-info/surfaces/popup.ts": 2,
@@ -15,6 +15,7 @@
         "packages/core/src/kernel/geojson/loader/single-layer.ts": 2,
         "packages/core/src/kernel/shared/map-cursor.ts": 1,
         "packages/libs/host-runtime/src/map-seam.ts": 2,
+        "packages/mcp/src/preview/page/page.ts": 1,
         "packages/plugins/cog/src/cog-api.ts": 1,
         "packages/plugins/cog/src/host-layer.ts": 1,
         "packages/plugins/editor/src/drawing/placement-mode.ts": 2,

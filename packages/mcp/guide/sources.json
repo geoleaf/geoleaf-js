@@ -1,0 +1,253 @@
+{
+    "$schema": "./sources.schema.json",
+    "format": 1,
+    "measured": "2026-12-16",
+    "freshDays": 90,
+    "themes": [
+        "basemap",
+        "imagery",
+        "boundaries",
+        "statistics",
+        "open_data",
+        "cadastre_planning",
+        "geocoding",
+        "elevation",
+        "weather",
+        "routing",
+        "gis_tools",
+        "other"
+    ],
+    "categoryThemes": {
+        "geocoding": "geocoding",
+        "mapping": "basemap",
+        "remote_sensing": "imagery",
+        "weather": "weather",
+        "data_access": "open_data",
+        "desktop_gis": "gis_tools",
+        "toolkit": "gis_tools",
+        "database": "gis_tools",
+        "general_tools": "gis_tools",
+        "routing": "routing",
+        "tracking": "other",
+        "property": "other",
+        "directory": "other",
+        "other": "other"
+    },
+    "studio": {
+        "osm": { "themes": ["basemap"], "extent": "world", "official": true },
+        "ign-plan": {
+            "themes": ["basemap"],
+            "extent": "france",
+            "official": true,
+            "tried": "2026-12-14"
+        },
+        "ign-ortho": { "themes": ["imagery", "basemap"], "extent": "france", "official": true }
+    },
+    "endpoints": [
+        {
+            "id": "geoplateforme-wfs",
+            "name": "Géoplateforme WFS (IGN)",
+            "url": "https://data.geopf.fr/wfs/ows",
+            "example": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ADMINEXPRESS-COG-CARTO.LATEST:region&COUNT=1&OUTPUTFORMAT=application/json",
+            "format": "wfs",
+            "licence": "Licence Ouverte Etalab 2.0",
+            "attribution": "© IGN France — Géoplateforme",
+            "themes": ["boundaries", "cadastre_planning", "elevation", "open_data"],
+            "extent": "france",
+            "official": true,
+            "tried": "2026-12-15"
+        },
+        {
+            "id": "geo-api-gouv",
+            "name": "API Découpage administratif (geo.api.gouv.fr)",
+            "url": "https://geo.api.gouv.fr",
+            "example": "https://geo.api.gouv.fr/departements/973/communes?format=geojson&geometry=contour",
+            "format": "geojson",
+            "licence": "Licence Ouverte 2.0",
+            "attribution": "geo.api.gouv.fr — IGN (Admin Express), Insee (COG)",
+            "themes": ["boundaries"],
+            "extent": "france",
+            "official": true
+        },
+        {
+            "id": "natural-earth-countries",
+            "name": "Natural Earth — countries 1:110m",
+            "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson",
+            "format": "geojson",
+            "licence": "Public domain",
+            "attribution": "Made with Natural Earth",
+            "themes": ["boundaries"],
+            "extent": "world",
+            "official": true
+        },
+        {
+            "id": "gisco-nuts",
+            "name": "GISCO — NUTS regions 1:20M (Eurostat)",
+            "url": "https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_2024_4326.geojson",
+            "format": "geojson",
+            "licence": "GISCO terms, non-commercial use",
+            "attribution": "© EuroGeographics for the administrative boundaries",
+            "themes": ["boundaries", "statistics"],
+            "extent": "europe",
+            "official": true
+        },
+        {
+            "id": "gisco-countries",
+            "name": "GISCO — countries 1:20M (Eurostat)",
+            "url": "https://gisco-services.ec.europa.eu/distribution/v2/countries/geojson/CNTR_RG_20M_2024_4326.geojson",
+            "format": "geojson",
+            "licence": "GISCO terms, non-commercial use",
+            "attribution": "© EuroGeographics for the administrative boundaries",
+            "themes": ["boundaries"],
+            "extent": "world",
+            "official": true
+        }
+    ],
+    "servers": [
+        {
+            "id": "datagouv",
+            "name": "data.gouv.fr MCP",
+            "repo": "https://github.com/datagouv/datagouv-mcp",
+            "endpoint": "https://mcp.data.gouv.fr/mcp",
+            "protocol": "2025-11-25",
+            "licence": "MIT",
+            "auth": "none",
+            "themes": ["open_data", "statistics"],
+            "extent": "france",
+            "official": true,
+            "tried": "2026-12-15"
+        },
+        {
+            "id": "geocontext",
+            "name": "geocontext (IGN)",
+            "repo": "https://github.com/ignfab/geocontext",
+            "endpoint": "https://geollm.beta.ign.fr/geocontext/mcp",
+            "protocol": "2025-11-25",
+            "licence": "MIT",
+            "auth": "none",
+            "experimental": true,
+            "themes": ["boundaries", "cadastre_planning", "geocoding", "elevation"],
+            "extent": "france",
+            "official": true,
+            "tried": "2026-12-15"
+        },
+        {
+            "id": "insee-diffusion",
+            "name": "McpDiffusion (Insee)",
+            "repo": "https://github.com/InseeFrLab/McpDiffusion",
+            "endpoint": "https://mcpdiffusion.lab.sspcloud.fr/mcp",
+            "protocol": "2025-11-25",
+            "licence": "Apache-2.0",
+            "auth": "none",
+            "experimental": true,
+            "themes": ["statistics"],
+            "extent": "france",
+            "official": true,
+            "tried": "2026-12-14"
+        },
+        {
+            "id": "imf",
+            "name": "IMF data MCP",
+            "repo": "https://github.com/cyanheads/imf-mcp-server",
+            "endpoint": "https://imf.caseyjhand.com/mcp",
+            "protocol": "2025-11-25",
+            "licence": "Apache-2.0",
+            "auth": "none",
+            "themes": ["statistics"],
+            "extent": "world",
+            "official": false,
+            "tried": "2026-12-14"
+        },
+        {
+            "id": "eurostat",
+            "name": "Eurostat MCP",
+            "repo": "https://github.com/cyanheads/eurostat-mcp-server",
+            "endpoint": "https://eurostat.caseyjhand.com/mcp",
+            "protocol": "2025-11-25",
+            "licence": "Apache-2.0",
+            "auth": "none",
+            "themes": ["statistics"],
+            "extent": "europe",
+            "official": false
+        },
+        {
+            "id": "oecd",
+            "name": "OECD data MCP",
+            "repo": "https://github.com/cyanheads/oecd-mcp-server",
+            "endpoint": "https://oecd.caseyjhand.com/mcp",
+            "protocol": "2025-11-25",
+            "licence": "Apache-2.0",
+            "auth": "none",
+            "themes": ["statistics"],
+            "extent": "world",
+            "official": false
+        },
+        {
+            "id": "world-bank-data360",
+            "name": "Data360 MCP (World Bank)",
+            "repo": "https://github.com/worldbank/data360-mcp",
+            "licence": "NOASSERTION",
+            "auth": "none",
+            "themes": ["statistics"],
+            "extent": "world",
+            "official": true
+        },
+        {
+            "id": "sdmx",
+            "name": "SDMX MCP",
+            "repo": "https://github.com/unicef-drp/sdmx-mcp",
+            "licence": "MIT",
+            "auth": "none",
+            "themes": ["statistics"],
+            "extent": "world",
+            "official": false
+        },
+        {
+            "id": "wikidata",
+            "name": "Wikidata MCP",
+            "repo": "https://github.com/wmde/WikidataMCP",
+            "endpoint": "https://wd-mcp.wmcloud.org/mcp",
+            "protocol": "2025-06-18",
+            "licence": "BSD-3-Clause",
+            "auth": "none",
+            "themes": ["open_data", "geocoding"],
+            "extent": "world",
+            "official": true
+        },
+        {
+            "id": "geonames",
+            "name": "GeoNames MCP",
+            "repo": "https://github.com/cyanheads/geonames-mcp-server",
+            "endpoint": "https://geonames.caseyjhand.com/mcp",
+            "protocol": "2025-11-25",
+            "licence": "Apache-2.0",
+            "auth": "none",
+            "themes": ["geocoding"],
+            "extent": "world",
+            "official": false
+        },
+        {
+            "id": "nutshell",
+            "name": "nutshell-mcp (Eurostat and GISCO)",
+            "repo": "https://github.com/scampion/nutshell-mcp",
+            "endpoint": "https://nutshell.arcamens.ai/mcp",
+            "protocol": "2025-11-25",
+            "licence": "AGPL-3.0",
+            "auth": "none",
+            "experimental": true,
+            "themes": ["statistics", "boundaries"],
+            "extent": "europe",
+            "official": false
+        },
+        {
+            "id": "ign-apicarto",
+            "name": "API Carto MCP",
+            "repo": "https://github.com/julienkalamon/ign-apicarto-mcp-server",
+            "licence": "MIT",
+            "auth": "none",
+            "themes": ["cadastre_planning"],
+            "extent": "france",
+            "official": false
+        }
+    ]
+}

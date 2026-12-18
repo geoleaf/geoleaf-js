@@ -12,8 +12,7 @@
 import { gzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import type { DataAsset } from "../domain/assets.js";
-import type { JsonObject } from "../domain/json.js";
+import type { DataAsset, JsonObject } from "@geoleaf/profile-kit";
 import {
     type PublishTransport,
     planPublication,
@@ -217,6 +216,73 @@ describe("publication order — a cut anywhere leaves a whole profile", () => {
     it("never sends a file the profile structure does not name", async () => {
         await expect(removeOrphans([".htaccess"], memoryServer().transport)).rejects.toThrow(
             /Refused/
+        );
+    });
+});
+
+describe("the served profile — read as untrusted", () => {
+    const deps = (server: ReturnType<typeof memoryServer>, store = createMemoryAssetStore()) => ({
+        transport: server.transport,
+        store,
+        digest,
+        gzip: (b: Uint8Array) => gzipSync(b),
+    });
+    const json = (value: unknown): Uint8Array => enc(JSON.stringify(value));
+
+    it("treats a profile.json that is not an object as no profile at all", async () => {
+        const server = memoryServer({ "profile.json": json([1, 2]) });
+        const plan = await planPublication("demo", sourcesOf("x.geojson", "v1"), [], deps(server));
+        expect(plan.otherProfile).toBeNull();
+        expect(plan.orphans).toEqual([]);
+    });
+
+    it("lists as orphans only the files of a profile, whatever the served one names", async () => {
+        const bundle = {
+            layersFile: { layers: [{ id: "old" }, { id: "roads", configFile: 3 }] },
+            layerConfigs: {
+                old: { data: { directory: "", file: "old.geojson" } },
+                bad: { data: { file: "../../../../etc/passwd" } },
+            },
+        };
+        const server = memoryServer({
+            "profile.json": json({
+                label: "no id",
+                bundleFile: "profile-bundle.0123abcd.json",
+                Files: {
+                    layersFile: 3,
+                    uiFile: "index.html",
+                    themesFile: "config/core/themes.json",
+                    modules: { legend: "config/plugins/legend.json", bad: "../x.json" },
+                },
+            }),
+            "profile-bundle.0123abcd.json": json(bundle),
+        });
+        const plan = await planPublication("demo", sourcesOf("x.geojson", "v1"), [], deps(server));
+        expect(plan.otherProfile).toBeNull();
+        expect(plan.orphans).toEqual([
+            "config/core/themes.json",
+            "config/plugins/legend.json",
+            "layers/old/old.geojson",
+            "profile-bundle.0123abcd.json",
+        ]);
+    });
+
+    it("renames a data file the server holds when it cannot read the served bundle", async () => {
+        const server = memoryServer({
+            "profile.json": json({ id: "demo", bundleFile: "profile-bundle.0123abcd.json" }),
+            "profile-bundle.0123abcd.json": enc("{not json"),
+            "layers/sites/data/sites.geojson": enc('{"v":1}'),
+        });
+        const store = createMemoryAssetStore();
+        const asset = await assetOf(store, "layers/sites/data/sites.geojson", '{"v":2}');
+        const plan = await planPublication(
+            "demo",
+            sourcesOf("sites.geojson", "v2"),
+            [asset],
+            deps(server, store)
+        );
+        expect(plan.renamed.get("layers/sites/data/sites.geojson")).toMatch(
+            /^layers\/sites\/data\/sites-[0-9a-f]{8}\.geojson$/
         );
     });
 });

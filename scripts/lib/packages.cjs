@@ -47,6 +47,9 @@
  *   registry.all();          // every workspace package
  *   registry.plugins();      // those that ship a geoleaf-<name>.plugin.js bundle
  *   registry.publishable();  // those npm would actually publish (private !== true)
+ *   registry.kind(pkg);      // "core" | "plugin" | "lib" | "app" | "tooling" | "server"
+ *   registry.servers();      // the Node servers (`geoleaf.kind: "server"`)
+ *   registry.assertKindsHandled("gate", ["core", "plugin", …]); // throws on any other kind
  */
 
 "use strict";
@@ -269,6 +272,70 @@ function plugins() {
 }
 
 /**
+ * The kinds a package may DECLARE in its manifest (`geoleaf.kind`). Every other kind is derived
+ * from where the package lives, so that no existing manifest had to change.
+ */
+const DECLARED_KINDS = new Set(["server"]);
+
+/**
+ * What a package is, for the gates that judge it.
+ *
+ * Most gates were written for code that runs in a browser — bundles, stylesheets, the core's
+ * boot. A Node server is none of that, and a gate that took it for a library would judge it
+ * wrongly or skip it in silence. So a package says what it is when its location cannot:
+ * `"geoleaf": { "kind": "server" }`. An unknown declared kind throws rather than defaulting.
+ *
+ * @param {object} pkg An entry of {@link all}.
+ * @returns {"core"|"plugin"|"lib"|"app"|"tooling"|"server"}
+ */
+function kind(pkg) {
+    const declared = pkg.manifest.geoleaf && pkg.manifest.geoleaf.kind;
+    if (declared !== undefined) {
+        if (!DECLARED_KINDS.has(declared)) {
+            throw new Error(
+                `packages.cjs: ${pkg.dir}/package.json declares geoleaf.kind "${declared}" — ` +
+                    `known: ${[...DECLARED_KINDS].join(", ")}. Teach the registry and the gates the new kind first.`
+            );
+        }
+        return declared;
+    }
+    if (pkg.name === "@geoleaf/core") return "core";
+    if (pkg.name.startsWith("@geoleaf-plugins/")) return "plugin";
+    if (pkg.dir.startsWith("packages/libs/")) return "lib";
+    if (pkg.dir.startsWith("apps/")) return "app";
+    return "tooling";
+}
+
+/**
+ * The Node servers of the monorepo — packages that declare `geoleaf.kind: "server"`.
+ * @returns {object[]}
+ */
+function servers() {
+    return loaded().packages.filter((p) => kind(p) === "server");
+}
+
+/**
+ * Throws when the monorepo holds a package of a kind the calling gate was not written for.
+ *
+ * The loud replacement for a gate that would judge a Node server as a browser bundle, or skip it
+ * without a word: a gate states the kinds it handles, and a new kind stops it until someone
+ * decides what it means for that gate.
+ *
+ * @param {string} gate The gate's name, for the message.
+ * @param {string[]} handled The kinds the gate judges correctly.
+ * @param {object[]} [packages] The packages it scans; every package by default.
+ */
+function assertKindsHandled(gate, handled, packages = all()) {
+    const unknown = packages.filter((p) => !handled.includes(kind(p)));
+    if (unknown.length > 0) {
+        throw new Error(
+            `${gate}: no rule for ${unknown.map((p) => `${p.name} (${kind(p)})`).join(", ")} — ` +
+                `this gate handles ${handled.join(", ")}. Decide what it checks for that kind, or exclude it by name of kind.`
+        );
+    }
+}
+
+/**
  * The packages npm would actually publish.
  *
  * NOTE: this is a capability, not a policy. `publish-plugins.cjs` deliberately
@@ -308,4 +375,15 @@ function reset() {
     cache = null;
 }
 
-module.exports = { all, byName, plugins, publishable, requireByDirName, reset, ROOT };
+module.exports = {
+    all,
+    assertKindsHandled,
+    byName,
+    kind,
+    plugins,
+    publishable,
+    requireByDirName,
+    reset,
+    servers,
+    ROOT,
+};

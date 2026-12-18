@@ -146,6 +146,8 @@
         "gen:profile-schema:audit": "node scripts/gen-profile-schema-reference.cjs --audit",
         "gen:api-surface": "node scripts/gen-api-surface.cjs",
         "gen:api-surface:check": "node scripts/gen-api-surface.cjs --check",
+        "gen:sources-guide": "node scripts/gen-sources-guide.cjs",
+        "gen:sources-guide:check": "node scripts/gen-sources-guide.cjs --check",
         "licenses:third-party": "node scripts/gen-third-party-licenses.cjs",
         "licenses:third-party:check": "node scripts/gen-third-party-licenses.cjs --check",
         "docs:tree": "node scripts/generate-docs-tree.cjs",
@@ -250,7 +252,8 @@
         "tsx": "^4.23.13",
         "turbo": "^2.10.12",
         "vitest": "^4.1.8",
-        "web-vitals": "^6.2.1"
+        "web-vitals": "^6.2.1",
+        "yaml": "^2.9.0"
     },
     "repository": {
         "type": "git",

@@ -19,6 +19,19 @@ import type { JoinDeclaration } from "./config.js";
 
 const OPS = new Set(["count", "sum", "mean"]);
 
+/**
+ * Names an object answers to before any is written: its prototype's members (`__proto__`,
+ * `constructor`, `toString`, `hasOwnProperty`…) and `prototype`.
+ */
+const RESERVED = new Set([...Object.getOwnPropertyNames(Object.prototype), "prototype"]);
+
+/**
+ * The shape of a field name the plugin writes: an identifier. No space around it — `" __proto__"`
+ * is a different key from `"__proto__"` to the validation, and a name a style can hardly read —
+ * and nothing a style expression or a template would have to quote.
+ */
+const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
 const isName = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 
 /** Why one aggregate cannot run, or `null`. */
@@ -26,6 +39,11 @@ function aggregateFault(spec: unknown, seen: Set<string>): string | null {
     const a = (spec ?? {}) as Record<string, unknown>;
     if (!OPS.has(a["op"] as string)) return `unknown aggregate op "${String(a["op"])}"`;
     if (!isName(a["as"])) return "an aggregate has no `as` field name";
+    // Written as a property of every contour: one of these names would not hold a value, or
+    // would shadow what every object answers to.
+    if (!FIELD_NAME.test(a["as"]) || RESERVED.has(a["as"])) {
+        return `"${a["as"]}" cannot name a field`;
+    }
     if (seen.has(a["as"])) return `the field "${a["as"]}" is written twice`;
     seen.add(a["as"]);
     if (a["op"] !== "count" && !isName(a["field"])) return `"${a["op"]}" needs a \`field\``;

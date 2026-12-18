@@ -198,3 +198,4 @@ CLAUDE.md                         # instructions du harnais, lues dans n'importe
 .github/copilot-instructions.md   # appareil interne pur — six lignes qui disent de lire CLAUDE.md
 STATUS.md                         # fiche de suivi du projet, lue par le tableau de bord du poste
 docs/recette/                     # recettes jouées sur le poste — sources, scripts, outillage d'isolation
+docs/reference/menage-disque.md   # registre du ménage disque — chemins et sauvegardes du poste

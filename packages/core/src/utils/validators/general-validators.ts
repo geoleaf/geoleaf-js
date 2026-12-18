@@ -203,7 +203,7 @@ function validateUrl(
 
         if (!allowedProtocols.includes(protocol)) {
             if (protocol === "data:") {
-                _validateDataUrl(url, allowDataImages);
+                _validateDataUrl(parsed.href, allowDataImages);
             } else {
                 throw new Errors.SecurityError(`Protocol "${protocol}" not allowed`, {
                     url,
@@ -214,7 +214,7 @@ function validateUrl(
         }
 
         if (protocol === "data:") {
-            _validateDataUrl(url, allowDataImages);
+            _validateDataUrl(parsed.href, allowDataImages);
         }
 
         return { valid: true, error: null, url: parsed.href };

@@ -14,11 +14,10 @@
  * Nothing here touches the browser: the XML parser and the validators are handed in.
  */
 
-import type { JsonObject } from "../domain/json.js";
+import type { JsonObject, Validators } from "@geoleaf/profile-kit";
 import { MAX_QML_CHARS, type XmlParse, readQml } from "../domain/qml-read.js";
 import { convertQml } from "../domain/qml-style.js";
 import type { DroppedFile, Notice } from "./import.js";
-import type { Validators } from "./validate.js";
 
 /** A converted style, ready to write; or why it was refused. */
 type QmlImport =

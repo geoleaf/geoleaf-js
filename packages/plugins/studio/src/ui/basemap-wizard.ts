@@ -13,8 +13,7 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { BasemapChoice } from "../domain/basemap.js";
-import { checkUrl } from "../domain/url-policy.js";
+import { type BasemapChoice, checkUrl } from "@geoleaf/profile-kit";
 import { PRESETS } from "../providers/providers.js";
 import type { Notice } from "../services/import.js";
 

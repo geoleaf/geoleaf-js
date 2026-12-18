@@ -216,3 +216,54 @@ describe("the plugin's lifecycle", () => {
         expect(buildPublicApi().getReports()).toEqual([]);
     });
 });
+
+describe("joins that write the same contours", () => {
+    // More contours than one slice of the main thread: a run yields, and another could start.
+    const many = (): FeatureLike[] => Array.from({ length: 40 }, (_, i) => square(i, 0, i + 1, 1));
+
+    it("run one after the other: neither erases the other's field", async () => {
+        store.set("zones", many());
+        store.set("pts", [point(0.5, 0.5), point(0.2, 0.3)]);
+        store.set("pts2", [point(0.5, 0.5), point(39.5, 0.5)]);
+        install({
+            joins: [
+                JOIN,
+                {
+                    id: "autre",
+                    points: "pts2",
+                    contours: "zones",
+                    aggregates: [{ op: "count", as: "m" }],
+                },
+            ],
+            worker: false,
+            debounceMs: 0,
+        });
+        appReady();
+        await vi.waitFor(() => expect(reports.filter((r) => r.status === "ok")).toHaveLength(2));
+        await settle();
+        const zones = store.get("zones") ?? [];
+        expect(zones[0]?.properties).toMatchObject({ n: 2, m: 1 });
+        expect(zones[39]?.properties).toMatchObject({ n: 0, m: 1 });
+    });
+});
+
+describe("a run in progress when the plugin stops", () => {
+    it("neither writes nor reports into the next application", async () => {
+        store.set(
+            "zones",
+            Array.from({ length: 40 }, (_, i) => square(i, 0, i + 1, 1))
+        );
+        appReady();
+        // The run has started and yields between slices: the application goes away, another comes.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        stopSpatialJoin();
+        reports = [];
+        setData.mockClear();
+        install({ joins: [], worker: false, debounceMs: 0 });
+        appReady();
+        await settle();
+        await settle();
+        expect(setData).not.toHaveBeenCalled();
+        expect(reports).toEqual([]);
+    });
+});

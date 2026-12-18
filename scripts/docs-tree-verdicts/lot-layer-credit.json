@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "layer-credit",
+    "scope": ["packages/core/src/utils/general/layer-credit.ts"],
+    "verdicts": {
+        "packages/core/src/utils/general/layer-credit.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le crédit d'une couche de données : `data.attribution` (ou le crédit propre au raster) puis `data.licence`, « crédit · licence » — une règle pour toutes les natures de couche",
+            "confidence": "haute",
+            "rationale": "Sous `utils/general/` parce que trois lecteurs l'importent de part et d'autre de la règle R.8 : le chargeur GeoJSON du noyau et les capacités `vector-tiles` et `raster-layer` ; pur, sans état ni DOM. Le nettoyage du HTML reste à la porte de `kernel/security/map-credit.ts`, appelée par l'adaptateur."
+        }
+    }
+}

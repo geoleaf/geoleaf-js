@@ -12,10 +12,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createController } from "../app/controller.js";
-import type { Finding } from "../domain/checks.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft, type DraftFile } from "../domain/draft.js";
-import { summarize } from "../domain/inspect.js";
+import {
+    addLayer,
+    createEmptyDraft,
+    type DraftFile,
+    type Finding,
+    summarize,
+} from "@geoleaf/profile-kit";
 import langEn from "../lang/lang-en.js";
 import { buildShell } from "../ui/shell.js";
 import { renderInspector } from "../ui/inspector.js";

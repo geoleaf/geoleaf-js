@@ -20,9 +20,14 @@ vi.mock("@geoleaf/host-runtime", async (importOriginal) => ({
 }));
 
 import { createOutputActions, type OutputActions } from "../app/output-actions.js";
-import { addLayer, removeLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft, createFile, type ProfileDraft } from "../domain/draft.js";
-import { loadDescriptor } from "../services/descriptor.js";
+import {
+    addLayer,
+    createEmptyDraft,
+    createFile,
+    loadDescriptor,
+    type ProfileDraft,
+    removeLayer,
+} from "@geoleaf/profile-kit";
 import { createMemoryAssetStore } from "../services/persistence.js";
 
 /** A server holding files under the profiles folder; `refuse` makes a PUT of that name fail. */

@@ -1,0 +1,1162 @@
+{
+  "format": 1,
+  "measured": "2026-12-16",
+  "freshDays": 90,
+  "themes": [
+    "basemap",
+    "imagery",
+    "boundaries",
+    "statistics",
+    "open_data",
+    "cadastre_planning",
+    "geocoding",
+    "elevation",
+    "weather",
+    "routing",
+    "gis_tools",
+    "other"
+  ],
+  "extents": [
+    "france",
+    "europe",
+    "world"
+  ],
+  "list": {
+    "repo": "https://github.com/sparkgeo/geo-mcp-servers",
+    "sha": "127f18e8958c3c6d928ef56cc09af5ce5ec4e065",
+    "checked": "2026-12-14",
+    "licence": "MIT",
+    "notice": "Copyright (c) 2026 Sparkgeo"
+  },
+  "entries": [
+    {
+      "id": "geoplateforme-wfs",
+      "name": "Géoplateforme WFS (IGN)",
+      "url": "https://data.geopf.fr/wfs/ows",
+      "example": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ADMINEXPRESS-COG-CARTO.LATEST:region&COUNT=1&OUTPUTFORMAT=application/json",
+      "format": "wfs",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "© IGN France — Géoplateforme",
+      "themes": [
+        "boundaries",
+        "cadastre_planning",
+        "elevation",
+        "open_data"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-15",
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "studio-ign-plan",
+      "kind": "endpoint",
+      "name": "Plan IGN",
+      "url": "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json",
+      "format": "style",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "© IGN France — Géoplateforme",
+      "themes": [
+        "basemap"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-14",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "datagouv",
+      "name": "data.gouv.fr MCP",
+      "repo": "https://github.com/datagouv/datagouv-mcp",
+      "endpoint": "https://mcp.data.gouv.fr/mcp",
+      "protocol": "2025-11-25",
+      "licence": "MIT",
+      "auth": "none",
+      "themes": [
+        "open_data",
+        "statistics"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-15",
+      "kind": "mcp_server",
+      "url": "https://mcp.data.gouv.fr/mcp",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "geocontext",
+      "name": "geocontext (IGN)",
+      "repo": "https://github.com/ignfab/geocontext",
+      "endpoint": "https://geollm.beta.ign.fr/geocontext/mcp",
+      "protocol": "2025-11-25",
+      "licence": "MIT",
+      "auth": "none",
+      "experimental": true,
+      "themes": [
+        "boundaries",
+        "cadastre_planning",
+        "geocoding",
+        "elevation"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-15",
+      "kind": "mcp_server",
+      "url": "https://geollm.beta.ign.fr/geocontext/mcp",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "imf",
+      "name": "IMF data MCP",
+      "repo": "https://github.com/cyanheads/imf-mcp-server",
+      "endpoint": "https://imf.caseyjhand.com/mcp",
+      "protocol": "2025-11-25",
+      "licence": "Apache-2.0",
+      "auth": "none",
+      "themes": [
+        "statistics"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-14",
+      "kind": "mcp_server",
+      "url": "https://imf.caseyjhand.com/mcp",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "insee-diffusion",
+      "name": "McpDiffusion (Insee)",
+      "repo": "https://github.com/InseeFrLab/McpDiffusion",
+      "endpoint": "https://mcpdiffusion.lab.sspcloud.fr/mcp",
+      "protocol": "2025-11-25",
+      "licence": "Apache-2.0",
+      "auth": "none",
+      "experimental": true,
+      "themes": [
+        "statistics"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-14",
+      "kind": "mcp_server",
+      "url": "https://mcpdiffusion.lab.sspcloud.fr/mcp",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "geo-api-gouv",
+      "name": "API Découpage administratif (geo.api.gouv.fr)",
+      "url": "https://geo.api.gouv.fr",
+      "example": "https://geo.api.gouv.fr/departements/973/communes?format=geojson&geometry=contour",
+      "format": "geojson",
+      "licence": "Licence Ouverte 2.0",
+      "attribution": "geo.api.gouv.fr — IGN (Admin Express), Insee (COG)",
+      "themes": [
+        "boundaries"
+      ],
+      "extent": "france",
+      "official": true,
+      "kind": "endpoint",
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "gisco-countries",
+      "name": "GISCO — countries 1:20M (Eurostat)",
+      "url": "https://gisco-services.ec.europa.eu/distribution/v2/countries/geojson/CNTR_RG_20M_2024_4326.geojson",
+      "format": "geojson",
+      "licence": "GISCO terms, non-commercial use",
+      "attribution": "© EuroGeographics for the administrative boundaries",
+      "themes": [
+        "boundaries"
+      ],
+      "extent": "world",
+      "official": true,
+      "kind": "endpoint",
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "gisco-nuts",
+      "name": "GISCO — NUTS regions 1:20M (Eurostat)",
+      "url": "https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_2024_4326.geojson",
+      "format": "geojson",
+      "licence": "GISCO terms, non-commercial use",
+      "attribution": "© EuroGeographics for the administrative boundaries",
+      "themes": [
+        "boundaries",
+        "statistics"
+      ],
+      "extent": "europe",
+      "official": true,
+      "kind": "endpoint",
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "natural-earth-countries",
+      "name": "Natural Earth — countries 1:110m",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson",
+      "format": "geojson",
+      "licence": "Public domain",
+      "attribution": "Made with Natural Earth",
+      "themes": [
+        "boundaries"
+      ],
+      "extent": "world",
+      "official": true,
+      "kind": "endpoint",
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "studio-osm",
+      "kind": "endpoint",
+      "name": "OpenStreetMap",
+      "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "format": "xyz",
+      "licence": "ODbL — tile usage policy of the OpenStreetMap Foundation applies",
+      "attribution": "© OpenStreetMap contributors",
+      "themes": [
+        "basemap"
+      ],
+      "extent": "world",
+      "official": true,
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "studio-ign-ortho",
+      "kind": "endpoint",
+      "name": "Orthophotos IGN",
+      "url": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+      "format": "wmts",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "© IGN France — Géoplateforme",
+      "themes": [
+        "imagery",
+        "basemap"
+      ],
+      "extent": "france",
+      "official": true,
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-climatch",
+      "kind": "mcp_server",
+      "name": "Climatch",
+      "url": "https://climatch.co/agents",
+      "deployment": "hosted",
+      "access": "free",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "world-bank-data360",
+      "name": "Data360 MCP (World Bank)",
+      "repo": "https://github.com/worldbank/data360-mcp",
+      "licence": "NOASSERTION",
+      "auth": "none",
+      "themes": [
+        "statistics"
+      ],
+      "extent": "world",
+      "official": true,
+      "kind": "mcp_server",
+      "url": "https://github.com/worldbank/data360-mcp",
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-dynamical-org-weather-climate-catalog",
+      "kind": "mcp_server",
+      "name": "dynamical.org Weather & Climate Catalog",
+      "url": "https://github.com/dynamical-org/mcp",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-earthdata-mcp",
+      "kind": "mcp_server",
+      "name": "earthdata-mcp",
+      "url": "https://github.com/nasa/earthdata-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "imagery"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-fotoshi-mcp",
+      "kind": "mcp_server",
+      "name": "Fotoshi MCP",
+      "url": "https://fotoshi.com/developer/mcp",
+      "deployment": "hosted",
+      "access": "free",
+      "themes": [
+        "open_data"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-geolens-mcp",
+      "kind": "mcp_server",
+      "name": "GeoLens MCP",
+      "url": "https://github.com/geolens-io/geolens",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "open_data"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-geospatial-power-pack-kiro",
+      "kind": "mcp_server",
+      "name": "Geospatial Power Pack (Kiro)",
+      "url": "https://github.com/aws-samples/sample-geospatial-kiro-power-pack",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-gridpin-mcp",
+      "kind": "mcp_server",
+      "name": "GridPin MCP",
+      "url": "https://github.com/gridpin/gridpin/tree/main/mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "geocoding"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-isotach",
+      "kind": "mcp_server",
+      "name": "Isotach",
+      "url": "https://docs.isotach.ai/mcp",
+      "deployment": "hosted",
+      "access": "free",
+      "themes": [
+        "open_data"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-lgnd-geo",
+      "kind": "mcp_server",
+      "name": "LGND Geo",
+      "url": "https://legend.earth/resources/legend-geo",
+      "deployment": "hosted",
+      "access": "free",
+      "themes": [
+        "imagery"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-no-stairs-please-mcp-server",
+      "kind": "mcp_server",
+      "name": "No Stairs Please MCP Server",
+      "url": "https://nostairsplease.com/mcp",
+      "deployment": "hosted",
+      "access": "free",
+      "themes": [
+        "other"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-openmapp-mcp",
+      "kind": "mcp_server",
+      "name": "OpenMapp MCP",
+      "url": "https://www.openmapp.com",
+      "deployment": "hosted",
+      "access": "free",
+      "themes": [
+        "other"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-registry-of-open-data-on-aws-mcp-roda",
+      "kind": "mcp_server",
+      "name": "Registry of Open Data on AWS MCP (RODA)",
+      "url": "https://github.com/awslabs/mcp/tree/main/src/roda-mcp-server",
+      "deployment": "local",
+      "access": "open",
+      "experimental": true,
+      "themes": [
+        "open_data"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-scigantic-mcp",
+      "kind": "mcp_server",
+      "name": "Scigantic MCP",
+      "url": "https://github.com/Scigantic/scigantic-mcp",
+      "deployment": "local+hosted",
+      "access": "free",
+      "themes": [
+        "open_data"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-trieste-datum",
+      "kind": "mcp_server",
+      "name": "Trieste Datum",
+      "url": "https://triestedatum.org",
+      "deployment": "hosted",
+      "access": "free",
+      "themes": [
+        "routing"
+      ],
+      "extent": null,
+      "official": true,
+      "level": "official",
+      "listedBy": "list"
+    },
+    {
+      "id": "wikidata",
+      "name": "Wikidata MCP",
+      "repo": "https://github.com/wmde/WikidataMCP",
+      "endpoint": "https://wd-mcp.wmcloud.org/mcp",
+      "protocol": "2025-06-18",
+      "licence": "BSD-3-Clause",
+      "auth": "none",
+      "themes": [
+        "open_data",
+        "geocoding"
+      ],
+      "extent": "world",
+      "official": true,
+      "kind": "mcp_server",
+      "url": "https://wd-mcp.wmcloud.org/mcp",
+      "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "ign-apicarto",
+      "name": "API Carto MCP",
+      "repo": "https://github.com/julienkalamon/ign-apicarto-mcp-server",
+      "licence": "MIT",
+      "auth": "none",
+      "themes": [
+        "cadastre_planning"
+      ],
+      "extent": "france",
+      "official": false,
+      "kind": "mcp_server",
+      "url": "https://github.com/julienkalamon/ign-apicarto-mcp-server",
+      "level": "listed",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-columbus",
+      "kind": "mcp_server",
+      "name": "Columbus",
+      "url": "https://github.com/wiatrek-kevin-s/columbus",
+      "deployment": "local",
+      "access": "open",
+      "experimental": true,
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-copernicus-mcp",
+      "kind": "mcp_server",
+      "name": "copernicus-mcp",
+      "url": "https://github.com/wb1016/copernicus-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "imagery"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-eo-mcp",
+      "kind": "mcp_server",
+      "name": "eo-mcp",
+      "url": "https://github.com/eo-mcp/eo-mcp",
+      "deployment": "local",
+      "access": "open",
+      "experimental": true,
+      "themes": [
+        "imagery"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "eurostat",
+      "name": "Eurostat MCP",
+      "repo": "https://github.com/cyanheads/eurostat-mcp-server",
+      "endpoint": "https://eurostat.caseyjhand.com/mcp",
+      "protocol": "2025-11-25",
+      "licence": "Apache-2.0",
+      "auth": "none",
+      "themes": [
+        "statistics"
+      ],
+      "extent": "europe",
+      "official": false,
+      "kind": "mcp_server",
+      "url": "https://eurostat.caseyjhand.com/mcp",
+      "level": "listed",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-fastgeoapi-mcp-server",
+      "kind": "mcp_server",
+      "name": "fastgeoapi MCP server",
+      "url": "https://github.com/geobeyond/fastgeoapi",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-gdal-mcp",
+      "kind": "mcp_server",
+      "name": "gdal-mcp",
+      "url": "https://github.com/JordanGunn/gdal-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "geonames",
+      "name": "GeoNames MCP",
+      "repo": "https://github.com/cyanheads/geonames-mcp-server",
+      "endpoint": "https://geonames.caseyjhand.com/mcp",
+      "protocol": "2025-11-25",
+      "licence": "Apache-2.0",
+      "auth": "none",
+      "themes": [
+        "geocoding"
+      ],
+      "extent": "world",
+      "official": false,
+      "kind": "mcp_server",
+      "url": "https://geonames.caseyjhand.com/mcp",
+      "level": "listed",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-geonode-mcp",
+      "kind": "mcp_server",
+      "name": "geonode-mcp",
+      "url": "https://github.com/christianbraun/geonode-mcp",
+      "deployment": "self-hosted",
+      "access": "open",
+      "themes": [
+        "open_data"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-geoserver-mcp",
+      "kind": "mcp_server",
+      "name": "geoserver-mcp",
+      "url": "https://github.com/mahdin75/geoserver-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-gis-mcp",
+      "kind": "mcp_server",
+      "name": "gis-mcp",
+      "url": "https://github.com/mahdin75/gis-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-god-s-eye-view",
+      "kind": "mcp_server",
+      "name": "God's Eye View",
+      "url": "https://github.com/bilawalsidhu/gods-eye-view",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "other"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-humboldt-geoai-mcp",
+      "kind": "mcp_server",
+      "name": "Humboldt GeoAI MCP",
+      "url": "https://github.com/sounny/humboldtgeoai",
+      "deployment": "local",
+      "access": "open",
+      "experimental": true,
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-mapsmith",
+      "kind": "mcp_server",
+      "name": "MapSmith",
+      "url": "https://github.com/mapsmith-ai/MapSmith",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-mcp-earthscope-fdsn",
+      "kind": "mcp_server",
+      "name": "mcp-earthscope-fdsn",
+      "url": "https://github.com/pipeworx-io/mcp-earthscope-fdsn",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "open_data"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-mcp-nominatim",
+      "kind": "mcp_server",
+      "name": "mcp-nominatim",
+      "url": "https://github.com/pipeworx-io/mcp-nominatim",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "geocoding"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-mcp-weather-server",
+      "kind": "mcp_server",
+      "name": "mcp_weather_server",
+      "url": "https://github.com/isdaniel/mcp_weather_server",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-nasa-mcp-server",
+      "kind": "mcp_server",
+      "name": "NASA-MCP-server",
+      "url": "https://github.com/ProgramComputer/NASA-MCP-server",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "imagery"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-noaa-marine-mcp-server",
+      "kind": "mcp_server",
+      "name": "NOAA Marine MCP Server",
+      "url": "https://github.com/cyanheads/noaa-marine-mcp-server",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-noaa-tidesandcurrents-mcp",
+      "kind": "mcp_server",
+      "name": "NOAA-TidesAndCurrents-MCP",
+      "url": "https://github.com/RyanCardin15/Perigee-Tides",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "nutshell",
+      "name": "nutshell-mcp (Eurostat and GISCO)",
+      "repo": "https://github.com/scampion/nutshell-mcp",
+      "endpoint": "https://nutshell.arcamens.ai/mcp",
+      "protocol": "2025-11-25",
+      "licence": "AGPL-3.0",
+      "auth": "none",
+      "experimental": true,
+      "themes": [
+        "statistics",
+        "boundaries"
+      ],
+      "extent": "europe",
+      "official": false,
+      "kind": "mcp_server",
+      "url": "https://nutshell.arcamens.ai/mcp",
+      "level": "listed",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-nws-mcp-server",
+      "kind": "mcp_server",
+      "name": "nws-mcp-server",
+      "url": "https://github.com/nitvob/nws-mcp-server",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "oecd",
+      "name": "OECD data MCP",
+      "repo": "https://github.com/cyanheads/oecd-mcp-server",
+      "endpoint": "https://oecd.caseyjhand.com/mcp",
+      "protocol": "2025-11-25",
+      "licence": "Apache-2.0",
+      "auth": "none",
+      "themes": [
+        "statistics"
+      ],
+      "extent": "world",
+      "official": false,
+      "kind": "mcp_server",
+      "url": "https://oecd.caseyjhand.com/mcp",
+      "level": "listed",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-open-meteo-mcp",
+      "kind": "mcp_server",
+      "name": "open-meteo-mcp",
+      "url": "https://github.com/cmer81/open-meteo-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-open-meteo-mcp-server-cyanheads",
+      "kind": "mcp_server",
+      "name": "open-meteo-mcp-server (cyanheads)",
+      "url": "https://github.com/cyanheads/open-meteo-mcp-server",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-openaq-mcp-server",
+      "kind": "mcp_server",
+      "name": "OpenAQ MCP Server",
+      "url": "https://github.com/cyanheads/openaq-mcp-server",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-openstreetmap-mcp-server",
+      "kind": "mcp_server",
+      "name": "openstreetmap-mcp-server",
+      "url": "https://github.com/cyanheads/openstreetmap-mcp-server",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "geocoding"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-osm-geojson-mcp-server",
+      "kind": "mcp_server",
+      "name": "OSM-GeoJSON-MCP-Server",
+      "url": "https://github.com/shimizu/OSM-GeoJSON-MCP-Server",
+      "deployment": "unknown",
+      "access": "open",
+      "themes": [
+        "geocoding"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-osmmcp",
+      "kind": "mcp_server",
+      "name": "osmmcp",
+      "url": "https://github.com/NERVsystems/osmmcp",
+      "deployment": "unknown",
+      "access": "open",
+      "themes": [
+        "geocoding"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-osrm-mcp",
+      "kind": "mcp_server",
+      "name": "OSRM MCP",
+      "url": "https://github.com/pipeworx-io/mcp-osrm",
+      "deployment": "local+hosted",
+      "access": "open",
+      "themes": [
+        "routing"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-overture-maps-mcp-server",
+      "kind": "mcp_server",
+      "name": "Overture Maps MCP Server",
+      "url": "https://github.com/srivinod1/overture-mcp-server",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-placeroot",
+      "kind": "mcp_server",
+      "name": "PlaceRoot",
+      "url": "https://github.com/chuofringer/placeroot",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "geocoding"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-planetary-computer-mcp",
+      "kind": "mcp_server",
+      "name": "planetary-computer-mcp",
+      "url": "https://github.com/isaaccorley/planetary-computer-mcp",
+      "deployment": "unknown",
+      "access": "open",
+      "themes": [
+        "imagery"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-postgis-mcp",
+      "kind": "mcp_server",
+      "name": "postgis-mcp",
+      "url": "https://github.com/receptopalak/postgis-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-qgis-mcp-nkarasiak",
+      "kind": "mcp_server",
+      "name": "qgis-mcp (nkarasiak)",
+      "url": "https://github.com/nkarasiak/qgis-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-qgis-mcp-1",
+      "kind": "mcp_server",
+      "name": "qgis-mcp-1",
+      "url": "https://github.com/Sir-Adrien-Claudington/qgis-mcp-1",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-qgis2ollamamcp",
+      "kind": "mcp_server",
+      "name": "QGIS2OllamaMCP",
+      "url": "https://github.com/anitagraser/QGIS2OllamaMCP",
+      "deployment": "self-hosted",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-qgisremotemcp",
+      "kind": "mcp_server",
+      "name": "QgisRemoteMCP",
+      "url": "https://github.com/nic01asFr/QgisRemoteMCP",
+      "deployment": "self-hosted",
+      "access": "open",
+      "themes": [
+        "gis_tools"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "sdmx",
+      "name": "SDMX MCP",
+      "repo": "https://github.com/unicef-drp/sdmx-mcp",
+      "licence": "MIT",
+      "auth": "none",
+      "themes": [
+        "statistics"
+      ],
+      "extent": "world",
+      "official": false,
+      "kind": "mcp_server",
+      "url": "https://github.com/unicef-drp/sdmx-mcp",
+      "level": "listed",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "list-signalk-mcp-server",
+      "kind": "mcp_server",
+      "name": "SignalK MCP Server",
+      "url": "https://signalk.org/2025/introducing-signalk-mcp-server-ai-powered-marine-data-access/",
+      "deployment": "hosted",
+      "access": "open",
+      "themes": [
+        "other"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-stac-mcp",
+      "kind": "mcp_server",
+      "name": "stac-mcp",
+      "url": "https://github.com/BnJam/stac-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "imagery"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-weather-mcp",
+      "kind": "mcp_server",
+      "name": "weather-mcp",
+      "url": "https://github.com/weather-mcp/weather-mcp",
+      "deployment": "local",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    },
+    {
+      "id": "list-weather-mcp-fahrenheit",
+      "kind": "mcp_server",
+      "name": "weather-mcp (Fahrenheit)",
+      "url": "https://github.com/FahrenheitResearch/weather-mcp",
+      "deployment": "unknown",
+      "access": "open",
+      "themes": [
+        "weather"
+      ],
+      "extent": null,
+      "official": false,
+      "level": "listed",
+      "listedBy": "list"
+    }
+  ]
+}

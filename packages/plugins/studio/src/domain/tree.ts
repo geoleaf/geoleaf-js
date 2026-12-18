@@ -12,15 +12,18 @@
  * A route is the list of tab ids from the top level down (`["layers", "sites", "config"]`).
  */
 
-import { coreFileNames, layerIds, moduleIds, type ProfileDraft } from "./draft.js";
 import {
     CORE_DIR,
+    coreFileNames,
+    layerConfigPath,
+    layerIds,
     LAYERS_DIR,
+    moduleFilePath,
+    moduleIds,
     PLUGINS_DIR,
     PROFILE_FILE,
-    layerConfigPath,
-    moduleFilePath,
-} from "./paths.js";
+    type ProfileDraft,
+} from "@geoleaf/profile-kit";
 
 /** What a tab shows as its title: a translated text, or a file or folder name as it is. */
 export type TabLabel = { readonly key: string } | { readonly text: string };

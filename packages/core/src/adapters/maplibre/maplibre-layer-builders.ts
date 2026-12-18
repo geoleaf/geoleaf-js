@@ -11,6 +11,7 @@
  * and layer registry.
  */
 import type { GeoLeafLayerOptions } from "../../contracts/map-adapter.contract.ts";
+import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
 import type { MaplibreMap, MaplibreFilter, MaplibreSourceSpec } from "./maplibre-adapter-types.js";
 import { MaplibreLayerRegistry, toSourceId } from "./maplibre-layer-registry.js";
 import { normalizeToFlat } from "./maplibre-style-converter.js";
@@ -89,6 +90,8 @@ function resolveLayerParams(options?: GeoLeafLayerOptions) {
         configGeometry: options?.geometry as string | undefined,
         lineHitTolerance:
             typeof options?.lineHitTolerance === "number" ? options.lineHitTolerance : undefined,
+        // Typed on the style options; on the layer options it rides the open index.
+        proportional: options?.proportional as ResolvedProportional | undefined,
     };
 }
 
@@ -101,9 +104,11 @@ function _familyOptions(params: ReturnType<typeof resolveLayerParams>): {
     showIconsOnMap?: boolean;
     configGeometry?: string;
     lineHitTolerance?: number;
+    proportional?: ResolvedProportional;
 } {
-    const { styleRules, showIconsOnMap, configGeometry, lineHitTolerance } = params;
+    const { styleRules, showIconsOnMap, configGeometry, lineHitTolerance, proportional } = params;
     return {
+        ...(proportional !== undefined && { proportional }),
         ...(styleRules !== undefined && { styleRules }),
         ...(showIconsOnMap && { showIconsOnMap }),
         ...(configGeometry !== undefined && { configGeometry }),

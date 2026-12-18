@@ -14,13 +14,13 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { FieldSummary } from "../domain/inspect.js";
 import {
     CATEGORY_COLORS,
     CLASS_COUNT,
     CLASS_METHODS,
     type ClassesRequest,
-} from "../domain/style-rules.js";
+    type FieldSummary,
+} from "@geoleaf/profile-kit";
 
 import type { ImportReport } from "./data-tab.js";
 import { textEl as text } from "./dom.js";

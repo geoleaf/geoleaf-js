@@ -31,26 +31,24 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.28.0 <Badge type="tip" text="2026-12-14" />
+## Release v3.28.1 <Badge type="tip" text="2026-12-14" />
 
-A minor release of `@geoleaf/core`, published with seven plugins in patch. It moves to MapLibre
-GL JS 6.22: the core's peer goes from `^6.0.0` to `^6.22.0`, so a host that installs
-`maplibre-gl` itself installs `maplibre-gl@^6.22.0` before updating.
+A patch release of `@geoleaf/core`. Its subject is a vector-tile layer declared on a PMTiles
+archive, and every default is unchanged.
 
 **Highlights:**
 
-- **Added** — a sky and its fog declared in the profile (`map.sky`, overridden per basemap),
-  rounded polygon corners (`style.cornerRadius`), labels hidden above a tilt (`label.maxPitch`)
-  and raster blending modes (`data.raster.blend`).
-- **Added** — a Trusted Types policy of the core's own, `geoleaf-core`, and
-  `GeoLeaf.Security.parseXml`; the map credit is rendered by the core.
-- **Fixed** — a basemap switch no longer stays pending behind a tile that never answers; and when
-  the new style itself never arrives, the switch is abandoned after 15 s and the previous basemap
-  is restored.
-- **Fixed** — a feature filtered out keeps no label, and cluster counts ask for a font the
-  basemap serves.
+- **Fixed** — a layer whose `data.vectorTiles.tilesUrl` names a `.pmtiles` archive, or a
+  `pmtiles://` address of one, draws its features: the archive is read by range through the
+  `pmtiles://` protocol, and its zoom range and bounds come from the archive header. Until now
+  the layer stayed empty without any error.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.28.0 (2026-12-14) — a minor release of `@geoleaf/core`, published with seven plugins in
+patch: MapLibre GL JS 6.22 (the core's peer goes to `^6.22.0`), a sky and its fog declared in the
+profile, rounded polygon corners, labels hidden above a tilt, raster blending modes and a Trusted
+Types policy of the core's own.
 
 Release v3.27.0 (2026-12-12) — a minor release of `@geoleaf/core`: raster layers, proportional
 symbols and `join.recode`; published with `@geoleaf-plugins/studio` 1.1.0,

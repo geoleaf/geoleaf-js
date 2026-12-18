@@ -69,4 +69,9 @@ export interface VectorTileLayerSpec {
      * transparent band `2 × lineHitTolerance` wide is drawn under the line. Absent or `0`: none.
      */
     lineHitTolerance?: number;
+    /**
+     * The layer's credit, shown in the map's attribution while the layer is drawn — set on its
+     * vector source. HTML is cleaned first, as for a GeoJSON layer's credit. Absent or blank: none.
+     */
+    attribution?: string;
 }

@@ -12,9 +12,7 @@ import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import { readZip, ZipRefusedError } from "../adapters/zip.js";
-import { MAX_PROFILE_BYTES } from "../domain/assets.js";
-import { sortEntries } from "../domain/open-draft.js";
-import { profileFileKind } from "../domain/profile-tree.js";
+import { MAX_PROFILE_BYTES, profileFileKind, sortEntries } from "@geoleaf/profile-kit";
 import { openProfile, PROFILE_ZIP_LIMITS, unwrapFolder } from "../services/open.js";
 import { createMemoryAssetStore } from "../services/persistence.js";
 

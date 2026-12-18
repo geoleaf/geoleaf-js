@@ -14,9 +14,15 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import { getAt, removeAt, setAt } from "../domain/json-pointer.js";
-import { type JsonObject, type JsonValue, isJsonObject } from "../domain/json.js";
-import type { Param } from "../services/descriptor.js";
+import {
+    getAt,
+    isJsonObject,
+    type JsonObject,
+    type JsonValue,
+    type Param,
+    removeAt,
+    setAt,
+} from "@geoleaf/profile-kit";
 
 import { actionButton, textEl } from "./dom.js";
 import { keySwitch, renderParam, type ParamState } from "./param-field.js";

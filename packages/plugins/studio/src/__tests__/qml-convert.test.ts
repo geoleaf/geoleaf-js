@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { JsonObject } from "../domain/json.js";
+import type { JsonObject } from "@geoleaf/profile-kit";
 import { MAX_QML_CHARS, readQml } from "../domain/qml-read.js";
 import { convertQml } from "../domain/qml-style.js";
 import { colorOf, toPx } from "../domain/qml-symbol.js";

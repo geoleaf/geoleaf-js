@@ -14,11 +14,14 @@ import "../css/geoleaf-studio-data.css";
 
 import { createEl } from "@geoleaf/host-runtime";
 
-import type { DataAsset } from "../domain/assets.js";
-import type { JsonObject } from "../domain/json.js";
-import type { Extent } from "../domain/start-view.js";
-import { pluginsRequiredBy, sourceKindOf } from "../domain/source.js";
-import { maskUrl } from "../domain/url-policy.js";
+import {
+    type DataAsset,
+    type Extent,
+    type JsonObject,
+    maskUrl,
+    pluginsRequiredBy,
+    sourceKindOf,
+} from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
 
 import { actionButton, labelWith, textEl as text } from "./dom.js";

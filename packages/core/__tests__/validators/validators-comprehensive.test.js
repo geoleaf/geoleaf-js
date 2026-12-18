@@ -77,6 +77,16 @@ describe("validateUrl() [validator]", () => {
         expect(validateUrl("javascript:alert(1)").valid).toBe(false);
     });
 
+    it("blocks data:text/html whose scheme is upper-cased or split, behind a later data:image", () => {
+        for (const url of [
+            "DATA:text/html;data:image/png,<script>alert(1)</script>",
+            "da\tta:text/html;data:image/png,<script>alert(1)</script>",
+        ]) {
+            expect(validateUrl(url).valid).toBe(false);
+        }
+        expect(validateUrl("data:image/png;base64,iVBORw0KGgo=").valid).toBe(true);
+    });
+
     it("blocks ftp:// protocol", () => {
         expect(validateUrl("ftp://server.com").valid).toBe(false);
     });

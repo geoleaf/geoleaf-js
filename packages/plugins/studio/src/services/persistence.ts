@@ -10,8 +10,13 @@
  * contract, which the tests fulfil in memory.
  */
 
-import type { ProfileDraft } from "../domain/draft.js";
-import { type DraftSnapshot, fromSnapshot, toSnapshot } from "../domain/snapshot.js";
+import {
+    type AssetStore,
+    type DraftSnapshot,
+    fromSnapshot,
+    type ProfileDraft,
+    toSnapshot,
+} from "@geoleaf/profile-kit";
 
 /** Where a draft is kept between two visits. One draft at a time. */
 export interface DraftStore {
@@ -21,19 +26,6 @@ export interface DraftStore {
     write(snapshot: DraftSnapshot): Promise<void>;
     /** Forgets the stored snapshot. */
     clear(): Promise<void>;
-}
-
-/**
- * Where the bytes of the data files are kept, by the key the draft records — the SHA-256 of the
- * content. Written once at import, never rewritten: the same key always names the same bytes.
- */
-export interface AssetStore {
-    /** The bytes under a key, or `undefined` when there are none. Rejects when storage fails. */
-    get(key: string): Promise<Blob | undefined>;
-    /** Keeps bytes under their key. */
-    put(key: string, bytes: Blob): Promise<void>;
-    /** Forgets every key not in `keep` — called when no history can refer to them any more. */
-    prune(keep: ReadonlySet<string>): Promise<void>;
 }
 
 /**

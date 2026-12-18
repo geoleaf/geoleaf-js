@@ -13,6 +13,64 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **`@geoleaf/mcp` 0.1.0 — a Model Context Protocol server for GeoLeaf profiles.** A Node package,
+  not a plugin: an AI client (Claude Code, Claude Desktop, a local model through Goose) starts it
+  on a folder of profiles, and gets tools to find a public source, prepare its data, add, join and
+  style layers, validate and export a profile, and show it on a preview map served on
+  `127.0.0.1` — whose features, errors and capture the client reads back. Every write compiles the
+  whole profile first and writes nothing invalid; the server reads and writes under its folder
+  only, reaches public `https:` addresses only, and runs no command. Under `--http` it requires a
+  bearer token. See [its README](https://github.com/geoleaf/geoleaf-js/blob/main/packages/mcp/README.md).
+- **A data layer credits its data in the map's attribution** (`@geoleaf/core` 3.29.0). A layer's
+  `data` block takes an `attribution` — where the data comes from — and its `licence` is now read:
+  while the layer is drawn, the map's attribution shows "credit · licence"
+  (`© IGN France — BD TOPO · Licence Ouverte 2.0`), either part alone when the other is missing.
+  It holds for every kind of data layer: GeoJSON, vector tiles (PMTiles archives included) and
+  raster, whose `data.raster.attribution`, when given, stands for `data.attribution`. Before, only a
+  basemap and an image layer could carry a credit, and `data.licence` was accepted by the schema
+  and read by nothing. The credit is HTML cleaned like a basemap's: inline formatting and links
+  with a safe URL are kept, any other markup becomes text. A profile whose layers already declare a
+  `licence` now shows it in the attribution. The studio (`@geoleaf-plugins/studio` 1.1.2) offers
+  both keys through its generated form, and its validators accept `data.attribution`.
+
+### Fixed
+
+- **A point that wears a proportional circle no longer draws its own disc under it**
+  (`@geoleaf/core` 3.29.0). On a layer of points, the `proportional` circle is the point's symbol;
+  the point's disc stayed drawn beneath, and hid every circle smaller than itself — a national
+  layer of charging stations read as a mass of discs dotted with the white outlines of sub-pixel
+  circles. A point with a positive value now draws its circle alone; a point without one keeps its
+  disc. Polygons keep their fill under their circles, and a vector-tile layer, which draws no
+  circle, keeps its points.
+- **`@geoleaf-plugins/spatial-join` 1.0.1** — two joins that count different points into the same
+  contour layer could run at the same time, and the second write undid the first one's fields;
+  the runs that write one contour layer now run one after the other. A run still in progress when
+  the plugin stops no longer writes or reports into the next application. A `MultiPolygon` with a
+  malformed member no longer stops the join: that member is skipped. An aggregate named
+  `__proto__`, `constructor` or `prototype` is refused, with its reason, instead of writing a field
+  that would not hold its value. An aggregate name must also be an identifier, and no member of
+  `Object.prototype` (`toString`, `hasOwnProperty`…).
+- **`@geoleaf-plugins/print` 1.4.5 installs without jsPDF.** Its `dist/` already carried jsPDF in
+  a lazy chunk, but the manifest still declared it a dependency: installing the plugin pulled
+  jsPDF and its own dependencies, `core-js` and its install script among them, for code the plugin
+  never loads from `node_modules`. jsPDF is now a build-time dependency only; what the plugin ships
+  and prints is unchanged, and its license still travels in `THIRD_PARTY_LICENSES.txt`.
+- **`@geoleaf-plugins/studio` 1.1.2 refuses a profile path Windows reads as another name.** A
+  segment ending in a dot or a space (`a.json.` is `a.json` there), a colon (a stream of the
+  file), `CONIN$`, `CONOUT$` or `CLOCK$` was accepted as a file of the profile.
+- **A link kept in a map credit or a popup points only to `http:` or `https:`** (`@geoleaf/core`
+  3.29.0). `parseHtmlSafely` kept an `<a href="data:image/svg+xml,…">`, and `renderLink` accepted
+  any address `safeUrl` allows an image: opened, an SVG document runs its own script. A relative
+  link is still kept; `data:` images stay allowed for `img.src`.
+- **`validateUrl` reads a `data:` URL's type at the start of the parsed URL** (`@geoleaf/core`
+  3.29.0, `@geoleaf/field-renderer` 1.5.2, embedded by `@geoleaf-plugins/editor` 1.7.4). The protocol was checked on the parsed URL but the
+  type on the string received, unanchored and case-sensitive: `DATA:text/html;data:image/png,…`,
+  or the same split by a tab, was accepted, and the browser runs it as an HTML document. No sink
+  of the core or the plugins used it on a link, but an integrator relying on `validateUrl` before
+  an iframe or a link was exposed.
+
 ---
 
 ## [3.28.1] - 2026-12-14
@@ -28,6 +86,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
   bounds come from the archive header, and `minZoom`, `maxNativeZoom`, `scheme` and `bounds` of the
   block no longer apply to it (`minZoom` and `maxZoom` still bound the drawn sub-layers). As
   before, the archive's address must be absolute or root-relative.
+
+### Changed
+
+- **`@geoleaf-plugins/studio` 1.1.2: the profile logic moves into an internal library.** The draft,
+  its commands, the settings descriptor, validation, write-out, compilation and export now live in
+  `@geoleaf/profile-kit`, a private library the studio bundles from its sources, so that other
+  tools writing a profile share the same rules. Nothing changes for the integrator: same entry,
+  same forms, same checks, same exported files.
 
 ---
 

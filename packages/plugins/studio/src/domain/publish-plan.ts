@@ -16,9 +16,13 @@
  * file on the server and here, so it is never sent twice nor renamed again.
  */
 
-import type { JsonObject, JsonValue } from "./json.js";
-import { isJsonObject } from "./json.js";
-import { LAYERS_DIR, layerConfigPath } from "./paths.js";
+import {
+    isJsonObject,
+    type JsonObject,
+    type JsonValue,
+    layerConfigPath,
+    LAYERS_DIR,
+} from "@geoleaf/profile-kit";
 
 /** Hex digits of the content hash a renamed data file carries. */
 const NAME_HASH_LENGTH = 8;

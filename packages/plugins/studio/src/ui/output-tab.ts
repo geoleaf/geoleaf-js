@@ -13,7 +13,7 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { Finding } from "../domain/checks.js";
+import type { Finding } from "@geoleaf/profile-kit";
 import { actionButton, labelWith, textEl as text } from "./dom.js";
 
 /** What the validation tab shows. */

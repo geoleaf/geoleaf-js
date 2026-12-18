@@ -98,6 +98,11 @@
 **Fichier :** `profiles/{id}/profile.json`  
 **Obligatoire :** Oui (chaque profil doit en avoir un)
 
+> **Écrire un profil avec une IA.** Le serveur MCP `@geoleaf/mcp` laisse un assistant d'IA écrire,
+> valider, prévisualiser et exporter un profil dans un dossier choisi, contre les schémas de ce
+> guide : voir le [README du serveur](../../packages/mcp/README.md). Le profil qu'il écrit suit
+> les paramètres décrits ici ; il n'en ajoute aucun.
+
 > **Layout profil v2 (2026-06)** — `profile.json` ne contient plus que l'identité du profil (`id`, `label`, `description`, `version`), la section `map` et le manifeste `Files`. Toute la configuration vit dans deux dossiers :
 >
 > ```
@@ -557,6 +562,8 @@ permet de surcharger n'importe quel champ ») :
 | 72  | `data.vectorTiles.interactive`    | boolean   | `true`                          | Tuiles interactives              | Permet les interactions (clic, survol) sur les features des tuiles vectorielles. Si activé, GeoLeaf écoute les clics et affiche les popups/tooltips. Si désactivé, les tuiles sont purement visuelles (meilleure performance).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 72b | `data.headers`                    | object    | —                               | En-têtes HTTP (source `dataUrl`) | En-têtes HTTP statiques ajoutés à la requête d'une source GeoJSON distante `data.dataUrl` — typiquement la négociation de contenu `{ "Accept": "application/geo+json" }` pour un endpoint PostGIS/PostgREST. Quand ce paramètre est défini, la couche est chargée sur le thread principal (le web worker ne relaie pas ces en-têtes) ; l'authentification (Bearer) reste centralisée dans le plugin Connector, qui s'ajoute par-dessus.                                                                                                                                                                                                                                                                                                                                                                                        |
 | 72c | `inlineData.features`             | array     | —                               | Couche née vide                  | Clé `inlineData` à la racine du fichier de couche, **hors** du bloc `data`. Collection vide `{ "type": "FeatureCollection", "features": [] }` : la couche existe dès le démarrage, sans requête, et l'application écrit ses entités avec `GeoLeaf.Layers.setData`. **Vide seulement** — une collection qui porte des entités est refusée par le schéma : des données ne se figent pas dans un profil (`data.file` ou `dataFile` existent pour cela) ; une charge se passe à l'exécution (`GeoLeaf.Layers.create`). Depuis 3.20.3.                                                                                                                                                                                                                                                                                              |
+| 72d | `data.attribution`                | string    | —                               | Crédit de la donnée              | D'où vient la donnée de la couche — producteur, jeu de données : `"© IGN France — BD TOPO"`. Tant que la couche est dessinée, l'attribution de la carte l'affiche, suivie de `data.licence` : « © IGN France — BD TOPO · Licence Ouverte 2.0 ». Vaut pour toute couche de données — GeoJSON, tuiles vectorielles (archive PMTiles comprise), raster, dont `data.raster.attribution`, s'il est donné, prend sa place. HTML nettoyé comme le crédit d'un fond : mise en forme en ligne et liens à URL sûre gardés, tout autre balisage devient du texte. Depuis 3.29.0 ; avant, seuls un fond et une couche image pouvaient créditer leur source.                                                                                                                                                                                |
+| 72e | `data.licence`                    | string    | —                               | Licence de la donnée             | Licence de la donnée de la couche (`"Licence Ouverte 2.0"`, `"ODbL"`). Affichée dans l'attribution de la carte après `data.attribution`, seule si la couche ne déclare pas de crédit. Depuis 3.29.0 ; avant, la clé était acceptée par le schéma et lue par rien — un profil qui la déclarait l'affiche désormais.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 #### 7.2.1 Couche raster (`data.raster`)
 
@@ -1084,7 +1091,9 @@ inconnue est une erreur de schéma).
 | `proportional.strokeWidth` | Épaisseur du contour, de 0 à 10 pixels. Défaut : 1                                              |
 
 Une entité sans valeur, ou de valeur nulle ou négative, ne reçoit pas de cercle ; les petits
-cercles se dessinent au-dessus des grands. Sur un **contour**, le cercle se pose au point le plus
+cercles se dessinent au-dessus des grands. Sur une couche de **points**, le cercle **remplace** le
+symbole du point : un point qui reçoit un cercle ne dessine plus son disque dessous, un point sans
+valeur garde le sien. Un contour, lui, garde son remplissage sous le cercle. Sur un **contour**, le cercle se pose au point le plus
 éloigné des bords (pôle d'inaccessibilité), qui reste à l'intérieur d'une forme concave ou
 découpée — calcul chargé à la demande, hors du bundle de démarrage. Un clic sur un cercle ouvre la
 fiche de l'entité. La légende ajoute une section de **trois cercles emboîtés** aux valeurs rondes.
@@ -2009,7 +2018,7 @@ Bloc `modules.spatial-join`, référencé comme les autres greffons par `Files.m
 }
 ```
 
-> ⚠️ **Une jointure invalide est refusée, jamais écartée en silence** : couches absentes ou identiques, aucun agrégat, `op` inconnu, `sum` ou `mean` sans `field`, un même `as` écrit deux fois, ou des points qui sont les polygones d'une autre jointure. Le refus part en avertissement de console et dans le rapport (`GeoLeaf.SpatialJoin.getReport(id)`).
+> ⚠️ **Une jointure invalide est refusée, jamais écartée en silence** : couches absentes ou identiques, aucun agrégat, `op` inconnu, `sum` ou `mean` sans `field`, un même `as` écrit deux fois, un `as` qui n'est pas un identifiant (lettres sans accent, chiffres, `_`, sans chiffre en tête) ou qui nomme un membre de `Object.prototype` (`toString`, `constructor`…), ou des points qui sont les polygones d'une autre jointure. Le refus part en avertissement de console et dans le rapport (`GeoLeaf.SpatialJoin.getReport(id)`).
 >
 > ⚠️ **Le calcul part dans un worker construit en `blob:`.** Une CSP sans `worker-src blob:` le refuse ; le greffon calcule alors sur le fil principal, par tranches, avec le même résultat.
 

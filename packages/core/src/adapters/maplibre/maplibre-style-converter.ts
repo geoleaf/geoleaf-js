@@ -353,6 +353,31 @@ export function lineLayoutFor(subType: string, style: FlatStyle): LineLayout {
     return {};
 }
 
+/**
+ * Takes a point's own symbol off where its proportional circle stands: on a layer of points,
+ * the circle IS the symbol. Drawn under it, the point's disc hid every circle smaller than
+ * itself — a national layer of charging stations read as a blue mass dotted with the white
+ * outlines of circles under a pixel. A point without a positive value draws no circle, and
+ * keeps its symbol: it stays on the map. Applied last, over the badge and the selection halo
+ * — a point that wears a circle is selected and hovered through the circle.
+ *
+ * @param paint - The point sub-layer's circle paint, changed in place.
+ * @param p - The layer's resolved `proportional` block; absent, nothing changes.
+ * @example
+ * const paint = { "circle-opacity": 0.8 };
+ * hideProportionalPoints(paint, { field: "pop", maxRadius: 30, maxValue: 1e6 });
+ * paint["circle-opacity"]; // → ["case", [">", ["to-number", ["get", "pop"], 0], 0], 0, 0.8]
+ */
+export function hideProportionalPoints(
+    paint: Record<string, unknown>,
+    p: ResolvedProportional | undefined
+): void {
+    if (p === undefined) return;
+    const circled = proportionalCircleFilter(p);
+    paint["circle-opacity"] = ["case", circled, 0, paint["circle-opacity"] ?? 1];
+    paint["circle-stroke-opacity"] = ["case", circled, 0, paint["circle-stroke-opacity"] ?? 1];
+}
+
 /** `line-cap` / `line-join` from declared values — absent keys stay absent. */
 function _capJoin(cap: unknown, join: unknown): LineLayout {
     const layout: LineLayout = {};

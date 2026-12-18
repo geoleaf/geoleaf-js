@@ -17,14 +17,20 @@ import { gzipSync } from "fflate";
 import { digestHex } from "../adapters/files.js";
 import { httpTransport, publicationFolder } from "../adapters/publish-http.js";
 import { writeZip } from "../adapters/zip.js";
-import type { Finding } from "../domain/checks.js";
-import type { ProfileDraft } from "../domain/draft.js";
-import { compileProfile, type CompiledProfile, type CompileResult } from "../services/compile.js";
-import type { Descriptor } from "../services/descriptor.js";
-import { ExportError, archiveFiles } from "../services/export.js";
-import type { AssetStore } from "../services/persistence.js";
+import {
+    archiveFiles,
+    type AssetStore,
+    type CompiledProfile,
+    compileProfile,
+    type CompileResult,
+    type Descriptor,
+    ExportError,
+    type Finding,
+    loadValidators,
+    type ProfileDraft,
+    type Validators,
+} from "@geoleaf/profile-kit";
 import { planPublication, removeOrphans, runPublication } from "../services/publish.js";
-import { type Validators, loadValidators } from "../services/validate.js";
 import type { ExportView, PublishLine, ValidationView } from "../ui/output-tab.js";
 import { labelWith } from "../ui/dom.js";
 

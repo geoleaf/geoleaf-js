@@ -17,8 +17,13 @@
  * in by the adapters, which keeps every rule testable under Node.
  */
 
-import { MAX_FILE_BYTES, assetFileName } from "../domain/assets.js";
-import { isUnsafeKey, type JsonObject, type JsonValue } from "../domain/json.js";
+import {
+    assetFileName,
+    isUnsafeKey,
+    type JsonObject,
+    type JsonValue,
+    MAX_FILE_BYTES,
+} from "@geoleaf/profile-kit";
 
 /** A file as the user dropped it: a name, a declared size, and its bytes on request. */
 export interface DroppedFile {

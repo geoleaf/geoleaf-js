@@ -162,6 +162,20 @@ const DOCS_LIVE_ASSERTION = {
     run: ["node", "scripts/check-published-docs-parity.cjs"],
 };
 
+/**
+ * The sources guide the MCP server ships must not carry stale trials nor a stale snapshot of the
+ * external list.
+ *
+ * Here and not in `ci-local.cjs` for the same reason as DOCS-LIVE: a date ages without a commit,
+ * and a gate that turns red on the ninety-first day for every change gets disarmed. It passes,
+ * motive named, when the registry already serves the server at this repository's version — a
+ * publication without the server is not held by its guide. Network-bound for that question.
+ */
+const SOURCES_FRESH_ASSERTION = {
+    name: "Le guide des sources du serveur MCP est frais (SOURCES-FRESH)",
+    run: ["node", "scripts/check-sources-guide-fresh.cjs"],
+};
+
 /** The extra assertion this script owns, appended after the derived subset. */
 const FINAL_ASSERTION = {
     name: "Stubs de type CSS — état FINAL de dist/ (CSS-STUBS --check)",
@@ -210,7 +224,7 @@ function select() {
         process.exit(2);
     }
 
-    return [...chosen, DOCS_LIVE_ASSERTION, FINAL_ASSERTION];
+    return [...chosen, DOCS_LIVE_ASSERTION, SOURCES_FRESH_ASSERTION, FINAL_ASSERTION];
 }
 
 /** The out-of-repo gates that this run cannot actually feed. */

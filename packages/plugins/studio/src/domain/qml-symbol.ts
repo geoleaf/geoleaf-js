@@ -13,7 +13,7 @@
  * does not hold is not guessed: it is reported as lost, with the QGIS name it carried.
  */
 
-import type { JsonObject } from "./json.js";
+import type { JsonObject } from "@geoleaf/profile-kit";
 import type { QmlSymbol, QmlSymbolLayer } from "./qml-read.js";
 
 /** Something the conversion did not carry over: a translation key, and the QGIS name involved. */

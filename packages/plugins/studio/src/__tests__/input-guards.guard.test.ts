@@ -10,10 +10,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { sanitizeSvg } from "../adapters/files.js";
 import { createController } from "../app/controller.js";
-import { MAX_FILE_BYTES, MAX_PROFILE_BYTES } from "../domain/assets.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft } from "../domain/draft.js";
-import { checkUrl } from "../domain/url-policy.js";
+import {
+    addLayer,
+    checkUrl,
+    createEmptyDraft,
+    MAX_FILE_BYTES,
+    MAX_PROFILE_BYTES,
+} from "@geoleaf/profile-kit";
 import { MAX_QML_CHARS, readQml } from "../domain/qml-read.js";
 import { readCapabilities } from "../services/capabilities.js";
 import { type DroppedFile, importFile } from "../services/import.js";

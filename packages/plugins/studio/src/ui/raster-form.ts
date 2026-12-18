@@ -15,9 +15,13 @@
 
 import { createEl } from "@geoleaf/host-runtime";
 
-import type { JsonObject } from "../domain/json.js";
-import { type RasterKind, RASTER_KINDS, type SourceDecl } from "../domain/source.js";
-import { checkUrl } from "../domain/url-policy.js";
+import {
+    checkUrl,
+    type JsonObject,
+    RASTER_KINDS,
+    type RasterKind,
+    type SourceDecl,
+} from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
 
 import { labelWith, textEl as text } from "./dom.js";

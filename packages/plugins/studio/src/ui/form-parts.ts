@@ -12,7 +12,7 @@
 
 import { createEl } from "@geoleaf/host-runtime";
 
-import { checkUrl } from "../domain/url-policy.js";
+import { checkUrl } from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
 
 import type { ImportReport } from "./data-tab.js";

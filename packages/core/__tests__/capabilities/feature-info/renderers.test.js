@@ -178,6 +178,38 @@ describe("field renderers", () => {
         expect(renderReviews(F({ field: "r" }), "nope")).toBeNull();
     });
 });
+describe("a link opens a web page, an image may be data", () => {
+    // With the core's real validator mounted as the security seam: it accepts a `data:` image,
+    // which is right for `img.src` and wrong for `a.href` — opened, a `data:image/svg+xml`
+    // document runs its own script.
+    const mountSeam = async () => {
+        const { validateUrl } = await import("../../../src/kernel/security/validators.js");
+        globalThis.GeoLeaf = { Security: { validateUrl } };
+    };
+    const SVG = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>";
+    const PNG = "data:image/png;base64,iVBORw0KGgo=";
+
+    it.each([SVG, PNG])("renderLink refuses %s", async (url) => {
+        await mountSeam();
+        expect(renderLink(F({ field: "s" }), url)).toBeNull();
+    });
+
+    it("renderLink still opens an http(s) page", async () => {
+        await mountSeam();
+        const link = renderLink(F({ field: "s" }), "https://ok.example/page");
+        expect(link?.querySelector("a")?.getAttribute("href")).toBe("https://ok.example/page");
+    });
+
+    it("renderImage still shows a data image", async () => {
+        await mountSeam();
+        expect(
+            renderImage(F({ field: "p" }), PNG)
+                ?.querySelector("img")
+                ?.getAttribute("src")
+        ).toBe(PNG);
+    });
+});
+
 describe("media renderers", () => {
     it("renderImage: hero vs normal vs unsafe", () => {
         expect(

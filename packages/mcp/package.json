@@ -1,0 +1,88 @@
+{
+    "name": "@geoleaf/mcp",
+    "version": "0.1.0",
+    "type": "module",
+    "license": "MIT",
+    "description": "GeoLeaf MCP server — lets any MCP client (an AI assistant) describe, write, validate and export a GeoLeaf profile, inside one folder chosen at launch.",
+    "author": "Mattieu Pottier",
+    "homepage": "https://geoleaf.dev",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/geoleaf/geoleaf-js.git",
+        "directory": "packages/mcp"
+    },
+    "bugs": {
+        "url": "https://github.com/geoleaf/geoleaf-js/issues"
+    },
+    "geoleaf": {
+        "kind": "server"
+    },
+    "bin": {
+        "geoleaf-mcp": "bin/geoleaf-mcp.js"
+    },
+    "main": "dist/index.js",
+    "module": "dist/index.js",
+    "types": "dist/types/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/types/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "bin/",
+        "dist/",
+        "LICENSE",
+        "THIRD_PARTY_LICENSES.txt"
+    ],
+    "engines": {
+        "node": ">=22"
+    },
+    "publishConfig": {
+        "registry": "https://registry.npmjs.org",
+        "access": "public"
+    },
+    "scripts": {
+        "clean": "rimraf dist",
+        "build": "rimraf dist && rollup -c",
+        "typecheck": "tsc --noEmit && tsc -p tsconfig.page.json --noEmit",
+        "test": "vitest run",
+        "test:coverage": "vitest run --coverage",
+        "test:guards": "vitest run guard.test"
+    },
+    "dependencies": {
+        "@geoleaf-plugins/editor": "^1.7.3",
+        "@geoleaf-plugins/flatgeobuf": "^1.0.7",
+        "@geoleaf-plugins/geocoding": "^1.3.2",
+        "@geoleaf-plugins/isochrone": "^1.0.6",
+        "@geoleaf-plugins/measure": "^1.0.18",
+        "@geoleaf-plugins/navigation": "^1.1.0",
+        "@geoleaf-plugins/position-share": "^1.2.1",
+        "@geoleaf-plugins/print": "^1.4.5",
+        "@geoleaf-plugins/realtime-layer": "^1.0.13",
+        "@geoleaf-plugins/routing": "^1.1.5",
+        "@geoleaf-plugins/spatial-join": "^1.0.1",
+        "@geoleaf-plugins/studio": "^1.1.2",
+        "@geoleaf-plugins/table": "^1.2.8",
+        "@geoleaf-plugins/websocket": "^1.0.4",
+        "@geoleaf/core": "^3.29.0",
+        "@modelcontextprotocol/server": "^2.5.0",
+        "fflate": "^0.8.2",
+        "maplibre-gl": "^6.22.0",
+        "papaparse": "^5.6.0",
+        "zod": "^4.2.0"
+    },
+    "devDependencies": {
+        "@geoleaf/build-config": "*",
+        "@geoleaf/profile-kit": "*",
+        "@modelcontextprotocol/client": "^2.5.0",
+        "@types/node": "^22.20.1",
+        "@types/papaparse": "^5.5.2",
+        "@vitest/coverage-istanbul": "^4.1.11",
+        "rimraf": "^6.1.3",
+        "rollup": "^4.63.1",
+        "typescript": "^5.9.3",
+        "vitest": "^4.1.8"
+    }
+}

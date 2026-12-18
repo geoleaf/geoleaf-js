@@ -34,7 +34,8 @@ function polygonsOf(geometry: FeatureLike["geometry"]): Ring[][] {
     const coords = geometry?.coordinates;
     if (!Array.isArray(coords)) return [];
     if (geometry?.type === "Polygon") return [coords as Ring[]];
-    if (geometry?.type === "MultiPolygon") return coords as Ring[][];
+    // A member that is not an array is a malformed polygon: skipped, not read.
+    if (geometry?.type === "MultiPolygon") return coords.filter(Array.isArray) as Ring[][];
     return [];
 }
 

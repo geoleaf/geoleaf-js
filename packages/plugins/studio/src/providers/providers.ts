@@ -12,7 +12,7 @@
 
 import data from "./providers.json";
 
-import type { BasemapChoice } from "../domain/basemap.js";
+import type { BasemapChoice } from "@geoleaf/profile-kit";
 
 /** A basemap the wizard offers ready-made. */
 interface Preset {

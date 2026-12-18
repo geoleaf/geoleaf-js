@@ -38,9 +38,9 @@ const { TARGETS, buildDescriptor, serialise } = require("./lib/studio-descriptor
 
 const ROOT = registry.ROOT;
 const CHECK = process.argv.includes("--check");
-const STUDIO = registry.byName("@geoleaf-plugins/studio").absDir;
-const OUT = path.join(STUDIO, "src", "generated", "descriptor.json");
-const EDITORIAL = path.join(STUDIO, "src", "editorial.json");
+const KIT = registry.byName("@geoleaf/profile-kit").absDir;
+const OUT = path.join(KIT, "src", "generated", "descriptor.json");
+const EDITORIAL = path.join(KIT, "src", "editorial.json");
 const INVENTORY = docsPaths.reference("inventaire_config_parametres.md");
 const SCHEMA_DIR = path.join(ROOT, "profiles", "schemas");
 

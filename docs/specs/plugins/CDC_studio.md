@@ -4,8 +4,8 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 45646ad61
-date: 13 décembre 2026
+verifie_contre: 36570bc9b
+date: 17 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
@@ -13,7 +13,13 @@ date: 13 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
-> ⚠️ **L'estampille `45646ad61` (core 3.28.0) est collatérale** — studio 1.1.1, non publié. Elle régénère le descripteur sur `data.raster.blend` du schéma de couche : une liste des dix-sept modes de fusion, proposée à l'onglet Config d'une couche image comme toute clé `data.raster.*` (D-ML3 : aucun champ au formulaire de conversion). Rien de ce que la fiche décrit ne change : relu, inchangé.
+> ⚠️ **Ce que l'estampille `08ba940d3` couvre** (avec `b95ce147b`) — studio 1.1.2, non publié. La logique de profil sort dans la lib privée `@geoleaf/profile-kit` (§Chargement, §Les formulaires de paramètres, et les chemins cités par toute la fiche) ; seules les déclarations publiques partent dans le tarball. Comportement inchangé ; relu et inchangé : le reste.
+>
+> ⚠️ **L'estampille `36570bc9b` est la fusion de `main` dans `feature/plugin-mcp`** — rien de neuf au studio : le descripteur, sorti dans `profile-kit`, y est régénéré sur `data.attribution`. Relu, inchangé.
+>
+> ⚠️ **L'estampille `d5d3f37bf` (core 3.29.0) est collatérale** — studio 1.1.2, non publié, même version que l'extraction de `profile-kit`. Elle régénère le descripteur sur `data.attribution`, clé neuve du schéma de couche, et sur la description de `data.licence`, désormais lue : le crédit d'une couche de données, proposé à l'onglet Config comme toute clé `data.*`, et accepté par les validateurs embarqués. Rien de ce que la fiche décrit ne change : relu, inchangé.
+>
+> ⚠️ **L'estampille `45646ad61` (core 3.28.0) était collatérale** — studio 1.1.1, non publié. Elle régénère le descripteur sur `data.raster.blend` du schéma de couche : une liste des dix-sept modes de fusion, proposée à l'onglet Config d'une couche image comme toute clé `data.raster.*` (D-ML3 : aucun champ au formulaire de conversion). Rien de ce que la fiche décrit ne change : relu, inchangé.
 >
 > ⚠️ **L'estampille `f820e9edb` (core 3.28.0) est collatérale** — studio 1.1.1, non publié. `4ffd61aa0` régénère le descripteur sur la clé `cornerRadius` du schéma de style, `f820e9edb` sur `label.maxPitch` des schémas de style et de couche. Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
 
@@ -27,7 +33,7 @@ date: 13 décembre 2026
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre (couche raster, core 3.27.0).** `006730133` : une image `.svg` ou `.png` à la racine du dossier d'une couche est gardée à l'octet (§Ouvrir). `d4b01c210` régénère le descripteur sur le bloc `data.raster` du schéma de couche ; le formulaire de la couche raster reste à faire. Le reste de la fiche, relu, reste vrai.
 
-> ⚠️ **L'estampille du 11/12/2026 (core 3.27.0) est collatérale.** `759dfbae5` régénère le descripteur sur le bloc neuf `modules.spatial-join` du schéma de profil ; `d548ee2e6` régénère le descripteur du studio (`src/generated/descriptor.json`) sur les huit clés `proportional.*` du schéma de style ; `dab05cc1b`, sur les onze clés `join.recode.*` du schéma de couche. Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
+> ⚠️ **L'estampille du 11/12/2026 (core 3.27.0) est collatérale.** `759dfbae5` régénère le descripteur sur le bloc neuf `modules.spatial-join` du schéma de profil ; `d548ee2e6` régénère le descripteur du studio (`profile-kit/src/generated/descriptor.json` depuis la sortie de la boîte à outils) sur les huit clés `proportional.*` du schéma de style ; `dab05cc1b`, sur les onze clés `join.recode.*` du schéma de couche. Le studio les propose comme toute clé. Rien de ce que la fiche décrit ne change : relu, inchangé.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — studio 1.1.0. `1c7e5ddd8` : l'import d'un style QGIS (§Importer un style QGIS, ST-20, STM-17) — convertisseur pur, oracle des paires `.qml`/`.json` des profils, geste sous « Tous les styles » qui écrit un style neuf sans en remplacer aucun ; §Ouvrir amendée (un `.qml` n'est lu que sur demande) ; « l'import de styles QGIS » sort de §Ce qu'il ne fait pas. Le reste n'a pas été re-mesuré.
 
@@ -178,9 +184,17 @@ l'entrée seule est gaté (`npm run size -- --plugins`, budget `boot` du studio 
   formulaire : un studio ouvert pour gérer les couches ne le paie pas. Le poids total du plugin
   est gaté par le budget `total` du studio, au même endroit que `boot`.
 
-- **Le domaine n'importe rien.** `src/domain/` — le brouillon, ses commandes, l'historique, les
-  onglets qu'il dérive — ne lit ni la fenêtre, ni la page, ni le stockage, ni le cœur : un bloc
-  ESLint de `eslint.config.mjs` le refuse, et ses tests tournent sous Node.
+- **Le domaine n'importe rien.** Le brouillon, ses commandes, l'historique, le descripteur, la
+  validation, l'écriture et l'export vivent dans la boîte à outils de profils `@geoleaf/profile-kit`
+  (sa [fiche](../libs/profile-kit.md)), lib privée que le studio inline depuis ses
+  sources, comme `@geoleaf/profile-bundle`. Elle et `src/domain/` du studio — les onglets dérivés,
+  la lecture des styles QGIS, le plan de publication — ne lisent ni la fenêtre, ni la page, ni le
+  stockage, ni le cœur : un bloc ESLint de `eslint.config.mjs` le refuse, et leurs tests tournent
+  sous Node.
+- **Seules les déclarations publiques partent.** Le plugin `publicTypesOnly` de
+  `packages/build-config/public-types.mjs` ne garde, des `.d.ts` émis, que ceux qu'atteint
+  la déclaration de l'entrée : les autres décrivent l'application, qu'aucun intégrateur n'atteint par
+  `exports`, et nomment la lib privée — ce que `scripts/check-shipped-specifiers.cjs` refuse.
 - **Dans l'application livrée, la seule variante de poste l'embarque.** `apps/geoleaf-app/init.js`
   l'enregistre par `registerLazy` dans un bloc `GEOLEAF-DEPLOY:GATED-BLOCK studio`, que
   `scripts/build-deploy.cjs` retire de toute variante qui ne porte pas le drapeau `includeStudio`
@@ -197,13 +211,13 @@ ferme la fenêtre, et le brouillon est sauvé au passage.
 ## Les formulaires de paramètres
 
 Les clés ne sont écrites nulle part dans le plugin : elles viennent de
-`src/generated/descriptor.json`, que `npm run gen:studio-descriptor` produit à partir des sources
+`profile-kit/src/generated/descriptor.json` (la boîte à outils de profils `@geoleaf/profile-kit`), que `npm run gen:studio-descriptor` produit à partir des sources
 qui les déclarent déjà — l'inventaire de configuration
 ([`inventaire_config_parametres.md`](../../reference/inventaire_config_parametres.md)) pour le
 défaut, l'aide et le statut, les schémas de `profiles/schemas/` pour le type, les valeurs permises
 et les bornes, le `configSchema` de chaque capacité et la table de défauts de chaque plugin pour les
 modules. Deux sources qui se contredisent font échouer la génération au lieu d'être départagées.
-La seule saisie à la main est `src/editorial.json` : les clés qui s'appliquent **en direct** et
+La seule saisie à la main est `profile-kit/src/editorial.json` : les clés qui s'appliquent **en direct** et
 celles dites **avancées** ; une ligne qui ne désigne plus aucune clé est refusée. Une clé que le
 schéma de son fichier refuse — retirée du schéma, ou que seul le code lit — n'a pas de champ : la
 génération l'écarte et imprime leur compte, car l'écrire rendrait le profil invalide.
@@ -226,7 +240,7 @@ chacune pour quelle sorte d'image elles valent, sans une liste écrite à la mai
 - **Le profil reste minimal.** Une clé allumée dont la valeur égale son défaut n'est pas écrite ;
   une clé éteinte est retirée avec les objets qu'elle laisse vides ; une clé que le studio ne
   connaît pas est gardée telle quelle. Un fichier ouvert puis réécrit sans geste est le fichier
-  ouvert (`src/domain/materialize.ts`).
+  ouvert (`profile-kit/src/materialize.ts`).
 - **Une valeur est engagée quand on quitte le champ**, pas à chaque frappe : une modification est
   un pas de l'historique. Une valeur que son composant refuse est dite sous le champ et n'est pas
   engagée.
@@ -288,7 +302,7 @@ sorte en lecture seule, et aucune clé qui agit sur des entités (§Une couche i
 
 L'onglet « Couches » de `layers` les range comme la carte les dessine, la plus haute d'abord : par
 `zIndex` décroissant (absent, il vaut 0), et dans l'ordre du registre entre égales
-(`drawOrder`, `domain/layer-files.ts`). Chaque ligne dit son rang, sa nature — données ou image —
+(`drawOrder`, `profile-kit/src/layer-files.ts`). Chaque ligne dit son rang, sa nature — données ou image —
 et les thèmes qui la listent, masquée le cas échéant. Entre deux couches de même rang, la carte ne
 promet rien — la dernière chargée passe dessus — et la vue le signale ; dès qu'une image est
 présente, elle rappelle que les étiquettes et les points d'intérêt restent au-dessus. La vue est en
@@ -297,7 +311,7 @@ lecture seule : une couche se déplace par son `zIndex`, à son onglet Config.
 Les clés qui nomment un attribut proposent, à la frappe, les attributs que l'inspecteur a gardés
 des données importées de la couche — une suggestion, jamais une contrainte : une couche à source
 distante n'en a pas, et toute saisie reste acceptée. Chaque clé reçoit la forme que la carte lit
-pour elle (`src/domain/field-hints.ts`) :
+pour elle (`profile-kit/src/field-hints.ts`) :
 
 | Forme                | Clés                                                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -419,7 +433,7 @@ L'onglet **Données** d'une couche montre la source qu'elle déclare, le plugin 
 demande, et offre deux façons d'en déclarer une. La carte choisit la source d'une couche selon les
 clés présentes, dans un ordre fixe, et la première trouvée l'emporte sans un mot : déclarer une
 source écrit **une** famille et retire toutes les autres, en un seul pas de l'historique
-(`domain/source.ts`, `domain/commands/source.ts`).
+(`profile-kit/src/source.ts`, `profile-kit/src/commands/source.ts`).
 
 ### Un fichier importé
 
@@ -435,7 +449,7 @@ Choisi ou déposé, le fichier est routé par ce que la carte lit (`services/imp
 
 - **Les plafonds se décident avant toute lecture**, sur la taille déclarée par le navigateur :
   `MAX_FILE_BYTES` par fichier et `MAX_PROFILE_BYTES` pour les données du profil
-  (`domain/assets.ts`). Un fichier converti est mesuré de nouveau : le GeoJSON peut peser plus
+  (`profile-kit/src/assets.ts`). Un fichier converti est mesuré de nouveau : le GeoJSON peut peser plus
   que le fichier déposé.
 - Le fichier est écrit sous `layers/<id>/data/`, sous un nom sans accent ni espace, et la couche
   le nomme par `data.directory` et `data.file`. Un FlatGeobuf est nommé depuis la racine du profil,
@@ -451,7 +465,7 @@ Choisi ou déposé, le fichier est routé par ce que la carte lit (`services/imp
 ### L'inspecteur
 
 À l'import d'un GeoJSON, et à l'ouverture d'un profil pour chacune de ses données GeoJSON, le
-studio en lit une fois le contenu (`domain/inspect.ts`) : nombre
+studio en lit une fois le contenu (`profile-kit/src/inspect.ts`) : nombre
 d'entités, emprise, types de géométrie, et pour chaque attribut son type, le nombre d'entités qui
 le portent et ses premières valeurs distinctes. Chaque compte est borné — attributs décrits,
 valeurs gardées, valeurs comptées — et le résumé dit ce qu'il a laissé de côté. Le résumé est gardé
@@ -471,7 +485,7 @@ couche vide que l'application remplit. Une source GeoJSON prend deux complément
 bloc sont créés dans le même pas —, et un flux temps réel (interrogation, SSE ou WebSocket), qui
 demande le plugin `realtime-layer`.
 
-- **Une adresse se juge à la saisie** (`domain/url-policy.ts`) : absolue et en `https:`, ou `wss:`
+- **Une adresse se juge à la saisie** (`profile-kit/src/url-policy.ts`) : absolue et en `https:`, ou `wss:`
   pour le seul flux WebSocket. Tout autre schéma, un identifiant ou un mot de passe dans l'adresse,
   un espace ou un caractère de contrôle la font refuser, à côté du champ.
 - **Une clé dans l'adresse** (`apikey`, `token`…) est acceptée avec un avertissement — elle sera
@@ -542,7 +556,7 @@ dans le formulaire, comme toute autre.
 « Ouvrir… » propose une archive zip ou un profil que sert l'application (l'actif, et ceux de
 `data.availableProfiles`) ; il remplace le brouillon après confirmation s'il a un historique.
 
-Un profil neuf (`domain/draft.ts`, `createEmptyDraft`) part de l'étendue que montre la carte hôte,
+Un profil neuf (`profile-kit/src/draft.ts`, `createEmptyDraft`) part de l'étendue que montre la carte hôte,
 écrite en `map.bounds` (`hostViewExtent` de `adapters/preview.ts`), ou à défaut du monde entier en
 `map.center` et `map.zoom` : le cœur ne crée aucune carte sans étendue, et le schéma de profil
 l'exige.
@@ -552,7 +566,7 @@ l'exige.
   décompressé sont plafonnés avant d'en lire un octet de plus ; une taille déclarée fausse fait
   refuser l'archive entière. Un profil rangé sous un dossier racine (`<id>/profile.json`) est
   accepté.
-- **Seule la structure d'un profil entre** (`domain/profile-tree.ts`) : `profile.json`,
+- **Seule la structure d'un profil entre** (`profile-kit/src/profile-tree.ts`) : `profile.json`,
   `config/core/`, `config/plugins/`, `layers/<id>/` (configuration, `data/`, `styles/`), `icons/`.
   Les fichiers d'accompagnement `.md`, `.txt` et `.qml` sont gardés à l'octet, jamais lus ni
   rendus à l'ouverture, comptés dans les plafonds et ressortis tels quels. Un `.qml` n'est lu que
@@ -575,7 +589,7 @@ l'exige.
 ### Valider
 
 « Valider », dans l'onglet **Validation**, juge le profil tel qu'il sera écrit
-(`services/validate.ts`, `domain/checks.ts`). Chaque constat mène à l'onglet de son fichier, le
+(`profile-kit/src/validate.ts`, `profile-kit/src/checks.ts`). Chaque constat mène à l'onglet de son fichier, le
 focus sur son champ.
 
 - **Erreurs**, qui bloquent la sortie : un fichier non conforme à son schéma de
@@ -596,11 +610,11 @@ Un bloc `vectorTiles` sans `enabled: true` n'est pas une source, comme pour le c
 armées gardent le fichier en repli, et les deux ne comptent que pour une famille. Les identifiants
 admettent le tiret bas (`^[a-z0-9][a-z0-9_-]{0,63}$`).
 
-Les schémas sont compilés au build du studio par AJV, aux mêmes options que `validate:profiles`
-(`tools/validators.mjs`, module virtuel jamais commité), dans un morceau chargé au premier
+Les schémas sont compilés au build de la boîte à outils par AJV, et le studio l'inline, aux mêmes options que `validate:profiles`
+(`profile-kit/tools/validators.mjs`, module virtuel jamais commité), dans un morceau chargé au premier
 « Valider » : les deux jugent avec le même code. Poids : `npm run size:plugins`.
 
-Les erreurs d'AJV ne s'affichent pas telles quelles (`services/schema-findings.ts`) : chacune
+Les erreurs d'AJV ne s'affichent pas telles quelles (`profile-kit/src/schema-findings.ts`) : chacune
 devient une clé de traduction (champ requis, type attendu, valeurs permises, clé inconnue,
 bornes), qui ne garde du validateur que le nom qu'elle cite. Les branches d'un `oneOf` ou d'un
 `anyOf` se replient sur leur cause commune : « déclarer l'un de ces champs : display, edit », ou
@@ -609,7 +623,7 @@ pose le focus sur son champ.
 
 ### Exporter
 
-« Télécharger le zip », dans l'onglet **Export** (`services/compile.ts`, `services/export.ts`),
+« Télécharger le zip », dans l'onglet **Export** (`profile-kit/src/compile.ts`, `profile-kit/src/export.ts`),
 valide, écrit chaque fichier (`Files.*` dérivé des fichiers présents), compile le bundle par
 `@geoleaf/profile-bundle` — le même code que le déploiement — et le nomme par son contenu
 (`profile-bundle.<16 hex>.json`, que `profile.json` nomme), ajoute un `README.md` (plugins requis,

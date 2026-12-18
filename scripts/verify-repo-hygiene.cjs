@@ -175,6 +175,7 @@ const SCRIPTS_ALLOWLIST = new Set([
     "check-doc-config-defaults.cjs", // DOC-CONFIG-DEFAULTS — ratchet, CI + ci-local
     "check-doc-cdn-pins.cjs", // CDN-PINS — pré-vol de `docs:deploy`, hors ci-local (motif dans son en-tête)
     "check-published-docs-parity.cjs", // DOCS-LIVE — dans `release:check`, hors ci-local (motif dans son en-tête)
+    "check-sources-guide-fresh.cjs", // SOURCES-FRESH — dans `release:check`, hors ci-local (motif dans son en-tête)
     "check-dist-integrity.cjs", // DIST-INTEGRITY — 0 duplicate chunks, 0 orphans; CI + ci-local
     "purge-dist.cjs", // preventive side of stacked chunks — wired at the head of `npm run build`
     "check-build-determinism.cjs", // build determinism — costly (2 builds), outside pre-commit
@@ -244,6 +245,10 @@ const SCRIPTS_ALLOWLIST = new Set([
     // capabilities' `configSchema` and the plugins' defaults tables. Its freshness is judged by
     // `check-config-coverage.cjs`, which `ci:local` and `ci.yml` already run.
     "gen-studio-descriptor.cjs",
+    // The MCP server's sources guide, rendered from the package's sources, the studio's presets
+    // and a snapshot of an external list taken at a pinned commit (`--fetch`, editor's gesture).
+    // Its freshness against those inputs is `gen:sources-guide:check`, run by `ci:local`.
+    "gen-sources-guide.cjs",
     // Composes an entry from a capability list, DERIVING the five things a
     // hand-written entry copies (installer const, `FULL` order, import
     // paths, re-exportable facades, dependencies). Not wired in `ci:local`:
@@ -752,6 +757,12 @@ const SCRIPTS_ALLOWLIST = new Set([
     // on it for its criterion: removing it would leave the spec without the
     // measure justifying its threshold.
     "probe-cluster-oracle.mjs",
+    // The only end-to-end witness of the MCP server's local preview: it drives the server through
+    // the SDK's client, opens the URL `show_profile` hands back in a real Chromium, and checks
+    // what no unit suite can — the page boots the shown profile, the opening code leaves the
+    // address bar and opens nothing twice, a hostile label renders as text, `set_style` repaints
+    // in place, and the capture handed to the model is not blank.
+    "probe-mcp-preview.mjs",
     "knip-hints-reporter.mjs", // lib/ — knip reporter for configurationHints, which the `json` reporter does not emit
     // lib/ — THE description of the `globalThis.GeoLeaf` surface, and the
     // walk that measures it. Four readers: the two surface tests, the
@@ -812,6 +823,7 @@ const SCRIPTS_ALLOWLIST = new Set([
     // lib/ — the descriptor's build rules and its schema walker, split from the generator to
     // keep each under the size limit and testable on simulated sources.
     "studio-descriptor-build.cjs",
+    "sources-guide.cjs",
     "studio-descriptor-schema.cjs",
     // Decreasing ratchet on the typing of `scripts/`, `e2e/` and the root
     // configs. These three corpora were covered by NO tsconfig;
@@ -893,11 +905,12 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     // happen to live there.
     "packages/core/tools/sw-precache.mjs",
     "packages/core/tools/sw-precache-cli.mjs",
-    // The studio's build plugin: compiles the profile schemas into the validators the studio
-    // ships, at its build and under its tests (`rollup.config.mjs`, `vitest.config.ts`). A module
-    // of the package's build, not a script that happens to live there.
-    "packages/plugins/studio/tools/validators.mjs",
+    // The profile kit's build plugin: compiles the profile schemas into the validators the kit
+    // and the studio ship, at their builds and under their tests (`rollup.config.mjs`,
+    // `vitest.config.ts`). A module of the package's build, not a script that happens to live there.
+    "packages/libs/profile-kit/tools/validators.mjs",
     "packages/build-config/csp-style-inject.mjs",
+    "packages/build-config/public-types.mjs",
     "packages/build-config/vitest/base.mjs",
     "packages/build-config/vitest/ensure-tsx-node-options.mjs",
     "packages/build-config/vitest/resolve-js-to-ts.mjs",

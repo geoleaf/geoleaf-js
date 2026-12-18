@@ -115,8 +115,9 @@ const SEAMS = [
                 // handing `style` attributes to the parser: the copy carries no SVG code and never
                 // calls it, so there was nothing to carry over either time. Re-pinned again when
                 // its three parses went through the core's Trusted Types door (`trusted-parse.ts`):
-                // the copy parses nothing with `DOMParser`, so again nothing to carry over.
-                hash: "4409d54ab33aa64b9b8491a637f4f8f0c7624956c34a223909d5af3d8da00dce",
+                // the copy parses nothing with `DOMParser`, so again nothing to carry over. Then
+                // when a kept link was held to http(s): the copy keeps no link, nothing to carry.
+                hash: "677cc31d9e3353cf74e4028647e1769168e7562fe512016d49083ad1b420b5b4",
             },
             {
                 pkg: "field-renderer",
@@ -126,9 +127,10 @@ const SEAMS = [
                 // `kernel/security/validators.ts extractDataUrlMimeType`, fixed
                 // identically in the previous batch. The two copies still differ only in
                 // their output (one returns `null`, the other throws), which is the
-                // documented difference.
+                // documented difference. Re-pinned when the type came to be read on the parsed
+                // URL, anchored and case-blind, as `validateUrl` of the core does since.
                 rel: "src/sanitize.ts",
-                hash: "c158d801e921a12505a66f7795a97212c184a619aa8423769d8821eb78b19bfc",
+                hash: "3b459efae4753a7b2735f996af239015b9f6227fc28932bfadce5bee42e28fc4",
             },
         ],
     },

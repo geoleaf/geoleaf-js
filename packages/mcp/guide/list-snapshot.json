@@ -1,0 +1,1330 @@
+{
+  "format": 1,
+  "repo": "https://github.com/sparkgeo/geo-mcp-servers",
+  "sha": "127f18e8958c3c6d928ef56cc09af5ce5ec4e065",
+  "licence": "MIT",
+  "notice": "Copyright (c) 2026 Sparkgeo",
+  "checked": "2026-12-14",
+  "servers": [
+    {
+      "name": "gis-mcp",
+      "url": "https://github.com/mahdin75/gis-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "toolkit",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "gdal-mcp",
+      "url": "https://github.com/JordanGunn/gdal-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "toolkit",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "geoserver-mcp",
+      "url": "https://github.com/mahdin75/geoserver-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "toolkit",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "fastgeoapi MCP server",
+      "url": "https://github.com/geobeyond/fastgeoapi",
+      "access": "open",
+      "deployment": "local",
+      "category": "toolkit",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "MapSmith",
+      "url": "https://github.com/mapsmith-ai/MapSmith",
+      "access": "open",
+      "deployment": "local",
+      "category": "toolkit",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "TerraLab MCP",
+      "url": "https://terra-lab.ai/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "toolkit",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "qgis_mcp",
+      "url": "https://github.com/jjsantos01/qgis_mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "qgis-mcp (nkarasiak)",
+      "url": "https://github.com/nkarasiak/qgis-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "QgisRemoteMCP",
+      "url": "https://github.com/nic01asFr/QgisRemoteMCP",
+      "access": "open",
+      "deployment": "self-hosted",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "QGIS2OllamaMCP",
+      "url": "https://github.com/anitagraser/QGIS2OllamaMCP",
+      "access": "open",
+      "deployment": "self-hosted",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "qgis-mcp-1",
+      "url": "https://github.com/Sir-Adrien-Claudington/qgis-mcp-1",
+      "access": "open",
+      "deployment": "local",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "ArcGISMCP",
+      "url": "https://github.com/GarrickGarcia/ArcGISMCP",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "MCP-ArcGISPro",
+      "url": "https://github.com/geo2004/MCP-ArcGISPro",
+      "access": "paywalled",
+      "deployment": "local",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "MCP-Server-ArcGIS-Pro-AddIn",
+      "url": "https://github.com/nicogis/MCP-Server-ArcGIS-Pro-AddIn",
+      "access": "paywalled",
+      "deployment": "addin",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "esri-mcp",
+      "url": "https://github.com/eKerney/esri-mcp",
+      "access": "commercial",
+      "deployment": "unknown",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "gis-agent-bridges",
+      "url": "https://github.com/YUYU20061107/gis-agent-bridges",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": true,
+      "status": "active"
+    },
+    {
+      "name": "Cesium AI Integrations",
+      "url": "https://github.com/CesiumGS/cesium-ai-integrations",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "ArcGIS Location Services MCP (beta)",
+      "url": "https://developers.arcgis.com/ai-tools/mcp-arcgis-location-services/",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "mapping",
+      "official": true,
+      "experimental": true,
+      "status": "hosted"
+    },
+    {
+      "name": "Mapbox MCP Server",
+      "url": "https://github.com/mapbox/mcp-server",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "MapQuest MCP",
+      "url": "https://developer.mapquest.com/documentation/mcp/",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Google Maps MCP (reference)",
+      "url": "https://github.com/modelcontextprotocol/servers-archived/tree/main/src/google-maps",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": false,
+      "experimental": false,
+      "status": "archived"
+    },
+    {
+      "name": "google-maps-mcp-server",
+      "url": "https://github.com/david-pivonka/google-maps-mcp-server",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "google-maps-places-mcp",
+      "url": "https://github.com/domdomegg/google-maps-places-mcp",
+      "access": "commercial",
+      "deployment": "self-hosted",
+      "category": "mapping",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "mcp-google-map",
+      "url": "https://github.com/cablate/mcp-google-map",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "baidu-maps/mcp",
+      "url": "https://github.com/baidu-maps/mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "foursquare-places-mcp",
+      "url": "https://github.com/foursquare/foursquare-places-mcp",
+      "access": "commercial",
+      "deployment": "unknown",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "CARTO MCP Server",
+      "url": "https://docs.carto.com/carto-for-agents/mcp-server",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Felt MCP Server",
+      "url": "https://felt.com/blog/introducing-felt-mcp-server",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "MapTiler MCP",
+      "url": "https://github.com/pipeworx-io/mcp-maptiler",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "mapping",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Stadia Maps MCP Server",
+      "url": "https://github.com/stadiamaps/stadiamaps-mcp-server-ts",
+      "access": "commercial",
+      "deployment": "unknown",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "GIS Cloud MCP Server",
+      "url": "https://manual.giscloud.com/knowledge-base/gis-cloud-ai-mcp/",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Zephr Places Grounding MCP",
+      "url": "https://zephr.xyz/places-grounding",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Wheremind",
+      "url": "https://wheremind.ai",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "pending"
+    },
+    {
+      "name": "PlaceRoot",
+      "url": "https://github.com/chuofringer/placeroot",
+      "access": "open",
+      "deployment": "local",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "osmmcp",
+      "url": "https://github.com/NERVsystems/osmmcp",
+      "access": "open",
+      "deployment": "unknown",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "open-streetmap-mcp",
+      "url": "https://github.com/jagan-shanmugam/open-streetmap-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "openstreetmap-mcp-server",
+      "url": "https://github.com/cyanheads/openstreetmap-mcp-server",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "OSM-GeoJSON-MCP-Server",
+      "url": "https://github.com/shimizu/OSM-GeoJSON-MCP-Server",
+      "access": "open",
+      "deployment": "unknown",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "mcp-nominatim",
+      "url": "https://github.com/pipeworx-io/mcp-nominatim",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "MCP-Geo",
+      "url": "https://github.com/webcoderz/MCP-Geo",
+      "access": "open",
+      "deployment": "unknown",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "geocode-mcp",
+      "url": "https://github.com/X-McKay/geocode-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "what3words MCP",
+      "url": "https://github.com/pipeworx-io/mcp-what3words",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "valhalla-mcp",
+      "url": "https://github.com/aatakansalar/valhalla-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "routing",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "OSRM MCP",
+      "url": "https://github.com/pipeworx-io/mcp-osrm",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "routing",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "à portée",
+      "url": "https://aportee.ca/dev/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "routing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "planetary-computer-mcp",
+      "url": "https://github.com/isaaccorley/planetary-computer-mcp",
+      "access": "open",
+      "deployment": "unknown",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "stac-mcp",
+      "url": "https://github.com/BnJam/stac-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "copernicus-mcp",
+      "url": "https://github.com/wb1016/copernicus-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "google-earth-engine-mcp",
+      "url": "https://github.com/cameronking4/google-earth-engine-mcp",
+      "access": "commercial",
+      "deployment": "self-hosted",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "Axion-MCP",
+      "url": "https://github.com/Dhenenjay/Axion-MCP",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "unicef-gee-mcp",
+      "url": "https://github.com/tryolabs/unicef-gee-mcp",
+      "access": "commercial",
+      "deployment": "self-hosted",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "earthdata-mcp",
+      "url": "https://github.com/nasa/earthdata-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "NASA-MCP-server",
+      "url": "https://github.com/ProgramComputer/NASA-MCP-server",
+      "access": "open",
+      "deployment": "local",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "SkyFi MCP",
+      "url": "https://github.com/jpwilson/skyfi-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Vexcel MCP",
+      "url": "https://vexceldata.com/platform/vexcel-mcp/",
+      "access": "paywalled",
+      "deployment": "hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Tilebox MCP Server",
+      "url": "https://tilebox.com/docs/ai/onboard-your-agent",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Arraylake MCP Server",
+      "url": "https://docs.earthmover.io/mcp/",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "weather-mcp",
+      "url": "https://github.com/weather-mcp/weather-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "open-meteo-mcp",
+      "url": "https://github.com/cmer81/open-meteo-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "mcp_weather_server",
+      "url": "https://github.com/isdaniel/mcp_weather_server",
+      "access": "open",
+      "deployment": "local",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "weather-mcp (Fahrenheit)",
+      "url": "https://github.com/FahrenheitResearch/weather-mcp",
+      "access": "open",
+      "deployment": "unknown",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "nws-mcp-server",
+      "url": "https://github.com/nitvob/nws-mcp-server",
+      "access": "open",
+      "deployment": "local",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Government of Canada Weather MCP",
+      "url": "https://github.com/SeanLF/weather-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "dynamical.org Weather & Climate Catalog",
+      "url": "https://github.com/dynamical-org/mcp",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "weather",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "postgis-mcp",
+      "url": "https://github.com/receptopalak/postgis-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "database",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Wherobots MCP Server",
+      "url": "https://wherobots.com",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "database",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "mcp-server-ipinfo",
+      "url": "https://github.com/briandconnelly/mcp-server-ipinfo",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "other",
+      "official": false,
+      "experimental": false,
+      "status": "archived"
+    },
+    {
+      "name": "ipgeolocation-io-mcp",
+      "url": "https://github.com/ipgeolocation/ipgeolocation-io-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "other",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "IPinfo MCP Server",
+      "url": "https://mcp.ipinfo.io/",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "other",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "HERE Maps MCP Server",
+      "url": "https://github.com/limingchina/heremaps-mcp-server",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "OpenCage Geocoding MCP",
+      "url": "https://github.com/OpenCageData/opencage-geocoding-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Geoapify MCP Server (community)",
+      "url": "https://github.com/OriShmila/geoapify-mcp-server",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "geocoding",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "Smarty MCP Server",
+      "url": "https://www.smarty.com/docs/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "TomTom Maps MCP Server",
+      "url": "https://github.com/tomtom-international/tomtom-maps-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "TomTom Traffic Analytics MCP",
+      "url": "https://github.com/tomtom-international/tomtom-traffic-analytics-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "ArcGIS Location Services MCP (community)",
+      "url": "https://github.com/lwsinclair/arcgis-location-services-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "mapping",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "Overture Maps MCP Server",
+      "url": "https://github.com/srivinod1/overture-mcp-server",
+      "access": "open",
+      "deployment": "local",
+      "category": "database",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Planet MCP Server (beta)",
+      "url": "https://community.planet.com/product-updates/beta-planet-mcp-server-for-ai-agents-6403",
+      "access": "paywalled",
+      "deployment": "hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": true,
+      "status": "hosted"
+    },
+    {
+      "name": "Microsoft Planetary Computer Pro MCP Tools",
+      "url": "https://techcommunity.microsoft.com/blog/microsoft-planetary-computer-blog/introducing-microsoft-planetary-computer-pro-model-context-protocol-tools-on-vs-/4522346",
+      "access": "paywalled",
+      "deployment": "hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "open-meteo-mcp-server (cyanheads)",
+      "url": "https://github.com/cyanheads/open-meteo-mcp-server",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "OpenAQ MCP Server",
+      "url": "https://github.com/cyanheads/openaq-mcp-server",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "aqicn-mcp",
+      "url": "https://github.com/mattmarcin/aqicn-mcp",
+      "access": "free",
+      "deployment": "local",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "NOAA Marine MCP Server",
+      "url": "https://github.com/cyanheads/noaa-marine-mcp-server",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "NOAA-TidesAndCurrents-MCP",
+      "url": "https://github.com/RyanCardin15/Perigee-Tides",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "weather",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "ADS-B MCP Server",
+      "url": "https://github.com/dirkhh/adsb-mcp-server",
+      "access": "open",
+      "deployment": "local",
+      "category": "tracking",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "Flightradar24 API MCP",
+      "url": "https://github.com/Flightradar24/fr24api-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "tracking",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Vessel Traffic MCP",
+      "url": "https://github.com/tools-mcp/vessel-traffic-mcp",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "tracking",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "MarineTraffic MCP Server",
+      "url": "https://github.com/Cyreslab-AI/marinetraffic-mcp-server",
+      "access": "commercial",
+      "deployment": "local",
+      "category": "tracking",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "SignalK MCP Server",
+      "url": "https://signalk.org/2025/introducing-signalk-mcp-server-ai-powered-marine-data-access/",
+      "access": "open",
+      "deployment": "hosted",
+      "category": "tracking",
+      "official": false,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Regrid MCP Server",
+      "url": "https://regrid.com/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "property",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Landstats Parcel MCP Server",
+      "url": "https://landstats.com/documentation/mcp-server",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "property",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "ATTOM MCP",
+      "url": "https://github.com/pipeworx-io/mcp-attom",
+      "access": "paywalled",
+      "deployment": "local+hosted",
+      "category": "property",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "TimezoneToolkit",
+      "url": "https://github.com/Cicatriiz/timezone-toolkit",
+      "access": "open",
+      "deployment": "local",
+      "category": "other",
+      "official": false,
+      "experimental": false,
+      "status": "stale"
+    },
+    {
+      "name": "GeoLens MCP",
+      "url": "https://github.com/geolens-io/geolens",
+      "access": "open",
+      "deployment": "local",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Scigantic MCP",
+      "url": "https://github.com/Scigantic/scigantic-mcp",
+      "access": "free",
+      "deployment": "local+hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "MAIA MCP",
+      "url": "https://maia-analytics.com/docs/mcp/connect",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "property",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "GeoAI Tools",
+      "url": "https://geoai.tools",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "pending"
+    },
+    {
+      "name": "geonode-mcp",
+      "url": "https://github.com/christianbraun/geonode-mcp",
+      "access": "open",
+      "deployment": "self-hosted",
+      "category": "data_access",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "LGND Developer MCP",
+      "url": "https://github.com/EarthLegend/developer_resources/tree/main/mcp",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": true,
+      "status": "active"
+    },
+    {
+      "name": "LGND Geo",
+      "url": "https://legend.earth/resources/legend-geo",
+      "access": "free",
+      "deployment": "hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Geospatial Power Pack (Kiro)",
+      "url": "https://github.com/aws-samples/sample-geospatial-kiro-power-pack",
+      "access": "open",
+      "deployment": "local",
+      "category": "toolkit",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "mcp-earthscope-fdsn",
+      "url": "https://github.com/pipeworx-io/mcp-earthscope-fdsn",
+      "access": "open",
+      "deployment": "local+hosted",
+      "category": "data_access",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "God's Eye View",
+      "url": "https://github.com/bilawalsidhu/gods-eye-view",
+      "access": "open",
+      "deployment": "local",
+      "category": "tracking",
+      "official": false,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "DC Hub",
+      "url": "https://dchub.cloud/mcp",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Registry of Open Data on AWS MCP (RODA)",
+      "url": "https://github.com/awslabs/mcp/tree/main/src/roda-mcp-server",
+      "access": "open",
+      "deployment": "local",
+      "category": "data_access",
+      "official": true,
+      "experimental": true,
+      "status": "active"
+    },
+    {
+      "name": "Factori MCP",
+      "url": "https://factori.ai/mcp/",
+      "access": "paywalled",
+      "deployment": "hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Geoapify MCP Server (official)",
+      "url": "https://apidocs.geoapify.com/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "GridPin MCP",
+      "url": "https://github.com/gridpin/gridpin/tree/main/mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Geobble",
+      "url": "https://api.geobble.com/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "mapping",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "geoDB (mineral exploration)",
+      "url": "https://geodb.io/connect-ai/",
+      "access": "paywalled",
+      "deployment": "hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Zip-Codes.com ZIP & Postal Code MCP",
+      "url": "https://www.zip-codes.com/api/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "SkyWatch MCP",
+      "url": "https://docs.skywatch.com/docs/mcp/mcp-server/",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "remote_sensing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Fotoshi MCP",
+      "url": "https://fotoshi.com/developer/mcp",
+      "access": "free",
+      "deployment": "hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Pluia (PLU IA) MCP Server",
+      "url": "https://pluia.fr/ia",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "property",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Hydrata MCP Server",
+      "url": "https://github.com/Hydrata/hydrata-mcp-server",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "toolkit",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "No Stairs Please MCP Server",
+      "url": "https://nostairsplease.com/mcp",
+      "access": "free",
+      "deployment": "hosted",
+      "category": "directory",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "OpenMapp MCP",
+      "url": "https://www.openmapp.com",
+      "access": "free",
+      "deployment": "hosted",
+      "category": "directory",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Geobox MCP",
+      "url": "https://geobox.cloud/help#ai",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Columbus",
+      "url": "https://github.com/wiatrek-kevin-s/columbus",
+      "access": "open",
+      "deployment": "local",
+      "category": "desktop_gis",
+      "official": false,
+      "experimental": true,
+      "status": "active"
+    },
+    {
+      "name": "BatchData MCP Server",
+      "url": "https://batchdata.io/mcp-server",
+      "access": "paywalled",
+      "deployment": "hosted",
+      "category": "property",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Climatch",
+      "url": "https://climatch.co/agents",
+      "access": "free",
+      "deployment": "hosted",
+      "category": "weather",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Firecrawl MCP Server",
+      "url": "https://github.com/firecrawl/firecrawl-mcp-server",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "general_tools",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Geloky Geocoding MCP",
+      "url": "https://geloky.com/help-api#mcp",
+      "access": "paywalled",
+      "deployment": "hosted",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "RestoSignals MCP",
+      "url": "https://restosignals.com/docs",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "directory",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "BuddyGeo MCP",
+      "url": "https://github.com/BuddyGeo/buddygeo-mcp",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "Mapricot MCP Server",
+      "url": "https://mapricot.com/docs/mcp/",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "geocoding",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Isotach",
+      "url": "https://docs.isotach.ai/mcp",
+      "access": "free",
+      "deployment": "hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Propheus Digital Atlas",
+      "url": "https://propheus.com/digital-atlas/mcp",
+      "access": "commercial",
+      "deployment": "hosted",
+      "category": "data_access",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "Trieste Datum",
+      "url": "https://triestedatum.org",
+      "access": "free",
+      "deployment": "hosted",
+      "category": "routing",
+      "official": true,
+      "experimental": false,
+      "status": "hosted"
+    },
+    {
+      "name": "IP2Location.io MCP Server",
+      "url": "https://github.com/ip2location/mcp-ip2location-io",
+      "access": "commercial",
+      "deployment": "local+hosted",
+      "category": "other",
+      "official": true,
+      "experimental": false,
+      "status": "active"
+    },
+    {
+      "name": "eo-mcp",
+      "url": "https://github.com/eo-mcp/eo-mcp",
+      "access": "open",
+      "deployment": "local",
+      "category": "remote_sensing",
+      "official": false,
+      "experimental": true,
+      "status": "active"
+    },
+    {
+      "name": "Humboldt GeoAI MCP",
+      "url": "https://github.com/sounny/humboldtgeoai",
+      "access": "open",
+      "deployment": "local",
+      "category": "toolkit",
+      "official": false,
+      "experimental": true,
+      "status": "active"
+    }
+  ]
+}

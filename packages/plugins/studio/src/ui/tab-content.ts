@@ -15,15 +15,22 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { DraftFile } from "../domain/draft.js";
-import type { LayerRank } from "../domain/layer-files.js";
-import type { JsonValue } from "../domain/json.js";
-import { keyState } from "../domain/materialize.js";
-import { LAYERS_DIR, PROFILE_FILE } from "../domain/paths.js";
-import type { Extent } from "../domain/start-view.js";
+import {
+    type Descriptor,
+    type DraftFile,
+    entryFor,
+    type Extent,
+    FEATURE_POINTERS,
+    fieldSuggestions,
+    type JsonValue,
+    keyState,
+    type LayerRank,
+    LAYERS_DIR,
+    type Param,
+    PROFILE_FILE,
+    whenHolds,
+} from "@geoleaf/profile-kit";
 import { ADD_TAB, OVERVIEW_TAB, type TabNode } from "../domain/tree.js";
-import { FEATURE_POINTERS } from "../domain/source.js";
-import { type Descriptor, entryFor, type Param, whenHolds } from "../services/descriptor.js";
 
 import { renderDataTab, renderIconsTab, type DataTabView, type IconsTabView } from "./data-tab.js";
 import type { SourceAction } from "./source-form.js";
@@ -43,7 +50,6 @@ import { type PreviewBarView, renderPreviewBar } from "./preview-bar.js";
 import { renderStyleSet, type StyleSetIntents, type StyleSetView } from "./styles-tab.js";
 import { actionButton, textEl as text } from "./dom.js";
 import { type FilterState } from "./param-filters.js";
-import { fieldSuggestions } from "../domain/field-hints.js";
 import { renderFileForm } from "./param-form.js";
 import { labelText } from "./tabs.js";
 import {

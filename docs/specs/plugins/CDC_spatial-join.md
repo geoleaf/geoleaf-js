@@ -4,8 +4,8 @@ title: spatial-join — les points d'une couche comptés et agrégés par polygo
 plugin_id: spatial-join
 package: "@geoleaf-plugins/spatial-join"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: e176bbc5a
-date: 11 décembre 2026
+verifie_contre: be248219c
+date: 18 décembre 2026
 ---
 
 # spatial-join — les points d'une couche comptés et agrégés par polygone d'une autre
@@ -126,8 +126,12 @@ Le module `spatial-join-api.ts` tient l'ordonnancement.
 - **Ensuite**, sur `document` : `geoleaf:layer:added` (une couche construite, ou reconstruite par un
   thème) et `geoleaf:layer:updated` (le magasin d'une couche écrit). Toute écriture de l'une des
   deux couches redemande la jointure.
-- **Une rafale donne un passage**, `debounceMs` après la dernière écriture ; les passages d'une même
-  jointure ne se chevauchent jamais, le suivant attend le courant.
+- **Une rafale donne un passage**, `debounceMs` après la dernière écriture ; les passages qui écrivent
+  la même couche de polygones ne se chevauchent jamais, le suivant attend le courant. Deux jointures
+  qui comptent des points différents dans les mêmes polygones lisent ainsi chacune l'écriture de
+  l'autre.
+- **Un passage en cours à l'arrêt du greffon n'écrit plus rien** : il se sait périmé, et ne touche
+  pas l'application suivante.
 
 > ⚠️ **Écart au CDC de vision.** Il prévoyait `geoleaf:geojson:layers-loaded`. Cet événement part
 > sur le bus de la carte, pas sur `document`, et ne dit rien d'une couche reconstruite par un thème.
@@ -205,7 +209,9 @@ schéma de profil nomme ce bloc, ouvert (`profiles/schemas/profile.schema.json`)
 
 **Refusée, jamais écartée en silence.** Sont refusées : une jointure sans `id`, ou dont l'`id` est
 déjà pris ; `points` ou `contours` absents, ou la même couche ; aucun agrégat ; un `op` inconnu ; un
-`sum` ou un `mean` sans `field` ; un même champ `as` écrit deux fois ; une chaîne. Le refus part en
+`sum` ou un `mean` sans `field` ; un même champ `as` écrit deux fois ; un `as` qui n'est pas un
+identifiant (`^[A-Za-z_][A-Za-z0-9_]*$`, sans espace ni accent), ou qui nomme `prototype` ou un membre
+de `Object.prototype` (`__proto__`, `constructor`, `toString`…) ; une chaîne. Le refus part en
 avertissement de console et en rapport `refused`, avec son motif.
 
 > ⚠️ **Écart au CDC de vision : bloc ouvert, pas de refus du champ d'une jointure attributaire.**

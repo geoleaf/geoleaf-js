@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { hostViewExtent } from "../adapters/preview.js";
-import { createEmptyDraft } from "../domain/draft.js";
+import { createEmptyDraft } from "@geoleaf/profile-kit";
 
 const hostWithView = (getBounds: () => unknown): void =>
     void vi.stubGlobal("GeoLeaf", { Core: { getMap: () => ({ getBounds }) } });

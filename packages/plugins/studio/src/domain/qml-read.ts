@@ -18,7 +18,7 @@
  * the browser: the XML parser is handed in.
  */
 
-import { isUnsafeKey } from "./json.js";
+import { isUnsafeKey } from "@geoleaf/profile-kit";
 
 /** Characters read at most — the style files of the profiles weigh a few tens of kilobytes. */
 export const MAX_QML_CHARS = 2 * 1024 * 1024;

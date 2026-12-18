@@ -57,6 +57,8 @@
  *            and would not say WHICH one is missing.
  *   ESM-01   **No bare specifier** in an `import … from`, `export … from`,
  *            `import "x"` or `import("x")` — outside the perimeter's allowlist.
+ *            A Node server (`geoleaf.kind: "server"`) also resolves its `node:` builtins
+ *            and its declared dependencies: those pass, an undeclared one still fails.
  *
  * ## Why a scanner, and not a grep
  *
@@ -227,8 +229,21 @@ function neutralise(text) {
             continue;
         }
 
+        // Template literal — its `${…}` holds code, which may hold strings and templates of its
+        // own: the minifier writes `${[`# ${t(x)}`, ""].join("\n")}`. Read flat, the first
+        // nested backtick closed the template, and the scanner read the rest of the file with its
+        // quotes out of step — a plain string such as `"file-import"` then reads as an import.
+        // The whole template is masked; its expressions never carry a static import.
+        if (c === "`") {
+            const end = templateEnd(text, i);
+            strings.set(i, text.slice(i + 1, end - 1));
+            masked += "`" + text.slice(i + 1, end - 1).replace(/[^\n]/g, "x") + "`";
+            i = end;
+            continue;
+        }
+
         // String — it carries false positive #2.
-        if (c === '"' || c === "'" || c === "`") {
+        if (c === '"' || c === "'") {
             const quote = c;
             const openedAt = i;
             let value = "";
@@ -258,6 +273,59 @@ function neutralise(text) {
     }
 
     return { masked, strings };
+}
+
+/**
+ * Where a template literal ends: the index just past its closing backtick.
+ *
+ * Inside `${…}`, braces are counted and strings, comments and nested templates are skipped, so
+ * a backtick or a brace they contain neither closes the template nor the expression.
+ *
+ * @param {string} text The source.
+ * @param {number} start The index of the opening backtick.
+ * @returns {number} The index after the closing backtick, or the text's length when unclosed.
+ */
+function templateEnd(text, start) {
+    const n = text.length;
+    let i = start + 1;
+    while (i < n) {
+        const c = text[i];
+        if (c === "\\") i += 2;
+        else if (c === "`") return i + 1;
+        else if (c === "$" && text[i + 1] === "{") i = expressionEnd(text, i + 2);
+        else i++;
+    }
+    return n;
+}
+
+/** The index just past the `}` that closes a template expression whose body starts at `start`. */
+function expressionEnd(text, start) {
+    const n = text.length;
+    let depth = 1;
+    let i = start;
+    while (i < n) {
+        const c = text[i];
+        if (c === "`") {
+            i = templateEnd(text, i);
+        } else if (c === '"' || c === "'") {
+            i++;
+            while (i < n && text[i] !== c) i += text[i] === "\\" ? 2 : 1;
+            i++;
+        } else if (c === "/" && text[i + 1] === "*") {
+            const close = text.indexOf("*/", i + 2);
+            i = close < 0 ? n : close + 2;
+        } else if (c === "{") {
+            depth++;
+            i++;
+        } else if (c === "}") {
+            depth--;
+            i++;
+            if (depth === 0) return i;
+        } else {
+            i++;
+        }
+    }
+    return n;
 }
 
 /**
@@ -327,9 +395,11 @@ function isBare(spec) {
  * @param {string} label Readable name of the perimeter.
  * @param {string} distDir Absolute path of the `dist/`.
  * @param {Set<string>} allow Tolerated bare specifiers — the perimeter's `peerDependencies`.
+ * @param {(spec: string) => boolean} [resolvedByNode] For a Node server only: the specifiers Node
+ *   resolves itself — see {@link nodeResolves}.
  * @returns {{label: string, scanned: number, allow: string[], violations: object[]}}
  */
-function analyse(label, distDir, allow) {
+function analyse(label, distDir, allow, resolvedByNode = () => false) {
     const violations = [];
     let scanned = 0;
 
@@ -343,7 +413,7 @@ function analyse(label, distDir, allow) {
             if (!e.name.endsWith(".js")) continue;
             scanned++;
             for (const { spec, line } of specifiers(fs.readFileSync(q, "utf8"))) {
-                if (!isBare(spec) || allow.has(spec)) continue;
+                if (!isBare(spec) || allow.has(spec) || resolvedByNode(spec)) continue;
                 violations.push({ file: path.relative(ROOT, q), line, spec });
             }
         }
@@ -365,6 +435,30 @@ for (const p of packages.all()) {
     for (const k of Object.keys(p.manifest.peerDependencies || {})) unionPeers.add(k);
 }
 
+/**
+ * What Node resolves for a package of kind `server`, and a browser never sees: a `node:` builtin,
+ * or a package — or a subpath of one — the server DECLARES in `dependencies` or
+ * `peerDependencies`. Anything else still fails: an undeclared import breaks the installed
+ * server exactly as a bare specifier breaks a page.
+ *
+ * @param {object} p An entry of `packages.all()`.
+ * @returns {(spec: string) => boolean}
+ */
+function nodeResolves(p) {
+    const declared = Object.keys({ ...p.manifest.dependencies, ...p.manifest.peerDependencies });
+    return (spec) =>
+        spec.startsWith("node:") || declared.some((d) => spec === d || spec.startsWith(`${d}/`));
+}
+
+packages.assertKindsHandled("verify-esm-purity", [
+    "core",
+    "plugin",
+    "lib",
+    "app",
+    "tooling",
+    "server",
+]);
+
 /** Packages declaring a `build` whose `dist/` contains no `.js`. */
 const notBuilt = [];
 
@@ -377,7 +471,13 @@ for (const p of packages.all()) {
         continue;
     }
 
-    const r = analyse(p.name, dist, new Set(Object.keys(p.manifest.peerDependencies || {})));
+    const peers = new Set(Object.keys(p.manifest.peerDependencies || {}));
+    const r = analyse(
+        p.name,
+        dist,
+        peers,
+        packages.kind(p) === "server" ? nodeResolves(p) : undefined
+    );
     if (declaresBuild && r.scanned === 0) notBuilt.push(`${p.name} — dist/ sans aucun .js`);
     results.push(r);
 }

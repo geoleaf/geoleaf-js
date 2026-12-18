@@ -12,7 +12,7 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { IdentifierProblem, NewLayer } from "../domain/commands/structure.js";
+import type { IdentifierProblem, NewLayer } from "@geoleaf/profile-kit";
 
 import "../css/geoleaf-studio-layers.css";
 

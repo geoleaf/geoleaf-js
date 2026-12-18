@@ -387,6 +387,41 @@ const CLASS_D = [
     "packages/libs/field-renderer/src/types/field-media.ts::_createObjectUrl",
     "packages/libs/field-renderer/src/types/field-media.ts::_openLightbox",
     "packages/libs/field-renderer/src/types/field-media.ts::_safeImageSrc",
+    // The MCP server's own seams, tested where they decide: the address filter and the resolver
+    // that refuses an internal address, the local HTTP guard, the policy reader, the bounds. Each
+    // has one production caller in its file and is pinned by its suite; the tools' bodies are
+    // tested apart from the protocol, which `server.test.ts` covers through a real client.
+    "packages/mcp/src/data/data-table.ts::MAX_CELLS",
+    "packages/mcp/src/data/data-table.ts::MAX_COLUMNS",
+    "packages/mcp/src/data/data-table.ts::MAX_ROWS",
+    "packages/mcp/src/local-http.ts::LocalHttpEndpoint",
+    "packages/mcp/src/local-http.ts::guardLocalRequest",
+    "packages/mcp/src/net/guarded-fetch.ts::Exchange",
+    "packages/mcp/src/net/guarded-fetch.ts::FetchRequest",
+    "packages/mcp/src/net/guarded-fetch.ts::MAX_REDIRECTS",
+    "packages/mcp/src/net/guarded-fetch.ts::isInternalAddress",
+    "packages/mcp/src/net/guarded-fetch.ts::publicOnlyLookup",
+    "packages/mcp/src/net/sniff.ts::MAX_TEXT",
+    "packages/mcp/src/net/sniff.ts::safeText",
+    "packages/mcp/src/profile-root.ts::profileDir",
+    "packages/mcp/src/profile-root.ts::writeProfileFile",
+    "packages/mcp/src/resources.ts::DOCUMENTS",
+    "packages/mcp/src/resources.ts::sectionsOf",
+    "packages/mcp/src/server.ts::MAX_RESULT_BYTES",
+    "packages/mcp/src/server.ts::SERVER_INSTRUCTIONS",
+    "packages/mcp/src/server.ts::toCallResult",
+    "packages/mcp/src/tools/add-join.ts::addJoin",
+    "packages/mcp/src/tools/add-layer.ts::addLayerTo",
+    "packages/mcp/src/tools/boot-checks.ts::connectSources",
+    "packages/mcp/src/tools/boot-checks.ts::cspAllows",
+    "packages/mcp/src/tools/boot-checks.ts::metaPolicy",
+    "packages/mcp/src/tools/describe-params.ts::MAX_KEYS",
+    "packages/mcp/src/tools/diagnose-boot.ts::diagnoseBoot",
+    "packages/mcp/src/tools/export-profile.ts::exportProfile",
+    "packages/mcp/src/tools/inspect-source.ts::inspectSource",
+    "packages/mcp/src/tools/prepare-data.ts::prepareData",
+    "packages/mcp/src/tools/show-profile.ts::showProfile",
+    "packages/mcp/src/tools/validate-profile.ts::validateProfile",
     // The studio's closed list of the form components it registers, exported for the guard that
     // holds it equal to every widget the descriptor generator emits: a widget added to the
     // generator and forgotten here would fall back to a text field, and nothing would say so.
@@ -449,7 +484,19 @@ const CLASS_C = [
     "packages/plugins/spatial-join/src/entry.ts::SpatialJoinApi",
     "packages/plugins/studio/src/entry.ts::StudioApi",
     "packages/plugins/table/src/entry.ts::TableApi",
-    "packages/plugins/websocket/src/entry.ts::WsApi",
+    "packages/plugins/websocket/src/entry.ts::WsApi", // The return type of `startServer`, the server's one public function: a consumer reads its
+    // `url` and calls `close` without naming it.
+    "packages/mcp/src/index.ts::RunningServer",
+    "packages/mcp/src/local-http.ts::LocalHttpOptions",
+    "packages/mcp/src/preview/access.ts::OpenedSession",
+    // The preview's contracts, named by the signatures that take or return them: the link a
+    // carrier attaches to the channel, what the server reads, what a show and a page diagnosis
+    // report, why a page message is refused. Their callers pass or read them without naming them.
+    "packages/mcp/src/preview/channel.ts::PageLink",
+    "packages/mcp/src/preview/messages.ts::MessageRefusal",
+    "packages/mcp/src/preview/page-diagnosis.ts::PageDiagnosis",
+    "packages/mcp/src/preview/preview-server.ts::PreviewDeps",
+    "packages/mcp/src/preview/preview.ts::ShowOutcome",
 ];
 
 /**

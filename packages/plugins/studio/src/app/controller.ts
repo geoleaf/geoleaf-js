@@ -12,39 +12,49 @@
 
 import { announce, Log, tLabel } from "@geoleaf/host-runtime";
 
-import type { Command } from "../domain/commands/command.js";
-import { setValue, switchOff } from "../domain/commands/override.js";
 import {
     addLayer,
     addModule,
+    addStyle,
+    type AssetStore,
     checkNewLayerId,
     checkNewModuleId,
-    removeLayer,
-    removeModule,
-} from "../domain/commands/structure.js";
-import { ICONS_DIR } from "../domain/assets.js";
-import { layerAssets, removeLayerData, removeSprite } from "../domain/commands/source.js";
-import { layerIds, type ProfileDraft } from "../domain/draft.js";
-import { materialize } from "../domain/materialize.js";
-import { drawOrder, themeIds, themeStyles } from "../domain/layer-files.js";
-import { PROFILE_FILE, layerConfigPath } from "../domain/paths.js";
-import { type Extent, dataExtents, startMissesData, startOn } from "../domain/start-view.js";
-import {
-    execute,
-    modifiedPaths,
-    redo,
-    type Session,
-    startSession,
-    undo,
-} from "../domain/session.js";
-import {
-    addStyle,
     checkNewStyleId,
+    type Command,
+    dataExtents,
+    type Descriptor,
+    drawOrder,
+    execute,
+    type Extent,
+    ICONS_DIR,
+    layerAssets,
+    layerConfigPath,
+    layerFieldNames,
+    layerIds,
     layerStyles,
+    loadDescriptor,
+    materialize,
+    modifiedPaths,
+    PROFILE_FILE,
+    type ProfileDraft,
+    redo,
+    removeLayer,
+    removeLayerData,
+    removeModule,
+    removeSprite,
     removeStyle,
+    type Session,
     setDefaultStyle,
     setThemeStyle,
-} from "../domain/commands/style-set.js";
+    setValue,
+    startMissesData,
+    startOn,
+    startSession,
+    switchOff,
+    themeIds,
+    themeStyles,
+    undo,
+} from "@geoleaf/profile-kit";
 import {
     childrenOf,
     EXPORT_TAB,
@@ -56,7 +66,6 @@ import {
 } from "../domain/tree.js";
 import { createOutputActions, type OutputActions } from "./output-actions.js";
 import { BASEMAP_ROUTE, createDataActions, type DataActions } from "./data-actions.js";
-import { layerFieldNames } from "../domain/field-hints.js";
 import { createPreviewActions, type PreviewActions, previewRoute } from "./preview-actions.js";
 import {
     assistRoute,
@@ -65,10 +74,9 @@ import {
     styleAssistView,
 } from "./style-actions.js";
 import { type QmlActions, createQmlActions, layerQmlFiles, qmlRoute } from "./qml-actions.js";
-import { type Descriptor, loadDescriptor } from "../services/descriptor.js";
 import { canConvert } from "../adapters/files.js";
 import type { Notice } from "../services/import.js";
-import type { AssetStore, Autosave } from "../services/persistence.js";
+import type { Autosave } from "../services/persistence.js";
 import type { BasemapWizardView } from "../ui/basemap-wizard.js";
 import type { DataTabView, IconsTabView, ImportReport } from "../ui/data-tab.js";
 import { type FilterState, initialFilters } from "../ui/param-filters.js";

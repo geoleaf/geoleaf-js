@@ -86,6 +86,9 @@ const CASES: ReadonlyArray<[string, boolean, string]> = [
     ["docs/recette/README.md", true, "index des recettes"],
     ["docs/recette/outils/cellules.mjs", true, "outillage de recette, profond"],
     ["docs/recetteur.md", false, "préfixe de nom, pas le répertoire"],
+    ["docs/reference/menage-disque.md", true, "registre du ménage disque, ancré"],
+    ["docs/reference/ARCHITECTURE.md", false, "voisin public du registre"],
+    ["packages/core/docs/reference/menage-disque.md", false, "même nom, autre lieu : ancré"],
     ["docs/reference/recette.md", false, "un document public qui parle de recette"],
     ["README.md", false, "vitrine"],
     ["docs/specs/CDC_kernel.md", false, "doc publique"],
@@ -108,7 +111,8 @@ function plausibleLot(): string[] {
         ".claude/commands/x.md",
         ".github/copilot-instructions.md",
         "STATUS.md",
-        "docs/recette/plan-recette.md"
+        "docs/recette/plan-recette.md",
+        "docs/reference/menage-disque.md"
     );
     return files;
 }

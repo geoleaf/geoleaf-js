@@ -5,3 +5,7 @@
 # script. Read from scripts/lib/dev-backend.cjs since e7a4c6bce.
 a6d089e9f67d94b94a7059ed6195c792637db192:docs/recette/studio-finale/scripts/_studio.mjs:geoleaf-dev-backend-host:6
 a6d089e9f67d94b94a7059ed6195c792637db192:docs/recette/studio-finale/scripts/_studio.mjs:geoleaf-dev-backend-host:25
+#
+# 2d1cae30e (MCP hardening, 18/12/2026): the bearer token of the HTTP transport's tests, a fixed
+# test value written as a literal. Built at run time since, so no later commit carries one.
+2d1cae30e1ee59a3f5565d69dbe3be08e7654cef:packages/mcp/src/__tests__/local-http.test.ts:generic-api-key:11

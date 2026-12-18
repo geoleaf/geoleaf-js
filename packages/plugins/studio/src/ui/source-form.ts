@@ -14,12 +14,17 @@
 
 import { createEl } from "@geoleaf/host-runtime";
 
-import type { RealtimeDecl } from "../domain/commands/source.js";
-import type { JsonObject } from "../domain/json.js";
-import { isIdentifier } from "../domain/paths.js";
-import { type JsonObject as Json, isJsonObject } from "../domain/json.js";
-import { type SourceDecl, readsGeoJson, sourceKindOf } from "../domain/source.js";
-import { checkUrl } from "../domain/url-policy.js";
+import {
+    checkUrl,
+    isIdentifier,
+    isJsonObject,
+    type JsonObject,
+    type JsonObject as Json,
+    readsGeoJson,
+    type RealtimeDecl,
+    type SourceDecl,
+    sourceKindOf,
+} from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
 
 import type { ImportReport } from "./data-tab.js";

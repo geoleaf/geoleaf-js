@@ -13,7 +13,7 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { Param } from "../services/descriptor.js";
+import type { Param } from "@geoleaf/profile-kit";
 
 import { textEl } from "./dom.js";
 import { isDeprecated } from "./param-field.js";

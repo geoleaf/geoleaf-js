@@ -47,8 +47,11 @@ export function validateUrl(url: string): string {
         throw new Error(`Protocol "${parsed.protocol}" not allowed`);
     }
     if (parsed.protocol === "data:") {
-        const [dataPrefix = ""] = url.split(",");
-        const mime = dataPrefix.match(/data:([^;,]+)/)?.[1];
+        // The parsed form, anchored and case-blind: the parser lower-cases the scheme and drops
+        // the tabs a browser ignores, so the type checked is the type it runs — never a `data:`
+        // further along (`DATA:text/html;data:image/png,…` is an HTML document).
+        const [dataPrefix = ""] = parsed.href.split(",");
+        const mime = dataPrefix.match(/^data:([^;,]+)/i)?.[1];
         if (mime === undefined || !_ALLOWED_DATA_MIME.includes(mime)) {
             throw new Error(
                 `data: URL type not allowed. Allowed: ${_ALLOWED_DATA_MIME.join(", ")}`

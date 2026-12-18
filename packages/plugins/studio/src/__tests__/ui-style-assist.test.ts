@@ -2,20 +2,25 @@
  * @geoleaf-plugins/studio — the assistants of a style tab
  * © 2026 Mattieu Pottier — MIT License
  */
-import type { FieldSummary } from "../domain/inspect.js";
+import {
+    addLayer,
+    type AssetStore,
+    createEmptyDraft,
+    createFile,
+    type DataAsset,
+    type FieldSummary,
+    type JsonObject,
+    loadDescriptor,
+    materialize,
+    type ProfileDraft,
+    summarize,
+} from "@geoleaf/profile-kit";
 import { renderStyleAssist } from "../ui/style-assist.js";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { clearPreviews } from "../adapters/preview.js";
 import { createController } from "../app/controller.js";
-import type { DataAsset } from "../domain/assets.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft, createFile, type ProfileDraft } from "../domain/draft.js";
-import { summarize } from "../domain/inspect.js";
-import type { JsonObject } from "../domain/json.js";
-import { materialize } from "../domain/materialize.js";
-import { loadDescriptor } from "../services/descriptor.js";
-import { type AssetStore, createMemoryAssetStore } from "../services/persistence.js";
+import { createMemoryAssetStore } from "../services/persistence.js";
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell, type ShellParts } from "../ui/shell.js";
 

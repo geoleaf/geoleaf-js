@@ -19,14 +19,18 @@ import { GeoJSONShared } from "../../kernel/geojson/index.js";
 import { resolveRasterLayerSpec } from "../../kernel/basemaps/index.js";
 import { getLog } from "../../utils/general/di-accessors.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { layerCredit } from "../../utils/general/layer-credit.js";
 import { addOpacitySlider } from "./opacity-control.js";
 import { whenStyleReady, type StyleReadyMap } from "../../utils/general/style-ready.js";
 import type { IMapAdapter } from "../../contracts/map-adapter.contract.js";
 import type { RasterSourceConfig } from "../../contracts/raster-layer.contract.js";
 import type { GeoJSONLayerEntry, GeoJSONLayerDef } from "../../kernel/geojson/core-types.js";
 
-/** What the loader hands over: a layer definition that may carry `data.raster`. */
-type RasterLayerDef = GeoJSONLayerDef & { zIndex?: unknown; data?: { raster?: unknown } };
+/** What the loader hands over: a layer definition that may carry `data.raster`, and its credit. */
+type RasterLayerDef = GeoJSONLayerDef & {
+    zIndex?: unknown;
+    data?: { raster?: unknown; attribution?: unknown; licence?: unknown };
+};
 
 /** The geometry vocabulary a raster layer's state entry carries. */
 export const RASTER_GEOMETRY = "raster";
@@ -94,7 +98,8 @@ const RasterLayer = {
      *
      * @param layerId - Layer id.
      * @param layerLabel - Display label.
-     * @param def - The layer definition, carrying `data.raster`.
+     * @param def - The layer definition, carrying `data.raster`, and its credit (`data.attribution`
+     *   or `data.raster.attribution`, then `data.licence`) shown in the map's attribution.
      * @returns The layer metadata the loader returns for any layer; `featureCount` is 0.
      * @throws When the map adapter cannot draw a raster layer, or the source does not resolve —
      *   the loader reports it as this layer's failure, and the other layers load.
@@ -112,12 +117,16 @@ const RasterLayer = {
             throw new Error("[GeoLeaf.RasterLayer] The map adapter draws no raster layer.");
         }
         const zIndex = typeof def.zIndex === "number" ? def.zIndex : 0;
-        const spec = await resolveRasterLayerSpec(cfg, zIndex);
-        if (!spec) {
+        const resolved = await resolveRasterLayerSpec(cfg, zIndex);
+        if (!resolved) {
             throw new Error(
                 `[GeoLeaf.RasterLayer] Layer "${layerId}": its raster source does not resolve.`
             );
         }
+        // The credit every data layer shows: `data.raster.attribution` stands for
+        // `data.attribution`, and `data.licence` follows either.
+        const credit = layerCredit(def.data, resolved.attribution);
+        const spec = { ...resolved, ...(credit !== "" && { attribution: credit }) };
 
         // The map's style first: at boot MapLibre throws on `addSource` while it loads.
         const styleMap = adapter.getNativeMap?.() as StyleReadyMap | null | undefined;

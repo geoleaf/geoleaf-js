@@ -27,10 +27,9 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import type { JsonObject, JsonValue } from "../domain/json.js";
+import { type JsonObject, type JsonValue, loadValidators } from "@geoleaf/profile-kit";
 import { readQml } from "../domain/qml-read.js";
 import { convertQml } from "../domain/qml-style.js";
-import { loadValidators } from "../services/validate.js";
 
 // The test environment serves modules over http, so the repository is found from the working
 // directory: the package's own when run alone, the root's when run by the workspace.

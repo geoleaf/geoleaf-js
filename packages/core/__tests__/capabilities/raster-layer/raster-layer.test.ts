@@ -71,6 +71,31 @@ describe("RasterLayer.loadRasterLayer", () => {
         expect(RasterLayer.getOpacity("risk")).toBe(0.6);
     });
 
+    it("draws the layer's credit: data.attribution, or the raster's own, then data.licence", async () => {
+        const addRasterLayer = vi.fn(() => ["gl-risk-raster"]);
+        mountAdapter({ addRasterLayer, getNativeMap: () => null });
+        const credit = () => (addRasterLayer.mock.calls.at(-1) as unknown[])[1];
+
+        await RasterLayer.loadRasterLayer("risk", "Risk", {
+            ...XYZ_DEF,
+            data: { ...XYZ_DEF.data, attribution: "© Géorisques", licence: "Licence Ouverte 2.0" },
+        });
+        expect(credit()).toMatchObject({ attribution: "© Géorisques · Licence Ouverte 2.0" });
+
+        await RasterLayer.loadRasterLayer("risk", "Risk", {
+            ...XYZ_DEF,
+            data: {
+                raster: { ...XYZ_DEF.data.raster, attribution: "© WMS" },
+                attribution: "© ignored",
+                licence: "CC BY 4.0",
+            },
+        });
+        expect(credit()).toMatchObject({ attribution: "© WMS · CC BY 4.0" });
+
+        await RasterLayer.loadRasterLayer("risk", "Risk", XYZ_DEF);
+        expect(credit()).not.toHaveProperty("attribution");
+    });
+
     it("refuses, without drawing, a source that does not resolve", async () => {
         const addRasterLayer = vi.fn(() => []);
         mountAdapter({ addRasterLayer, getNativeMap: () => null });

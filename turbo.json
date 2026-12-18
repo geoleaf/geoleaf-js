@@ -92,23 +92,53 @@
                 "$TURBO_ROOT$/scripts/lib/packages.cjs"
             ]
         },
-        // Le studio compile les schémas de profil en validateurs à SON build
+        // La boîte à outils de profils compile les schémas de profil en validateurs
         // (`tools/validators.mjs`, module virtuel jamais commité) : les schémas et le plugin de
-        // build sont des entrées, sinon une retouche de schéma laisse le studio en cache HIT avec
-        // les validateurs d'avant. Les tâches `test*` dépendent de `build` du même paquet : son
-        // empreinte entre dans la leur, aucune surcharge de test n'est nécessaire.
-        "@geoleaf-plugins/studio#build": {
+        // build sont des entrées, sinon une retouche de schéma laisse les validateurs d'avant en
+        // cache HIT. Le studio l'inline depuis ses sources et la lie par `^build` : l'empreinte
+        // de ce build entre dans la sienne. Les tâches `test*` dépendent de `build` du même
+        // paquet : aucune surcharge de test n'est nécessaire.
+        "@geoleaf/profile-kit#build": {
             "dependsOn": ["^build"],
             "outputs": ["dist/**"],
             "inputs": [
                 "src/**",
                 "tools/**",
                 "rollup.config.mjs",
-                "$TURBO_ROOT$/postcss.config.mjs",
                 "package.json",
                 "tsconfig.json",
                 "$TURBO_ROOT$/packages/build-config/**",
                 "$TURBO_ROOT$/profiles/schemas/**"
+            ]
+        },
+        // Le serveur MCP copie dans `dist/resources/` le guide des configurations et la
+        // référence du schéma (`docs/reference/`, racine) et ses propres règles (`docs/` du
+        // paquet) : sans ces entrées, une retouche du guide laissait le serveur servir l'ancien en
+        // cache HIT.
+        "@geoleaf/mcp#build": {
+            "dependsOn": ["^build"],
+            "outputs": ["dist/**"],
+            "inputs": [
+                "src/**",
+                "docs/**",
+                "rollup.config.mjs",
+                "package.json",
+                "tsconfig.json",
+                "$TURBO_ROOT$/packages/build-config/**",
+                "$TURBO_ROOT$/docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md",
+                "$TURBO_ROOT$/docs/reference/PROFILE_SCHEMA_REFERENCE.md"
+            ]
+        },
+        "@geoleaf-plugins/studio#build": {
+            "dependsOn": ["^build"],
+            "outputs": ["dist/**"],
+            "inputs": [
+                "src/**",
+                "rollup.config.mjs",
+                "$TURBO_ROOT$/postcss.config.mjs",
+                "package.json",
+                "tsconfig.json",
+                "$TURBO_ROOT$/packages/build-config/**"
             ]
         },
         // ⚠️ `test-utils/**` ajouté aux QUATRE tâches `test*` le 01/08/2026.

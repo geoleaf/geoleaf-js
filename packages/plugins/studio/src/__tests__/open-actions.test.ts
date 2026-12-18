@@ -28,7 +28,7 @@ vi.mock("../adapters/served-profile.js", () => ({
 
 import { writeZip } from "../adapters/zip.js";
 import { openAction } from "../app/open-actions.js";
-import { createEmptyDraft, type ProfileDraft } from "../domain/draft.js";
+import { createEmptyDraft, type ProfileDraft } from "@geoleaf/profile-kit";
 import { createMemoryAssetStore } from "../services/persistence.js";
 
 const encode = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value));

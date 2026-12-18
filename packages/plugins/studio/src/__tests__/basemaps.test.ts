@@ -2,15 +2,19 @@
  * @geoleaf-plugins/studio — basemaps: the capabilities reader, the entries, the wizard
  * © 2026 Mattieu Pottier — MIT License
  */
-import { loadDescriptor } from "../services/descriptor.js";
+import {
+    basemapEntry,
+    basemapId,
+    createEmptyDraft,
+    loadDescriptor,
+    materialize,
+    type ProfileDraft,
+} from "@geoleaf/profile-kit";
 import { registerFormComponents } from "../ui/param-field.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchCapabilities } from "../adapters/http-probe.js";
 import { createController } from "../app/controller.js";
-import { basemapEntry, basemapId } from "../domain/basemap.js";
-import { createEmptyDraft, type ProfileDraft } from "../domain/draft.js";
-import { materialize } from "../domain/materialize.js";
 import { readCapabilities } from "../services/capabilities.js";
 import { type Autosave, createMemoryAssetStore } from "../services/persistence.js";
 import { buildShell, type ShellParts } from "../ui/shell.js";

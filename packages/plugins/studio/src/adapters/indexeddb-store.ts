@@ -14,8 +14,8 @@
  * database, and the studio reads it back as untrusted input.
  */
 
-import type { DraftSnapshot } from "../domain/snapshot.js";
-import type { AssetStore, DraftStore } from "../services/persistence.js";
+import type { AssetStore, DraftSnapshot } from "@geoleaf/profile-kit";
+import type { DraftStore } from "../services/persistence.js";
 
 /** The studio's database. Its name is the studio's, never one the core or a plugin uses. */
 const STUDIO_DB_NAME = "geoleaf-studio";

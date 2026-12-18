@@ -185,12 +185,7 @@ const BY_NAME = {
         project: ["src/**/*.ts"],
         ignoreDependencies: ["@geoleaf/core"],
     },
-    // The studio's build plugin is a root of its own: it compiles the profile schemas with ajv.
-    "@geoleaf-plugins/studio": {
-        ...PLUGIN_WITH_API,
-        entry: [...PLUGIN_WITH_API.entry, "tools/validators.mjs"],
-        project: ["src/**/*.ts", "tools/**/*.mjs"],
-    },
+    "@geoleaf-plugins/studio": PLUGIN_WITH_API,
 
     // The deployable application (T2). Its files are loaded by `index.html` through
     // `<script type="module">`, so nothing in the JS graph ever imports them — without
@@ -212,6 +207,22 @@ const BY_NAME = {
     "@geoleaf/field-renderer": LIB_BASE,
     "@geoleaf/host-runtime": LIB_BASE,
     "@geoleaf/profile-bundle": LIB_BASE,
+    // The kit compiles the profile schemas with ajv in a build plugin (`tools/validators.mjs`).
+    // Its entries come from `exports`, the plugin included; only the scan needs widening.
+    "@geoleaf/profile-kit": { ...LIB_BASE, project: [...LIB_BASE.project, "tools/**/*.mjs"] },
+
+    // The MCP server, a Node package. Its entries come from its manifest: declaring
+    // `src/cli.ts` (the command line) was flagged `entry-redundant`, measured.
+    // The core, the engine and the plugins are dependencies the preview page SERVES as files —
+    // read from their `dist/`, never imported — so knip sees them unused. Each one is required:
+    // `show-profile.test.ts` holds the served list equal to these dependencies.
+    "@geoleaf/mcp": {
+        ...LIB_BASE,
+        ignoreDependencies: ["@geoleaf/core", "maplibre-gl", /^@geoleaf-plugins\//],
+        // A POSIX system command, not a dependency: the root-files guard makes its FIFOs with it,
+        // which Node cannot do itself.
+        ignoreBinaries: ["mkfifo"],
+    },
 };
 
 // ─── Guard: no other knip config may exist ────────────────────────────────────

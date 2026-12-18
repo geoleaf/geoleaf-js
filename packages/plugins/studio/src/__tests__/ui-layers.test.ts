@@ -5,11 +5,15 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { createController } from "../app/controller.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { addStyle } from "../domain/commands/style-set.js";
-import { createEmptyDraft, createFile, type ProfileDraft } from "../domain/draft.js";
-import { materialize } from "../domain/materialize.js";
-import { loadDescriptor } from "../services/descriptor.js";
+import {
+    addLayer,
+    addStyle,
+    createEmptyDraft,
+    createFile,
+    loadDescriptor,
+    materialize,
+    type ProfileDraft,
+} from "@geoleaf/profile-kit";
 import { type Autosave, createMemoryAssetStore } from "../services/persistence.js";
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell, type ShellParts } from "../ui/shell.js";

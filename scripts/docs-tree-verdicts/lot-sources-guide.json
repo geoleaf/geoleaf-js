@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "sources-guide",
+    "scope": [
+        "scripts/check-sources-guide-fresh.cjs",
+        "scripts/gen-sources-guide.cjs",
+        "scripts/lib/sources-guide.cjs"
+    ],
+    "verdicts": {
+        "scripts/check-sources-guide-fresh.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Garde SOURCES-FRESH : refuse de publier le serveur MCP avec un essai « recommandé » ou un instantané de la liste externe plus vieux que `freshDays` ; `--now` pour la voir rougir",
+            "confidence": "haute",
+            "rationale": "Jouée par `release-check.cjs` seulement, sur le modèle de DOCS-LIVE : une date vieillit sans commit, et une gate rouge au 91e jour sur tout changement serait désarmée. Passe, motif nommé, quand le registre sert déjà la version du dépôt."
+        },
+        "scripts/gen-sources-guide.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Générateur du guide des sources du serveur MCP, avec --check (ci:local) et --fetch --sha (instantané de la liste externe à un commit épinglé, geste de l'éditeur)",
+            "confidence": "haute",
+            "rationale": "Le guide écrit à la main se périmerait et recopierait le texte d'un tiers ; le rendu ne lit ni réseau ni horloge, d'où un --check à l'octet. Place canonique : à côté des autres `gen-*.cjs`."
+        },
+        "scripts/lib/sources-guide.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Moitié pure du générateur du guide des sources : champs de forme fermée seuls, niveaux, refus des contradictions, rendu Markdown et JSON déterministe",
+            "confidence": "haute",
+            "rationale": "Séparée des entrées-sorties pour être éprouvée sans réseau par `sources-guide.guard.test.ts` (injection par une description, adresse, niveaux, déterminisme)."
+        }
+    }
+}

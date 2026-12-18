@@ -157,6 +157,28 @@ function entryPoints() {
                 if (fs.existsSync(abs)) out.add(abs);
             }
         }
+        // A `bin` launcher written by hand imports the BUILT `dist/<name>.js` (a Node server
+        // posts its licence banner before any shebang could go first): its entry is the source of
+        // what it imports, `src/<name>.ts`.
+        for (const launcher of Object.values(typeof pj.bin === "object" && pj.bin ? pj.bin : {})) {
+            const file = path.join(p.absDir, String(launcher));
+            if (!fs.existsSync(file)) continue;
+            const text = fs.readFileSync(file, "utf8");
+            for (const [, built] of text.matchAll(/import\s+["']\.\.\/dist\/([\w./-]+)\.js["']/g)) {
+                const src = path.join(p.absDir, "src", `${built}.ts`);
+                if (fs.existsSync(src)) out.add(src);
+            }
+        }
+        // A build entry the manifest does not name — the browser page a Node server serves — is
+        // declared where it is built: a literal `input` of the package's Rollup config.
+        const rollup = path.join(p.absDir, "rollup.config.mjs");
+        if (fs.existsSync(rollup)) {
+            const text = fs.readFileSync(rollup, "utf8");
+            for (const [, input] of text.matchAll(/\binput:\s*["']([\w./-]+\.ts)["']/g)) {
+                const abs = path.join(p.absDir, input);
+                if (fs.existsSync(abs)) out.add(abs);
+            }
+        }
         // A package entry is also, by this repo's convention, `src/entry.ts`.
         const e = path.join(p.absDir, "src", "entry.ts");
         if (fs.existsSync(e)) out.add(e);

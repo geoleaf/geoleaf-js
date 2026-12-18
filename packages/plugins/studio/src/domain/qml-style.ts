@@ -20,7 +20,7 @@
  * Attribute names and labels come from a third party: they are only ever values of the file.
  */
 
-import type { JsonObject, JsonValue } from "./json.js";
+import type { JsonObject, JsonValue } from "@geoleaf/profile-kit";
 import type { QmlCategory, QmlDocument, QmlLabeling, QmlRenderer, QmlSymbol } from "./qml-read.js";
 import { type QmlLoss, colorOf, round, symbolStyle, toPx } from "./qml-symbol.js";
 

@@ -9,11 +9,12 @@
  * (category colour + SVG sprite icon) which is intentionally dropped. Values are
  * resolved by the caller and passed in already-resolved; renderers never touch
  * the raw feature. All text goes through `textContent` and every URL sink is
- * guarded by `safeUrl`, so the output is XSS-safe with no core dependency.
+ * guarded (`safeLinkUrl` for a link), so the output is XSS-safe with no core
+ * dependency.
  * https://geoleaf.dev
  */
 
-import { el, safeUrl, svgUseIcon, type BadgeStyle, type RenderField } from "./dom.js";
+import { el, safeLinkUrl, svgUseIcon, type BadgeStyle, type RenderField } from "./dom.js";
 
 /** Structural view of a price object accepted by {@link renderList}. */
 interface PriceLike {
@@ -167,7 +168,7 @@ export function renderBadge(
 /**
  * Renders an external website link:
  * `<div class="gl-poi-link-container"><a class="gl-poi-website-link" target="_blank" rel="noopener noreferrer">`.
- * The URL is validated via {@link safeUrl}; the anchor text is `config.label`
+ * The URL is validated via {@link safeLinkUrl}; the anchor text is `config.label`
  * (defaulting to `"Visiter le site web →"`).
  *
  * @param config Field configuration (provides the optional anchor `label`).
@@ -178,7 +179,7 @@ export function renderLink(config: RenderField, value: unknown): HTMLElement | n
     if (!value) return null;
 
     // Validate at the sink before assigning to anchor.href.
-    const href = safeUrl(String(value));
+    const href = safeLinkUrl(String(value));
     if (!href) return null;
 
     const container = el("div", "gl-poi-link-container");

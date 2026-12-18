@@ -13,7 +13,7 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import { type JsonValue, sanitizeJson } from "../domain/json.js";
+import { type JsonValue, sanitizeJson } from "@geoleaf/profile-kit";
 
 import { textEl } from "./dom.js";
 

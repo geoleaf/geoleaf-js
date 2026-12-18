@@ -17,6 +17,7 @@ import {
     collectHatchPatterns,
     lineLayoutFor,
     type CasingConfig,
+    hideProportionalPoints,
 } from "./maplibre-style-converter.js";
 import {
     toSubLayerId,
@@ -37,6 +38,7 @@ import {
 import type { MaplibreLayerRegistry } from "./maplibre-layer-registry.js";
 import type { MaplibreMap } from "./maplibre-adapter-types.js";
 import type { GeoLeafStyleOptions } from "../../contracts/map-adapter.contract.ts";
+import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
 import type { GeoJSONStyleRule } from "../../kernel/geojson/geojson-types.js";
 
 /** Returns true when rules are a non-empty array. */
@@ -89,7 +91,8 @@ function _buildFillPaint(
 function _buildCirclePaint(
     flat: Record<string, unknown>,
     rules: GeoJSONStyleRule[] | undefined,
-    id: string
+    id: string,
+    proportional: ResolvedProportional | undefined
 ): Record<string, unknown> {
     const paint = _hasRules(rules)
         ? styleRulesToPaint(rules, flat, "circle")
@@ -97,6 +100,8 @@ function _buildCirclePaint(
     applyTaxonomyMarkerPaint(paint, id);
     applyPendingBadgePaint(paint);
     applyCircleSelectionPaint(paint);
+    // Last, as at the creation: where a proportional circle stands, it is the point's symbol.
+    hideProportionalPoints(paint, proportional);
     return paint;
 }
 
@@ -138,7 +143,13 @@ export function applyLayerStyle(
                 paint = _buildCasingPaint(flat);
                 break;
             case "circle":
-                paint = _buildCirclePaint(flat, rules, id);
+                // A vector-tile layer draws no proportional circle: its points keep their symbol.
+                paint = _buildCirclePaint(
+                    flat,
+                    rules,
+                    id,
+                    entry.isVectorTile === true ? undefined : style.proportional
+                );
                 break;
             case "fill-extrusion":
                 paint = toFillExtrusionPaint(flat) as Record<string, unknown>;

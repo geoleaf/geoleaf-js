@@ -6,9 +6,8 @@ import { renderDataTab } from "../ui/data-tab.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createController, type Controller } from "../app/controller.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft } from "../domain/draft.js";
-import { type AssetStore, type Autosave, createMemoryAssetStore } from "../services/persistence.js";
+import { addLayer, type AssetStore, createEmptyDraft } from "@geoleaf/profile-kit";
+import { type Autosave, createMemoryAssetStore } from "../services/persistence.js";
 import { buildShell, type ShellParts } from "../ui/shell.js";
 
 const autosave: Autosave = {

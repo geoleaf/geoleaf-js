@@ -5,8 +5,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createController, type Controller } from "../app/controller.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft } from "../domain/draft.js";
+import { addLayer, createEmptyDraft } from "@geoleaf/profile-kit";
 import { type Autosave, createMemoryAssetStore } from "../services/persistence.js";
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell, type ShellParts } from "../ui/shell.js";

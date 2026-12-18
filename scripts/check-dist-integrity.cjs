@@ -28,12 +28,14 @@
  *
  * ## The three rules
  *
- *   DIST-01  **Zero duplicate chunks.** Two files of the same LOGICAL name
- *            (everything before the final content hash) in one chunk directory ⟹
- *            error. The exact signature of the layering.
- *   DIST-02  **Zero orphan chunks.** A `chunks/` file nothing references anymore in
- *            its own `dist/` is dead weight — and it **would ship in the npm
- *            tarball** (measured: 3.5 MB on `realtime-layer`).
+ *   DIST-01  **Zero duplicate chunks.** Two chunks of the same LOGICAL name
+ *            (everything before the final content hash) in one directory ⟹
+ *            error. The exact signature of the layering. A chunk is a file of a
+ *            `chunks/` directory, or a hashed file at the `dist/` root (see
+ *            `isChunk()`).
+ *   DIST-02  **Zero orphan chunks.** A chunk no entry of its own `dist/` reaches,
+ *            directly or through other chunks, is dead weight — and it **would ship
+ *            in the npm tarball** (measured: 3.5 MB on `realtime-layer`).
  *   DIST-03  **The corpus cannot be empty.** A green gate that scanned nothing is
  *            the worst outcome — same class as JTD-03, NNA-03 and EOD-03. Here the
  *            trap is real: before any build there is NO `dist/`, and the gate would
@@ -77,7 +79,7 @@ const ROOT = packages.ROOT;
  *
  * Hence **two tightenings, not one**: the hash must carry at least one **uppercase**
  * AND at least one **digit or second uppercase** (a lowercase English word can no
- * longer pass), and the caller only judges `chunks/` directories — see `analyse()`.
+ * longer pass), and only chunks are judged — see `isChunk()`.
  *
  * @param {string} file File name, without its directory.
  * @returns {string|null} The logical name, or `null` if the file carries no hash (in
@@ -114,7 +116,46 @@ function chunkDirs(distDir) {
 }
 
 /**
+ * Tells whether a `.js` file is a CHUNK the rules judge, as opposed to an entry or a
+ * named module.
+ *
+ * Two places hold chunks. Every file of a `chunks/` directory (the core's layout).
+ * And, at the `dist/` ROOT itself, every file whose name carries a rollup content
+ * hash: a package whose rollup sets `chunkFileNames` without a sub-directory emits
+ * its chunks next to its entries (`mcp.index-<hash>.js`, `geoleaf-studio.entry-<hash>.js`,
+ * and every plugin chunk copied into `deploy/<variant>/dist/`). Judging only
+ * `chunks/` left those out: a stale `mcp.index-<hash>.js` sat beside the live one and
+ * both gates came out green.
+ *
+ * Nested directories other than `chunks/` stay out (`dist/esm/` carries NAMED
+ * modules, preserved one by one: two neighbouring names there are two modules, never
+ * two variants — and judging them produced the `maplibre-layer-builders` /
+ * `maplibre-layer-registry` false positive at the first run). At the root, an
+ * unhashed file is an entry (`index.js`, `cli.js`, `geoleaf-<name>.plugin.js`): never
+ * a chunk.
+ *
+ * @param {string} distDir Absolute path of the `dist/`.
+ * @param {string} dir Absolute path of the directory holding the file.
+ * @param {string} file File name, without its directory.
+ * @returns {boolean} `true` when the file is a chunk.
+ */
+function isChunk(distDir, dir, file) {
+    if (path.basename(dir) === "chunks") return true;
+    return dir === distDir && logicalName(file) !== null;
+}
+
+/**
  * Analyses a `dist/` root: logical duplicates and orphan chunks.
+ *
+ * DIST-02 is a REACHABILITY rule, not a "referenced by some other file" rule. Its
+ * roots are every `.js` that is not a chunk (entries and named modules); a chunk is
+ * live when a live file names it, transitively. The weaker rule let an ISLAND pass:
+ * two stale chunks of one earlier build name each other (an entry and its lazy
+ * module do), so each is "referenced", and both would ship. Measured on
+ * `geoleaf-studio`: `entry-<old>` and `studio-app-<old>` named only each other.
+ *
+ * References are read as the file's NAME appearing in the text, as before: rollup
+ * writes chunk imports as `./<name>` string literals, static and dynamic alike.
  *
  * @param {string} label Readable name of the perimeter (package or deploy variant).
  * @param {string} distDir Absolute path of the `dist/`.
@@ -122,33 +163,26 @@ function chunkDirs(distDir) {
  */
 function analyse(label, distDir) {
     const duplicates = [];
-    const orphans = [];
     let scanned = 0;
 
-    // Content of ALL the perimeter's .js: that is where references are read.
-    const allJs = [];
-    for (const dir of chunkDirs(distDir)) {
-        for (const f of fs.readdirSync(dir)) {
-            if (f.endsWith(".js")) allJs.push(path.join(dir, f));
-        }
-    }
-    const corpus = allJs.map((f) => ({ file: f, text: fs.readFileSync(f, "utf-8") }));
-
+    // Every .js of the perimeter, with its text: that is where references are read.
+    const corpus = [];
     for (const dir of chunkDirs(distDir)) {
         const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));
         scanned += files.length;
+        for (const f of files) {
+            corpus.push({
+                abs: path.join(dir, f),
+                name: f,
+                chunk: isChunk(distDir, dir, f),
+                text: fs.readFileSync(path.join(dir, f), "utf-8"),
+            });
+        }
 
-        // Both rules judge ONLY the `chunks/` directories. That is where rollup
-        // emits its hashed files, hence the only place layering is expressible.
-        // `dist/esm/` carries NAMED modules, preserved one by one: two neighbouring
-        // names there are two modules, never two variants — and judging them there
-        // produced the `maplibre-layer-builders` / `maplibre-layer-registry` false
-        // positive at the first run.
-        if (path.basename(dir) !== "chunks") continue;
-
-        // DIST-01 — two hashes for one logical name.
+        // DIST-01 — two hashes for one logical name, among the directory's chunks.
         const byLogical = new Map();
         for (const f of files) {
+            if (!isChunk(distDir, dir, f)) continue;
             const ln = logicalName(f);
             if (!ln) continue;
             if (!byLogical.has(ln)) byLogical.set(ln, []);
@@ -163,18 +197,23 @@ function analyse(label, distDir) {
                 });
             }
         }
+    }
 
-        // DIST-02 — a chunk nothing references. At a `dist/` root, an unreferenced
-        // .js is an ENTRY, not an orphan; the `chunks/` filter above already excludes
-        // it, which is what keeps the rule from counting every entry point of the
-        // repo.
-        for (const f of files) {
-            const referenced = corpus.some(
-                (c) => c.file !== path.join(dir, f) && c.text.includes(f)
-            );
-            if (!referenced) orphans.push(path.relative(ROOT, path.join(dir, f)));
+    // DIST-02 — a chunk no entry reaches, directly or through other chunks.
+    const live = new Set(corpus.filter((c) => !c.chunk).map((c) => c.abs));
+    const queue = corpus.filter((c) => !c.chunk);
+    while (queue.length > 0) {
+        const from = queue.pop();
+        for (const c of corpus) {
+            if (live.has(c.abs) || !from.text.includes(c.name)) continue;
+            live.add(c.abs);
+            queue.push(c);
         }
     }
+    const orphans = corpus
+        .filter((c) => c.chunk && !live.has(c.abs))
+        .map((c) => path.relative(ROOT, c.abs))
+        .sort();
 
     return { label, scanned, duplicates, orphans };
 }
@@ -225,7 +264,7 @@ for (const r of dupes) {
 
 for (const r of orphs) {
     failed = true;
-    console.error(`❌ [DIST-02] ${r.label} — chunk(s) ORPHELIN(S), référencés par rien :`);
+    console.error(`❌ [DIST-02] ${r.label} — chunk(s) ORPHELIN(S), atteints par aucune entrée :`);
     for (const o of r.orphans) console.error(`     ${o}`);
 }
 

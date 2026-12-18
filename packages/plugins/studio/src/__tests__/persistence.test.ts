@@ -12,9 +12,7 @@ import {
     createIndexedDbAssetStore,
     createIndexedDbStore,
 } from "../adapters/indexeddb-store.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft } from "../domain/draft.js";
-import { type DraftSnapshot, toSnapshot } from "../domain/snapshot.js";
+import { addLayer, createEmptyDraft, type DraftSnapshot, toSnapshot } from "@geoleaf/profile-kit";
 import {
     createAutosave,
     createMemoryAssetStore,

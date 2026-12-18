@@ -1,0 +1,41 @@
+/*!
+ * @geoleaf/mcp — the tools of the server
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * Every tool, in the order a client lists them. `--tools` keeps a subset of these names.
+ */
+
+import type { ToolDef } from "../tool.js";
+import { addJoinTool } from "./add-join.js";
+import { addLayerTool } from "./add-layer.js";
+import { describeParamsTool } from "./describe-params.js";
+import { diagnoseBootTool } from "./diagnose-boot.js";
+import { exportProfileTool } from "./export-profile.js";
+import { inspectSourceTool } from "./inspect-source.js";
+import { prepareDataTool } from "./prepare-data.js";
+import { recommendSourcesTool } from "./recommend-sources.js";
+import { removeLayerTool } from "./remove-layer.js";
+import { setStyleTool } from "./set-style.js";
+import { setViewTool } from "./set-view.js";
+import { showProfileTool } from "./show-profile.js";
+import { validateProfileTool } from "./validate-profile.js";
+
+/** Every tool of the server. */
+export const ALL_TOOLS: readonly ToolDef[] = [
+    recommendSourcesTool,
+    describeParamsTool,
+    inspectSourceTool,
+    prepareDataTool,
+    addLayerTool,
+    addJoinTool,
+    removeLayerTool,
+    setStyleTool,
+    setViewTool,
+    validateProfileTool,
+    exportProfileTool,
+    showProfileTool,
+    diagnoseBootTool,
+];

@@ -9,11 +9,12 @@
  * GeoLeaf GeoJSON Loader — MapLibre adapter options assembly
  *
  * Builds the option bag passed to `adapter.addGeoJSONLayer` for a single layer
- * (style merge, geometry type, on-map icons, styleRules, clustering). Pure module.
+ * (style merge, geometry type, on-map icons, styleRules, clustering, credit). Pure module.
  */
 
 import type { DefLike, GeoJSONLoaderLog } from "./loader-types.js";
 import type { ClusterLayerDef } from "../../../capabilities/cluster/types.js";
+import { layerCredit } from "../../../utils/general/layer-credit.js";
 import { scaleToZoom } from "../../../utils/general/scale-utils.js";
 
 /** The style's scale window, as declared by the profile (denominators, 1:X). */
@@ -53,7 +54,11 @@ function _resolveZoomBounds(
     return bounds;
 }
 
-/** Builds the adapter options (style merge, geometry, icons, styleRules, clustering) for a layer. */
+/**
+ * Builds the adapter options (style merge, geometry, icons, styleRules, clustering, credit) for a
+ * layer. The credit is the layer's `data.attribution` and `data.licence` (`layerCredit`), shown in
+ * the map's attribution while the layer is drawn.
+ */
 export function buildSingleLayerAdapterOptions(
     def: DefLike,
     preloadedStyleData: Record<string, unknown> | null,
@@ -92,6 +97,9 @@ export function buildSingleLayerAdapterOptions(
     if (Array.isArray(def.styleRules) && def.styleRules.length) {
         adapterOptions.styleRules = def.styleRules;
     }
+    // Set after the style merges, like `visible`: the profile's credit outranks the style's.
+    const credit = layerCredit(def.data);
+    if (credit) adapterOptions.attribution = credit;
 
     // Scale window → native zoom range. Set AFTER the style merges so an explicit
     // `minZoom`/`maxZoom` in the style cannot silently outrank the profile's scaleConfig.

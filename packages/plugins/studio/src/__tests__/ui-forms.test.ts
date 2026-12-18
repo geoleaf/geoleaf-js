@@ -5,17 +5,18 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { createController } from "../app/controller.js";
-import { createFile, type DraftFile } from "../domain/draft.js";
-import type { JsonObject, JsonValue } from "../domain/json.js";
-import descriptorJson from "../generated/descriptor.json";
 import {
-    type Descriptor,
+    createFile,
     defaultsOf,
+    type Descriptor,
+    type DraftFile,
     entryFor,
+    type JsonObject,
+    type JsonValue,
     loadDescriptor,
     type Param,
     pointerOf,
-} from "../services/descriptor.js";
+} from "@geoleaf/profile-kit";
 import { renderCollection } from "../ui/param-array.js";
 import { FORM_COMPONENT_IDS, registerFormComponents } from "../ui/param-field.js";
 import { initialFilters, matches } from "../ui/param-filters.js";
@@ -23,7 +24,7 @@ import { renderFileForm } from "../ui/param-form.js";
 import { type Autosave, createMemoryAssetStore } from "../services/persistence.js";
 import { buildShell } from "../ui/shell.js";
 
-const descriptor = descriptorJson as unknown as Descriptor;
+const descriptor: Descriptor = await loadDescriptor();
 const HOSTILE = '<img src=x onerror="globalThis.__studioPwned=1">';
 
 type FormIntents = Parameters<typeof renderFileForm>[1];

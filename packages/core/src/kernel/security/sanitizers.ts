@@ -307,10 +307,34 @@ export function sanitizeSvgContent(svgContent: string | null | undefined): SVGEl
 
 const DEFAULT_ALLOWED_TAGS = ["p", "br", "strong", "em", "span", "a", "ul", "ol", "li", "b", "i"];
 
+/** The protocols a kept link may point to: a link opens a web page and nothing else. */
+const LINK_PROTOCOLS = ["http:", "https:"];
+
+/**
+ * Validates a link's `href`: `validateUrl`, then web protocols only.
+ *
+ * `validateUrl` also accepts a `data:` image, which is right for an `img.src` and wrong for a
+ * link: opened, a `data:image/svg+xml` document runs its own script. A relative URL is kept,
+ * resolved against the page by `validateUrl`.
+ *
+ * @param href - The `href` as written.
+ * @returns The normalized absolute URL.
+ * @throws {Error} If `validateUrl` refuses the URL or it is not an http(s) URL.
+ */
+function _validateLinkHref(href: string): string {
+    const url = validateUrl(href);
+    const protocol = new URL(url).protocol;
+    if (!LINK_PROTOCOLS.includes(protocol)) {
+        throw new Error(`Protocol "${protocol}" not allowed on a link`);
+    }
+    return url;
+}
+
 /**
  * Parse HTML safely with a tag allowlist, converting disallowed elements to text nodes.
  *
- * @security Parses untrusted HTML, keeping only whitelisted tags; validates link hrefs via validateUrl.
+ * @security Parses untrusted HTML, keeping only whitelisted tags; keeps a link's href only when
+ *   `validateUrl` accepts it AND it is an http(s) URL (a relative one resolves to the page's).
  * @param html - The HTML string to parse. Non-string or empty values return an empty fragment.
  * @param allowedTags - Array of allowed tag names. Defaults to `["p","br","strong","em","span","a","ul","ol","li","b","i"]`.
  * @returns A `DocumentFragment` containing the sanitized DOM nodes.
@@ -362,7 +386,7 @@ export function parseHtmlSafely(
 
             if (tagName === "a" && (node as Element).hasAttribute("href")) {
                 try {
-                    const href = validateUrl((node as Element).getAttribute("href")!);
+                    const href = _validateLinkHref((node as Element).getAttribute("href")!);
                     cleanElement.setAttribute("href", href);
                     cleanElement.setAttribute("rel", "noopener noreferrer");
                     cleanElement.setAttribute("target", "_blank");

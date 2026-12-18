@@ -12,16 +12,19 @@
  * tab keeps the outcome, with every loss.
  */
 
-import type { Command } from "../domain/commands/command.js";
-import { checkNewStyleId, importStyle } from "../domain/commands/style-set.js";
-import type { ProfileDraft } from "../domain/draft.js";
-import { LAYERS_DIR } from "../domain/paths.js";
+import {
+    type AssetStore,
+    checkNewStyleId,
+    type Command,
+    importStyle,
+    LAYERS_DIR,
+    loadValidators,
+    type ProfileDraft,
+} from "@geoleaf/profile-kit";
 import { OVERVIEW_TAB } from "../domain/tree.js";
 import { toDroppedFile } from "../adapters/files.js";
 import type { DroppedFile, Notice } from "../services/import.js";
-import type { AssetStore } from "../services/persistence.js";
 import { importQml, styleIdFor } from "../services/qml-import.js";
-import { loadValidators } from "../services/validate.js";
 import { parseXmlDocument } from "@geoleaf/host-runtime";
 
 /** What the QGIS import needs from the controller. */

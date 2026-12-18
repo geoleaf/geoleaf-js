@@ -14,7 +14,7 @@ vi.mock("../../src/utils/log/index.js", () => ({
     Log: mockLog,
 }));
 
-import { Security } from "../../src/kernel/security/index.js";
+import { Security, extractDataUrlMimeType } from "../../src/kernel/security/index.js";
 import { DOMSecurity } from "../../src/kernel/security/dom-security.js";
 
 // ── XSS Payloads (OWASP XSS Filter Evasion Cheat Sheet) ──
@@ -310,6 +310,21 @@ describe("XSS Injection Vectors — Security Audit", () => {
             expect(() =>
                 Security.validateUrl("data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==")
             ).toThrow();
+        });
+
+        test("rejects data:text/html whose scheme is upper-cased or split, behind a later data:image", () => {
+            for (const url of [
+                "DATA:text/html;data:image/png,<script>alert(1)</script>",
+                "da\tta:text/html;data:image/png,<script>alert(1)</script>",
+                "Data:text/html;x=data:image/gif,<script>alert(1)</script>",
+            ]) {
+                expect(() => Security.validateUrl(url)).toThrow();
+            }
+        });
+
+        test("reads the data: type at the start of the URL, case ignored", () => {
+            expect(extractDataUrlMimeType("DATA:text/html;data:image/png,x")).toBe("text/html");
+            expect(extractDataUrlMimeType("x;data:image/png,x")).toBeNull();
         });
 
         test("rejects data:text/javascript", () => {

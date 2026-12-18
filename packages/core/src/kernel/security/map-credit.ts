@@ -34,9 +34,9 @@ const CREDIT_TAGS = ["a", "span", "strong", "em", "b", "i", "br"];
 /**
  * Cleans a map credit before it is set on a source.
  *
- * Keeps text, inline formatting and links whose URL `validateUrl` accepts (a kept link opens in a
- * new tab, `rel="noopener noreferrer"`); every other element becomes its text, and attributes
- * other than a link's are dropped. Without a DOM there is no attribution control to fill, and
+ * Keeps text, inline formatting and links to an http(s) URL that `validateUrl` accepts — never a
+ * `data:` URL, image or not (a kept link opens in a new tab, `rel="noopener noreferrer"`); every
+ * other element becomes its text, and attributes other than a link's are dropped. Without a DOM there is no attribution control to fill, and
  * the credit is `""`.
  *
  * @param html - The credit as declared — HTML allowed.
@@ -55,7 +55,8 @@ export function sanitizeAttribution(html: string): string {
 
 /**
  * Builds the nodes of one credit for the map's credit control, through the same allowlist as
- * `sanitizeAttribution`: text, inline formatting, and links whose URL `validateUrl` accepts.
+ * `sanitizeAttribution`: text, inline formatting, and links to an http(s) URL that `validateUrl`
+ * accepts.
  *
  * Returned as nodes, never as a string: the control appends them as they are, so no markup is
  * parsed a second time on its way to the page.

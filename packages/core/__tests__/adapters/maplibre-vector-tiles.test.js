@@ -87,6 +87,29 @@ describe("adapters/maplibre-vector-tiles — buildVectorTileLayer (socle B.1)", 
         });
     });
 
+    it("sets the layer's credit, cleaned, on the source — tile template and pmtiles:// alike", () => {
+        const credit = '© IGN <img src=x onerror="alert(1)"> · Licence Ouverte 2.0';
+        buildVectorTileLayer(map, registry, ensureSentinel, "lyr", spec({ attribution: credit }));
+        buildVectorTileLayer(
+            map,
+            registry,
+            ensureSentinel,
+            "arc",
+            spec({ tileUrl: "pmtiles://https://x/zones.pmtiles", attribution: credit })
+        );
+        for (const call of map.addSource.mock.calls) {
+            expect(call[1].attribution).toContain("© IGN");
+            expect(call[1].attribution).toContain("Licence Ouverte 2.0");
+            expect(call[1].attribution).not.toContain("<img");
+        }
+        expect(map.addSource).toHaveBeenCalledTimes(2);
+    });
+
+    it("sets no credit on the source when the layer has none", () => {
+        buildVectorTileLayer(map, registry, ensureSentinel, "lyr", spec({ attribution: "  " }));
+        expect(map.addSource.mock.calls[0][1]).not.toHaveProperty("attribution");
+    });
+
     it("omits scheme when not 'tms' (MapLibre xyz default)", () => {
         buildVectorTileLayer(map, registry, ensureSentinel, "rp", spec({ source: {} }));
         expect(map.addSource.mock.calls[0][1].scheme).toBeUndefined();

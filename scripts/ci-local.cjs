@@ -1031,6 +1031,15 @@ const STEPS = [
         name: "Config reference is up to date (gen:config-reference)",
         run: ["npm", "run", "gen:config-reference:check"],
     },
+    // The MCP server's sources guide is GENERATED from the package's sources, the studio's
+    // presets and a snapshot of an external list taken at a pinned commit. Rendering reads no
+    // network and no clock, so the committed guide must be byte-equal to it. How long a trial
+    // keeps a source recommended is judged at publication (release-check), not here: a date
+    // that ages turns red without any change a commit could make.
+    {
+        name: "Sources guide is up to date (gen:sources-guide)",
+        run: ["npm", "run", "gen:sources-guide:check"],
+    },
     // The COMPILED complement of the gate above. The deny-list only sees
     // what was written into it; it let through two examples of the same API
     // passing an options object as 3rd argument where the signature reads

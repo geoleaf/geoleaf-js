@@ -12,13 +12,16 @@ import {
     showPreview,
 } from "../adapters/preview.js";
 import { createPreviewActions } from "../app/preview-actions.js";
-import type { DataAsset } from "../domain/assets.js";
-import { fileWithValue } from "../domain/commands/override.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { addStyle } from "../domain/commands/style-set.js";
-import { createEmptyDraft, type ProfileDraft } from "../domain/draft.js";
-import { summarize } from "../domain/inspect.js";
-import type { JsonObject } from "../domain/json.js";
+import {
+    addLayer,
+    addStyle,
+    createEmptyDraft,
+    type DataAsset,
+    fileWithValue,
+    type JsonObject,
+    type ProfileDraft,
+    summarize,
+} from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
 import { createMemoryAssetStore } from "../services/persistence.js";
 

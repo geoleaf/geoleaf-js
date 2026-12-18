@@ -15,7 +15,7 @@
 
 import { createEl, tLabel } from "@geoleaf/host-runtime";
 
-import type { StyleEntry } from "../domain/commands/style-set.js";
+import type { StyleEntry } from "@geoleaf/profile-kit";
 
 import { type ImportReport, importForm } from "./data-tab.js";
 import { actionButton, labelWith, textEl as text } from "./dom.js";

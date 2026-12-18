@@ -5,8 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-import { MAX_FILE_BYTES, MAX_PROFILE_BYTES } from "../domain/assets.js";
-import { summarize } from "../domain/inspect.js";
+import { MAX_FILE_BYTES, MAX_PROFILE_BYTES, summarize } from "@geoleaf/profile-kit";
 import { type DroppedFile, type ImportDeps, importFile } from "../services/import.js";
 
 const ROOMY = { remainingBytes: MAX_PROFILE_BYTES };

@@ -4,8 +4,8 @@ title: raster-layer — une image empilée entre les couches de données
 capability_id: raster-layer
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 45646ad61
-date: 13 décembre 2026
+verifie_contre: d5d3f37bf
+date: 17 décembre 2026
 ---
 
 # raster-layer — une image empilée entre les couches de données
@@ -78,6 +78,7 @@ changement de fond la garde à sa place ; une source tuilée qui le déclare est
 | RL-08 | Changement de fond          | Bascule raster → vecteur → raster                                    | La sous-couche est portée d'un style à l'autre, au même rang, comme toute sous-couche du registre                                                                                                                                                                                                                                      | `adapters/maplibre/maplibre-adapter.ts` (transformation)                   |
 | RL-09 | Échecs francs               | Source irrésolue, adaptateur sans raster, capacité absente           | Une exception préfixée `[GeoLeaf.RasterLayer]` : la couche échoue, les autres se chargent ; sans la capacité, le chargeur refuse la couche en la nommant                                                                                                                                                                               | `raster-layer.ts`, `kernel/geojson/loader/single-layer.ts`                 |
 | RL-10 | Fusion des images           | `blend` (un des dix-sept modes de `raster-layer-blend`, moteur 6.22) | `raster-layer-blend` dans le `paint` de la sous-couche, à côté de `raster-opacity` ; sans la clé, rien n'est écrit et l'image se dessine par-dessus ; une valeur inconnue est écartée avec un avertissement, et la couche se dessine quand même                                                                                        | `kernel/basemaps/raster-source.ts`, `adapters/maplibre/maplibre-raster.ts` |
+| RL-11 | Crédit de la couche         | `data.raster.attribution` ou `data.attribution`, puis `data.licence` | « crédit · licence » sur la source, dans l'attribution de la carte tant que la couche est dessinée : `data.raster.attribution`, s'il est donné, tient la place de `data.attribution` ; la licence suit l'un ou l'autre (3.29.0)                                                                                                        | `raster-layer.ts` → `loadRasterLayer` · `utils/general/layer-credit.ts`    |
 
 ---
 

@@ -1,0 +1,71 @@
+/*!
+ * @geoleaf/mcp — validation findings, as a client reads them
+ * © 2026 Mattieu Pottier — MIT License
+ * https://geoleaf.dev
+ */
+
+/**
+ * The kit reports a finding as a translation key for the studio's dictionaries
+ * (`studio.check.type`, `studio.schema.required`…). A model needs no dictionary: the server
+ * hands back the key without its editor prefix as a stable `code` (`check.type`,
+ * `schema.required`), with the file, the JSON pointer and the one name the finding carries.
+ *
+ * The file, the pointer and the name are read from a profile on disk, which anyone may have
+ * written: each is cleaned and bounded, and a validation hands back at most
+ * {@link MAX_FINDINGS} errors and as many warnings.
+ */
+
+import type { Finding, Validation } from "@geoleaf/profile-kit";
+
+import { MAX_PATH, boundedText, safeText } from "../net/sniff.js";
+import type { ToolJson } from "../tool.js";
+
+/** Errors, and warnings, handed back by one validation; the others are counted. */
+export const MAX_FINDINGS = 100;
+
+/** The prefix of the studio's translation keys, dropped from the codes. */
+const EDITOR_PREFIX = "studio.";
+
+/**
+ * One finding, for a client.
+ *
+ * @param finding - As the kit reports it.
+ * @returns `{ code, file, pointer?, detail? }` — file and pointer cut at {@link MAX_PATH} code
+ *   points, the name as {@link safeText} bounds it, each cleaned of control and invisible characters.
+ */
+export function findingJson(finding: Finding): { readonly [key: string]: ToolJson } {
+    const code = finding.key.startsWith(EDITOR_PREFIX)
+        ? finding.key.slice(EDITOR_PREFIX.length)
+        : finding.key;
+    return {
+        code,
+        file: boundedText(finding.path, MAX_PATH),
+        ...(finding.pointer !== undefined
+            ? { pointer: boundedText(finding.pointer, MAX_PATH) }
+            : {}),
+        ...(finding.detail !== undefined ? { detail: safeText(finding.detail) } : {}),
+    };
+}
+
+/**
+ * A validation, for a client: errors block, warnings inform.
+ *
+ * @param validation - As the kit returns it.
+ * @returns `{ errors: [...], warnings: [...] }`, at most {@link MAX_FINDINGS} of each, and
+ *   `omitted: { errors, warnings }` counting the others when there are any.
+ */
+export function validationJson(validation: Validation): {
+    readonly errors: ToolJson[];
+    readonly warnings: ToolJson[];
+    readonly omitted?: { readonly errors: number; readonly warnings: number };
+} {
+    const errors = validation.errors.slice(0, MAX_FINDINGS).map(findingJson);
+    const warnings = validation.warnings.slice(0, MAX_FINDINGS).map(findingJson);
+    const omitted = {
+        errors: validation.errors.length - errors.length,
+        warnings: validation.warnings.length - warnings.length,
+    };
+    return omitted.errors + omitted.warnings > 0
+        ? { errors, warnings, omitted }
+        : { errors, warnings };
+}

@@ -8,13 +8,18 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { createController } from "../app/controller.js";
-import type { DataAsset } from "../domain/assets.js";
-import { addLayer } from "../domain/commands/structure.js";
-import { createEmptyDraft, createFile, type ProfileDraft } from "../domain/draft.js";
-import { fieldSuggestions, layerFieldNames } from "../domain/field-hints.js";
-import { summarize } from "../domain/inspect.js";
-import { materialize } from "../domain/materialize.js";
-import { loadDescriptor } from "../services/descriptor.js";
+import {
+    addLayer,
+    createEmptyDraft,
+    createFile,
+    type DataAsset,
+    fieldSuggestions,
+    layerFieldNames,
+    loadDescriptor,
+    materialize,
+    type ProfileDraft,
+    summarize,
+} from "@geoleaf/profile-kit";
 import { createMemoryAssetStore } from "../services/persistence.js";
 import { registerFormComponents } from "../ui/param-field.js";
 import { buildShell } from "../ui/shell.js";

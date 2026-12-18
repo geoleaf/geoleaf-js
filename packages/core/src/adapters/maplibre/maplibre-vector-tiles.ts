@@ -36,6 +36,7 @@ import { setLayoutAt, setPaintAt, withGeometryGuard } from "./maplibre-primitive
 import { registerHatchPattern } from "./maplibre-hatch-patterns.js";
 import { validateFillExtrusionStyle } from "./maplibre-extrusion-validator.js";
 import { geometryKindToGeoJSONTypes } from "../../kernel/config/layer-geometry.js";
+import { sanitizeAttribution } from "../../kernel/security/map-credit.js";
 import { Log } from "../../utils/log/index.js";
 import type {
     MaplibreMap,
@@ -139,8 +140,11 @@ function _removeStaleVtSource(map: MaplibreMap, layerId: string, sourceId: strin
  * applies over any declared value — and the tiles are then read by range.
  */
 function _buildVtSourceConfig(spec: VectorTileLayerSpec): MaplibreSourceSpec {
+    // The layer's credit, cleaned on the way like a GeoJSON layer's: it is HTML a profile wrote.
+    const cleaned = sanitizeAttribution(spec.attribution ?? "");
+    const credit = cleaned ? { attribution: cleaned } : {};
     if (spec.tileUrl.startsWith("pmtiles://")) {
-        return { type: "vector", url: spec.tileUrl } as MaplibreSourceSpec;
+        return { type: "vector", url: spec.tileUrl, ...credit } as MaplibreSourceSpec;
     }
     const src = spec.source ?? {};
     const sourceConfig: Record<string, unknown> = {
@@ -148,6 +152,7 @@ function _buildVtSourceConfig(spec: VectorTileLayerSpec): MaplibreSourceSpec {
         tiles: [spec.tileUrl],
         minzoom: src.minZoom ?? 0,
         maxzoom: src.maxNativeZoom ?? 14,
+        ...credit,
     };
     // Tile grid scheme — explicit config only ("xyz" is MapLibre's default).
     if (src.scheme === "tms") sourceConfig.scheme = "tms";

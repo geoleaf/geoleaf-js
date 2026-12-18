@@ -3,9 +3,10 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
+import { publicTypesOnly } from "@geoleaf/build-config/public-types.mjs";
 import { pluginStack, readPackageJson } from "@geoleaf/build-config/rollup.mjs";
 
-import { studioValidators } from "./tools/validators.mjs";
+import { profileValidators } from "@geoleaf/profile-kit/tools/validators";
 
 const pkg = readPackageJson(import.meta.url);
 
@@ -36,10 +37,10 @@ export default {
     // The `$` anchor keeps only the root package external (the host loads it); a subpath would
     // be written as a bare specifier no browser resolves.
     external: [/^@geoleaf\/core$/, "maplibre-gl"],
-    // First: the profile schemas, compiled into `virtual:studio-validators` — a lazy chunk the
-    // validation loads (`tools/validators.mjs`).
+    // First: the profile schemas, compiled into `virtual:profile-kit-validators` — a lazy chunk
+    // the validation of `@geoleaf/profile-kit` loads (its `tools/validators.mjs`).
     plugins: [
-        studioValidators(),
+        profileValidators(),
         ...pluginStack({
             resolve: { preferBuiltins: false },
             commonjs: true,
@@ -58,8 +59,13 @@ export default {
                 "@geoleaf/host-runtime",
                 "@geoleaf/field-renderer",
                 "@geoleaf/profile-bundle",
+                "@geoleaf/profile-kit",
             ],
             minify: true,
         }),
+        // Last: of the declarations, only those the entry's own declaration reaches ship. The others are
+        // the application's internals — unreachable through `exports`, and they name the private
+        // `@geoleaf/profile-kit`, which no integrator could resolve.
+        publicTypesOnly("types/entry.d.ts"),
     ],
 };

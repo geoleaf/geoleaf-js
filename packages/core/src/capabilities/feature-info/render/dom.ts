@@ -234,7 +234,8 @@ export function escapeHtml(v: unknown): string {
 }
 
 /**
- * Validates a URL destined for an `img.src` / `a.href` sink. Delegates to
+ * Validates a URL destined for an `img.src` sink — an `a.href` goes through
+ * {@link safeLinkUrl}, which refuses a `data:` URL on top. Delegates to
  * `GeoLeaf.Security.validateUrl` when present — that helper THROWS on unsafe
  * input and returns the normalized URL on success, so the call is wrapped in a
  * try/catch. When the seam is absent, a local fallback accepts only absolute
@@ -256,6 +257,34 @@ export function safeUrl(url: unknown): string | null {
         }
     }
     return /^https?:\/\//i.test(url) ? url : null;
+}
+
+/**
+ * The schemes an `a.href` sink may receive. `mailto:` passes only when the security seam itself
+ * accepts it (the core's own validator does not); `data:` never does, whatever the seam says.
+ */
+const LINK_PROTOCOLS = ["http:", "https:", "mailto:"];
+
+/**
+ * Validates a URL destined for an `a.href` sink: {@link safeUrl}, then a link scheme. The
+ * security seam accepts a `data:` image, which is right for an `img.src` and wrong for a link:
+ * opened, a `data:image/svg+xml` document runs its own script. The URL is resolved against the
+ * document's base first, as the browser will resolve it, so a scheme hidden behind a tab or a
+ * newline is seen. Returns `null` when the URL is unsafe — callers MUST skip the link then.
+ *
+ * @param url Candidate URL (any type; non-strings are rejected).
+ * @returns The safe/normalized URL, or `null` when unsafe.
+ */
+export function safeLinkUrl(url: unknown): string | null {
+    const safe = safeUrl(url);
+    if (safe === null) return null;
+    try {
+        const base = typeof document !== "undefined" ? document.baseURI : undefined;
+        const { protocol } = new URL(safe, base ?? "https://localhost/");
+        return LINK_PROTOCOLS.includes(protocol) ? safe : null;
+    } catch {
+        return null;
+    }
 }
 
 /**

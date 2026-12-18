@@ -23,9 +23,7 @@
 
 import { fetchWithTimeout, HttpFetchError } from "@geoleaf/host-runtime";
 
-import { MAX_FILE_BYTES } from "../domain/assets.js";
-import type { JsonObject } from "../domain/json.js";
-import type { SourceDecl } from "../domain/source.js";
+import { type JsonObject, MAX_FILE_BYTES, type SourceDecl } from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
 
 /** What the test needs from the page. */

@@ -258,6 +258,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `clustering.enabled` | boolean | — | — | — | — |
 | `clustering.maxClusterRadius` | number | — | — | — | — |
 | `data` | object | — | — | — | Data source configuration. Extensible block (local GeoJSON, remote URL, vector tiles, realtime, OGC…) — kept permissive. |
+| `data.attribution` | string | — | — | — | Where the layer's data comes from — the producer, the dataset. Shown in the map's attribution while the layer is drawn, followed by `licence`: "© IGN France — BD TOPO · Licence Ouverte 2.0". HTML is cleaned: inline formatting and links with a safe URL are kept. A raster layer's `raster.attribution`, when given, stands for it. |
 | `data.autoRefresh` | boolean \| number | — | — | — | — |
 | `data.dataUrl` | string | — | — | — | Remote GeoJSON URL fetched by the core loader (WFS, opendata APIs). Read by the GeoJSON loader's `_resolveLayerUrl` and by the theme applier's `_resolveDataFilePath`. |
 | `data.directory` | string | — | — | — | Relative directory containing data files (local layers). |
@@ -265,7 +266,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.format` | string | — | — | — | — |
 | `data.headers` | object | — | — | — | Arbitrary HTTP headers for remote fetches. |
 | `data.itemsPath` | string | — | — | — | Dot-path to the items array inside a non-array response (e.g. "results" for the GBIF Occurrence API). Used with `mapping` when the raw response wraps the array. |
-| `data.licence` | string | — | — | — | Data licence label. |
+| `data.licence` | string | — | — | — | The licence of the layer's data ("Licence Ouverte 2.0", "ODbL"). Shown in the map's attribution while the layer is drawn, after `attribution` — alone when the layer declares no credit. |
 | `data.limit` | number | — | — | — | — |
 | `data.mapping` | oneOf | — | — | — | Name of a per-source block declared in mapping.json (string, e.g. "gbif"). When set, raw fetched data is normalized to the GeoLeaf POI shape via that block before rendering. (A legacy inline object form is tolerated.) |
 | `data.mappingFile` | string | — | — | — | — |
@@ -280,7 +281,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `data.ogcApi.maxFeatures` | number | — | — | — | Max features accumulated across pages (anti-DoS). Default 10000. |
 | `data.ogcApi.url` | string | oui | — | — | Base endpoint URL of the OGC API Features service (may include the collection items path). |
 | `data.raster` | object | — | — | — | Raster overlay source: an image drawn as a LAYER — ranked by `zIndex` among the vector layers, switched by themes, shown in the layer manager and the legend. Not a basemap: the basemap stays alone of its kind. `kind` selects the source; each kind accepts its own keys only. Loaded by the in-core `raster-layer` capability. |
-| `data.raster.attribution` | string | — | — | — | Credit shown in the map attribution. |
+| `data.raster.attribution` | string | — | — | — | Credit shown in the map attribution, in place of `data.attribution`; `data.licence` follows it. |
 | `data.raster.blend` | string | — | — | "normal" \| "multiply" \| "color" \| "luminosity" \| "plus-lighter" \| "screen" \| "overlay" \| "difference" \| "exclusion" \| "soft-light" \| "hard-light" \| "darken" \| "lighten" \| "color-dodge" \| "color-burn" \| "hue" \| "saturation" | Blend mode of the layer with what lies under it (MapLibre `raster-layer-blend`, engine 6.22 or later), for every kind. One value for the whole layer, not interpolated by zoom. Omitted, the layer draws over (`normal`). |
 | `data.raster.cacheMaxZoom` | number | — | — | — | Highest zoom prepared offline. Default: `maxZoom`, else 15. |
 | `data.raster.cacheMinZoom` | number | — | — | — | Lowest zoom prepared offline. Default: `minZoom`, else 1. |

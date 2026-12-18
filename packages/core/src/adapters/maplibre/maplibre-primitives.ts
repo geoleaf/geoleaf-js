@@ -171,9 +171,11 @@ import {
     HIT_LAYOUT,
     collectHatchPatterns,
     styleRulesToPaint,
+    hideProportionalPoints,
     type CasingConfig,
     type LineLayout,
 } from "./maplibre-style-converter.js";
+import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
 import { applyPendingBadgePaint, applyPendingLineBadgePaint } from "./maplibre-sync-badge.js";
 import { applyCircleSelectionPaint, applyLineSelectionPaint } from "./maplibre-selection-paint.js";
 import { applyTaxonomyMarkerPaint, resolveIconSize } from "./maplibre-taxonomy-paint.js";
@@ -275,6 +277,8 @@ export function safeBeforeId(map: MaplibreMap, beforeId: string): string | undef
 
 interface AddSubLayersOptions {
     styleRules?: GeoJSONStyleRule[];
+    /** The layer's proportional symbols: a point that wears a circle draws no symbol of its own. */
+    proportional?: ResolvedProportional;
     minZoom?: number;
     maxZoom?: number;
     showIconsOnMap?: boolean;
@@ -638,6 +642,8 @@ function _addPointSubLayers(ctx: SubLayerCtx): SubLayerType[] {
     // 3. The selection halo wraps the badge in turn: the user's current gesture outranks
     //    it while it lasts, and the badge comes back as its fallback.
     applyCircleSelectionPaint(circlePaint);
+    // 4. Last: where a proportional circle stands, it is the point's symbol.
+    hideProportionalPoints(circlePaint as Record<string, unknown>, options?.proportional);
 
     const placedCircle = _place(ctx, "circle", {
         id: toSubLayerId(id, "circle"),

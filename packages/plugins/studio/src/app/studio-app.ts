@@ -29,14 +29,13 @@ import {
     createIndexedDbAssetStore,
     createIndexedDbStore,
 } from "../adapters/indexeddb-store.js";
-import { createEmptyDraft, type ProfileDraft } from "../domain/draft.js";
+import { type AssetStore, createEmptyDraft, type ProfileDraft } from "@geoleaf/profile-kit";
 import langEn from "../lang/lang-en.js";
 import langFr from "../lang/lang-fr.js";
 import {
     createAutosave,
     createMemoryAssetStore,
     restoreDraft,
-    type AssetStore,
     type Autosave,
     type DraftStore,
 } from "../services/persistence.js";

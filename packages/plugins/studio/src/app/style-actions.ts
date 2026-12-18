@@ -15,23 +15,25 @@
 import { tLabel } from "@geoleaf/host-runtime";
 
 import { classify, hasClassification } from "../adapters/join.js";
-import type { DataAsset } from "../domain/assets.js";
-import type { Command } from "../domain/commands/command.js";
-import { layerAssets } from "../domain/commands/source.js";
-import { writeClasses, writeStyleRules } from "../domain/commands/style-mode.js";
-import type { ProfileDraft } from "../domain/draft.js";
-import { type FieldSummary, readSummary } from "../domain/inspect.js";
-import type { JsonValue } from "../domain/json.js";
-import { keyState } from "../domain/materialize.js";
-import { layerOfStylePath } from "../domain/paths.js";
 import {
-    type ClassesRequest,
+    type AssetStore,
     categorizedRules,
     classesBlock,
+    type ClassesRequest,
+    type Command,
+    type DataAsset,
+    type FieldSummary,
     frozenRules,
+    type JsonValue,
+    keyState,
+    layerAssets,
+    layerOfStylePath,
     numericValues,
-} from "../domain/style-rules.js";
-import type { AssetStore } from "../services/persistence.js";
+    type ProfileDraft,
+    readSummary,
+    writeClasses,
+    writeStyleRules,
+} from "@geoleaf/profile-kit";
 import type { Notice } from "../services/import.js";
 import type { StyleAssistView } from "../ui/style-assist.js";
 

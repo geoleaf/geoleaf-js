@@ -4,7 +4,7 @@ title: print — la carte à l'échelle, composée puis exportée
 plugin_id: print
 package: "@geoleaf-plugins/print"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 1c162687f
+verifie_contre: 38e71cdc6
 date: 12 décembre 2026
 ---
 
@@ -334,12 +334,12 @@ chaque frappe — un titre de trente caractères coûtait trente compositions pl
 
 ## Dépendances et frontières
 
-| Dépendance              | Nature         | Note                                                                                                                                                                                                                                   |
-| ----------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@geoleaf/core`         | **pair**       | Passé de `dependencies` à `peerDependencies` le 25/08/2026 (les plugins alignés d'un coup) ; doublé en `devDependencies` pour la compilation et les tests. Un intégrateur l'installe donc lui-même — il n'arrive plus par transitivité |
-| `jspdf`                 | **production** | La seule bibliothèque tierce embarquée du lot avec celles de `measure`                                                                                                                                                                 |
-| `maplibre-gl`           | **pair**       | Hors paquet, fournie par l'hôte                                                                                                                                                                                                        |
-| `@geoleaf/host-runtime` | développement  | Regroupée à la construction, jamais installée chez l'intégrateur                                                                                                                                                                       |
+| Dépendance              | Nature        | Note                                                                                                                                                                                                                                                          |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@geoleaf/core`         | **pair**      | Passé de `dependencies` à `peerDependencies` le 25/08/2026 (les plugins alignés d'un coup) ; doublé en `devDependencies` pour la compilation et les tests. Un intégrateur l'installe donc lui-même — il n'arrive plus par transitivité                        |
+| `jspdf`                 | développement | Embarquée dans un morceau chargé à la demande (`geoleaf-print.jspdf-*.js`), jamais installée chez l'intégrateur ; sa licence part dans `THIRD_PARTY_LICENSES.txt`. Déclarée en production jusqu'à 1.4.4, ce qui tirait `core-js` et son script d'installation |
+| `maplibre-gl`           | **pair**      | Hors paquet, fournie par l'hôte                                                                                                                                                                                                                               |
+| `@geoleaf/host-runtime` | développement | Regroupée à la construction, jamais installée chez l'intégrateur                                                                                                                                                                                              |
 
 **Frontière avec `legend` et `measure` : le namespace, jamais l'import.** Aucun import statique vers
 une capacité du core ni vers un autre plugin — ce qui est ce qui rend les deux surimpressions

@@ -102,4 +102,40 @@ describe("validateJoins", () => {
         expect(runnable.map((j) => j.id)).toEqual(["a"]);
         expect(refused.get("b")).toBe('its points are the contours of the join "a"');
     });
+
+    it("refuses a field named as an object's prototype or one of its members", () => {
+        for (const as of [
+            "__proto__",
+            "constructor",
+            "prototype",
+            "toString",
+            "hasOwnProperty",
+            "valueOf",
+            "__defineGetter__",
+        ]) {
+            const { refused } = validateJoins([
+                join({ id: "a", aggregates: [{ op: "count", as }] }),
+            ]);
+            expect(refused.get("a"), as).toBe(`"${as}" cannot name a field`);
+        }
+    });
+
+    it("refuses a field name that is not an identifier, spaces around it included", () => {
+        for (const as of [" __proto__", "__proto__ ", "a b", "1st", "a-b", "a.b", "é"]) {
+            const { runnable, refused } = validateJoins([
+                join({ id: "a", aggregates: [{ op: "count", as }] }),
+            ]);
+            expect(runnable, JSON.stringify(as)).toEqual([]);
+            expect(refused.get("a"), JSON.stringify(as)).toContain("cannot name a field");
+        }
+    });
+
+    it("accepts an identifier as a field name", () => {
+        for (const as of ["n", "_count", "pop_2026", "Total"]) {
+            const { runnable } = validateJoins([
+                join({ id: "a", aggregates: [{ op: "count", as }] }),
+            ]);
+            expect(runnable, as).toHaveLength(1);
+        }
+    });
 });

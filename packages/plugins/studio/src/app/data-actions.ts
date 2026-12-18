@@ -12,28 +12,31 @@
 
 import { readProfilesBasePath, tLabel } from "@geoleaf/host-runtime";
 import {
-    type DataAsset,
-    ICONS_DIR,
-    MAX_PROFILE_BYTES,
-    layerDataDir,
-    totalAssetBytes,
-} from "../domain/assets.js";
-import type { Command } from "../domain/commands/command.js";
-import { declareSource, rasterDrops, setRealtime, useSprite } from "../domain/commands/source.js";
-import type { ProfileDraft } from "../domain/draft.js";
-import type { SourceDecl } from "../domain/source.js";
-import { fetchCapabilities, probeSource, type ProbeEnv } from "../adapters/http-probe.js";
-import {
+    type AssetStore,
     type BasemapChoice,
-    type BasemapLabels,
     basemapEntry,
     basemapId,
-} from "../domain/basemap.js";
-import { setValue } from "../domain/commands/override.js";
-import { formatPointer } from "../domain/json-pointer.js";
-import { isJsonObject } from "../domain/json.js";
-import { materialize } from "../domain/materialize.js";
-import { CORE_DIR } from "../domain/paths.js";
+    type BasemapLabels,
+    type Command,
+    CORE_DIR,
+    type DataAsset,
+    declareSource,
+    formatPointer,
+    ICONS_DIR,
+    isJsonObject,
+    layerDataDir,
+    materialize,
+    MAX_PROFILE_BYTES,
+    type ProfileDraft,
+    rasterDrops,
+    setRealtime,
+    setValue,
+    type SourceDecl,
+    summarize,
+    totalAssetBytes,
+    useSprite,
+} from "@geoleaf/profile-kit";
+import { fetchCapabilities, probeSource, type ProbeEnv } from "../adapters/http-probe.js";
 import { PRESETS } from "../providers/providers.js";
 import { MAX_CAPABILITIES_CHARS, readCapabilities } from "../services/capabilities.js";
 import type { BasemapAction } from "../ui/basemap-wizard.js";
@@ -47,8 +50,6 @@ import {
     type ImportTarget,
     type Notice,
 } from "../services/import.js";
-import type { AssetStore } from "../services/persistence.js";
-import { summarize } from "../domain/inspect.js";
 
 /** What the data actions need from the controller. */
 interface DataHost {

@@ -5,7 +5,7 @@
  * A server in memory answers `fetch`; the walk must ask for what the core would read — no more:
  * every file it requests is listed and compared.
  */
-import { MAX_FILE_BYTES } from "../domain/assets.js";
+import { MAX_FILE_BYTES } from "@geoleaf/profile-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listServedProfiles, readServedProfile } from "../adapters/served-profile.js";

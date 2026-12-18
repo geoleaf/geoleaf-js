@@ -1,0 +1,39 @@
+{
+    "name": "@geoleaf/profile-kit",
+    "version": "1.0.0",
+    "type": "module",
+    "private": true,
+    "license": "MIT",
+    "description": "GeoLeaf internal — the logic of a profile shared by its editors: the draft and its commands, the settings descriptor, validation, write-out, compilation and export. Not published: bundled from source into the studio.",
+    "main": "dist/index.js",
+    "module": "dist/index.js",
+    "types": "dist/types/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/types/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./tools/validators": "./tools/validators.mjs",
+        "./package.json": "./package.json"
+    },
+    "scripts": {
+        "clean": "rimraf dist",
+        "build": "rollup -c",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "test:coverage": "vitest run --coverage",
+        "test:guards": "vitest run guard.test"
+    },
+    "dependencies": {
+        "ajv": "^8.20.0"
+    },
+    "devDependencies": {
+        "@geoleaf/build-config": "*",
+        "@geoleaf/profile-bundle": "*",
+        "@vitest/coverage-istanbul": "^4.1.11",
+        "rimraf": "^6.1.3",
+        "rollup": "^4.63.1",
+        "typescript": "^5.9.3",
+        "vitest": "^4.1.8"
+    }
+}
