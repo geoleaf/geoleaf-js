@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+---
+
+## [3.29.0] - 2026-12-18
+
 ### Added
 
 - **`@geoleaf/mcp` 0.1.0 — a Model Context Protocol server for GeoLeaf profiles.** A Node package,

@@ -260,3 +260,11 @@ jobs:
             # là où il pourrait n'y en avoir eu que trois.
             - name: Les plugins publiables
               run: npm run publish:plugins -- $DRY
+
+            # Le serveur MCP en DERNIER : il déclare le core et les greffons qu'il sert en
+            # dépendances, donc sans eux son installation échoue. `publish:plugins` tente toute la
+            # vague puis sort en 1 si un greffon a été refusé, ce qui retient cette étape : un
+            # serveur ne part jamais avant une version qu'il exige. Sa 0.1.0 est partie à la main — un paquet qui
+            # n'existe pas encore n'a pas d'éditeur de confiance —, la suite passe par ici.
+            - name: "@geoleaf/mcp"
+              run: node scripts/publish-one.cjs @geoleaf/mcp $DRY
