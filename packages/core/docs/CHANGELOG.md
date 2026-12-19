@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+---
+
+## `@geoleaf/mcp` 0.1.1 · `@geoleaf-plugins/geocoding` 1.3.3 - 2026-12-19
+
 ### Changed
 
 - **`@geoleaf/mcp` 0.1.1 can be found by its subject.** The package carries npm keywords and the

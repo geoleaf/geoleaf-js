@@ -30,7 +30,7 @@ awk -F'|' '$5 ~ /déplacer/ {print $1, $6}' ARBORESCENCE_QUALIFIEE.md
 | Packages | 26 |
 | Répertoires | 235 |
 | Fichiers | **1620** — 1338 `.ts` · 68 `.css` · 214 `scripts/` |
-| Lignes de code | 338 464 |
+| Lignes de code | 338 481 |
 | Artefacts qualifiés | **1855 / 1855** (100.0 %) |
 
 | Verdict | Artefacts |
@@ -3131,7 +3131,7 @@ Modules partagés de l'outillage : registre de paquets, périmètres de test, in
 -----------------------------------------------------------------------------
 ├── boot-assets.cjs              |  498 |  ok |  ok | justifié  | (en-tête absent — fichier de données ou baril)
 ├── bundle-profiles.cjs          |   80 |  ok |  ok | justifié  | Module de fusion des fichiers de section d'un profil modulaire en un…
-├── ci-parity.cjs                | 1579 |  ok |  ok | justifié  | (en-tête absent — fichier de données ou baril)
+├── ci-parity.cjs                | 1596 |  ok |  ok | justifié  | (en-tête absent — fichier de données ou baril)
 ├── config-defaults-read.cjs     |  273 |  ok |  ok | justifié  | Lecture d'un défaut de configuration dans une table Markdown — grammaire…
 ├── config-inventory-read.cjs    |  267 |  ok |  ok | justifié  | Analyseur de l'inventaire de configuration en enregistrements plats,…
 ├── consumer-manifest.cjs        |  427 |  ok |  ok | justifié  | ! GeoLeaf — lecture des manifestes de consommation (contrat inverse).

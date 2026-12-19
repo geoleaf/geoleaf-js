@@ -1,0 +1,43 @@
+name: MCP registry
+
+# Inscrit `@geoleaf/mcp` au registre MCP officiel (registry.modelcontextprotocol.io), depuis la
+# fiche `packages/mcp/server.json`.
+#
+# ## Pourquoi un workflow, et pas une commande sur un poste
+#
+# La fiche vit dans l'espace de l'organisation, `io.github.geoleaf/*`. La connexion interactive de
+# `mcp-publisher` ne sait pas lire un rôle dans une organisation : le registre a répondu 403 à un
+# propriétaire (mesuré le 19/12/2026). Ici GitHub atteste le dépôt par un jeton OIDC éphémère, comme
+# `publish.yml` le fait pour npm : aucun secret à créer, aucun jeton personnel.
+#
+# ## Quand le lancer
+#
+# À la main, APRÈS la publication du paquet sur npm : le registre relit `mcpName` et la version dans
+# le tarball publié, et refuse une fiche qui en diffère. Une version déjà inscrite est refusée aussi.
+
+on:
+    workflow_dispatch:
+
+permissions:
+    # Le jeton OIDC que le registre vérifie.
+    id-token: write
+    contents: read
+
+concurrency:
+    group: mcp-registry
+    cancel-in-progress: false
+
+jobs:
+    register:
+        # Seul le dépôt public peut attester l'organisation `geoleaf`.
+        if: github.repository == 'geoleaf/geoleaf-js'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            # SHA épinglé, le même que `ci.yml`.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            # L'outil est figé par version et par empreinte dans le script : il reçoit le jeton
+            # d'identité.
+            - name: Inscrire la fiche au registre MCP
+              run: bash scripts/register-mcp-server.sh

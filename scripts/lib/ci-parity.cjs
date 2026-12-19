@@ -547,6 +547,23 @@ const EXEMPTIONS = {
             );
         },
     },
+    "bash scripts/register-mcp-server.sh": {
+        classe: "LIVRAISON",
+        gateReelle: false,
+        motif:
+            "inscrit le serveur MCP au registre officiel — un acte de livraison, lancé à la main, " +
+            "que seul le jeton OIDC du dépôt public autorise. Il ne vérifie rien.",
+        // The excuse holds while nothing but a person starts it. Wired to a push, a pull request
+        // or a schedule, the workflow would carry a verdict, and would have to be read again.
+        temoin: () => {
+            const text = fs.readFileSync(path.join(workflowDir(), "mcp-registry.yml"), "utf8");
+            const on = text.match(/^on:\s*$([\s\S]*?)^[a-z]/m)?.[1] ?? "";
+            return (
+                /^\s+workflow_dispatch:\s*$/m.test(on) &&
+                !/^\s+(push|pull_request|schedule)/m.test(on)
+            );
+        },
+    },
 };
 
 /**

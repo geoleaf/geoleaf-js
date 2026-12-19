@@ -197,7 +197,7 @@ Publié sur npm en accès public, MIT, depuis le dépôt public, comme les autre
 version se publie à la main, faute d'éditeur de confiance déclarable sur un paquet qui n'existe pas
 encore ; les suivantes passent par le workflow de publication, avec provenance.
 
-`packages/mcp/server.json` est la fiche du **registre MCP officiel**, publiée à la main par
-`mcp-publisher` **après** le paquet npm : le registre lit `mcpName` dans le tarball et refuse un nom ou
+`packages/mcp/server.json` est la fiche du **registre MCP officiel**, publiée par
+`.github/workflows/mcp-registry.yml`, lancé à la main sur le dépôt public **après** le paquet npm : le registre lit `mcpName` dans le tarball et refuse un nom ou
 une version qui diffère. Elle n'entre pas dans le tarball ; `registry-manifest.test.ts` la tient égale
 au manifeste du paquet.
