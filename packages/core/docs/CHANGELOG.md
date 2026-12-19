@@ -15,6 +15,42 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.30.0] - 2026-12-19
+
+### Added
+
+- **The look of the clusters is set in the profile: `style`** (`@geoleaf/core` 3.30.0). The steps —
+  from how many points, which colour, which radius —, the outline, the blur and the number are read
+  from `modules.cluster.style`, and a layer's `clustering.style` overrides them key by key. Without
+  the key, clusters look as they did. A wrong value is left out with a warning in the console, and
+  the level below applies. Clustered layers created by a plugin follow the profile's style too.
+- **The profile editor and the MCP server know these keys** (`@geoleaf-plugins/studio` 1.1.3,
+  `@geoleaf/mcp` 0.1.2). Validation warns when the number is hard to read on a cluster (contrast
+  under 4.5:1) and when the steps are out of order. The studio's preview on the map now clusters
+  the layer as the draft does, style included.
+- **A plugin for Claude: ask for a map, and it is made.** `integrations/claude-plugin` bundles the
+  GeoLeaf MCP server with the steps Claude follows to find the data, write the map, check it and show
+  it. In Claude Code: `/plugin install geoleaf --marketplace geoleaf/geoleaf-js`. The maps go in the
+  `GeoLeaf` folder of your home folder. It needs Node.js 22 or later.
+
+### Fixed
+
+- **The route stays visible behind 3D buildings during guidance** (`@geoleaf-plugins/navigation`
+  1.1.1). On a basemap with a relief and extruded buildings, the line stopped right after a turn: the
+  buildings standing in front of it hid it. For the length of a session they turn translucent and
+  are drawn over the route; when guidance stops, the basemap gets its opacities and its layer order
+  back. A basemap switch in the middle of a session is followed. Layers you declare yourself are
+  left alone, extruded ones included.
+- **The credits no longer cover each other** (`@geoleaf-plugins/routing` 1.1.6,
+  `@geoleaf-plugins/navigation` 1.1.1, `@geoleaf/core` 3.30.0). The notice a route owes sat at a
+  fixed height and hid the end of a basemap credit of more than one line, and its (i) button on a
+  phone. It now stands in the same corner of the map, under the basemap's credit, whatever the
+  height of either. The scale clears both, even when the basemap's credit is folded, and so do the
+  guidance buttons and the start-of-session notice, which covered a tall credit too. That notice
+  also stays above the messages the map shows at the bottom, so its button is never under one.
+
+---
+
 ## `@geoleaf/mcp` 0.1.1 · `@geoleaf-plugins/geocoding` 1.3.3 - 2026-12-19
 
 ### Changed

@@ -4,14 +4,16 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 36570bc9b
-date: 17 décembre 2026
+verifie_contre: 3aec7bc37
+date: 19 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (studio 1.1.3).** `3aec7bc37` : l'aperçu regroupe et dessine les clusters comme le brouillon, et recrée sa couche quand ce réglage change (§L'aperçu sur la carte) ; deux messages de validation (§Valider) ; `714389d57` régénère le descripteur. Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille `08ba940d3` couvre** (avec `b95ce147b`) — studio 1.1.2, non publié. La logique de profil sort dans la lib privée `@geoleaf/profile-kit` (§Chargement, §Les formulaires de paramètres, et les chemins cités par toute la fiche) ; seules les déclarations publiques partent dans le tarball. Comportement inchangé ; relu et inchangé : le reste.
 >
@@ -412,6 +414,10 @@ brouillon, annulation comprise, le redessine ; un style ou des données retirés
   octets importés, comme la carte le résout au chargement ; sans la capacité de jointure, aucune
   règle de classe n'est dessinée. Les étiquettes, les échelles et la légende s'appliquent au
   rechargement du profil : l'onglet le dit tant que l'aperçu est montré.
+- Les points sont regroupés comme le brouillon le demande, dessin compris : le bloc `clustering` de la
+  couche sur celui du profil (`modules.cluster`), résolus par `effectiveClustering` (`profile-kit`). Toutes
+  les clés sont données à la carte, sinon celles de l'application hôte s'appliqueraient. Une source
+  est regroupée ou non à sa création : quand ce réglage change, la couche temporaire est recréée.
 - Sans données importées (une source distante), l'aperçu n'est pas créé, et l'onglet dit pourquoi.
 - Un identifiant d'aperçu déjà porté par une couche de l'application est refusé, jamais remplacé.
 - Fermer le studio, ou quitter la page, retire toutes les couches temporaires.
@@ -602,7 +608,8 @@ focus sur son champ.
 - **Avertissements** : un plugin requis ; une clé d'accès dans une adresse (masquée dans le
   constat) ; une adresse en `http:` ; un chemin en `/` vers le serveur de l'application ; un fichier
   lourd ou un profil lourd ; un `attributes.titleField` qu'aucune entrée de `attributes.fields`
-  ne déclare (la fiche s'ouvrirait sans titre) ; une vue de départ (`map.bounds`) où n'apparaît aucune des données
+  ne déclare (la fiche s'ouvrirait sans titre) ; des paliers de cluster mal ordonnés, que la carte
+  ignorerait ; un nombre à moins de 4,5:1 sur un cluster, au profil ou à la couche ; une vue de départ (`map.bounds`) où n'apparaît aucune des données
   importées — l'onglet des données propose alors « Démarrer la carte sur ces données », qui écrit
   leur emprise élargie d'un dixième (0,05° au moins) et retire `center` et `zoom`.
 

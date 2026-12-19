@@ -19,6 +19,7 @@ import {
     checkStartView,
     checkWeight,
 } from "./checks.js";
+import { checkClusterStyles } from "./layer-clustering.js";
 import type { ProfileDraft } from "./draft.js";
 import { layerIds } from "./draft.js";
 import { type JsonObject, type JsonValue, isJsonObject } from "./json.js";
@@ -143,6 +144,7 @@ export function validate(
         ...checkModules(files, descriptor),
         ...checkLayers(files),
         ...layerIds(draft).flatMap((id) => checkLayer(id, files, draft.assets)),
+        ...checkClusterStyles(layerIds(draft), files),
         ...checkAddresses(files),
         ...checkWeight(draft.assets),
         ...checkStartView(files, draft.assets),

@@ -19,9 +19,11 @@ import {
     styleRulesToPaint,
     collectHatchPatterns,
     toClusterCirclePaint,
+    toClusterLabelLook,
 } from "../../src/adapters/maplibre/maplibre-style-converter.js";
 import { buildHatchPatternId } from "../../src/adapters/maplibre/maplibre-hatch-patterns.js";
 import { DEFAULT_FEATURE_COLOR } from "../../src/utils/constants/constants.js";
+import { defaultClusterStyle } from "../../src/kernel/shared/cluster-style-slot.js";
 describe("normalizeToFlat", () => {
     it("returns {} for null input", () => {
         expect(normalizeToFlat(null)).toEqual({});
@@ -572,61 +574,75 @@ describe("styleRulesToPaint", () => {
     });
 });
 describe("toClusterCirclePaint", () => {
-    it("uses default stops when no config is provided", () => {
-        const result = toClusterCirclePaint();
-        expect(result["circle-color"]).toEqual([
-            "step",
-            ["get", "point_count"],
-            "#51bbd6",
-            100,
-            "#f1f075",
-            750,
-            "#f28cb1",
-        ]);
-        expect(result["circle-radius"]).toEqual([
-            "step",
-            ["get", "point_count"],
-            18,
-            100,
-            24,
-            750,
-            32,
-        ]);
-        expect(result["circle-stroke-width"]).toBe(2);
-        expect(result["circle-stroke-color"]).toBe("#ffffff");
-    });
-    it("uses custom colorStops and radiusStops", () => {
-        const result = toClusterCirclePaint({
-            colorStops: [
-                [0, "#aaa"],
-                [50, "#bbb"],
+    it("draws the built-in style exactly as 3.29.1 did", () => {
+        const result = toClusterCirclePaint(defaultClusterStyle());
+        expect(result).toEqual({
+            "circle-color": [
+                "step",
+                ["get", "point_count"],
+                "#51bbd6",
+                100,
+                "#f1f075",
+                750,
+                "#f28cb1",
             ],
-            radiusStops: [
-                [0, 10],
-                [50, 20],
+            "circle-radius": ["step", ["get", "point_count"], 18, 100, 24, 750, 32],
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#ffffff",
+            // The engine's own defaults, written out.
+            "circle-opacity": 1,
+            "circle-blur": 0,
+            "circle-stroke-opacity": 1,
+        });
+    });
+    it("gives each step its own outline colour, the style's where it declares none", () => {
+        const result = toClusterCirclePaint({
+            ...defaultClusterStyle(),
+            color: "#000000",
+            steps: [
+                { from: 0, fillColor: "#ffffff", radius: 10, color: "#111111" },
+                { from: 50, fillColor: "#ffffff", radius: 20 },
             ],
         });
-        expect(result["circle-color"]).toEqual([
+        expect(result["circle-stroke-color"]).toEqual([
             "step",
             ["get", "point_count"],
-            "#aaa",
+            "#111111",
             50,
-            "#bbb",
+            "#000000",
         ]);
-        expect(result["circle-radius"]).toEqual(["step", ["get", "point_count"], 10, 50, 20]);
+        // The same on every step: no expression.
+        expect(result["circle-color"]).toBe("#ffffff");
     });
-    it("uses defaults when config is empty object", () => {
-        const result = toClusterCirclePaint({});
-        // Should use the default stops
-        expect(result["circle-color"]).toEqual([
-            "step",
-            ["get", "point_count"],
-            "#51bbd6",
-            100,
-            "#f1f075",
-            750,
-            "#f28cb1",
-        ]);
+    it("draws a single step without a `step` expression, which the engine would refuse", () => {
+        const result = toClusterCirclePaint({
+            ...defaultClusterStyle(),
+            steps: [{ from: 0, fillColor: "#abcdef", radius: 12 }],
+        });
+        expect(result["circle-color"]).toBe("#abcdef");
+        expect(result["circle-radius"]).toBe(12);
+    });
+});
+
+describe("toClusterLabelLook", () => {
+    it("draws the built-in number as 3.29.1 did — 12 px, dark, no halo", () => {
+        expect(toClusterLabelLook(defaultClusterStyle().label)).toEqual({
+            layout: { "text-size": 12 },
+            paint: { "text-color": "#333333" },
+        });
+    });
+    it("draws the halo only when it is enabled", () => {
+        const look = toClusterLabelLook({
+            color: "#000000",
+            font: { sizePt: 12 },
+            buffer: { enabled: true, color: "#ff0000", sizePx: 3 },
+        });
+        expect(look.layout["text-size"]).toBe(16);
+        expect(look.paint).toEqual({
+            "text-color": "#000000",
+            "text-halo-color": "#ff0000",
+            "text-halo-width": 3,
+        });
     });
 });
 // ─── Hatch pattern integration ──────────────────────────────────────────────

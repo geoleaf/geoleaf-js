@@ -53,15 +53,15 @@ profiles/
 
 ### Complete Optional Properties
 
-| Property           | Type    | Default     | Description                                                           |
-| ------------------ | ------- | ----------- | --------------------------------------------------------------------- |
-| `type`             | string  | `"geojson"` | Layer type — always `"geojson"` for GeoJSON layers                    |
-| `interactiveShape` | boolean | `false`     | Enable click/hover interaction on the geometric shape                 |
-| `showIconsOnMap`   | boolean | `true`      | Show POI icons on the map (point layers)                              |
-| `attributes`       | object  | —           | What the tooltip, the popup and the side panel show (`fields[]`)      |
-| `table`            | object  | —           | Data table (`enabled`, `columns[]`, `defaultSort`)                    |
-| `clustering`       | object  | —           | Clustering (`enabled`, `maxClusterRadius`, `disableClusteringAtZoom`) |
-| `legends`          | object  | —           | Legend file references (`directory`, `default`)                       |
+| Property           | Type    | Default     | Description                                                                    |
+| ------------------ | ------- | ----------- | ------------------------------------------------------------------------------ |
+| `type`             | string  | `"geojson"` | Layer type — always `"geojson"` for GeoJSON layers                             |
+| `interactiveShape` | boolean | `false`     | Enable click/hover interaction on the geometric shape                          |
+| `showIconsOnMap`   | boolean | `true`      | Show POI icons on the map (point layers)                                       |
+| `attributes`       | object  | —           | What the tooltip, the popup and the side panel show (`fields[]`)               |
+| `table`            | object  | —           | Data table (`enabled`, `columns[]`, `defaultSort`)                             |
+| `clustering`       | object  | —           | Clustering (`enabled`, `maxClusterRadius`, `disableClusteringAtZoom`, `style`) |
+| `legends`          | object  | —           | Legend file references (`directory`, `default`)                                |
 
 > See [schema/README.md](../schema/README.md) and `profiles/schemas/layer-config.schema.json` for the full JSON Schema definition.
 

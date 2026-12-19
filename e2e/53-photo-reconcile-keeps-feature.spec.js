@@ -99,6 +99,13 @@ async function captureAPhotoOffNetwork(page, context, markOffline) {
     // `toggleMenu()` TOGGLES: toggling until the tool is reachable asserts the intent instead of
     // assuming the starting state (see spec 39).
     const pointBtn = page.locator('button.gl-editor-tool-btn[data-tool="point"]');
+    // …and only once the map exists: before it the menu is not built, and the three tries ran out
+    // in a second — a boot slowed by a failing DNS lost them all.
+    await page.waitForFunction(
+        () => !!(/** @type {any} */ (window).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.()),
+        null,
+        { timeout: 30000 }
+    );
     for (let i = 0; i < 3 && !(await pointBtn.isVisible()); i++) {
         await page.evaluate(() => /** @type {any} */ (window).GeoLeaf.Editor.toggleMenu());
         await page.waitForTimeout(300);

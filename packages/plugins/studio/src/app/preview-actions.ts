@@ -13,18 +13,21 @@
  */
 
 import { classify } from "../adapters/join.js";
-import { framePreview, hidePreview, restylePreview, showPreview } from "../adapters/preview.js";
+import { framePreview, hidePreview, previewShown, showPreview } from "../adapters/preview.js";
 import {
     type AssetStore,
     type DataAsset,
+    effectiveClustering,
     flatStyle,
     frozenRules,
     isJsonObject,
     type JsonObject,
     type JsonValue,
     layerAssets,
+    layerConfigPath,
     layerOfStylePath,
     materialize,
+    moduleFilePath,
     numericValues,
     type ProfileDraft,
     readSummary,
@@ -66,6 +69,20 @@ function previewAsset(draft: ProfileDraft, layerId: string): DataAsset | undefin
     return layerAssets(draft, layerId).find((a) => a.mediaType === "application/geo+json");
 }
 
+/** A file of the draft as it will be written; an empty object when the draft has none. */
+function written(draft: ProfileDraft, path: string): JsonObject {
+    const file = draft.files.get(path);
+    return file ? materialize(file, () => undefined) : {};
+}
+
+/** How the draft clusters a layer — its own block, over the profile's. */
+function clusteringOf(draft: ProfileDraft, layerId: string): JsonObject {
+    return effectiveClustering(
+        written(draft, layerConfigPath(layerId)),
+        written(draft, moduleFilePath("cluster"))
+    );
+}
+
 /**
  * Creates the preview actions of a controller.
  *
@@ -90,6 +107,18 @@ export function createPreviewActions(host: PreviewHost): PreviewActions {
         return value;
     };
 
+    /** Drawings happen one at a time: recreating a layer takes two steps on the map. */
+    let drawing: Promise<unknown> = Promise.resolve();
+
+    const draw = (layerId: string, data: JsonValue, style: JsonObject) => {
+        const label = `Studio — ${layerId}`;
+        const run = drawing.then(() =>
+            showPreview(layerId, label, data, style, clusteringOf(host.draft(), layerId))
+        );
+        drawing = run.catch(() => undefined);
+        return run;
+    };
+
     const styleOf = async (path: string, data: JsonValue): Promise<JsonObject | null> => {
         const file = host.draft().files.get(path);
         if (!file) return null;
@@ -111,7 +140,7 @@ export function createPreviewActions(host: PreviewHost): PreviewActions {
         const style = data === undefined ? null : await styleOf(path, data);
         if (data === undefined || !style) return [{ key: "studio.preview.noData" }];
         if (shown && shown.layerId !== layerId) hidePreview(shown.layerId);
-        const outcome = await showPreview(layerId, `Studio — ${layerId}`, data, style);
+        const outcome = await draw(layerId, data, style);
         if (outcome !== "shown") return [{ key: `studio.preview.${outcome}` }];
         const bbox = readSummary(asset.summary)?.bbox;
         const lifted = bbox ? framePreview(bbox) : false;
@@ -147,10 +176,12 @@ export function createPreviewActions(host: PreviewHost): PreviewActions {
             }
             const mine = ++ticket;
             void collection(asset)
-                .then((data) => (data === undefined ? null : styleOf(current.path, data)))
-                .then((style) => {
-                    if (style && mine === ticket && shown === current) {
-                        restylePreview(current.layerId, style);
+                .then(async (data) => {
+                    const style = data === undefined ? null : await styleOf(current.path, data);
+                    await drawing;
+                    if (data === undefined || !style || mine !== ticket) return;
+                    if (shown === current && previewShown(current.layerId)) {
+                        await draw(current.layerId, data, style);
                     }
                 })
                 .catch(() => undefined);

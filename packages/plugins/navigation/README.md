@@ -103,6 +103,13 @@ and calls `stop()`.
 
 ---
 
+## What guidance changes on the map
+
+On a basemap with a relief, its 3D buildings turn translucent for the length of a session and are
+drawn over the route, so that the driver sees the line behind them. `stop()` gives the basemap its
+opacities and its layer order back. The layers you declare yourself are left alone, extruded ones
+included: one of those can still hide the route.
+
 ## Platform access is confined to three adapters
 
 The plugin reaches `navigator.geolocation`, `speechSynthesis`, `navigator.wakeLock` and the

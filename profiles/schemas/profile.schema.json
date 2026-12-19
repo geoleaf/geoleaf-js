@@ -314,6 +314,145 @@
                     "additionalProperties": true,
                     "description": "Read by @geoleaf-plugins/studio, the in-app profile editor, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored."
                 },
+                "cluster": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "In-core clustering capability. Only `style` is described here; the other keys (`enabled`, `clustering`, `clusterRadius`, `disableClusteringAtZoom`, `clusterStrategy`, `clusterStrategies`) are listed in the configuration reference.",
+                    "properties": {
+                        "style": {
+                            "title": "Cluster style",
+                            "type": "object",
+                            "description": "How clusters are drawn. A layer's `clustering.style` overrides it key by key.",
+                            "additionalProperties": false,
+                            "patternProperties": {
+                                "^_comment": {}
+                            },
+                            "properties": {
+                                "steps": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "description": "Look by number of points: each step applies from its `from` on, in strictly increasing order, the first at 0. Replaced as a whole. Default: three steps, at 0, 100 and 750 points.",
+                                    "items": {
+                                        "title": "Cluster step",
+                                        "type": "object",
+                                        "required": ["from", "fillColor", "radius"],
+                                        "additionalProperties": false,
+                                        "patternProperties": {
+                                            "^_comment": {}
+                                        },
+                                        "properties": {
+                                            "from": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "Number of points from which the step applies. 0 for the first step."
+                                            },
+                                            "fillColor": {
+                                                "type": "string",
+                                                "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                                                "description": "Colour of the disc."
+                                            },
+                                            "radius": {
+                                                "type": "number",
+                                                "minimum": 2,
+                                                "maximum": 80,
+                                                "description": "Radius of the disc in pixels. The outline adds its own width around it."
+                                            },
+                                            "color": {
+                                                "type": "string",
+                                                "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                                                "description": "Outline colour of this step. Absent: the style's `color`."
+                                            }
+                                        }
+                                    }
+                                },
+                                "fillOpacity": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Opacity of the disc. Default: 1."
+                                },
+                                "blur": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Blur of the disc and its outline: above 0, the edge fades out. Default: 0."
+                                },
+                                "color": {
+                                    "type": "string",
+                                    "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                                    "description": "Outline colour, for the steps that declare none. Default: #ffffff."
+                                },
+                                "weight": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 30,
+                                    "description": "Outline width in pixels. A wide and translucent one draws a halo. Default: 2."
+                                },
+                                "opacity": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Outline opacity. Default: 1."
+                                },
+                                "label": {
+                                    "type": "object",
+                                    "description": "The number drawn on the cluster. Same keys as a layer's labels. Its font is not a key: it comes from the basemap's glyph server.",
+                                    "additionalProperties": false,
+                                    "patternProperties": {
+                                        "^_comment": {}
+                                    },
+                                    "properties": {
+                                        "color": {
+                                            "type": "string",
+                                            "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                                            "description": "Colour of the number. Keep it readable on every step's `fillColor`. Default: #333333."
+                                        },
+                                        "font": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "patternProperties": {
+                                                "^_comment": {}
+                                            },
+                                            "properties": {
+                                                "sizePt": {
+                                                    "type": "number",
+                                                    "minimum": 1,
+                                                    "maximum": 72,
+                                                    "description": "Size of the number in points. Default: 9, which is 12 px."
+                                                }
+                                            }
+                                        },
+                                        "buffer": {
+                                            "type": "object",
+                                            "description": "Halo around the number.",
+                                            "additionalProperties": false,
+                                            "patternProperties": {
+                                                "^_comment": {}
+                                            },
+                                            "properties": {
+                                                "enabled": {
+                                                    "type": "boolean",
+                                                    "description": "Draws the halo. Default: false."
+                                                },
+                                                "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+                                                    "description": "Colour of the halo. Default: #ffffff."
+                                                },
+                                                "sizePx": {
+                                                    "type": "number",
+                                                    "minimum": 0,
+                                                    "maximum": 10,
+                                                    "description": "Width of the halo in pixels. Default: 2."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "table": {
                     "type": "object",
                     "additionalProperties": true,

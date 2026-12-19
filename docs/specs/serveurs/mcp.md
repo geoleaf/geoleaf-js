@@ -4,7 +4,7 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ad3e57899
+verifie_contre: 94dfee107
 date: 19 décembre 2026
 ---
 
@@ -12,6 +12,8 @@ date: 19 décembre 2026
 
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (mcp 0.1.2).** Collatérale : `3aec7bc37` ne pose que le numéro de version et les plages des paquets embarqués. Les clés du style des clusters arrivent à `describe_params` par le descripteur, et les deux avertissements neufs à `validate_profile` par `profile-kit` ; aucun outil ne change.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -201,3 +203,26 @@ encore ; les suivantes passent par le workflow de publication, avec provenance.
 `.github/workflows/mcp-registry.yml`, lancé à la main sur le dépôt public **après** le paquet npm : le registre lit `mcpName` dans le tarball et refuse un nom ou
 une version qui diffère. Elle n'entre pas dans le tarball ; `registry-manifest.test.ts` la tient égale
 au manifeste du paquet.
+
+## Plugin pour Claude
+
+`integrations/claude-plugin/` réunit le serveur et un mode d'emploi, la compétence `make-a-map`. Le
+registre MCP n'alimente pas Claude : un serveur local n'entre dans l'annuaire d'Anthropic que par un
+plugin. `.claude-plugin/marketplace.json`, à la racine, permet de l'installer depuis le dépôt public
+sans attendre cet annuaire.
+
+- **Le plugin lance `server.mjs`, pas `npx`.** Claude installe les paquets du plugin depuis son
+  `package-lock.json`, mais `npx` les ignore et les réinstalle au premier lancement. Mesuré sous
+  Windows le 19/12/2026 : 17 s par `npx`, 0,4 s par le fichier ; et une session fermée pendant cette
+  réinstallation a laissé un cache qui ne démarrait plus.
+- **Les cartes vont dans `GeoLeaf`, dans le dossier personnel**, créé au premier lancement par
+  `server.mjs`. L'annuaire refuse toute variable autre que la racine du plugin dans une commande, donc
+  la configuration ne peut pas nommer ce dossier. Le serveur, lui, garde `--root` obligatoire.
+- **Portée** : Claude Code et Cowork sur l'ordinateur. Le chat web et mobile ignore un serveur local.
+- **Un connecteur de données n'est jamais branché par le plugin** : la compétence utilise ceux que
+  l'utilisateur a déjà, et peut lui en proposer un.
+
+**À chaque version du serveur**, après npm : monter la dépendance et la version du plugin (Claude
+garde l'ancienne copie si elle ne bouge pas), réécrire le verrou par
+`npm install --package-lock-only --workspaces=false`, accorder son README. `claude-plugin.test.ts`
+tient ces fichiers accordés ; `PUB-06` rougit tant que le plugin installe une version dépassée.

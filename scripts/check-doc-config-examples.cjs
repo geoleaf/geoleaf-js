@@ -229,6 +229,12 @@ function closedContainers() {
                 // `column|type|kind`, and the right example `fields.taux_chomage` came out
                 // red. The entry has no name the gate could judge it by.
                 visit(value, null);
+            } else if (key === "oneOf" || key === "anyOf") {
+                // The branches describe the same property: each shape counts, closed or open.
+                // Skipped (an array), a style's `label` — text, or a closed object — was never
+                // indexed, and its right examples were judged against the first other `label`
+                // a schema closed: the number on a cluster.
+                for (const branch of Array.isArray(value) ? value : []) visit(branch, name);
             } else {
                 visit(value, name);
             }

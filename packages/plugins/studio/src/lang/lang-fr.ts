@@ -492,6 +492,10 @@ const langStudioFr = {
     "studio.check.heavy-file": "fichier lourd : {detail}",
     "studio.check.heavy-profile": "profil lourd : {detail}",
     "studio.check.start-view": "aucune donnée dans la vue de départ de la carte",
+    "studio.check.cluster-steps":
+        "paliers de cluster ignorés par la carte : le premier part de 0 point, et chacun part de plus haut que le précédent",
+    "studio.check.cluster-contrast":
+        "nombre peu lisible sur un cluster ({detail}) : viser au moins 4,5:1",
     "studio.check.title-field":
         "titre de fiche {detail} : déclarer ce champ dans attributes.fields, sinon la fiche s'ouvre sans titre",
     "studio.export.unchecked": "L'export valide le profil d'abord.",

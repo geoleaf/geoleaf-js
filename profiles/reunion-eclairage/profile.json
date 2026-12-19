@@ -36,7 +36,8 @@
             "feature-info": "config/plugins/feature-info.json",
             "filter": "config/plugins/filter.json",
             "offline": "config/plugins/offline.json",
-            "isochrone": "config/plugins/isochrone.json"
+            "isochrone": "config/plugins/isochrone.json",
+            "cluster": "config/plugins/cluster.json"
         }
     }
 }

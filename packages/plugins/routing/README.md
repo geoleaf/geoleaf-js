@@ -62,7 +62,7 @@ So the plugin does it for you, and you should know how, in case you build your o
 - `RouteResult.attribution` carries the credit for that route. It travels with the data rather than
   being read from configuration, because a route computed by one engine can still be on screen after
   you have pointed the profile at another.
-- `publishRoute()` mounts the credit in the map container; `clearRoute()` removes it. If you publish
+- `publishRoute()` mounts the credit in the map's bottom-right corner, under the basemap's; `clearRoute()` removes it. If you publish
   the geometry yourself instead of using these, **the credit is yours to display**.
 - `getProvider()` answers `{ id, attribution }` for the configured engine, or `null`.
 

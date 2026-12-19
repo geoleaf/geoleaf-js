@@ -3,5 +3,34 @@
     "clustering": true,
     "clusterStrategy": "unified",
     "clusterRadius": 80,
-    "disableClusteringAtZoom": 12
+    "disableClusteringAtZoom": 12,
+    "style": {
+        "steps": [
+            {
+                "from": 0,
+                "fillColor": "#b5d3d9",
+                "radius": 15,
+                "color": "#b5d3d9"
+            },
+            {
+                "from": 100,
+                "fillColor": "#8dbac6",
+                "radius": 20,
+                "color": "#8dbac6"
+            },
+            {
+                "from": 750,
+                "fillColor": "#6fa3b3",
+                "radius": 27,
+                "color": "#6fa3b3"
+            }
+        ],
+        "fillOpacity": 0.95,
+        "blur": 0.25,
+        "weight": 9,
+        "opacity": 0.5,
+        "label": {
+            "color": "#333333"
+        }
+    }
 }

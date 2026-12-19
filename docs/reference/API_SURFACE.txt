@@ -809,6 +809,8 @@ CallSignature | @geoleaf-plugins/navigation.ui/announcer.createAnnouncer.createA
 CallSignature | @geoleaf-plugins/navigation.ui/camera.FollowCamera.follow.follow | doc:9cf986086f24
 CallSignature | @geoleaf-plugins/navigation.ui/camera.FollowCamera.release.release | doc:98d9fa499d02
 CallSignature | @geoleaf-plugins/navigation.ui/camera.createFollowCamera.createFollowCamera | doc:bc3b5daba1de
+CallSignature | @geoleaf-plugins/navigation.ui/credit-clearance.watchCreditClearance.watchCreditClearance | doc:b50a4fe04990
+CallSignature | @geoleaf-plugins/navigation.ui/credit-clearance.watchCreditClearance.watchCreditClearance.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/navigation.ui/immersive.enterImmersive.enterImmersive | doc:1635b64fc570
 CallSignature | @geoleaf-plugins/navigation.ui/immersive.exitImmersive.exitImmersive | doc:aa4ad7b41b8e
 CallSignature | @geoleaf-plugins/navigation.ui/maneuver-banner.BannerLabels.distance.distance | doc:e1645886903c
@@ -822,6 +824,8 @@ CallSignature | @geoleaf-plugins/navigation.ui/maneuver-labels.maneuverLabel.man
 CallSignature | @geoleaf-plugins/navigation.ui/position-arrow.PositionArrow.destroy.destroy | doc:38941c2088f7
 CallSignature | @geoleaf-plugins/navigation.ui/position-arrow.PositionArrow.update.update | doc:dcdcba808f80
 CallSignature | @geoleaf-plugins/navigation.ui/position-arrow.createPositionArrow.createPositionArrow | doc:ebd99dfa459b
+CallSignature | @geoleaf-plugins/navigation.ui/see-through-buildings.makeBuildingsSeeThrough.makeBuildingsSeeThrough | doc:6e24bfaf5e30
+CallSignature | @geoleaf-plugins/navigation.ui/see-through-buildings.makeBuildingsSeeThrough.makeBuildingsSeeThrough.__type.__type | doc:-
 CallSignature | @geoleaf-plugins/navigation.ui/session-controls.SessionControls.destroy.destroy | doc:1f0a3d4a67a1
 CallSignature | @geoleaf-plugins/navigation.ui/session-controls.SessionControls.showPositionFailure.showPositionFailure | doc:cfa7960cf598
 CallSignature | @geoleaf-plugins/navigation.ui/session-controls.SessionControls.showVoice.showVoice | doc:7d7f1150dfa5
@@ -1312,8 +1316,8 @@ CallSignature | @geoleaf-plugins/studio.adapters/preview.clearPreviews.clearPrev
 CallSignature | @geoleaf-plugins/studio.adapters/preview.framePreview.framePreview | doc:68962b8a044b
 CallSignature | @geoleaf-plugins/studio.adapters/preview.hidePreview.hidePreview | doc:5c5e7cfdb0fb
 CallSignature | @geoleaf-plugins/studio.adapters/preview.hostViewExtent.hostViewExtent | doc:ef5f54191ae3
-CallSignature | @geoleaf-plugins/studio.adapters/preview.restylePreview.restylePreview | doc:7a73b395054c
-CallSignature | @geoleaf-plugins/studio.adapters/preview.showPreview.showPreview | doc:afdcb817fc6c
+CallSignature | @geoleaf-plugins/studio.adapters/preview.previewShown.previewShown | doc:4fffc0ef8a20
+CallSignature | @geoleaf-plugins/studio.adapters/preview.showPreview.showPreview | doc:367efaa26d1f
 CallSignature | @geoleaf-plugins/studio.adapters/publish-http.httpTransport.httpTransport | doc:d8f4e9a609bd
 CallSignature | @geoleaf-plugins/studio.adapters/publish-http.publicationFolder.publicationFolder | doc:b7675ec66fc6
 CallSignature | @geoleaf-plugins/studio.adapters/served-profile.listServedProfiles.listServedProfiles | doc:690b3225aebb
@@ -2020,11 +2024,11 @@ CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdap
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.updateLayerData.updateLayerData | doc:dba6389e59d3
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.updateMarkerPosition.updateMarkerPosition | doc:8be5526c9705
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.updateVectorTileLayerStyle.updateVectorTileLayerStyle | doc:dd55d37677d1
-CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-attribution-clearance.watchAttributionClearance.watchAttributionClearance | doc:7c76cf09c4e7
+CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-attribution-clearance.watchAttributionClearance.watchAttributionClearance | doc:7481ceb97a28
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-attribution-control.CoreAttributionControl.getDefaultPosition.getDefaultPosition | doc:2e440fd4282e
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-attribution-control.CoreAttributionControl.onAdd.onAdd | doc:4cf8b60ec6ae
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-attribution-control.CoreAttributionControl.onRemove.onRemove | doc:c64d9c99a641
-CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-cluster-builders.addClusterSubLayers.addClusterSubLayers | doc:d06d736b5740
+CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-cluster-builders.addClusterSubLayers.addClusterSubLayers | doc:abb771c8ebb0
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-cluster-builders.bindGeoJSONClusterEvents.bindGeoJSONClusterEvents | doc:1054f4165a62
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-event-subscriptions.flushMapCleanups.flushMapCleanups | doc:aa41d18fa872
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-event-subscriptions.trackMapCleanup.trackMapCleanup | doc:d3e48dbc3cca
@@ -2112,7 +2116,8 @@ CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.styl
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCasingLayout.toCasingLayout | doc:cc7c097a1cc6
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCasingPaint.toCasingPaint | doc:863431ad0a37
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCirclePaint.toCirclePaint | doc:cda4f4e59663
-CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint | doc:db4810b0b670
+CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint | doc:6966e8c61f35
+CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook | doc:00755c207f37
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillExtrusionPaint.toFillExtrusionPaint | doc:226276bda80d
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint.toFillPaint | doc:e9009ec163b2
 CallSignature | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toHitPaint.toHitPaint | doc:5739ae9e76a8
@@ -2243,13 +2248,14 @@ CallSignature | GeoLeaf Core API.capabilities/branding/types.BrandingControl.ini
 CallSignature | GeoLeaf Core API.capabilities/branding/types.BrandingControl.setText.setText | doc:-
 CallSignature | GeoLeaf Core API.capabilities/branding/types.BrandingControl.show.show | doc:-
 CallSignature | GeoLeaf Core API.capabilities/branding/types.BrandingMapLike.addControl.addControl | doc:-
-CallSignature | GeoLeaf Core API.capabilities/cluster/config.getClusterConfig.getClusterConfig | doc:285cf9d4ca3e
+CallSignature | GeoLeaf Core API.capabilities/cluster/config.getClusterConfig.getClusterConfig | doc:b83b519e0236
 CallSignature | GeoLeaf Core API.capabilities/cluster/constants.clusterConfigDefaults.clusterConfigDefaults | doc:4b41daa13106
-CallSignature | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions | doc:fbc93d1478d0
+CallSignature | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions | doc:0fb56de9e7dd
 CallSignature | GeoLeaf Core API.capabilities/cluster/public-api.ClusterPublicApi.getConfig.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/cluster/public-api.ClusterPublicApi.isEnabled.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.capabilities/cluster/public-api.buildPublicApi.buildPublicApi | doc:ce0f4c220736
 CallSignature | GeoLeaf Core API.capabilities/cluster/strategy.getClusteringStrategy.getClusteringStrategy | doc:4f7bfc3c7f44
+CallSignature | GeoLeaf Core API.capabilities/cluster/style-resolve.resolveClusterStyle.resolveClusterStyle | doc:332e8149aff1
 CallSignature | GeoLeaf Core API.capabilities/coordinates/config.getCoordinatesConfig.getCoordinatesConfig | doc:6ad3949ae484
 CallSignature | GeoLeaf Core API.capabilities/coordinates/lifecycle.CoordinatesLifecycle.__type._reset._reset | doc:573823b58192
 CallSignature | GeoLeaf Core API.capabilities/coordinates/lifecycle.CoordinatesLifecycle.__type.init.init | doc:-
@@ -3482,7 +3488,7 @@ CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Validators.__type.validate
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Validators.__type.validateRequiredFields.__type.__type | doc:c8ee73c45c8d
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Validators.__type.validateUrl.__type.__type | doc:43c2e0f5d798
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal.Validators.__type.validateZoom.__type.__type | doc:8e19590b63bd
-CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.applyGeoJSONClusterOptions.__type.__type | doc:fbc93d1478d0
+CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.applyGeoJSONClusterOptions.__type.__type | doc:0fb56de9e7dd
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.getClusteringStrategy.__type.__type | doc:4f7bfc3c7f44
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._LayerVisibilityManager.__type.getVisibilityState.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.global.GeoLeafGlobal._LegendControl.__type.create.__type.__type | doc:-
@@ -4194,6 +4200,10 @@ CallSignature | GeoLeaf Core API.kernel/shared/app-ready.markAppReady.markAppRea
 CallSignature | GeoLeaf Core API.kernel/shared/app-ready.resetAppReady.resetAppReady | doc:23648d919587
 CallSignature | GeoLeaf Core API.kernel/shared/app-ready.whenAppReady.whenAppReady | doc:7fdcd4ef123f
 CallSignature | GeoLeaf Core API.kernel/shared/app-ready.whenAppReady.whenAppReady.listener.__type.__type | doc:-
+CallSignature | GeoLeaf Core API.kernel/shared/cluster-style-slot.currentClusterStyle.currentClusterStyle | doc:34fb5ecf4102
+CallSignature | GeoLeaf Core API.kernel/shared/cluster-style-slot.defaultClusterStyle.defaultClusterStyle | doc:49a33fd47528
+CallSignature | GeoLeaf Core API.kernel/shared/cluster-style-slot.provideClusterStyle.provideClusterStyle | doc:1f47b72dbb99
+CallSignature | GeoLeaf Core API.kernel/shared/cluster-style-slot.provideClusterStyle.provideClusterStyle.read.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredField.present.present | doc:16e7648c9437
 CallSignature | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredFieldsProvider.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.kernel/shared/declared-fields-slot.declaredFieldProviders.declaredFieldProviders | doc:c243475246b3
@@ -5439,6 +5449,7 @@ Function | @geoleaf-plugins/navigation.session.startSession | doc:-
 Function | @geoleaf-plugins/navigation.session.stopSession | doc:-
 Function | @geoleaf-plugins/navigation.ui/announcer.createAnnouncer | doc:-
 Function | @geoleaf-plugins/navigation.ui/camera.createFollowCamera | doc:-
+Function | @geoleaf-plugins/navigation.ui/credit-clearance.watchCreditClearance | doc:-
 Function | @geoleaf-plugins/navigation.ui/immersive.enterImmersive | doc:-
 Function | @geoleaf-plugins/navigation.ui/immersive.exitImmersive | doc:-
 Function | @geoleaf-plugins/navigation.ui/maneuver-banner.createManeuverBanner | doc:-
@@ -5446,6 +5457,7 @@ Function | @geoleaf-plugins/navigation.ui/maneuver-banner.cssToken | doc:-
 Function | @geoleaf-plugins/navigation.ui/maneuver-labels.formatApproachDistance | doc:-
 Function | @geoleaf-plugins/navigation.ui/maneuver-labels.maneuverLabel | doc:-
 Function | @geoleaf-plugins/navigation.ui/position-arrow.createPositionArrow | doc:-
+Function | @geoleaf-plugins/navigation.ui/see-through-buildings.makeBuildingsSeeThrough | doc:-
 Function | @geoleaf-plugins/navigation.ui/session-controls.createSessionControls | doc:-
 Function | @geoleaf-plugins/navigation.ui/session-notice.removeSessionNotice | doc:-
 Function | @geoleaf-plugins/navigation.ui/session-notice.showSessionNotice | doc:-
@@ -5701,7 +5713,7 @@ Function | @geoleaf-plugins/studio.adapters/preview.clearPreviews | doc:-
 Function | @geoleaf-plugins/studio.adapters/preview.framePreview | doc:-
 Function | @geoleaf-plugins/studio.adapters/preview.hidePreview | doc:-
 Function | @geoleaf-plugins/studio.adapters/preview.hostViewExtent | doc:-
-Function | @geoleaf-plugins/studio.adapters/preview.restylePreview | doc:-
+Function | @geoleaf-plugins/studio.adapters/preview.previewShown | doc:-
 Function | @geoleaf-plugins/studio.adapters/preview.showPreview | doc:-
 Function | @geoleaf-plugins/studio.adapters/publish-http.httpTransport | doc:-
 Function | @geoleaf-plugins/studio.adapters/publish-http.publicationFolder | doc:-
@@ -6133,6 +6145,7 @@ Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCasingL
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCasingPaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCirclePaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint | doc:-
+Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillExtrusionPaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint | doc:-
 Function | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toHitPaint | doc:-
@@ -6190,6 +6203,7 @@ Function | GeoLeaf Core API.capabilities/cluster/constants.clusterConfigDefaults
 Function | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions | doc:-
 Function | GeoLeaf Core API.capabilities/cluster/public-api.buildPublicApi | doc:-
 Function | GeoLeaf Core API.capabilities/cluster/strategy.getClusteringStrategy | doc:-
+Function | GeoLeaf Core API.capabilities/cluster/style-resolve.resolveClusterStyle | doc:-
 Function | GeoLeaf Core API.capabilities/coordinates/config.getCoordinatesConfig | doc:-
 Function | GeoLeaf Core API.capabilities/coordinates/public-api.buildPublicApi | doc:-
 Function | GeoLeaf Core API.capabilities/feature-info/attributes-binding.asLayerAttributes | doc:-
@@ -6744,6 +6758,9 @@ Function | GeoLeaf Core API.kernel/shared.profileLayers | doc:-
 Function | GeoLeaf Core API.kernel/shared/app-ready.markAppReady | doc:-
 Function | GeoLeaf Core API.kernel/shared/app-ready.resetAppReady | doc:-
 Function | GeoLeaf Core API.kernel/shared/app-ready.whenAppReady | doc:-
+Function | GeoLeaf Core API.kernel/shared/cluster-style-slot.currentClusterStyle | doc:-
+Function | GeoLeaf Core API.kernel/shared/cluster-style-slot.defaultClusterStyle | doc:-
+Function | GeoLeaf Core API.kernel/shared/cluster-style-slot.provideClusterStyle | doc:-
 Function | GeoLeaf Core API.kernel/shared/declared-fields-slot.declaredFieldProviders | doc:-
 Function | GeoLeaf Core API.kernel/shared/declared-fields-slot.provideDeclaredFields | doc:-
 Function | GeoLeaf Core API.kernel/shared/edition-permissions.grantsEdition | doc:-
@@ -7794,6 +7811,9 @@ Interface | GeoLeaf Core API.contracts/layer-data.contract.LayerSearchOptions | 
 Interface | GeoLeaf Core API.contracts/layer-data.contract.LayerStyleInfo | doc:7b0328162df1
 Interface | GeoLeaf Core API.contracts/legend.contract.LegendLayerConfig | doc:bd2735b40fa8
 Interface | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter | doc:161163969639
+Interface | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle | doc:1d2c73029910
+Interface | GeoLeaf Core API.contracts/map-adapter.types.ClusterStep | doc:18ccc4f49987
+Interface | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle | doc:0bec81990f4a
 Interface | GeoLeaf Core API.contracts/map-adapter.types.DeclaredStyleIds | doc:43aa09ccac4b
 Interface | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafBounds | doc:315e91683b52
 Interface | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafControl | doc:ad282082afa4
@@ -7809,6 +7829,7 @@ Interface | GeoLeaf Core API.contracts/map-adapter.types.LayerFeatureDiff | doc:
 Interface | GeoLeaf Core API.contracts/map-adapter.types.LayerFeaturePropertyEntry | doc:5c3e7613d54c
 Interface | GeoLeaf Core API.contracts/map-adapter.types.MapInitOptions | doc:e32478259e0a
 Interface | GeoLeaf Core API.contracts/map-adapter.types.ProportionalDeclaration | doc:bfc58038fe26
+Interface | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle | doc:08cdc3aef65a
 Interface | GeoLeaf Core API.contracts/map-adapter.types.ResolvedProportional | doc:5f409cff2ecd
 Interface | GeoLeaf Core API.contracts/notify.contract.INotifyPrimitive | doc:6ba35e18401e
 Interface | GeoLeaf Core API.contracts/preset.contract.CapabilityInstaller | doc:ddc913e984c1
@@ -7916,7 +7937,7 @@ Interface | GeoLeaf Core API.kernel/geojson/geojson-types.GeoJSONStyleRuleCondit
 Interface | GeoLeaf Core API.kernel/geojson/geojson-worker.WorkerInMessage | doc:2f80b99fd2df
 Interface | GeoLeaf Core API.kernel/geojson/layer-labels.LabelSourceEntry | doc:ccf35072e7ac
 Interface | GeoLeaf Core API.kernel/geojson/layer-labels.LayerLabelConfig | doc:91ff4e4aa5c5
-Interface | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.ClusteringNormalizationPatch | doc:548397fb4482
+Interface | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.ClusteringNormalizationPatch | doc:7555bc9cd1d3
 Interface | GeoLeaf Core API.kernel/geojson/loader/data-converter.GeoJSONFeatureCollection | doc:f848f67218ea
 Interface | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusterResolversLike | doc:0222d719fa55
 Interface | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusteringConfig | doc:39ee9165dcee
@@ -10025,10 +10046,12 @@ Module | @geoleaf-plugins/navigation.public-api | doc:-
 Module | @geoleaf-plugins/navigation.session | doc:-
 Module | @geoleaf-plugins/navigation.ui/announcer | doc:-
 Module | @geoleaf-plugins/navigation.ui/camera | doc:-
+Module | @geoleaf-plugins/navigation.ui/credit-clearance | doc:-
 Module | @geoleaf-plugins/navigation.ui/immersive | doc:-
 Module | @geoleaf-plugins/navigation.ui/maneuver-banner | doc:-
 Module | @geoleaf-plugins/navigation.ui/maneuver-labels | doc:-
 Module | @geoleaf-plugins/navigation.ui/position-arrow | doc:-
+Module | @geoleaf-plugins/navigation.ui/see-through-buildings | doc:-
 Module | @geoleaf-plugins/navigation.ui/session-controls | doc:-
 Module | @geoleaf-plugins/navigation.ui/session-notice | doc:-
 Module | @geoleaf-plugins/navigation.ui/session-view | doc:-
@@ -10527,6 +10550,7 @@ Module | GeoLeaf Core API.capabilities/cluster/install | doc:-
 Module | GeoLeaf Core API.capabilities/cluster/options | doc:-
 Module | GeoLeaf Core API.capabilities/cluster/public-api | doc:-
 Module | GeoLeaf Core API.capabilities/cluster/strategy | doc:-
+Module | GeoLeaf Core API.capabilities/cluster/style-resolve | doc:-
 Module | GeoLeaf Core API.capabilities/cluster/types | doc:-
 Module | GeoLeaf Core API.capabilities/coordinates/config | doc:-
 Module | GeoLeaf Core API.capabilities/coordinates/constants | doc:-
@@ -10978,6 +11002,7 @@ Module | GeoLeaf Core API.kernel/security/trusted-parse | doc:-
 Module | GeoLeaf Core API.kernel/security/validators | doc:-
 Module | GeoLeaf Core API.kernel/shared | doc:-
 Module | GeoLeaf Core API.kernel/shared/app-ready | doc:-
+Module | GeoLeaf Core API.kernel/shared/cluster-style-slot | doc:-
 Module | GeoLeaf Core API.kernel/shared/declared-fields-slot | doc:-
 Module | GeoLeaf Core API.kernel/shared/drain-hooks-seam | doc:-
 Module | GeoLeaf Core API.kernel/shared/edition-permissions | doc:-
@@ -11987,6 +12012,7 @@ Parameter | @geoleaf-plugins/navigation.ui/camera.FollowCamera.follow.follow.ela
 Parameter | @geoleaf-plugins/navigation.ui/camera.FollowCamera.follow.follow.heading | doc:94fb091f5d88
 Parameter | @geoleaf-plugins/navigation.ui/camera.FollowCamera.follow.follow.position | doc:e9889f49a5c0
 Parameter | @geoleaf-plugins/navigation.ui/camera.createFollowCamera.createFollowCamera.options | doc:35cd8a34790f
+Parameter | @geoleaf-plugins/navigation.ui/credit-clearance.watchCreditClearance.watchCreditClearance.container | doc:92e61345e8f9
 Parameter | @geoleaf-plugins/navigation.ui/maneuver-banner.BannerLabels.distance.distance.metres | doc:-
 Parameter | @geoleaf-plugins/navigation.ui/maneuver-banner.BannerLabels.maneuver.maneuver.maneuver | doc:-
 Parameter | @geoleaf-plugins/navigation.ui/maneuver-banner.BannerLabels.maneuver.maneuver.modifier | doc:-
@@ -12575,8 +12601,8 @@ Parameter | @geoleaf-plugins/studio.adapters/join.classify.classify.method | doc
 Parameter | @geoleaf-plugins/studio.adapters/join.classify.classify.values | doc:ec37183c8137
 Parameter | @geoleaf-plugins/studio.adapters/preview.framePreview.framePreview.bbox | doc:c32ea6823fad
 Parameter | @geoleaf-plugins/studio.adapters/preview.hidePreview.hidePreview.layerId | doc:775feb4e1157
-Parameter | @geoleaf-plugins/studio.adapters/preview.restylePreview.restylePreview.layerId | doc:775feb4e1157
-Parameter | @geoleaf-plugins/studio.adapters/preview.restylePreview.restylePreview.style | doc:df7817308f13
+Parameter | @geoleaf-plugins/studio.adapters/preview.previewShown.previewShown.layerId | doc:775feb4e1157
+Parameter | @geoleaf-plugins/studio.adapters/preview.showPreview.showPreview.clustering | doc:ff6129943fe2
 Parameter | @geoleaf-plugins/studio.adapters/preview.showPreview.showPreview.collection | doc:537e5782ae8f
 Parameter | @geoleaf-plugins/studio.adapters/preview.showPreview.showPreview.label | doc:0d70e7f820bf
 Parameter | @geoleaf-plugins/studio.adapters/preview.showPreview.showPreview.layerId | doc:775feb4e1157
@@ -13761,7 +13787,8 @@ Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCasing
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCasingPaint.toCasingPaint.casing | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCasingPaint.toCasingPaint.mainWeight | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toCirclePaint.toCirclePaint.style | doc:-
-Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint.config | doc:84afabb828dd
+Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint.style | doc:58d0cd64aca6
+Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label | doc:508adac403e8
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillExtrusionPaint.toFillExtrusionPaint.style | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint.toFillPaint.layerId | doc:-
 Parameter | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toFillPaint.toFillPaint.style | doc:-
@@ -13904,10 +13931,13 @@ Parameter | GeoLeaf Core API.capabilities/branding/types.BrandingMapLike.addCont
 Parameter | GeoLeaf Core API.capabilities/branding/types.BrandingMapLike.addControl.addControl.position | doc:-
 Parameter | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions.Log | doc:c1991eeff7e9
 Parameter | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions.adapterOptions | doc:ea78f8e663c7
-Parameter | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions.def | doc:8435da16530a
+Parameter | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions.def | doc:2df88e1881b7
 Parameter | GeoLeaf Core API.capabilities/cluster/options.applyGeoJSONClusterOptions.applyGeoJSONClusterOptions.layerId | doc:f25747c7c9fa
 Parameter | GeoLeaf Core API.capabilities/cluster/strategy.getClusteringStrategy.getClusteringStrategy.def | doc:3848d2c7cc39
 Parameter | GeoLeaf Core API.capabilities/cluster/strategy.getClusteringStrategy.getClusteringStrategy.geojsonData | doc:79b7ea408c98
+Parameter | GeoLeaf Core API.capabilities/cluster/style-resolve.resolveClusterStyle.resolveClusterStyle.base | doc:c679e31a4b00
+Parameter | GeoLeaf Core API.capabilities/cluster/style-resolve.resolveClusterStyle.resolveClusterStyle.declared | doc:81a5b4e20bca
+Parameter | GeoLeaf Core API.capabilities/cluster/style-resolve.resolveClusterStyle.resolveClusterStyle.where | doc:4c501c603e41
 Parameter | GeoLeaf Core API.capabilities/coordinates/lifecycle.CoordinatesLifecycle.__type.init.init.map | doc:-
 Parameter | GeoLeaf Core API.capabilities/coordinates/module.CoordinatesModule.init.init._config | doc:97a86e29838b
 Parameter | GeoLeaf Core API.capabilities/coordinates/module.CoordinatesModule.init.init.adapter | doc:d739fd5fbd0d
@@ -15420,7 +15450,7 @@ Parameter | GeoLeaf Core API.global.GeoLeafGlobal.Validators.__type.validateZoom
 Parameter | GeoLeaf Core API.global.GeoLeafGlobal.Validators.__type.validateZoom.__type.__type.zoom | doc:dfe65d369c66
 Parameter | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.applyGeoJSONClusterOptions.__type.__type.Log | doc:c1991eeff7e9
 Parameter | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.applyGeoJSONClusterOptions.__type.__type.adapterOptions | doc:ea78f8e663c7
-Parameter | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.applyGeoJSONClusterOptions.__type.__type.def | doc:8435da16530a
+Parameter | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.applyGeoJSONClusterOptions.__type.__type.def | doc:2df88e1881b7
 Parameter | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.applyGeoJSONClusterOptions.__type.__type.layerId | doc:f25747c7c9fa
 Parameter | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.getClusteringStrategy.__type.__type.def | doc:3848d2c7cc39
 Parameter | GeoLeaf Core API.global.GeoLeafGlobal._Cluster.__type.getClusteringStrategy.__type.__type.geojsonData | doc:79b7ea408c98
@@ -16399,6 +16429,7 @@ Parameter | GeoLeaf Core API.kernel/security/validators.validateUrl.validateUrl.
 Parameter | GeoLeaf Core API.kernel/security/validators.validateUrl.validateUrl.url | doc:c1eb0d9589c5
 Parameter | GeoLeaf Core API.kernel/shared.profileLayerConfig.profileLayerConfig.layerId | doc:e5dd6c6ac374
 Parameter | GeoLeaf Core API.kernel/shared/app-ready.whenAppReady.whenAppReady.listener | doc:522186091b81
+Parameter | GeoLeaf Core API.kernel/shared/cluster-style-slot.provideClusterStyle.provideClusterStyle.read | doc:4768aa7398b9
 Parameter | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredField.present.present.feature | doc:-
 Parameter | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredFieldFeature.__index.key | doc:-
 Parameter | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredFieldsProvider.__type.__type.ctx | doc:-
@@ -20035,6 +20066,8 @@ Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.read 
 Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.tooLarge | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.truncated | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.caps.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.check.cluster-contrast | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.check.cluster-steps | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.check.duplicate-id | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.check.enum | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-en.default.__type.studio.check.error | doc:-
@@ -20490,6 +20523,8 @@ Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.read 
 Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.tooLarge | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.truncated | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.caps.unknown | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.check.cluster-contrast | doc:-
+Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.check.cluster-steps | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.check.duplicate-id | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.check.enum | doc:-
 Property | @geoleaf-plugins/studio.lang/lang-fr.default.__type.studio.check.error | doc:-
@@ -21444,6 +21479,7 @@ Property | GeoLeaf Core API.adapters/maplibre/maplibre-adapter-types.MaplibreSou
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.fitBounds.fitBounds.options.__type.animate | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.fitBounds.fitBounds.options.__type.maxZoom | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-adapter.MaplibreAdapter.fitBounds.fitBounds.options.__type.padding | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-cluster-builders.addClusterSubLayers.addClusterSubLayers.options.__type.clusterStyle | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-cluster-builders.addClusterSubLayers.addClusterSubLayers.options.__type.maxZoom | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-cluster-builders.addClusterSubLayers.addClusterSubLayers.options.__type.minZoom | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-font-stack.FontStyleLike.layers | doc:-
@@ -21520,8 +21556,15 @@ Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.LinePaint
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.LinePaint.line-gap-width | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.LinePaint.line-opacity | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.LinePaint.line-width | doc:-
-Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint.config.__type.colorStops | doc:-
-Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint.config.__type.radiusStops | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.__type.layout | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.__type.paint | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.buffer | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.buffer.__type.color | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.buffer.__type.enabled | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.buffer.__type.sizePx | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.color | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.font | doc:-
+Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.font.__type.sizePt | doc:-
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.OwnedStyleIds.layerIds | doc:fb6df74c769c
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.OwnedStyleIds.sourceIds | doc:cf17cc98736f
 Property | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.StyleSpecLike.layers | doc:-
@@ -21658,8 +21701,10 @@ Property | GeoLeaf Core API.capabilities/cluster/types.ClusterConfig.clusterStra
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterConfig.clustering | doc:089809a492a6
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterConfig.disableClusteringAtZoom | doc:5c1286f1abca
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterConfig.enabled | doc:718b662e7a8b
+Property | GeoLeaf Core API.capabilities/cluster/types.ClusterConfig.style | doc:486f7e5f6259
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterGeoJSONData.features | doc:-
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterLayerDef.clusterRadius | doc:-
+Property | GeoLeaf Core API.capabilities/cluster/types.ClusterLayerDef.clusterStyle | doc:ac039f9d321d
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterLayerDef.clustering | doc:-
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterLayerDef.disableClusteringAtZoom | doc:-
 Property | GeoLeaf Core API.capabilities/cluster/types.ClusterLayerDef.geometry | doc:f35c3edc763d
@@ -21668,6 +21713,7 @@ Property | GeoLeaf Core API.capabilities/cluster/types.ClusterStrategyResult.sho
 Property | GeoLeaf Core API.capabilities/cluster/types.LayerClusteringConfig.disableClusteringAtZoom | doc:-
 Property | GeoLeaf Core API.capabilities/cluster/types.LayerClusteringConfig.enabled | doc:-
 Property | GeoLeaf Core API.capabilities/cluster/types.LayerClusteringConfig.maxClusterRadius | doc:-
+Property | GeoLeaf Core API.capabilities/cluster/types.LayerClusteringConfig.style | doc:a697bf9ced4c
 Property | GeoLeaf Core API.capabilities/coordinates/config.CoordinatesCapabilityConfig.decimals | doc:c3f095e6c0c9
 Property | GeoLeaf Core API.capabilities/coordinates/config.CoordinatesCapabilityConfig.enabled | doc:68542a30bf3d
 Property | GeoLeaf Core API.capabilities/coordinates/config.CoordinatesCapabilityConfig.position | doc:0b4babe3e2d3
@@ -22980,6 +23026,24 @@ Property | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.buildStyl
 Property | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.fitBounds.fitBounds.options.__type.animate | doc:-
 Property | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.fitBounds.fitBounds.options.__type.maxZoom | doc:-
 Property | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.fitBounds.fitBounds.options.__type.padding | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.buffer | doc:bb9350da1d1d
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.buffer.__type.color | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.buffer.__type.enabled | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.buffer.__type.sizePx | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.color | doc:590cfa1a3440
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.font | doc:0599bc2e5fb6
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.font.__type.sizePt | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStep.color | doc:b364d2cebaa4
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStep.fillColor | doc:dcd197b2c033
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStep.from | doc:c110394dd511
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStep.radius | doc:c27e55ca930f
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle.blur | doc:cff7ec2a0837
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle.color | doc:5a56b00717c6
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle.fillOpacity | doc:1fd478846b48
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle.label | doc:3806aa214399
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle.opacity | doc:4ba6dbe48386
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle.steps | doc:60917f3fc327
+Property | GeoLeaf Core API.contracts/map-adapter.types.ClusterStyle.weight | doc:0dbd2bb1cdfb
 Property | GeoLeaf Core API.contracts/map-adapter.types.DeclaredStyleIds.layerIds | doc:2cada09186df
 Property | GeoLeaf Core API.contracts/map-adapter.types.DeclaredStyleIds.sourceIds | doc:3c21966468a0
 Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafBounds.east | doc:6d2cd5377ea8
@@ -22993,6 +23057,7 @@ Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.attr
 Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.cluster | doc:b037bff34fbe
 Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.clusterMaxZoom | doc:d81d07f6d5a0
 Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.clusterRadius | doc:3efdbe4756ab
+Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.clusterStyle | doc:7b44fab6e6eb
 Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.interactive | doc:1671ba814f0b
 Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.maxZoom | doc:8d414c90fda9
 Property | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafLayerOptions.minZoom | doc:405d1bc870b0
@@ -23054,6 +23119,20 @@ Property | GeoLeaf Core API.contracts/map-adapter.types.ProportionalDeclaration.
 Property | GeoLeaf Core API.contracts/map-adapter.types.ProportionalDeclaration.minRadius | doc:1577f3151928
 Property | GeoLeaf Core API.contracts/map-adapter.types.ProportionalDeclaration.strokeColor | doc:f21b005815e4
 Property | GeoLeaf Core API.contracts/map-adapter.types.ProportionalDeclaration.strokeWidth | doc:89c2dcfe4a46
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.blur | doc:cff7ec2a0837
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.color | doc:5a56b00717c6
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.fillOpacity | doc:1fd478846b48
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label | doc:3806aa214399
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.buffer | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.buffer.__type.color | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.buffer.__type.enabled | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.buffer.__type.sizePx | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.color | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.font | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.font.__type.sizePt | doc:-
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.opacity | doc:4ba6dbe48386
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.steps | doc:60917f3fc327
+Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.weight | doc:0dbd2bb1cdfb
 Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedProportional.field | doc:227c627ace84
 Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedProportional.fillColor | doc:e26e0532ebb9
 Property | GeoLeaf Core API.contracts/map-adapter.types.ResolvedProportional.fillOpacity | doc:ffaf63598bfa
@@ -24163,6 +24242,7 @@ Property | GeoLeaf Core API.kernel/geojson/layer-labels.LayerLabelConfig.enabled
 Property | GeoLeaf Core API.kernel/geojson/layer-labels.LayerLabelConfig.visibleByDefault | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/adapter-options.buildSingleLayerAdapterOptions.buildSingleLayerAdapterOptions.clusterResult.__type.shouldCluster | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.ClusteringNormalizationPatch.clusterRadius | doc:-
+Property | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.ClusteringNormalizationPatch.clusterStyle | doc:3d24f29a2390
 Property | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.ClusteringNormalizationPatch.clustering | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.ClusteringNormalizationPatch.disableClusteringAtZoom | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/clustering-normalize.ClusteringNormalizationPatch.maxClusterRadius | doc:-
@@ -24172,6 +24252,7 @@ Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusterResolversL
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusteringConfig.disableClusteringAtZoom | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusteringConfig.enabled | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusteringConfig.maxClusterRadius | doc:-
+Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ClusteringConfig.style | doc:cd8a86446e0d
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ConfigModule.Profile | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ConfigModule.Profile.__type.getActiveProfileLayersConfig | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.ConfigModule.get | doc:-
@@ -24183,6 +24264,7 @@ Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike._cachedDa
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike._layerDirectory | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike._profileId | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.clusterRadius | doc:-
+Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.clusterStyle | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.clustering | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.contentLength | doc:-
 Property | GeoLeaf Core API.kernel/geojson/loader/loader-types.DefLike.disableClusteringAtZoom | doc:-
@@ -25241,6 +25323,9 @@ Reference | GeoLeaf Core API.capabilities/pwa/public-api.PWAConfig | doc:-
 Reference | GeoLeaf Core API.contracts/introspection.contract.ICapabilityFieldSchema | doc:-
 Reference | GeoLeaf Core API.contracts/introspection.contract.ICapabilitySchema | doc:-
 Reference | GeoLeaf Core API.contracts/introspection.contract.ICapabilityStatus | doc:-
+Reference | GeoLeaf Core API.contracts/map-adapter.contract.ClusterLabelStyle | doc:-
+Reference | GeoLeaf Core API.contracts/map-adapter.contract.ClusterStep | doc:-
+Reference | GeoLeaf Core API.contracts/map-adapter.contract.ClusterStyle | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.DeclaredStyleIds | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.GeoLeafBounds | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.GeoLeafControl | doc:-
@@ -25259,6 +25344,7 @@ Reference | GeoLeaf Core API.contracts/map-adapter.contract.LayerFeatureProperty
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.MapEvent | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.MapInitOptions | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.ProportionalDeclaration | doc:-
+Reference | GeoLeaf Core API.contracts/map-adapter.contract.ResolvedClusterStyle | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.ResolvedProportional | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.VectorTileLayerSpec | doc:-
 Reference | GeoLeaf Core API.contracts/map-adapter.contract.VectorTileStyleInput | doc:-
@@ -25391,10 +25477,12 @@ Reference | GeoLeaf Core API.kernel/shared.StorageContract | doc:1f124027b07e
 Reference | GeoLeaf Core API.kernel/shared.StyleClassesResolver | doc:-
 Reference | GeoLeaf Core API.kernel/shared.announce | doc:-
 Reference | GeoLeaf Core API.kernel/shared.armToolCursor | doc:-
+Reference | GeoLeaf Core API.kernel/shared.defaultClusterStyle | doc:-
 Reference | GeoLeaf Core API.kernel/shared.disarmToolCursor | doc:-
 Reference | GeoLeaf Core API.kernel/shared.getAllLayerConfigs | doc:-
 Reference | GeoLeaf Core API.kernel/shared.grantsEdition | doc:-
 Reference | GeoLeaf Core API.kernel/shared.keepLayerDataOffline | doc:-
+Reference | GeoLeaf Core API.kernel/shared.provideClusterStyle | doc:-
 Reference | GeoLeaf Core API.kernel/shared.provideDeclaredFields | doc:-
 Reference | GeoLeaf Core API.kernel/shared.provideLayerDataEnricher | doc:-
 Reference | GeoLeaf Core API.kernel/shared.provideLegend | doc:-
@@ -25876,6 +25964,8 @@ TypeLiteral | @geoleaf-plugins/navigation.public-api.NavigationPublicApi.onPosit
 TypeLiteral | @geoleaf-plugins/navigation.public-api.NavigationPublicApi.onProgress.onProgress.__type | doc:-
 TypeLiteral | @geoleaf-plugins/navigation.session.onPositionFailure.onPositionFailure.__type | doc:-
 TypeLiteral | @geoleaf-plugins/navigation.session.onProgress.onProgress.__type | doc:-
+TypeLiteral | @geoleaf-plugins/navigation.ui/credit-clearance.watchCreditClearance.watchCreditClearance.__type | doc:-
+TypeLiteral | @geoleaf-plugins/navigation.ui/see-through-buildings.makeBuildingsSeeThrough.makeBuildingsSeeThrough.__type | doc:-
 TypeLiteral | @geoleaf-plugins/navigation.ui/session-view.ViewSource.onPositionFailure.onPositionFailure.__type | doc:-
 TypeLiteral | @geoleaf-plugins/navigation.ui/session-view.ViewSource.onView.onView.__type | doc:-
 TypeLiteral | @geoleaf-plugins/navigation.ui/session-view.attachSessionView.attachSessionView.onStop.__type | doc:-
@@ -26159,7 +26249,10 @@ TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-layer-registry.Maplibr
 TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.buildZoomProps.buildZoomProps.options.__type | doc:-
 TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-primitives.fromMapLibreLngLat.fromMapLibreLngLat.ll.__type | doc:-
 TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-raster.buildRasterLayer.buildRasterLayer.ensureSentinel.__type | doc:-
-TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterCirclePaint.toClusterCirclePaint.config.__type | doc:-
+TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.__type | doc:-
+TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type | doc:-
+TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.buffer.__type | doc:-
+TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-style-converter.toClusterLabelLook.toClusterLabelLook.label.__type.font.__type | doc:-
 TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.StyleTransform.__type | doc:-
 TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-style-transform.buildGeoLeafStyleTransform.buildGeoLeafStyleTransform.readOwned.__type | doc:-
 TypeLiteral | GeoLeaf Core API.adapters/maplibre/maplibre-vector-tiles.buildVectorTileLayer.buildVectorTileLayer.ensureSentinel.__type | doc:-
@@ -26483,7 +26576,12 @@ TypeLiteral | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.fitBou
 TypeLiteral | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.off.off.handler.__type | doc:-
 TypeLiteral | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.on.on.handler.__type | doc:-
 TypeLiteral | GeoLeaf Core API.contracts/map-adapter.contract.IMapAdapter.once.once.handler.__type | doc:-
+TypeLiteral | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.buffer.__type | doc:-
+TypeLiteral | GeoLeaf Core API.contracts/map-adapter.types.ClusterLabelStyle.font.__type | doc:-
 TypeLiteral | GeoLeaf Core API.contracts/map-adapter.types.GeoLeafMarkerHandle.on.on.callback.__type | doc:-
+TypeLiteral | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type | doc:-
+TypeLiteral | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.buffer.__type | doc:-
+TypeLiteral | GeoLeaf Core API.contracts/map-adapter.types.ResolvedClusterStyle.label.__type.font.__type | doc:-
 TypeLiteral | GeoLeaf Core API.contracts/notify.contract.NotifyRenderer.__type | doc:-
 TypeLiteral | GeoLeaf Core API.contracts/sync.contract.CacheProfileOptions.onProgress.__type | doc:-
 TypeLiteral | GeoLeaf Core API.contracts/top-level-api.contract.GeoLeafTopLevelApi.createMap.__type | doc:-
@@ -26995,6 +27093,7 @@ TypeLiteral | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type.g
 TypeLiteral | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type.setSafeHTML.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/security/dom-security.DOMSecurity.__type.setTextContent.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/shared/app-ready.whenAppReady.whenAppReady.listener.__type | doc:-
+TypeLiteral | GeoLeaf Core API.kernel/shared/cluster-style-slot.provideClusterStyle.provideClusterStyle.read.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/shared/declared-fields-slot.DeclaredFieldsProvider.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/shared/drain-hooks-seam.BeforeDrainStep.__type | doc:-
 TypeLiteral | GeoLeaf Core API.kernel/shared/drain-hooks-seam.DrainHooksContract.__type | doc:-

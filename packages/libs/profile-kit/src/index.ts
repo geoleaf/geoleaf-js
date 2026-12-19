@@ -14,6 +14,7 @@
 export * from "./assets.js";
 export * from "./basemap.js";
 export * from "./checks.js";
+export * from "./layer-clustering.js";
 export * from "./commands/command.js";
 export * from "./commands/override.js";
 export * from "./commands/source.js";

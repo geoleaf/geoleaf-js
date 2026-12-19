@@ -4,14 +4,16 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5354098d3
-date: 11 décembre 2026
+verifie_contre: de368487d
+date: 19 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — routing 1.1.6. `de368487d` : la mention de l'itinéraire se range dans le coin bas-droit du moteur, sous le crédit du fond (§Attribution, « Deux mentions, un seul coin »). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — routing 1.1.5. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. §Frontières : le greffon n'importe plus rien du cœur, pas même un type. Le reste n'a pas été re-mesuré.
 
@@ -808,10 +810,21 @@ par laquelle ce plugin publie — `GeoLeaf.Layers.setData` — porte des entité
 source. Passer outre pour atteindre la carte native ferait du plugin le second écrivain de ses
 sources, ce que `publish.ts` existe précisément pour éviter.
 
-⚠️ **Deux mentions, un seul coin.** Depuis 3.4.0, le core affiche le contrôle d'attribution de
-MapLibre en bas à droite, là où la mention du plugin était posée. Elle se place au-dessus
-(`css/geoleaf-routing.css`, `bottom: 3rem`), et s'écarte au bureau du panneau droit du core
-(bande d'onglets, puis contenu ouvert), comme le coin bas-droit de MapLibre.
+🛑 **Deux mentions, un seul coin — et c'est sa mise en page qui les empile (1.1.6).** La mention se
+range dans le coin bas-droit du moteur, sous le crédit du fond de carte. Elle était posée à une
+distance fixe du bord (`bottom: 3rem`), juste pour un crédit d'une ligne : au téléphone, sur un fond
+satellite, le crédit en tient six, et la mention en cachait la fin. Aucune valeur fixe ne convient à
+un crédit dont la hauteur dépend du fond et du repli. Le coin suit déjà le panneau droit, la fiche et
+le tableau : la feuille du greffon n'a plus à les connaître.
+
+⚠️ **Dernière du coin, jamais première.** Le cœur remonte l'échelle au-dessus de ce que ce coin
+contient (`adapters/maplibre/maplibre-attribution-clearance.ts`) ; une mention posée au-dessus du
+crédit passerait sous elle. Un cœur antérieur à 3.30.0 ne mesure que son propre crédit : replié, il
+laisse l'échelle à la hauteur de la mention.
+
+**Écarté : créditer par la source de la couche.** Le contrôle du cœur afficherait alors les deux
+textes d'un seul tenant, sans élément à placer. Il faut pour cela changer le crédit d'une source
+déjà créée, ce qu'aucun membre public ne permet : c'est un ajout à `GeoLeaf.Layers`, pas un correctif.
 
 ⚠️ **Une garde de SOURCE couvre l'adaptateur qui n'existe pas encore.** Les deux actuels sont
 éprouvés par des tests de comportement ; le troisième, ajouté dans six mois, ne le serait pas — et

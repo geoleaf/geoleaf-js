@@ -7,6 +7,7 @@
         "packages/libs/profile-kit/src/assets.ts",
         "packages/libs/profile-kit/src/basemap.ts",
         "packages/libs/profile-kit/src/checks.ts",
+        "packages/libs/profile-kit/src/layer-clustering.ts",
         "packages/libs/profile-kit/src/commands",
         "packages/libs/profile-kit/src/commands/command.ts",
         "packages/libs/profile-kit/src/commands/override.ts",
@@ -109,6 +110,20 @@
             "description": "The checks a JSON Schema cannot make, run on the profile as it will be written…",
             "confidence": "haute",
             "rationale": "Pur : références entre fichiers, une source par couche, adresses, identifiants, poids, attributs nommés par un style ; séparé du service pour rester testable sans validateurs compilés."
+        },
+        "packages/libs/profile-kit/src/layer-clustering.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Regroupement et dessin des clusters d'une couche, résolus comme le cœur, et leurs avertissements",
+            "confidence": "haute",
+            "rationale": "Copie gardée par un test de parité : le cœur ne publie ni son défaut ni sa résolution, et le kit n'importe rien de lui."
         },
         "packages/libs/profile-kit/src/commands": {
             "kind": "dir",

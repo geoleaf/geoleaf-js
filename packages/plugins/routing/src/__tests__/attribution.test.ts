@@ -171,6 +171,21 @@ describe("L'attribution vit et meurt avec le TRACÉ", () => {
         expect(el?.textContent).toBe("© OpenStreetMap contributors");
     });
 
+    it("🛑 elle se range dans le coin du moteur, SOUS le crédit du fond", () => {
+        // Same corner, so the layout stacks the two notices whatever the height of either; last,
+        // so the core's clearance — measured from the top of the corner's content — covers both.
+        const corner = document.createElement("div");
+        corner.className = "maplibregl-ctrl-bottom-right";
+        const mapCredit = document.createElement("details");
+        mapCredit.className = "maplibregl-ctrl maplibregl-ctrl-attrib";
+        corner.append(mapCredit);
+        container.append(corner);
+        showRouteAttribution(OSM_ATTRIBUTION);
+        expect(mapCredit.nextElementSibling?.className).toBe("gl-routing-attribution");
+        removeRouteAttribution();
+        expect([...corner.children]).toEqual([mapCredit]);
+    });
+
     it("🛑 l'afficher deux fois ne l'EMPILE pas", () => {
         showRouteAttribution(OSM_ATTRIBUTION);
         showRouteAttribution(OSM_ATTRIBUTION);

@@ -8,17 +8,19 @@ import {
     clearPreviews,
     framePreview,
     hidePreview,
-    restylePreview,
+    previewShown,
     showPreview,
 } from "../adapters/preview.js";
 import { createPreviewActions } from "../app/preview-actions.js";
 import {
     addLayer,
+    addModule,
     addStyle,
     createEmptyDraft,
     type DataAsset,
     fileWithValue,
     type JsonObject,
+    type JsonValue,
     type ProfileDraft,
     summarize,
 } from "@geoleaf/profile-kit";
@@ -80,17 +82,48 @@ describe("the preview adapter", () => {
         expect(await showPreview("b", "B", COLLECTION, {})).toBe("failed");
     });
 
-    it("restyles and removes only a preview it shows", async () => {
+    it("restyles the preview it shows, and removes no other", async () => {
         const { layers, styles } = fakeHost();
-        expect(restylePreview("a", {})).toBe(false);
         hidePreview("a");
         await showPreview("a", "A", COLLECTION, {});
+        const created = layers.get("studio-preview-a");
         expect(await showPreview("a", "A", COLLECTION, { x: 1 })).toBe("shown");
-        expect(restylePreview("a", { x: 2 })).toBe(true);
-        expect(styles.at(-1)).toEqual(["studio-preview-a", { x: 2 }]);
+        expect(styles.at(-1)).toEqual(["studio-preview-a", { x: 1 }]);
+        expect(layers.get("studio-preview-a")).toBe(created);
+        expect(previewShown("a")).toBe(true);
         hidePreview("a");
         expect(layers.size).toBe(0);
-        expect(restylePreview("a", {})).toBe(false);
+        expect(previewShown("a")).toBe(false);
+    });
+
+    it("creates the preview again when its clustering changed", async () => {
+        const { layers } = fakeHost();
+        await showPreview("a", "A", COLLECTION, {}, { enabled: true });
+        const created = layers.get("studio-preview-a");
+        expect(created).toMatchObject({ clustering: { enabled: true } });
+        await showPreview("a", "A", COLLECTION, {}, { enabled: true, maxClusterRadius: 30 });
+        expect(layers.get("studio-preview-a")).not.toBe(created);
+        expect(layers.get("studio-preview-a")).toMatchObject({
+            clustering: { maxClusterRadius: 30 },
+        });
+    });
+
+    it("leaves no layer behind when the studio closes while one is being created", async () => {
+        let finish = () => {};
+        const layers = fakeHost({
+            create: (def: { id: string }) =>
+                new Promise((resolve) => {
+                    finish = () => {
+                        layers.set(def.id, def);
+                        resolve({ id: def.id });
+                    };
+                }),
+        }).layers;
+        const pending = showPreview("a", "A", COLLECTION, {});
+        clearPreviews();
+        finish();
+        expect(await pending).toBe("failed");
+        expect(layers.size).toBe(0);
     });
 
     it("frames an extent on the host map, and does nothing without one", () => {
@@ -210,6 +243,33 @@ describe("the preview actions", () => {
         ctx.actions.sync();
         expect(ctx.actions.active()).toBeNull();
         expect(layers.has("studio-preview-sites")).toBe(false);
+    });
+
+    it("draws the clusters of the draft, and follows them", async () => {
+        const { layers } = fakeHost();
+        const ctx = await setup();
+        ctx.setDraft(addModule("cluster").apply(ctx.draft()));
+        const set = (path: string, pointer: string, value: JsonValue) => {
+            const file = fileWithValue(ctx.draft().files.get(path)!, pointer, value);
+            ctx.setDraft({ ...ctx.draft(), files: new Map([...ctx.draft().files, [path, file]]) });
+        };
+        const drawn = () => layers.get("studio-preview-sites");
+        set("config/plugins/cluster.json", "/style", { weight: 9 });
+        set("layers/sites/sites_config.json", "/clustering", { enabled: true });
+        await ctx.actions.toggle(STYLE);
+        expect(drawn()).toMatchObject({ clustering: { enabled: true, style: { weight: 9 } } });
+
+        set("layers/sites/sites_config.json", "/clustering/style", { weight: 4 });
+        ctx.actions.sync();
+        await vi.waitFor(() =>
+            expect(drawn()).toMatchObject({ clustering: { style: { weight: 4, blur: 0 } } })
+        );
+
+        // Closing removes the layer without telling the actions: a late change draws nothing.
+        clearPreviews();
+        ctx.actions.sync();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(layers.size).toBe(0);
     });
 
     it("draws no class rule where the host has no join capability", async () => {

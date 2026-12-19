@@ -294,6 +294,30 @@ describe("attachSessionView — le câblage, vu depuis le DOM", () => {
         expect(setImmersive).toHaveBeenLastCalledWith(false, { fullscreen: true });
     });
 
+    it("🛑 les bâtiments du fond sont éclaircis à l'ouverture et rendus à la fermeture", () => {
+        // The wiring, not the logic (`ui-see-through-buildings.test.ts`): without the call the
+        // module is tested, published, and the driver still loses the route behind a building.
+        let opacity: unknown = 0.8;
+        getNativeMapMock.mockReturnValue({
+            getContainer: () => container,
+            easeTo: () => {},
+            getLayersOrder: () => ["building-3d"],
+            getLayer: () => ({ type: "fill-extrusion" }),
+            getTerrain: () => ({ source: "dem" }),
+            getPaintProperty: () => opacity,
+            setPaintProperty: (_id: string, _name: string, value: unknown) => {
+                opacity = value;
+            },
+            moveLayer: () => {},
+            on: () => {},
+            off: () => {},
+        });
+        const v = attachSessionView(source, CAM, VOICE, () => {});
+        expect(opacity).toBe(0.35);
+        v.detach();
+        expect(opacity).toBe(0.8);
+    });
+
     it("dessine la flèche du conducteur, et la retire avec la session", () => {
         const marker = {
             createMarker: vi.fn(),

@@ -483,6 +483,10 @@ const langStudioEn = {
     "studio.check.heavy-file": "heavy file: {detail}",
     "studio.check.heavy-profile": "heavy profile: {detail}",
     "studio.check.start-view": "no data in the map's starting view",
+    "studio.check.cluster-steps":
+        "cluster steps ignored by the map: the first starts at 0 points, and each starts higher than the one before",
+    "studio.check.cluster-contrast":
+        "number hard to read on a cluster ({detail}): aim for at least 4.5:1",
     "studio.check.title-field":
         "card title {detail}: declare this field in attributes.fields, or the card opens without a title",
     "studio.export.unchecked": "Export validates the profile first.",

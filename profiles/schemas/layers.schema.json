@@ -89,7 +89,12 @@
                                 "properties": {
                                     "enabled": { "type": "boolean" },
                                     "maxClusterRadius": { "type": "number" },
-                                    "disableClusteringAtZoom": { "type": "number" }
+                                    "disableClusteringAtZoom": { "type": "number" },
+                                    "style": {
+                                        "type": "object",
+                                        "additionalProperties": true,
+                                        "description": "How the clusters of these layers are drawn: the same keys as a layer configuration's `clustering.style`."
+                                    }
                                 }
                             }
                         }

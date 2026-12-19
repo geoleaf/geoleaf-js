@@ -67,6 +67,10 @@
  *           package that ships no `src/`; the JavaScript of any other package whose sources
  *           did not move, compared up to a renaming of local bindings
  *           (`js-alpha-equivalence.cjs`). Not ratcheted: nothing diverged the day it was laid.
+ *   PUB-06  RED — the plugin for Claude pins another version of the MCP server than the one this
+ *           repo declares AND the registry carries: its users would keep the previous server, and
+ *           nothing else would say so. Silent while the version awaits publication, since a
+ *           lockfile cannot name a tarball that does not exist yet.
  *
  * Usage:
  *   node scripts/verify-published-parity.cjs
@@ -94,6 +98,10 @@ const BASELINE = path.join(ROOT, "scripts", ".baselines", "published-parity.json
 const UPDATE = process.argv.includes("--update-baseline");
 /** Set by `release-check.cjs` for every gate it runs: this run stands in front of a publication. */
 const RELEASE = process.env.GEOLEAF_RELEASE_CHECK === "1";
+
+/** The plugin for Claude, outside the workspaces: it installs one of our packages from npm. */
+const CLAUDE_PLUGIN = path.join(ROOT, "integrations", "claude-plugin", "package.json");
+const claudePluginPins = JSON.parse(fs.readFileSync(CLAUDE_PLUGIN, "utf8")).dependencies;
 
 /** `dist/**` and `package.json` are derived or rewritten — see the header. */
 function classify(rel) {
@@ -178,6 +186,15 @@ try {
                     `est légitime.`
             );
             continue;
+        }
+
+        const pinned = claudePluginPins[name];
+        if (pinned !== undefined && pinned !== version) {
+            errors.push(
+                `[PUB-06] ${name}@${version} est publié, mais le plugin Claude installe encore ` +
+                    `${pinned}. Remède, dans integrations/claude-plugin : monter la dépendance et ` +
+                    `la version du plugin, réécrire son package-lock.json, accorder son README.`
+            );
         }
 
         let published;

@@ -499,6 +499,34 @@
             "description": "Décide QUAND une manœuvre vaut d'être dite, et ne la dit qu'une fois",
             "confidence": "haute",
             "rationale": "Un importeur de production (`ui/session-view.ts`). Sépare la POLITIQUE de la plateforme : `platform/voice.ts` sait parler et se taire, il ne sait pas ce qu'est une manœuvre ni quand une répétition est un défaut — un portage natif remplace le second et laisse celui-ci intact. L'identité d'une étape est son OBJET, jamais son index : après un recalcul, l'index 0 désigne une autre étape d'un autre itinéraire, et la première manœuvre du tracé neuf resterait muette. Vit dans `ui/` parce qu'il consomme les mêmes échantillons et les mêmes deux composeurs de libellés que le bandeau."
+        },
+        "packages/plugins/navigation/src/ui/see-through-buildings.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Rend les bâtiments 3D du fond transparents et les dessine après le tracé, le temps d'une session",
+            "confidence": "haute",
+            "rationale": "Un export utile (makeBuildingsSeeThrough), 1 importeur — ui/session-view.ts. Tient l'état d'origine du fond (opacité, place dans l'ordre) pour le rendre à la fin : un état à soi, que la vue de session n'a pas à porter. Garde vue rougir sur mutation."
+        },
+        "packages/plugins/navigation/src/ui/credit-clearance.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Publie la hauteur du coin des crédits, pour que les commandes du guidage se placent au-dessus",
+            "confidence": "haute",
+            "rationale": "Un export (watchCreditClearance), 1 importeur — ui/session-view.ts. Même patron que session-notice.ts (une variable CSS mesurée sur le conteneur), mais pour toute la session et non le temps de l'avertissement."
         }
     }
 }

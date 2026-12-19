@@ -1,0 +1,14 @@
+{
+    "name": "geoleaf-claude-plugin",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "license": "MIT",
+    "description": "Dependencies of the GeoLeaf plugin for Claude, installed from its lockfile.",
+    "engines": {
+        "node": ">=22"
+    },
+    "dependencies": {
+        "@geoleaf/mcp": "0.1.1"
+    }
+}

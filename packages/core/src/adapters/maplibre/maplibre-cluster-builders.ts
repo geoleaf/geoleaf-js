@@ -12,11 +12,13 @@
  * under the 700-line budget as it keeps absorbing helpers.
  */
 import { trackMapCleanup } from "./maplibre-event-subscriptions.js";
-import { toClusterCirclePaint } from "./maplibre-style-converter.js";
+import { toClusterCirclePaint, toClusterLabelLook } from "./maplibre-style-converter.js";
 import { SENTINEL_POI, toSubLayerId } from "./maplibre-layer-registry.js";
+import { currentClusterStyle } from "../../kernel/shared/cluster-style-slot.js";
 import { isExclusiveMode } from "../../kernel/shared/map-cursor.js";
 import { buildZoomProps } from "./maplibre-primitives.js";
 import { boldFontStack, type FontStyleLike } from "./maplibre-font-stack.js";
+import type { ResolvedClusterStyle } from "../../contracts/map-adapter.types.js";
 import type {
     MaplibreMap,
     MaplibreLayerSpec,
@@ -29,6 +31,8 @@ import type {
  * that has `cluster: true`. Also patches the existing "circle" sub-layer
  * with a filter to exclude clustered points.
  *
+ * Both are drawn in `options.clusterStyle`; without it, in the profile's cluster style.
+ *
  * @returns The sub-layer type keys added (`"clusters"` and `"cluster-count"`).
  */
 export function addClusterSubLayers(
@@ -37,9 +41,10 @@ export function addClusterSubLayers(
     sourceId: string,
     layoutBase: Record<string, string>,
     beforeId: string | undefined,
-    options?: { minZoom?: number; maxZoom?: number }
+    options?: { minZoom?: number; maxZoom?: number; clusterStyle?: ResolvedClusterStyle }
 ): string[] {
-    const clusterPaint = toClusterCirclePaint();
+    const look = options?.clusterStyle ?? currentClusterStyle();
+    const number = toClusterLabelLook(look.label);
     // Same bounds as the other sub-layers: a cluster circle outliving its layer's zoom
     // range would keep drawing counts for features the engine no longer renders.
     const zoomProps = buildZoomProps(options);
@@ -52,7 +57,7 @@ export function addClusterSubLayers(
             type: "circle",
             source: sourceId,
             filter: ["has", "point_count"],
-            paint: clusterPaint,
+            paint: toClusterCirclePaint(look),
             layout: { ...layoutBase },
             ...zoomProps,
         } as MaplibreLayerSpec,
@@ -78,9 +83,9 @@ export function addClusterSubLayers(
                 ...layoutBase,
                 "text-field": ["get", "point_count_abbreviated"],
                 "text-font": boldFontStack(style),
-                "text-size": 12,
+                ...number.layout,
             },
-            paint: { "text-color": "#333333" },
+            paint: number.paint,
             ...zoomProps,
         } as MaplibreLayerSpec,
         // Counts go to the TOP of the ranked band (just under the POI sentinel), not at their

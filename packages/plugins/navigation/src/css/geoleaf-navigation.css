@@ -118,7 +118,11 @@
 .gl-nav-notice {
     position: absolute;
     left: 50%;
-    bottom: 1rem;
+    /* Above the credits, whose height varies with the basemap (`ui/credit-clearance.ts`).
+       🛑 And never lower than 8.25rem: the core shows its toasts over the bottom edge (60 to 70px
+       up), over everything. Lifted by a credit of two lines, the button of this notice fell right
+       under them, focusable and hidden (WCAG 2.4.11). One toast of two lines fits below. */
+    bottom: max(8.25rem, calc(1rem + var(--gl-nav-credit-clearance, 0px)));
     transform: translateX(-50%);
     max-width: min(92%, 30rem);
     padding: 0.6rem 0.8rem;
@@ -221,11 +225,20 @@
        status line overlapped a banner whose height depends on the road name.
        🛑 And ABOVE the start-of-session notice, which sits at the bottom too and covered both
        buttons: the notice publishes its height on the map container while it is shown
-       (`ui/session-notice.ts`); without it the variable is absent and 6rem stands. */
+       (`ui/session-notice.ts`); without it the variable is absent and 6rem stands.
+       🛑 And above the credits: six lines of them on a phone ran past 6rem, under the buttons. */
     .gl-nav-controls {
         top: auto;
         right: 0.75rem;
-        bottom: max(6rem, calc(1rem + var(--gl-nav-notice-height, 0px) + 0.5rem));
+        bottom: max(6rem, calc(var(--gl-nav-credit-clearance, 0px) + 0.5rem));
+    }
+
+    :has(> .gl-nav-notice) > .gl-nav-controls {
+        /* The notice's own `bottom`, its height, and a gap. */
+        bottom: calc(
+            max(8.25rem, calc(1rem + var(--gl-nav-credit-clearance, 0px))) +
+                var(--gl-nav-notice-height, 0px) + 0.5rem
+        );
     }
 }
 

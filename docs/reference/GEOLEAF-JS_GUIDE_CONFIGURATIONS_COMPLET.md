@@ -2096,11 +2096,34 @@ Options par stratégie — `modules.cluster.clusterStrategies` :
 
 Par couche — le bloc `clustering` d'une définition de couche (§7) surcharge le réglage global. `"clustering": true` est l'écriture courte de `{ "enabled": true }`.
 
-| #   | Paramètre                            | Type    | Description              | Description longue                                                                                                                                            |
-| --- | ------------------------------------ | ------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 236 | `clustering.enabled`                 | boolean | Regrouper cette couche   | `true` regroupe la couche même quand `modules.cluster.clustering` vaut `false` ; `false` l'exclut du regroupement. Absent : la couche suit le réglage global. |
-| 238 | `clustering.maxClusterRadius`        | number  | Rayon propre à la couche | Surcharge `modules.cluster.clusterRadius` pour cette couche.                                                                                                  |
-| 239 | `clustering.disableClusteringAtZoom` | number  | Zoom propre à la couche  | Surcharge `modules.cluster.disableClusteringAtZoom` pour cette couche.                                                                                        |
+| #    | Paramètre                            | Type    | Description               | Description longue                                                                                                                                            |
+| ---- | ------------------------------------ | ------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 236  | `clustering.enabled`                 | boolean | Regrouper cette couche    | `true` regroupe la couche même quand `modules.cluster.clustering` vaut `false` ; `false` l'exclut du regroupement. Absent : la couche suit le réglage global. |
+| 238  | `clustering.maxClusterRadius`        | number  | Rayon propre à la couche  | Surcharge `modules.cluster.clusterRadius` pour cette couche.                                                                                                  |
+| 239  | `clustering.disableClusteringAtZoom` | number  | Zoom propre à la couche   | Surcharge `modules.cluster.disableClusteringAtZoom` pour cette couche.                                                                                        |
+| 240b | `clustering.style`                   | object  | Dessin propre à la couche | Surcharge `modules.cluster.style` clé par clé, pour cette couche.                                                                                             |
+
+Dessin des clusters — `modules.cluster.style`, et `clustering.style` sur une couche (core 3.30.0). Sans ces clés, un cluster garde l'aspect des versions précédentes. Sur une couche, les mêmes clés s'écrivent sous `clustering.style`.
+
+| Paramètre                                    | Type    | Défaut      | Description                                                                                                                                                                   |
+| -------------------------------------------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules.cluster.style.steps`                | array   | —           | Paliers selon le nombre de points. Le premier part de 0, les suivants montent ; une liste mal ordonnée est ignorée en entier. Absent : trois paliers, à 0, 100 et 750 points. |
+| `modules.cluster.style.steps[].from`         | number  | —           | Nombre de points à partir duquel le palier s'applique.                                                                                                                        |
+| `modules.cluster.style.steps[].fillColor`    | string  | —           | Couleur du disque (hexadécimal).                                                                                                                                              |
+| `modules.cluster.style.steps[].radius`       | number  | —           | Rayon du disque en pixels, contour non compris (2 à 80).                                                                                                                      |
+| `modules.cluster.style.steps[].color`        | string  | —           | Couleur du contour sur ce palier. Absent : `modules.cluster.style.color`.                                                                                                     |
+| `modules.cluster.style.fillOpacity`          | number  | `1`         | Opacité du disque (0 à 1).                                                                                                                                                    |
+| `modules.cluster.style.blur`                 | number  | `0`         | Flou du disque et de son contour (0 à 1) : un contour large et flou fait un halo.                                                                                             |
+| `modules.cluster.style.color`                | string  | `"#ffffff"` | Couleur du contour, pour les paliers qui n'en déclarent pas.                                                                                                                  |
+| `modules.cluster.style.weight`               | number  | `2`         | Largeur du contour en pixels (0 à 30).                                                                                                                                        |
+| `modules.cluster.style.opacity`              | number  | `1`         | Opacité du contour (0 à 1).                                                                                                                                                   |
+| `modules.cluster.style.label.color`          | string  | `"#333333"` | Couleur du nombre.                                                                                                                                                            |
+| `modules.cluster.style.label.font.sizePt`    | number  | `9`         | Taille du nombre en points (1 à 72) ; 9 pt valent 12 px.                                                                                                                      |
+| `modules.cluster.style.label.buffer.enabled` | boolean | `false`     | Dessine un halo autour du nombre.                                                                                                                                             |
+| `modules.cluster.style.label.buffer.color`   | string  | `"#ffffff"` | Couleur de ce halo.                                                                                                                                                           |
+| `modules.cluster.style.label.buffer.sizePx`  | number  | `2`         | Largeur de ce halo en pixels (0 à 10).                                                                                                                                        |
+
+La couche l'emporte sur le profil, clé par clé ; `steps` se remplace en entier. Une valeur fausse est ignorée avec un avertissement dans la console, et le niveau au-dessous s'applique. La validation d'un profil avertit quand le nombre se lit mal sur un palier (contraste sous 4,5:1). La police n'est pas réglable : elle vient du serveur de glyphes du fond de carte.
 
 ---
 

@@ -57,8 +57,11 @@ interface NativeBounds {
 /** What showing a preview gave. */
 type PreviewOutcome = "shown" | "taken" | "unavailable" | "failed";
 
-/** The temporary layers this page holds, by id. */
-const ours = new Set<string>();
+/** The temporary layers this page holds: how each is clustered, as JSON, by id. */
+const ours = new Map<string, string>();
+
+/** Counts the removals: a layer still being created when its preview goes away is removed too. */
+let removals = 0;
 
 /**
  * The host's navigation bound, while a preview has lifted it — `undefined` when none is lifted.
@@ -81,12 +84,15 @@ function previewLayerId(layerId: string): string {
 }
 
 /**
- * Shows a layer's data on the host map in a style, creating its temporary layer the first time.
+ * Shows a layer's data on the host map in a style, creating its temporary layer the first time —
+ * and again when its clustering changed: a source is clustered, or not, for good.
  *
  * @param layerId - The previewed layer.
  * @param label - The name the layer manager shows for the temporary layer.
  * @param collection - The features, as imported.
  * @param style - The flat style the core's style path takes: paint keys and `styleRules`.
+ * @param clustering - The layer's `clustering` block, every key written: one left out would be
+ *   read from the host's own profile.
  * @returns `shown`; `taken` when a layer of the host already has the id; `unavailable` when the
  *   host has no way to create or style a layer; `failed` when the core created nothing.
  */
@@ -94,33 +100,42 @@ export async function showPreview(
     layerId: string,
     label: string,
     collection: unknown,
-    style: Record<string, unknown>
+    style: Record<string, unknown>,
+    clustering: Record<string, unknown> = { enabled: false }
 ): Promise<PreviewOutcome> {
     const api = host();
     const id = previewLayerId(layerId);
     const setStyle = api?.GeoJSON?.setLayerStyle;
     const create = api?.Layers?.create;
     if (!setStyle || !create || !api?.GeoJSON?.removeLayer) return "unavailable";
+    const clusters = JSON.stringify(clustering);
+    const held = ours.get(id);
+    if (held !== undefined && held !== clusters) {
+        api.GeoJSON.removeLayer(id);
+        ours.delete(id);
+    }
     if (!ours.has(id)) {
         if (api.Layers?.hasLayer?.(id)) return "taken";
-        const created = await create({ id, label, inlineData: collection });
+        const before = removals;
+        const created = await create({ id, label, inlineData: collection, clustering });
         if (!created) return "failed";
-        ours.add(id);
+        if (removals !== before) {
+            api.GeoJSON.removeLayer(id);
+            return "failed";
+        }
+        ours.set(id, clusters);
     }
     return setStyle(id, style) ? "shown" : "failed";
 }
 
 /**
- * Restyles a layer's preview, when it is shown.
+ * Whether a layer's preview is on the map: closing the studio removes it without a word.
  *
  * @param layerId - The previewed layer.
- * @param style - The flat style.
- * @returns `true` when a preview was restyled.
+ * @returns `true` while its temporary layer stands.
  */
-export function restylePreview(layerId: string, style: Record<string, unknown>): boolean {
-    const id = previewLayerId(layerId);
-    if (!ours.has(id)) return false;
-    return host()?.GeoJSON?.setLayerStyle?.(id, style) === true;
+export function previewShown(layerId: string): boolean {
+    return ours.has(previewLayerId(layerId));
 }
 
 /**
@@ -130,6 +145,7 @@ export function restylePreview(layerId: string, style: Record<string, unknown>):
  */
 export function hidePreview(layerId: string): void {
     const id = previewLayerId(layerId);
+    removals++;
     if (!ours.delete(id)) return;
     host()?.GeoJSON?.removeLayer?.(id);
     if (ours.size === 0) restoreBounds();
@@ -215,7 +231,8 @@ export function hostViewExtent(): { bounds: number[][] } | null {
  */
 export function clearPreviews(): void {
     const remove = host()?.GeoJSON?.removeLayer;
-    for (const id of ours) remove?.(id);
+    removals++;
+    for (const id of ours.keys()) remove?.(id);
     ours.clear();
     restoreBounds();
 }

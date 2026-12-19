@@ -196,6 +196,7 @@ export function buildGeoJSONLayer(
         extraSubLayerIds = addClusterSubLayers(map, id, sourceId, layoutBase, effectiveBeforeId, {
             ...(minZoom !== undefined && { minZoom }),
             ...(maxZoom !== undefined && { maxZoom }),
+            ...(options?.clusterStyle && { clusterStyle: options.clusterStyle }),
         });
 
         // Bind click-to-zoom interaction on clusters

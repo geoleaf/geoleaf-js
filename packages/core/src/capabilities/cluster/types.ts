@@ -14,6 +14,8 @@
  * `modules.cluster`.
  */
 
+import type { ResolvedClusterStyle } from "../../contracts/map-adapter.types.js";
+
 /** A `modules.cluster.clusterStrategies` entry — source toggles + json-only flag. */
 interface ClusterStrategyEntry {
     sources?: { geojson?: boolean };
@@ -50,6 +52,11 @@ export interface ClusterConfig {
     clusterStrategy?: string;
     /** Per-strategy config (was `poiConfig.clusterStrategies`). */
     clusterStrategies?: Record<string, ClusterStrategyEntry>;
+    /**
+     * How clusters are drawn. A per-layer `clustering.style` overrides it key by key. The
+     * profile may declare any part of it; what is read here is complete.
+     */
+    style: ResolvedClusterStyle;
 }
 
 /**
@@ -66,6 +73,8 @@ export interface LayerClusteringConfig {
     enabled?: boolean;
     maxClusterRadius?: number;
     disableClusteringAtZoom?: number;
+    /** Checked when read (`style-resolve.ts`). */
+    style?: unknown;
 }
 
 /** Minimal per-layer def surface read by the strategy / options resolvers. */
@@ -73,6 +82,8 @@ export interface ClusterLayerDef {
     clustering?: boolean | LayerClusteringConfig;
     clusterRadius?: number;
     disableClusteringAtZoom?: number;
+    /** The layer's `clustering.style`, hoisted by the loader's normalisation. */
+    clusterStyle?: unknown;
     /** The declared geometry kind — read when the layer ships empty. Both spellings exist. */
     geometry?: unknown;
     geometryType?: unknown;

@@ -34,6 +34,7 @@
  */
 
 import type { ClusterConfig } from "./types.js";
+import { defaultClusterStyle } from "../../kernel/shared/index.js";
 
 /**
  * Default cluster radius (px) for a GeoJSON point layer when neither the layer def nor
@@ -72,5 +73,6 @@ export function clusterConfigDefaults(): ClusterConfig {
         disableClusteringAtZoom: DEFAULT_CLUSTER_MAX_ZOOM,
         clusterStrategy: DEFAULT_CLUSTER_STRATEGY,
         clusterStrategies: {},
+        style: defaultClusterStyle(),
     };
 }

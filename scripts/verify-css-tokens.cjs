@@ -77,6 +77,9 @@ const RUNTIME_SET = {
     // The start-of-session notice's height, through a constant (`HEIGHT_VAR`), on the map's
     // container while it is shown: on a narrow screen the session controls stand above it.
     "--gl-nav-notice-height": "packages/plugins/navigation/src/ui/session-notice.ts:106",
+    // The height of the corner that holds the credits, through a constant (`CLEARANCE_VAR`), on the
+    // map's container during a session: the notice and the narrow-screen controls stand above it.
+    "--gl-nav-credit-clearance": "packages/plugins/navigation/src/ui/credit-clearance.ts:33",
     "--gl-measure-left": "packages/plugins/measure/src/floating-menu.ts:207",
     "--gl-measure-max-h": "packages/plugins/measure/src/floating-menu.ts:337",
     // ALL FOUR edges, now. `_applyPosition` sets them through a template-literal

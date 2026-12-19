@@ -160,3 +160,12 @@ export {
 // import deep under `kernel/**`. `recordResolvedProportional` stays out: its only caller is in
 // `kernel/`.
 export { resolvedProportional } from "./proportional-slot.js";
+
+// The cluster-style slot (core 3.30.0) — re-exported because the boundary requires it: the
+// cluster capability's installer fills it, and its defaults are the built-in style, but it cannot
+// import deep under `kernel/**`. Again the gesture the rule DESIGNATES. The motive: how a cluster
+// is drawn was a set of literals in the adapter, which no profile could change.
+//
+// ⚠️ `currentClusterStyle` is NOT here, deliberately: its only caller is the MapLibre adapter,
+// which imports the module directly. A capability fills the slot; it never reads it.
+export { defaultClusterStyle, provideClusterStyle } from "./cluster-style-slot.js";

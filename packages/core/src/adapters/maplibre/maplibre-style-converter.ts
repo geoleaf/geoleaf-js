@@ -26,7 +26,11 @@ import type {
     GeoJSONStyleRule,
     GeoJSONStyleRuleCondition,
 } from "../../kernel/geojson/geojson-types.js";
-import type { ResolvedProportional } from "../../contracts/map-adapter.types.js";
+import type {
+    ClusterStep,
+    ResolvedClusterStyle,
+    ResolvedProportional,
+} from "../../contracts/map-adapter.types.js";
 import { Log } from "../../utils/log/index.js";
 
 import { buildHatchPatternId, type HatchConfig } from "./maplibre-hatch-patterns.js";
@@ -775,45 +779,65 @@ function _getPaintDefault(key: string): unknown {
 
 // ─── Cluster paint converter ─────────────────────────────────────────────────
 
+/** Points to CSS pixels, as the labels convert theirs. */
+const PT_TO_PX = 96 / 72;
+
 /**
- * Cluster config → MapLibre circle paint with step expressions based on `point_count`.
- *
- * @param config - Optional color/size stops. Sensible defaults provided.
+ * A value by number of points: the constant itself when it is the same on every step — the
+ * engine refuses a `step` expression without a threshold —, else a `step` on `point_count`.
  */
-export function toClusterCirclePaint(config?: {
-    colorStops?: [number, string][];
-    radiusStops?: [number, number][];
-}): CirclePaint {
-    const colorStops = config?.colorStops ?? [
-        [0, "#51bbd6"],
-        [100, "#f1f075"],
-        [750, "#f28cb1"],
+function _byPointCount<T>(steps: readonly ClusterStep[], valueOf: (step: ClusterStep) => T) {
+    const values = steps.map(valueOf);
+    if (values.every((v) => v === values[0])) return values[0];
+    return [
+        "step",
+        ["get", "point_count"],
+        values[0],
+        ...steps.slice(1).flatMap((step) => [step.from, valueOf(step)]),
     ];
-    const radiusStops = config?.radiusStops ?? [
-        [0, 18],
-        [100, 24],
-        [750, 32],
-    ];
+}
 
-    // Build step expressions: ["step", ["get", "point_count"], default, stop1, val1, ...]
-    // Destructuring the stop tuples inside `for..of` types both members; the indexed form
-    // widened each of the four reads for nothing (qualite Q5).
-    const colorExpr: unknown[] = ["step", ["get", "point_count"], colorStops[0]?.[1]];
-    for (const [stop, val] of colorStops.slice(1)) {
-        colorExpr.push(stop, val);
-    }
-
-    const radiusExpr: unknown[] = ["step", ["get", "point_count"], radiusStops[0]?.[1]];
-    for (const [stop, val] of radiusStops.slice(1)) {
-        radiusExpr.push(stop, val);
-    }
-
+/**
+ * A cluster style → the MapLibre `circle` paint of the clusters.
+ *
+ * @param style - The complete style. A radius is that of the disc: the outline adds its own
+ *   width around it.
+ * @returns The paint. A step without a `color` of its own takes the style's.
+ * @example
+ * toClusterCirclePaint(defaultClusterStyle())["circle-radius"];
+ * // → ["step", ["get", "point_count"], 18, 100, 24, 750, 32]
+ */
+export function toClusterCirclePaint(style: ResolvedClusterStyle): CirclePaint {
     return {
-        "circle-color": colorExpr,
-        "circle-radius": radiusExpr,
-        "circle-stroke-width": 2,
-        "circle-stroke-color": "#ffffff",
+        "circle-color": _byPointCount(style.steps, (s) => s.fillColor),
+        "circle-radius": _byPointCount(style.steps, (s) => s.radius),
+        "circle-opacity": style.fillOpacity,
+        "circle-blur": style.blur,
+        "circle-stroke-width": style.weight,
+        "circle-stroke-color": _byPointCount(style.steps, (s) => s.color ?? style.color),
+        "circle-stroke-opacity": style.opacity,
     } as CirclePaint;
+}
+
+/**
+ * The `label` of a cluster style → the MapLibre size, colour and halo of the number. The font is
+ * not a key: it comes from the basemap's glyph server.
+ *
+ * @param label - The complete label style.
+ * @returns The layout and paint entries of the number's symbol layer.
+ */
+export function toClusterLabelLook(label: ResolvedClusterStyle["label"]): {
+    layout: Record<string, unknown>;
+    paint: Record<string, unknown>;
+} {
+    const { enabled, color, sizePx } = label.buffer;
+    return {
+        layout: { "text-size": Math.round(label.font.sizePt * PT_TO_PX) },
+        paint: {
+            "text-color": label.color,
+            ...(enabled && { "text-halo-color": color, "text-halo-width": sizePx }),
+        },
+    };
 }
 
 // ─── Proportional symbols ────────────────────────────────────────────────────

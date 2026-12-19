@@ -4,14 +4,16 @@ title: navigation — le guidage temps réel, et les trois adaptateurs qui le re
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ed1ea0100
-date: 06 décembre 2026
+verifie_contre: 86c339a49
+date: 19 décembre 2026
 ---
 
 # navigation — le guidage temps réel, et les trois adaptateurs qui le rendent portable
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — navigation 1.1.1. `c4e46a5b6` : les bâtiments 3D du fond laissent voir le tracé, et les commandes se placent au-dessus des crédits (les deux sections après le mode immersif). `ee28a8409` : la mesure des crédits reçoit le conteneur de la vue, sans effet visible. `86c339a49` : l'avis de départ a un plancher, au-dessus des messages de la carte (§ L'avertissement de début de session). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : `.gl-nav-controls` se tient à `right: calc(0.75rem + 54px)` au bureau, à `0.75rem` sous 40rem : « Arrêter le guidage » couvrait la boussole, focalisée sans se voir (WCAG 2.4.11).
 
@@ -455,6 +457,38 @@ lent que la fenêtre d'activation transitoire fait refuser la demande. Masquage 
 no-op silencieux — ni chrome retiré, ni feuille de style pour le faire. L'absence est donc
 **journalisée une fois**, jamais avalée par un `?.()`.
 
+### 🛑 Le tracé se voit à travers les bâtiments 3D du fond (1.1.1)
+
+`src/ui/see-through-buildings.ts`, posé et retiré par `attachSessionView` / `detach`.
+
+Avec un relief, le moteur drape les couches au sol, traits compris, puis les teste contre la
+profondeur écrite par les bâtiments : un tracé rangé AU-DESSUS d'eux reste caché par ceux qui se
+dressent devant. Sous une caméra inclinée, le trait s'arrêtait juste après l'angle. Sans relief, le
+moteur dessine le trait par-dessus les bâtiments : il n'y a rien à corriger, et rien n'est touché.
+
+**Deux gestes, et aucun ne suffit seul.** Un bâtiment transparent écrit quand même sa profondeur :
+baisser l'opacité ne rend pas le trait (vérifié sur capture). Les couches extrudées du fond sont
+donc aussi dessinées APRÈS la dernière couche au sol ; le tracé est dessous, et se voit au travers.
+
+- **Le fond seulement.** Une couche extrudée déclarée par l'intégrateur garde son rang et sa
+  peinture, que le cœur tient ; elle peut donc encore cacher le tracé.
+- **Aucune couche d'itinéraire n'est nommée** : ce paquet ne dessine pas de tracé et ne sait pas
+  quelle couche le porte. La règle « après toute couche au sol » n'a pas besoin de le savoir.
+- **Tout est rendu** à la fin de la session et quand le relief s'éteint : opacité déclarée et place
+  dans l'ordre. Un changement de fond efface ce qui était écrit ; le `styledata` suivant le réécrit,
+  et retient les valeurs du nouveau fond.
+
+**Écartés** : masquer les bâtiments (la 3D du fond disparaît pour tout le trajet) et un second trait
+de rappel (ce paquet ne dessine pas de tracé, et un trait drapé serait caché comme le premier).
+
+### 🛑 Les crédits restent lisibles pendant le guidage (1.1.1)
+
+`src/ui/credit-clearance.ts` publie la hauteur du coin bas-droit du moteur sur le conteneur de la
+carte, dans `--gl-nav-credit-clearance`, tenue par un `ResizeObserver`. L'avertissement de début de
+session et, au téléphone, les commandes se placent au-dessus : six lignes de crédit dépassaient les
+6 rem où se tenaient « Annonces vocales » et « Arrêter le guidage ». C'est le COIN qui est mesuré et
+non un crédit : il porte celui du fond et celui de l'itinéraire.
+
 ### La flèche du conducteur — la rotation est DÉLÉGUÉE au moteur
 
 `src/ui/position-arrow.ts`, livré le 27/08/2026. Jusque-là, **une session ne dessinait aucun
@@ -776,6 +810,13 @@ l'avertissement ; l'accusé congédie le bandeau, pas la session.
 où quelqu'un s'apprête à conduire est le pire endroit possible pour en poser un. `region` avec un
 nom l'annonce à un lecteur d'écran dans l'ordre du document et laisse la carte utilisable derrière.
 
+### Il reste au-dessus des messages de la carte (19/12/2026)
+
+Le cœur affiche ses messages au bas de l'écran, par-dessus tout. Relevé par un crédit de deux lignes,
+l'avertissement tombait dans leur place et son bouton, focalisable, disparaissait dessous (WCAG 2.4.11).
+Sa position a donc un plancher (`.gl-nav-notice`, `geoleaf-navigation.css`) : un message tient sous lui.
+Gardé par `e2e/145-guidance-credits-and-buildings.spec.js`, à toutes les hauteurs de crédit.
+
 ### 📱 Au téléphone, les commandes se posent AU-DESSUS de l'avertissement (05/12/2026)
 
 Sous 40 rem, les commandes de session descendent en bas de la carte, là où l'avertissement
@@ -783,7 +824,8 @@ s'affiche aussi : il couvrait « Annonces vocales » et « Arrêter le guidage �
 posé sur eux était masqué. Tant qu'il est affiché, `ui/session-notice.ts` publie sa hauteur sur le
 conteneur de la carte, dans la variable `--gl-nav-notice-height`, tenue à jour par un
 `ResizeObserver` (un téléphone tourné, une traduction plus longue) ; `.gl-nav-controls` se place à
-`max(6rem, 1rem + cette hauteur + 0.5rem)` du bas. Au retrait de l'avertissement, la variable est
+`max(6rem, 1rem + cette hauteur + 0.5rem)` du bas, plus la hauteur des crédits (§ Les crédits
+restent lisibles pendant le guidage). Au retrait de l'avertissement, la variable est
 retirée et les 6 rem d'avant tiennent. Le jeton posé à l'exécution est déclaré dans
 `scripts/verify-css-tokens.cjs`.
 

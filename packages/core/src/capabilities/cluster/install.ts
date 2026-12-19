@@ -32,6 +32,8 @@ import { CLUSTER_CAPABILITY } from "./cluster-capability.js";
 import { Cluster } from "../../api/geoleaf.cluster.js";
 import { getClusteringStrategy } from "./strategy.js";
 import { applyGeoJSONClusterOptions } from "./options.js";
+import { getClusterConfig } from "./config.js";
+import { provideClusterStyle } from "../../kernel/shared/index.js";
 
 /** Self-sufficient installer for the Cluster capability (point clustering policy). */
 export const CLUSTER_INSTALLER: CapabilityInstaller = {
@@ -42,5 +44,8 @@ export const CLUSTER_INSTALLER: CapabilityInstaller = {
         gl.Cluster = Cluster;
         // Layer B (S7) — private resolver bag for the GeoJSON loader's service locator.
         gl._Cluster = { getClusteringStrategy, applyGeoJSONClusterOptions };
+        // A clustered layer created straight through the adapter (a plugin's) reads the
+        // profile's style here: the adapter imports no capability.
+        provideClusterStyle(() => getClusterConfig().style);
     },
 };

@@ -4,14 +4,16 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 64517e3a3
-date: 18 décembre 2026
+verifie_contre: c8e2e0cef
+date: 19 décembre 2026
 ---
 
 # profile-kit — la boîte à outils de profils, partagée par leurs éditeurs
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-kit` ·
 **Code :** `packages/libs/profile-kit/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (clusters).** `714389d57` : `layer-clustering.ts`, regroupement et dessin résolus pour l'aperçu, deux avertissements à la validation ; descripteur régénéré sur les clés `clustering.style.*` et `modules.cluster.style.*`. Le reste n'a pas été re-mesuré. `c8e2e0cef` ne fait que renommer un module, sans changer de comportement.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -39,21 +41,27 @@ import du cœur, de host-runtime ou du moteur, et la lecture d'un global du navi
 
 Le baril ré-exporte chaque module ; le détail de chaque export est dans son TSDoc.
 
-| Famille     | Modules                                                                        | Exports représentatifs                                  |
-| ----------- | ------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Brouillon   | `json.ts`, `json-pointer.ts`, `paths.ts`, `draft.ts`, `materialize.ts`         | `createEmptyDraft`, `materialize`, `sanitizeJson`       |
-| Commandes   | `commands/*.ts`, `session.ts`, `snapshot.ts`                                   | `addLayer`, `setValue`, `execute`, `undo`, `toSnapshot` |
-| Couches     | `layer-files.ts`, `source.ts`, `style-rules.ts`, `start-view.ts`, `basemap.ts` | `registerLayer`, `sourceKindOf`, `categorizedRules`     |
-| Données     | `assets.ts`, `inspect.ts`, `field-hints.ts`, `url-policy.ts`                   | `readAsset`, `summarize`, `checkUrl`, `maskUrl`         |
-| Descripteur | `descriptor.ts`                                                                | `loadDescriptor`, `entryFor`, `defaultsOf`              |
-| Validation  | `validate.ts`, `schema-findings.ts`, `checks.ts`                               | `validate`, `loadValidators`, `schemaFindings`          |
-| Sortie      | `profile-out.ts`, `compile.ts`, `export.ts`, `readme.ts`                       | `writeOut`, `compileProfile`, `archiveFiles`            |
-| Ouverture   | `profile-tree.ts`, `open-draft.ts`                                             | `profileFileKind`, `sortEntries`, `draftFromFiles`      |
+| Famille     | Modules                                                                                               | Exports représentatifs                                  |
+| ----------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Brouillon   | `json.ts`, `json-pointer.ts`, `paths.ts`, `draft.ts`, `materialize.ts`                                | `createEmptyDraft`, `materialize`, `sanitizeJson`       |
+| Commandes   | `commands/*.ts`, `session.ts`, `snapshot.ts`                                                          | `addLayer`, `setValue`, `execute`, `undo`, `toSnapshot` |
+| Couches     | `layer-files.ts`, `source.ts`, `style-rules.ts`, `layer-clustering.ts`, `start-view.ts`, `basemap.ts` | `registerLayer`, `sourceKindOf`, `categorizedRules`     |
+| Données     | `assets.ts`, `inspect.ts`, `field-hints.ts`, `url-policy.ts`                                          | `readAsset`, `summarize`, `checkUrl`, `maskUrl`         |
+| Descripteur | `descriptor.ts`                                                                                       | `loadDescriptor`, `entryFor`, `defaultsOf`              |
+| Validation  | `validate.ts`, `schema-findings.ts`, `checks.ts`                                                      | `validate`, `loadValidators`, `schemaFindings`          |
+| Sortie      | `profile-out.ts`, `compile.ts`, `export.ts`, `readme.ts`                                              | `writeOut`, `compileProfile`, `archiveFiles`            |
+| Ouverture   | `profile-tree.ts`, `open-draft.ts`                                                                    | `profileFileKind`, `sortEntries`, `draftFromFiles`      |
 
 Les constats et les refus sont des **clés de traduction** (`studio.check.*`, `studio.url.*`,
 `studio.cmd.*`…), jamais des phrases : le dictionnaire de l'éditeur les rend en mots.
 
 ## Ce qui ne se devine pas
+
+- **Le dessin d'un cluster est une copie gardée.** `layer-clustering.ts` porte le style par défaut du cœur
+  et sa résolution (couche sur profil, clé par clé) : le cœur ne publie ni l'un ni l'autre, et le kit
+  n'en importe rien. `layer-clustering.parity.test.ts` joue les deux sur les mêmes cas. Les contrôles sont
+  des avertissements : paliers mal ordonnés, que la carte ignorerait, et nombre sous 4,5:1 sur un
+  disque, posé sur le fichier dont le bloc en est la cause.
 
 - **Les validateurs sont compilés au build, jamais à l'exécution.** `tools/validators.mjs`, exporté
   sous `@geoleaf/profile-kit/tools/validators`, est un plugin Rollup et Vite qui compile les

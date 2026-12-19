@@ -257,6 +257,25 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `clustering.disableClusteringAtZoom` | number | — | — | — | — |
 | `clustering.enabled` | boolean | — | — | — | — |
 | `clustering.maxClusterRadius` | number | — | — | — | — |
+| `clustering.style` | object | — | — | — | How this layer's clusters are drawn. Each key absent here follows `modules.cluster.style`. |
+| `clustering.style.blur` | number | — | — | — | Blur of the disc and its outline: above 0, the edge fades out. Absent: `modules.cluster.style`. |
+| `clustering.style.color` | string | — | — | — | Outline colour, for the steps that declare none. Absent: `modules.cluster.style`. |
+| `clustering.style.fillOpacity` | number | — | — | — | Opacity of the disc. Absent: `modules.cluster.style`. |
+| `clustering.style.label` | object | — | — | — | The number drawn on the cluster. Same keys as a layer's labels. Its font is not a key: it comes from the basemap's glyph server. |
+| `clustering.style.label.buffer` | object | — | — | — | Halo around the number. |
+| `clustering.style.label.buffer.color` | string | — | — | — | Colour of the halo. Absent: `modules.cluster.style`. |
+| `clustering.style.label.buffer.enabled` | boolean | — | — | — | Draws the halo. Absent: `modules.cluster.style`. |
+| `clustering.style.label.buffer.sizePx` | number | — | — | — | Width of the halo in pixels. Absent: `modules.cluster.style`. |
+| `clustering.style.label.color` | string | — | — | — | Colour of the number. Keep it readable on every step's `fillColor`. Absent: `modules.cluster.style`. |
+| `clustering.style.label.font` | object | — | — | — | — |
+| `clustering.style.label.font.sizePt` | number | — | — | — | Size of the number in points. Absent: `modules.cluster.style`. |
+| `clustering.style.opacity` | number | — | — | — | Outline opacity. Absent: `modules.cluster.style`. |
+| `clustering.style.steps` | array | — | — | — | Look by number of points: each step applies from its `from` on, in strictly increasing order, the first at 0. Replaced as a whole. Absent: `modules.cluster.style`. |
+| `clustering.style.steps[].color` | string | — | — | — | Outline colour of this step. Absent: the style's `color`. |
+| `clustering.style.steps[].fillColor` | string | oui | — | — | Colour of the disc. |
+| `clustering.style.steps[].from` | integer | oui | — | — | Number of points from which the step applies. 0 for the first step. |
+| `clustering.style.steps[].radius` | number | oui | — | — | Radius of the disc in pixels. The outline adds its own width around it. |
+| `clustering.style.weight` | number | — | — | — | Outline width in pixels. A wide and translucent one draws a halo. Absent: `modules.cluster.style`. |
 | `data` | object | — | — | — | Data source configuration. Extensible block (local GeoJSON, remote URL, vector tiles, realtime, OGC…) — kept permissive. |
 | `data.attribution` | string | — | — | — | Where the layer's data comes from — the producer, the dataset. Shown in the map's attribution while the layer is drawn, followed by `licence`: "© IGN France — BD TOPO · Licence Ouverte 2.0". HTML is cleaned: inline formatting and links with a safe URL are kept. A raster layer's `raster.attribution`, when given, stands for it. |
 | `data.autoRefresh` | boolean \| number | — | — | — | — |
@@ -482,6 +501,7 @@ layers.json — index of all layers loaded for a GeoLeaf profile. Strict schema 
 | `layerTemplates[].template.clustering.disableClusteringAtZoom` | number | — | — | — | — |
 | `layerTemplates[].template.clustering.enabled` | boolean | — | — | — | — |
 | `layerTemplates[].template.clustering.maxClusterRadius` | number | — | — | — | — |
+| `layerTemplates[].template.clustering.style` | object | — | — | — | How the clusters of these layers are drawn: the same keys as a layer configuration's `clustering.style`. |
 | `layerTemplates[].template.data` | object | — | — | — | — |
 | `layerTemplates[].template.data.directory` | string | — | — | — | — |
 | `layerTemplates[].template.geometry` | string | — | — | "polygon" \| "line" \| "point" \| "multipolygon" | — |
@@ -553,6 +573,26 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `map.target` | string | — | — | — | Id of the HTML element that hosts the map, without `#` - it is resolved with `document.getElementById`, not as a CSS selector. Read by `GeoLeaf.boot()`; absent, the boot looks for `geoleaf-map`. `GeoLeaf.mount()` hosts the map in the element it is given and does not read this key. |
 | `map.zoom` | number | — | — | — | — |
 | `modules` | object | — | — | — | Configuration blocks keyed by module id — in-core capabilities such as `offline`, and plugins (Plugin Contract v1, INV-CONFIG). Every block stays additionalProperties:true: the schema does not describe its keys. A block is named below only if something reads it. For a plugin block, neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
+| `modules.cluster` | object | — | — | — | In-core clustering capability. Only `style` is described here; the other keys (`enabled`, `clustering`, `clusterRadius`, `disableClusteringAtZoom`, `clusterStrategy`, `clusterStrategies`) are listed in the configuration reference. |
+| `modules.cluster.style` | object | — | — | — | How clusters are drawn. A layer's `clustering.style` overrides it key by key. |
+| `modules.cluster.style.blur` | number | — | — | — | Blur of the disc and its outline: above 0, the edge fades out. Default: 0. |
+| `modules.cluster.style.color` | string | — | — | — | Outline colour, for the steps that declare none. Default: #ffffff. |
+| `modules.cluster.style.fillOpacity` | number | — | — | — | Opacity of the disc. Default: 1. |
+| `modules.cluster.style.label` | object | — | — | — | The number drawn on the cluster. Same keys as a layer's labels. Its font is not a key: it comes from the basemap's glyph server. |
+| `modules.cluster.style.label.buffer` | object | — | — | — | Halo around the number. |
+| `modules.cluster.style.label.buffer.color` | string | — | — | — | Colour of the halo. Default: #ffffff. |
+| `modules.cluster.style.label.buffer.enabled` | boolean | — | — | — | Draws the halo. Default: false. |
+| `modules.cluster.style.label.buffer.sizePx` | number | — | — | — | Width of the halo in pixels. Default: 2. |
+| `modules.cluster.style.label.color` | string | — | — | — | Colour of the number. Keep it readable on every step's `fillColor`. Default: #333333. |
+| `modules.cluster.style.label.font` | object | — | — | — | — |
+| `modules.cluster.style.label.font.sizePt` | number | — | — | — | Size of the number in points. Default: 9, which is 12 px. |
+| `modules.cluster.style.opacity` | number | — | — | — | Outline opacity. Default: 1. |
+| `modules.cluster.style.steps` | array | — | — | — | Look by number of points: each step applies from its `from` on, in strictly increasing order, the first at 0. Replaced as a whole. Default: three steps, at 0, 100 and 750 points. |
+| `modules.cluster.style.steps[].color` | string | — | — | — | Outline colour of this step. Absent: the style's `color`. |
+| `modules.cluster.style.steps[].fillColor` | string | oui | — | — | Colour of the disc. |
+| `modules.cluster.style.steps[].from` | integer | oui | — | — | Number of points from which the step applies. 0 for the first step. |
+| `modules.cluster.style.steps[].radius` | number | oui | — | — | Radius of the disc in pixels. The outline adds its own width around it. |
+| `modules.cluster.style.weight` | number | — | — | — | Outline width in pixels. A wide and translucent one draws a halo. Default: 2. |
 | `modules.editor` | object | — | — | — | Read by @geoleaf-plugins/editor, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.geocoding` | object | — | — | — | Read by @geoleaf-plugins/geocoding, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.isochrone` | object | — | — | — | Read by @geoleaf-plugins/isochrone, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. ⚠️ A profile is a served file: no key of a routing engine is ever written here, neither in `endpoint` nor elsewhere — it is given at runtime. |

@@ -90,6 +90,120 @@ export const CLUSTER_CAPABILITY: ICapabilityDeclaration = {
                 "cluster). Ignored under `unified` / `by-layer`. Both read sites fall back to " +
                 "an empty object, so absent ≡ {}.",
         },
+        style: {
+            type: "object",
+            default: DEFAULTS.style,
+            description:
+                "How clusters are drawn. A per-layer clustering.style overrides it key by key.",
+            properties: {
+                steps: {
+                    type: "array",
+                    default: DEFAULTS.style.steps,
+                    description:
+                        "Look by number of points, in increasing `from`, the first at 0. " +
+                        "Replaced as a whole.",
+                    items: {
+                        type: "object",
+                        properties: {
+                            from: {
+                                type: "number",
+                                minimum: 0,
+                                description: "Number of points from which the step applies.",
+                            },
+                            fillColor: { type: "string", description: "Colour of the disc (hex)." },
+                            radius: {
+                                type: "number",
+                                minimum: 2,
+                                maximum: 80,
+                                description: "Radius of the disc in pixels, outline excluded.",
+                            },
+                            color: {
+                                type: "string",
+                                description: "Outline colour of this step (hex).",
+                            },
+                        },
+                    },
+                },
+                fillOpacity: {
+                    type: "number",
+                    default: DEFAULTS.style.fillOpacity,
+                    minimum: 0,
+                    maximum: 1,
+                    description: "Opacity of the disc.",
+                },
+                blur: {
+                    type: "number",
+                    default: DEFAULTS.style.blur,
+                    minimum: 0,
+                    maximum: 1,
+                    description: "Blur of the disc and its outline.",
+                },
+                color: {
+                    type: "string",
+                    default: DEFAULTS.style.color,
+                    description: "Outline colour (hex), for the steps that declare none.",
+                },
+                weight: {
+                    type: "number",
+                    default: DEFAULTS.style.weight,
+                    minimum: 0,
+                    maximum: 30,
+                    description: "Outline width in pixels.",
+                },
+                opacity: {
+                    type: "number",
+                    default: DEFAULTS.style.opacity,
+                    minimum: 0,
+                    maximum: 1,
+                    description: "Outline opacity.",
+                },
+                label: {
+                    type: "object",
+                    description: "The number drawn on the cluster.",
+                    properties: {
+                        color: {
+                            type: "string",
+                            default: DEFAULTS.style.label.color,
+                            description: "Colour of the number (hex).",
+                        },
+                        font: {
+                            type: "object",
+                            properties: {
+                                sizePt: {
+                                    type: "number",
+                                    default: DEFAULTS.style.label.font.sizePt,
+                                    minimum: 1,
+                                    maximum: 72,
+                                    description: "Size of the number in points (9 pt = 12 px).",
+                                },
+                            },
+                        },
+                        buffer: {
+                            type: "object",
+                            properties: {
+                                enabled: {
+                                    type: "boolean",
+                                    default: DEFAULTS.style.label.buffer.enabled,
+                                    description: "Draw a halo around the number.",
+                                },
+                                color: {
+                                    type: "string",
+                                    default: DEFAULTS.style.label.buffer.color,
+                                    description: "Colour of the halo (hex).",
+                                },
+                                sizePx: {
+                                    type: "number",
+                                    default: DEFAULTS.style.label.buffer.sizePx,
+                                    minimum: 0,
+                                    maximum: 10,
+                                    description: "Width of the halo in pixels.",
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
     },
     // No loader: cluster is inline (universal, config-driven thin). Gated via config.
 };

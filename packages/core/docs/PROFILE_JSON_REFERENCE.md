@@ -2091,7 +2091,7 @@ one language and fixes all three.
 ::: warning
 **`poiConfig` no longer exists. The live form is `modules.cluster`.**
 
-The only two occurrences of `poiConfig` left in the sources are past-tense comments in `capabilities/cluster/types.ts` (_"was `poiConfig.clusterStrategy`"_). The clustering keys (`clustering`, `clusterRadius`, `disableClusteringAtZoom`, `clusterStrategy`) live under `modules.cluster`. `applyToAllSources` has **no equivalent at all**: zero occurrences.
+The only two occurrences of `poiConfig` left in the sources are past-tense comments in `capabilities/cluster/types.ts` (_"was `poiConfig.clusterStrategy`"_). The clustering keys (`clustering`, `clusterRadius`, `disableClusteringAtZoom`, `clusterStrategy`, and `style` for the look of the clusters) live under `modules.cluster`. `applyToAllSources` has **no equivalent at all**: zero occurrences.
 
 Up-to-date reference, derived from the schemas: [`PROFILE_SCHEMA_REFERENCE.md`](https://github.com/geoleaf/geoleaf-js/blob/main/docs/reference/PROFILE_SCHEMA_REFERENCE.md).
 :::

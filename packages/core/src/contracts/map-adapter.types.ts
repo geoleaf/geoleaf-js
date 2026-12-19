@@ -174,6 +174,13 @@ export interface GeoLeafLayerOptions {
     /** Max zoom at which clusters are generated. @default 14 */
     clusterMaxZoom?: number;
     /**
+     * How the layer's clusters are drawn, complete. Absent, they are drawn in the profile's
+     * `modules.cluster.style`, or in the built-in style when the profile declares none.
+     *
+     * @since 3.30.0
+     */
+    clusterStyle?: ResolvedClusterStyle;
+    /**
      * Lowest zoom at which the layer renders — a MapLibre ZOOM LEVEL (0-24), not a scale
      * denominator. Profiles express the constraint as `scaleConfig.minScale` (1:X); the
      * loader converts it with `scaleToZoom(scale, lat)` before it reaches the adapter.
@@ -252,6 +259,59 @@ export interface ProportionalDeclaration {
 export interface ResolvedProportional extends ProportionalDeclaration {
     /** The value drawn at `maxRadius`. */
     maxValue: number;
+}
+
+/** One step of a {@link ClusterStyle}: the look of a cluster from a number of points on. */
+export interface ClusterStep {
+    /** Number of points from which the step applies. The first step starts at 0. */
+    from: number;
+    /** Hex colour of the disc. */
+    fillColor: string;
+    /** Radius of the disc, in pixels, 2 to 80. The outline adds its own width around it. */
+    radius: number;
+    /** Hex colour of the outline on this step. Default: the style's `color`. */
+    color?: string;
+}
+
+/** The number a cluster carries. Same keys as a layer's labels. */
+export interface ClusterLabelStyle {
+    /** Hex colour of the number. Default: `#333333`. */
+    color?: string;
+    /** `sizePt`: size in points, 1 to 72. Default: 9, which is 12 px. */
+    font?: { sizePt?: number };
+    /** Halo around the number: off by default. `sizePx`: its width, 0 to 10. */
+    buffer?: { enabled?: boolean; color?: string; sizePx?: number };
+}
+
+/**
+ * How clusters are drawn, as a profile declares it: `modules.cluster.style`, and a layer's
+ * `clustering.style`, which overrides it key by key. `steps` is replaced as a whole.
+ */
+export interface ClusterStyle {
+    /** The look by number of points, in increasing `from`. */
+    steps?: ClusterStep[];
+    /** Opacity of the disc, 0 to 1. Default: 1. */
+    fillOpacity?: number;
+    /** Blur of the disc and its outline, 0 to 1. Default: 0. */
+    blur?: number;
+    /** Hex colour of the outline. Default: white. */
+    color?: string;
+    /** Width of the outline, in pixels, 0 to 30. Default: 2. */
+    weight?: number;
+    /** Opacity of the outline, 0 to 1. Default: 1. */
+    opacity?: number;
+    /** The number drawn on the cluster. */
+    label?: ClusterLabelStyle;
+}
+
+/** A {@link ClusterStyle} whose every key is known. */
+export interface ResolvedClusterStyle extends Required<ClusterStyle> {
+    /** The number drawn on the cluster. */
+    label: {
+        color: string;
+        font: { sizePt: number };
+        buffer: { enabled: boolean; color: string; sizePx: number };
+    };
 }
 
 // ─── Marker & popup options ───────────────────────────────────────────────────

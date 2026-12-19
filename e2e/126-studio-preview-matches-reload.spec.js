@@ -166,6 +166,27 @@ async function openLayerStyle(page) {
 }
 
 /**
+ * Goes to the first tab of a depth whose id matches, through the list that stands for the bar.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {number} depth
+ * @param {RegExp} id
+ */
+async function visitTab(page, depth, id) {
+    await page.evaluate(
+        ([d, source]) => {
+            const select = /** @type {HTMLSelectElement} */ (
+                document.querySelector(`#gl-studio-tabselect-${d}`)
+            );
+            const wanted = new RegExp(String(source), "i");
+            select.value = [...select.options].find((o) => wanted.test(o.value))?.value ?? "";
+            select.dispatchEvent(new Event("change"));
+        },
+        [depth, id.source]
+    );
+}
+
+/**
  * Closes the studio, reads the layer's files back from its draft store, and reloads the
  * profile with the layer added to its default theme.
  *
@@ -208,6 +229,8 @@ async function reloadWithWrittenLayer(page, served) {
         id: LAYER,
         configFile: `layers/${LAYER}/${LAYER}_config.json`,
     });
+    // The points cluster as the AUTHOR's profile says, not the host's: the draft's module, or none.
+    bundle.modules.cluster = files.get("config/plugins/cluster.json") ?? {};
     bundle.layerConfigs[LAYER] = config;
     bundle.layerStyleDocuments[LAYER] = { default: style };
     const themes = bundle.themes.themes;
@@ -239,6 +262,39 @@ test.describe("the studio's preview is the reloaded profile's drawing", () => {
             .poll(async () => JSON.stringify(await engineLayers(page, PREVIEW_PREFIX)))
             .toContain("musée");
         const seen = await engineLayers(page, PREVIEW_PREFIX);
+
+        await reloadWithWrittenLayer(page, served);
+        await expect.poll(() => engineLayers(page, LAYER_PREFIX)).toEqual(seen);
+    });
+
+    test("points clustered by the layer, in the cluster style its form writes", async ({
+        page,
+        context,
+    }) => {
+        const served = await serveLayer(context);
+        await openLayerStyle(page);
+        await page.locator(".gl-studio-preview button", { hasText: "Voir sur la carte" }).click();
+        await expect.poll(() => engineLayers(page, PREVIEW_PREFIX)).not.toEqual([]);
+        // The host's profile clusters its points; the author's says nothing yet.
+        expect((await engineLayers(page, PREVIEW_PREFIX)).map((l) => l.id)).not.toContain(
+            "clusters"
+        );
+
+        await visitTab(page, 2, /config/i);
+        const row = (/** @type {string} */ key) =>
+            page.locator(`.gl-studio-param[data-key="clustering.${key}"]`);
+        await row("enabled").locator(".gl-studio-param__switch").check();
+        const on = row("enabled").locator('input:not(.gl-studio-param__switch)[type="checkbox"]');
+        if (!(await on.isChecked())) await on.check({ force: true });
+        await row("style.weight").locator(".gl-studio-param__switch").check();
+        const width = row("style.weight").locator('input[type="number"]');
+        await width.fill("7");
+        await width.press("Tab");
+        await expect
+            .poll(async () => JSON.stringify(await engineLayers(page, PREVIEW_PREFIX)))
+            .toContain('"circle-stroke-width":7');
+        const seen = await engineLayers(page, PREVIEW_PREFIX);
+        expect(seen.map((l) => l.id)).toContain("clusters");
 
         await reloadWithWrittenLayer(page, served);
         await expect.poll(() => engineLayers(page, LAYER_PREFIX)).toEqual(seen);

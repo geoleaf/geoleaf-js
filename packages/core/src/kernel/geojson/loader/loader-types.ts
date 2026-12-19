@@ -87,6 +87,8 @@ export interface ClusteringConfig {
     enabled?: boolean;
     maxClusterRadius?: number;
     disableClusteringAtZoom?: number;
+    /** A `ClusterStyle` when right — read as `unknown`: the cluster capability checks it. */
+    style?: unknown;
 }
 
 /**
@@ -197,6 +199,7 @@ export interface DefLike extends Record<string, unknown> {
     zIndex?: number;
     clusterRadius?: number;
     disableClusteringAtZoom?: number;
+    clusterStyle?: unknown;
     clustering?: Record<string, unknown>;
     _profileId?: string;
     _layerDirectory?: string;

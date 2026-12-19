@@ -34,6 +34,17 @@ import { getNativeMap } from "@geoleaf/host-runtime";
  * the native map would make the plugin the second thing writing to the map's sources, which is the
  * arrangement `publish.ts` exists to avoid. The cost is one small element; the alternative is a
  * rendering path the core owns.
+ *
+ * ## Why it sits IN the engine's bottom-right corner
+ *
+ * The map's own credit lives there, and neither may hide the other. Its height depends on the
+ * basemap — one line or six — and on whether the user folded it, so no fixed offset clears it:
+ * one did not, and covered the text and the fold button. Two elements of the same corner are
+ * stacked by the layout, whatever the height of either, and the corner is what the core and the
+ * other plugins already move away from a side panel or a drawer.
+ *
+ * It goes LAST, under the map's credit: the core lifts the bottom-left corner above the top of
+ * what it finds here, so a credit stacked on top would slide under the scale.
  */
 
 /** The mounted credit, for as long as a route is drawn. */
@@ -80,7 +91,8 @@ export function showRouteAttribution(text: string): RouteAttribution {
     // module's business to decide whether the integrator's markup is safe.
     element.textContent = clean;
 
-    container.append(element);
+    // The engine always builds its corners; the container is for a host that draws its own.
+    (container.querySelector(".maplibregl-ctrl-bottom-right") ?? container).append(element);
     mounted = { element, text: clean };
     return { remove: removeRouteAttribution };
 }

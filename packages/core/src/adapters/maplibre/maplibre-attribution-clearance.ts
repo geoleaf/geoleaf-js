@@ -18,6 +18,10 @@
  * corner horizontally, the map container carries `--gl-attrib-clearance` — the distance from
  * the map's bottom edge to the credit's top, plus a gap — and `geoleaf-controls.css` lifts `.maplibregl-ctrl-bottom-left` by it. Measured,
  * not guessed: the credit's text — hence its height — depends on the basemap.
+ *
+ * The map's credit is not always alone in its corner: a plugin owes one for the data it draws
+ * (the routing engine's, for a route) and stacks it there. Everything the bottom-right corner
+ * holds is measured, so a wide notice is cleared even under a folded credit.
  */
 
 import { trackMapCleanup } from "./maplibre-event-subscriptions.js";
@@ -36,26 +40,30 @@ interface MapLike {
 
 /** The height the bottom-left corner must clear, in CSS px — `0` when nothing overlaps. */
 function _clearance(container: HTMLElement): number {
-    const attrib = container.querySelector<HTMLElement>(".maplibregl-ctrl-attrib");
+    const right = container.querySelector<HTMLElement>(".maplibregl-ctrl-bottom-right");
     const corner = container.querySelector<HTMLElement>(".maplibregl-ctrl-bottom-left");
-    if (!attrib || !corner) return 0;
-    const a = attrib.getBoundingClientRect();
+    if (!right || !corner) return 0;
     const c = corner.getBoundingClientRect();
-    if (a.height === 0 || c.width === 0) return 0;
-    // Horizontal overlap only: the two corners share the bottom edge by construction.
-    if (a.left >= c.right || a.right <= c.left) return 0;
+    if (c.width === 0) return 0;
+    let top = Infinity;
+    for (const child of right.children) {
+        const a = child.getBoundingClientRect();
+        // Horizontal overlap only: the two corners share the bottom edge by construction.
+        if (a.height > 0 && a.left < c.right && a.right > c.left) top = Math.min(top, a.top);
+    }
+    if (top === Infinity) return 0;
     // From the map's bottom edge to the credit's top — not the credit's height: the credit
     // floats above the edge (10 px on a phone), and a corner lifted by the height alone still
     // overlapped it by those pixels. Measured on the map container, never on the corner: the
     // corner is what this value moves, and measuring it would feed the lift back into itself.
-    return Math.ceil(container.getBoundingClientRect().bottom - a.top) + GAP_PX;
+    return Math.ceil(container.getBoundingClientRect().bottom - top) + GAP_PX;
 }
 
 /**
  * Starts keeping the bottom-left corner clear of the expanded credit, for the life of `map`.
  *
- * Re-measures when the credit opens or folds (its `class` changes), when it changes size, and
- * on map resize. Torn down with the map's tracked cleanups (`flushMapCleanups` on destroy).
+ * Re-measures when the credit opens or folds (its `class` changes), when it or its corner
+ * changes size — another notice stacked there —, and on map resize. Torn down with the map's tracked cleanups (`flushMapCleanups` on destroy).
  *
  * @param map - The native MapLibre map.
  *
@@ -92,6 +100,7 @@ export function watchAttributionClearance(map: MapLike): void {
         if (typeof ResizeObserver !== "undefined") {
             sizeObserver = new ResizeObserver(update);
             sizeObserver.observe(attrib);
+            if (attrib.parentElement) sizeObserver.observe(attrib.parentElement);
         }
     };
 

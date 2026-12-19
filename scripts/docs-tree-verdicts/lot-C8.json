@@ -158,7 +158,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Capacité in-core de politique de clustering : décide couche par couche si les points se regroupent et assemble les options MapLibre natives",
+            "description": "Capacité in-core de politique de clustering : décide couche par couche si les points se regroupent, et avec quels rayon, zoom et style",
             "confidence": "haute",
             "rationale": "8 fichiers / 595 LOC ; point d'entrée public par le glob exports ./capabilities/* (T6 §6). Absence de `lifecycle.ts` et `module.ts` = justifié par T5 §1 : capacité pull-based sans `ICoreModule`, documenté dans `cluster-capability.ts:20-23` et `install.ts:15-19` (l'installeur n'a pas de `createModule`)."
         },
@@ -172,7 +172,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Déclaration de la capacité cluster : porte opt-out `modules.cluster.enabled` et schéma des six clés dérivé des défauts réels",
+            "description": "Déclaration de la capacité cluster : porte opt-out `modules.cluster.enabled` et schéma des clés dérivé des défauts réels",
             "confidence": "haute",
             "rationale": "96 LOC, 1 importeur (install.ts) ; famille `<cap>-capability.ts` 18/18 = invariant T5 §1. Le schéma importe `clusterConfigDefaults()` (l.37), ce qui rend annoncé et appliqué identiques par construction (B.24)."
         },
@@ -214,7 +214,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Source unique des défauts `modules.cluster` : rayon, zoom maximal, stratégie, et la fabrique complète du jeu de défauts",
+            "description": "Source unique des défauts `modules.cluster` : rayon, zoom maximal, stratégie, style, et la fabrique complète du jeu de défauts",
             "confidence": "haute",
             "rationale": "83 LOC, 4 importeurs tous intra-dossier ; T5 §1 classe `constants.ts` (6/18) non normatif donc justifié, et l'en-tête l.10-23 documente la dérive 50/80/18 que ce fichier existe pour clore."
         },
@@ -228,7 +228,7 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Assemblage des options de cluster natives : résout rayon et zoom par couche puis config puis défauts, et borne le zoom à la source",
+            "description": "Assemblage des options de cluster : résout rayon, zoom et style par couche puis config puis défauts, et borne le zoom à la source",
             "confidence": "haute",
             "rationale": "72 LOC, 1 importeur (install.ts) ; homonyme `options.ts` ×2 de T5 §6.2, `ok` car `capabilities/cluster/` qualifie le domaine. Ne value-importe pas `maplibre-gl` — conforme ADR-01 et à l'interdiction eslint 6ter ter."
         },
@@ -256,9 +256,23 @@
             "existenceTarget": null,
             "rule": "N/A",
             "severity": null,
-            "description": "Décision de clustering par couche : arbitre entre les quatre stratégies et dit si la couche rejoint le cluster POI partagé",
+            "description": "Décision de clustering par couche : arbitre entre les quatre stratégies",
             "confidence": "haute",
             "rationale": "127 LOC, 1 importeur (install.ts), aucun homonyme dans `duplicateBasenames` ; l'export `getClusteringStrategy` correspond au nom, N7 non déclenché."
+        },
+        "packages/core/src/capabilities/cluster/style-resolve.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Contrôle d'un bloc `style` de cluster et sa pose, clé par clé, sur celui qu'il surcharge",
+            "confidence": "haute",
+            "rationale": "Un seul lieu pour les bornes et la résolution couche, module, défaut : lu par `config.ts` (niveau module) et `options.ts` (niveau couche)."
         },
         "packages/core/src/capabilities/cluster/types.ts": {
             "kind": "file",

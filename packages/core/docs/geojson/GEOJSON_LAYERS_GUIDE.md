@@ -127,6 +127,31 @@ default:
 }
 ```
 
+**The look of the clusters** — the `style` key, in the profile default and in a layer's `clustering`
+block (core 3.30.0). The layer wins key by key; `steps` is replaced as a whole:
+
+```jsonc
+{
+    "id": "commerces",
+    "clustering": {
+        "enabled": true,
+        "style": {
+            // From how many points, in which colour, at which radius (px). The first starts at 0.
+            "steps": [
+                { "from": 0, "fillColor": "#b5d3d9", "radius": 15 },
+                { "from": 100, "fillColor": "#6fa3b3", "radius": 24 },
+            ],
+            "color": "#ffffff", // the outline, with `weight` (px) and `opacity`
+            "weight": 1,
+            "label": { "color": "#333333", "font": { "sizePt": 9 } }, // the number
+        },
+    },
+}
+```
+
+`fillOpacity`, `blur` and `label.buffer` complete the list. Without `style`, clusters keep their
+built-in look. Keep the number readable: at least 4.5:1 against each `fillColor`.
+
 > The proximity search radius is configured separately, under `profile.search`
 > (`radiusMin`, `radiusMax`, `radiusStep`, `radiusDefault`).
 

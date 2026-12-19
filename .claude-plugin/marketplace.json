@@ -1,0 +1,12 @@
+{
+    "name": "geoleaf",
+    "owner": { "name": "GeoLeaf", "url": "https://geoleaf.dev" },
+    "description": "Plugins for GeoLeaf, the open-source web mapping library.",
+    "plugins": [
+        {
+            "name": "geoleaf",
+            "source": "./integrations/claude-plugin",
+            "description": "Make an interactive web map by describing it."
+        }
+    ]
+}

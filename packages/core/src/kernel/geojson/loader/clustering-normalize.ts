@@ -16,7 +16,7 @@ import type { ClusteringConfig } from "./loader-types.js";
  * Flat clustering fields written onto a normalised layer definition.
  *
  * `clustering` is deliberately a boolean here: normalisation *replaces* the source
- * configuration object with an on/off flag, and the radius/zoom overrides are hoisted
+ * configuration object with an on/off flag, and the radius/zoom/style overrides are hoisted
  * to siblings. `maxClusterRadius` and `clusterRadius` are both emitted on purpose —
  * they are two names for the same value, read by different consumers.
  */
@@ -25,6 +25,8 @@ export interface ClusteringNormalizationPatch {
     maxClusterRadius?: number;
     clusterRadius?: number;
     disableClusteringAtZoom?: number;
+    /** The block's `style`, as declared: the cluster capability checks and resolves it. */
+    clusterStyle?: unknown;
 }
 
 /**
@@ -60,5 +62,6 @@ export function resolveClusteringNormalization(
     if (typeof cfg.disableClusteringAtZoom === "number") {
         patch.disableClusteringAtZoom = cfg.disableClusteringAtZoom;
     }
+    if (cfg.style !== undefined) patch.clusterStyle = cfg.style;
     return patch;
 }

@@ -19,6 +19,8 @@ import { showSessionNotice, removeSessionNotice } from "./session-notice.js";
 import { enterImmersive, exitImmersive } from "./immersive.js";
 import { createPositionArrow, type PositionArrow } from "./position-arrow.js";
 import { createSessionControls, type SessionControls } from "./session-controls.js";
+import { makeBuildingsSeeThrough } from "./see-through-buildings.js";
+import { watchCreditClearance } from "./credit-clearance.js";
 import { createAnnouncer, type Announcer, type AnnouncerOptions } from "./announcer.js";
 
 /**
@@ -159,6 +161,11 @@ export function attachSessionView(
     // this module owns. Best-effort throughout — see `immersive.ts`.
     enterImmersive();
 
+    // The route must be visible around the next corner, behind the basemap's 3D buildings.
+    const restoreBuildings = makeBuildingsSeeThrough();
+    // The buttons and the notice stay off the credits, which must be readable while driving too.
+    const releaseCreditClearance = watchCreditClearance(anchor?.parentElement ?? null);
+
     // 🛑 Shown here rather than gated in front of `start()`: the position watch opens with the
     // session, so an acknowledgement that held it back would cost the first fix — the one that
     // places the driver on the route. The engine runs behind the notice.
@@ -229,6 +236,9 @@ export function attachSessionView(
             // this comment claimed the order protected the camera from a stale viewport — a
             // property no test can see, which is exactly what the note above warns about.
             exitImmersive();
+            // The basemap is the integrator's: its buildings get their opacity and place back.
+            restoreBuildings();
+            releaseCreditClearance();
             // The map goes back flat and north-up — the state a user expects to find it in,
             // not the one guidance happened to leave it in.
             followCamera.release();

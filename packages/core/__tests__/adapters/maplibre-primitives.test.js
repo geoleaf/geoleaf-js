@@ -49,6 +49,10 @@ import {
     addClusterSubLayers,
     bindGeoJSONClusterEvents,
 } from "../../src/adapters/maplibre/maplibre-cluster-builders.js";
+import {
+    defaultClusterStyle,
+    provideClusterStyle,
+} from "../../src/kernel/shared/cluster-style-slot.js";
 
 // ─── Coordinate conversion ──────────────────────────────────────────────────
 
@@ -919,6 +923,39 @@ describe("addClusterSubLayers — minZoom / maxZoom (N-1b)", () => {
         const cercles = map.addLayer.mock.calls[0][0];
         expect(cercles.minzoom).toBeUndefined();
         expect(cercles.maxzoom).toBeUndefined();
+    });
+});
+
+// ─── addClusterSubLayers — the style ────────────────────────────────────────────
+
+describe("addClusterSubLayers — the cluster style", () => {
+    afterEach(() => provideClusterStyle(defaultClusterStyle));
+
+    /** The paint of the circle and the size of the number, for a layer's options. */
+    const drawn = (options) => {
+        const map = maplibregl.__createMockMap();
+        addClusterSubLayers(map, "poi", "src-poi", {}, undefined, options);
+        const [circles, count] = map.addLayer.mock.calls.map((c) => c[0]);
+        return { paint: circles.paint, size: count.layout["text-size"], ink: count.paint };
+    };
+    const styled = (over) => ({ ...defaultClusterStyle(), ...over });
+
+    it("draws the style of the layer's options, circle and number", () => {
+        const label = {
+            color: "#112233",
+            font: { sizePt: 12 },
+            buffer: { enabled: true, color: "#ffffff", sizePx: 3 },
+        };
+        const { paint, size, ink } = drawn({ clusterStyle: styled({ blur: 0.4, label }) });
+        expect(paint["circle-blur"]).toBe(0.4);
+        expect(size).toBe(16);
+        expect(ink).toMatchObject({ "text-color": "#112233", "text-halo-width": 3 });
+    });
+
+    it("draws the profile's style for a layer whose options carry none", () => {
+        provideClusterStyle(() => styled({ blur: 0.7 }));
+        expect(drawn(undefined).paint["circle-blur"]).toBe(0.7);
+        expect(drawn({ clusterStyle: styled({ blur: 0.1 }) }).paint["circle-blur"]).toBe(0.1);
     });
 });
 

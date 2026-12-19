@@ -892,6 +892,9 @@ const OUTSIDE_SCRIPTS_ALLOWLIST = new Set([
     // fixtures — deleting them would leave files nobody can rebuild.
     "e2e/fixtures/_gen-cog.cjs",
     "e2e/fixtures/_gen-kmz.cjs",
+    // The start file of the plugin for Claude: shipped code. Claude installs the plugin's folder
+    // alone, so it cannot live under `scripts/`.
+    "integrations/claude-plugin/server.mjs",
     // Root tool configs — filenames imposed by ESLint and PostCSS.
     "eslint.config.mjs",
     "postcss.config.mjs",

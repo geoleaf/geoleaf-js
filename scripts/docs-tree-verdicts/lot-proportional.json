@@ -6,6 +6,7 @@
         "packages/core/src/capabilities/legend/legend-proportional.ts",
         "packages/core/src/kernel/geojson/loader/style-proportional.ts",
         "packages/core/src/kernel/shared/proportional-slot.ts",
+        "packages/core/src/kernel/shared/cluster-style-slot.ts",
         "packages/core/src/utils/geo/interior-point.ts"
     ],
     "verdicts": {
@@ -64,6 +65,20 @@
             "confidence": "haute",
             "description": "Registre des échelles proportionnelles résolues, par couche, lu par la légende",
             "rationale": "Même rôle que le registre des classes résolues de `style-classes-slot.ts` : la légende lit le document de style, pas l'échelle calculée. Sous `kernel/shared/`, ré-exporté par son baril pour la règle de frontière des capacités."
+        },
+        "packages/core/src/kernel/shared/cluster-style-slot.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Style de cluster par défaut, et relais du style du profil vers l'adaptateur",
+            "confidence": "haute",
+            "rationale": "L'adaptateur n'importe aucune capacité : ce relais lui donne le style du profil pour une couche créée sans le chargeur. Sous `kernel/shared/`, ré-exporté par son baril pour la règle de frontière des capacités."
         },
         "packages/core/src/utils/geo/interior-point.ts": {
             "kind": "file",

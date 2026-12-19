@@ -18,6 +18,7 @@
 
 import type { ClusterConfig } from "./types.js";
 import { clusterConfigDefaults } from "./constants.js";
+import { resolveClusterStyle } from "./style-resolve.js";
 import { Config } from "../../kernel/config/config-primitives.js";
 
 /** Subset of `Config` consumed here (`get` is augmented onto Config at runtime). */
@@ -38,8 +39,16 @@ const _Config = Config as ConfigLike;
  * to re-apply through its own `?? …` fallback (`strategy.ts`, `options.ts`). Those
  * fallbacks stay as defence-in-depth for callers that build a `ClusterConfig` by
  * hand (tests, per-layer merges) rather than through this reader.
+ *
+ * `style` is merged in depth, each value checked (`style-resolve.ts`): a profile declares the parts it
+ * changes, and reads back a complete style.
  */
 export function getClusterConfig(): ClusterConfig {
     const raw = _Config.get?.<Partial<ClusterConfig>>("modules.cluster", {}) ?? {};
-    return { ...clusterConfigDefaults(), ...raw };
+    const defaults = clusterConfigDefaults();
+    return {
+        ...defaults,
+        ...raw,
+        style: resolveClusterStyle(raw.style, defaults.style, "modules.cluster.style"),
+    };
 }

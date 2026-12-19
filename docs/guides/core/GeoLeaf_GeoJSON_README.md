@@ -175,7 +175,9 @@ Les défauts de clustering **globaux** se déclarent dans le bloc `modules.clust
 }
 ```
 
-> Ce sont des **défauts** : une couche les surcharge par son propre bloc `clustering`.
+> Ce sont des **défauts** : une couche les surcharge par son propre bloc `clustering`. Le dessin des
+> clusters — couleurs, tailles, contour, nombre — se règle de même, sous la clé `style` de l'un ou
+> de l'autre.
 > Table complète et gatée : [`docs/specs/capacites/cluster.md`](../../specs/capacites/cluster.md) §Configuration.
 
 > ⚠️ **Cette section décrivait un bloc `poiConfig` avec `applyToAllSources` — les deux sont

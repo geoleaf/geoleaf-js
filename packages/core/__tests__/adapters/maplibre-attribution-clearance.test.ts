@@ -10,34 +10,60 @@ import { watchAttributionClearance } from "../../src/adapters/maplibre/maplibre-
 const rect = (l: number, t: number, w: number, h: number) =>
     ({ left: l, top: t, right: l + w, bottom: t + h, width: w, height: h, x: l, y: t }) as DOMRect;
 
+/** A map whose bottom-right corner holds `notices`, next to a 333 px wide left corner. */
+function mountMap(notices: { className: string; box: DOMRect }[]) {
+    const host = document.createElement("main");
+    const container = document.createElement("div");
+    const right = document.createElement("div");
+    right.className = "maplibregl-ctrl-bottom-right";
+    const left = document.createElement("div");
+    left.className = "maplibregl-ctrl-bottom-left";
+    container.append(right, left);
+    host.append(container);
+    document.body.append(host);
+    container.getBoundingClientRect = () => rect(0, 0, 412, 840);
+    left.getBoundingClientRect = () => rect(0, 760, 333, 60);
+    for (const { className, box } of notices) {
+        const el = document.createElement("div");
+        el.className = className;
+        el.getBoundingClientRect = () => box;
+        right.append(el);
+    }
+    const handlers: Record<string, () => void> = {};
+    watchAttributionClearance({
+        getContainer: () => container,
+        on: (type: string, fn: () => void) => {
+            handlers[type] = fn;
+        },
+        off: () => undefined,
+    });
+    handlers["load"]!();
+    const value = (el: HTMLElement) => el.style.getPropertyValue("--gl-attrib-clearance");
+    return { onMap: value(container), onHost: value(host), remove: () => host.remove() };
+}
+
 describe("watchAttributionClearance", () => {
     it("sets --gl-attrib-clearance on the map container AND on its host", () => {
-        const host = document.createElement("main");
-        const container = document.createElement("div");
-        host.append(container);
-        document.body.append(host);
-        const attrib = document.createElement("div");
-        attrib.className = "maplibregl-ctrl-attrib";
-        const corner = document.createElement("div");
-        corner.className = "maplibregl-ctrl-bottom-left";
-        container.append(attrib, corner);
-        container.getBoundingClientRect = () => rect(0, 0, 412, 840);
-        attrib.getBoundingClientRect = () => rect(10, 785, 392, 44);
-        corner.getBoundingClientRect = () => rect(0, 760, 200, 60);
+        const m = mountMap([{ className: "maplibregl-ctrl-attrib", box: rect(10, 785, 392, 44) }]);
+        expect(m.onMap).toBe("61px");
+        expect(m.onHost).toBe("61px");
+        m.remove();
+    });
 
-        const handlers: Record<string, () => void> = {};
-        const map = {
-            getContainer: () => container,
-            on: (type: string, fn: () => void) => {
-                handlers[type] = fn;
-            },
-            off: () => undefined,
-        };
-        watchAttributionClearance(map);
-        handlers["load"]!();
+    it("clears a wide notice stacked under a FOLDED credit", () => {
+        // Folded, the credit is a 24 px button that overlaps nothing: measured alone, the
+        // bottom-left corner stayed down, over the notice a plugin owes for the data it draws.
+        const m = mountMap([
+            { className: "maplibregl-ctrl-attrib", box: rect(378, 780, 24, 24) },
+            { className: "a-plugin-notice", box: rect(240, 816, 168, 20) },
+        ]);
+        expect(m.onMap).toBe("30px");
+        m.remove();
+    });
 
-        expect(container.style.getPropertyValue("--gl-attrib-clearance")).toBe("61px");
-        expect(host.style.getPropertyValue("--gl-attrib-clearance")).toBe("61px");
-        host.remove();
+    it("leaves the corner down when nothing overlaps it", () => {
+        const m = mountMap([{ className: "maplibregl-ctrl-attrib", box: rect(378, 806, 24, 24) }]);
+        expect(m.onMap).toBe("");
+        m.remove();
     });
 });
