@@ -1,9 +1,26 @@
 {
     "name": "@geoleaf/mcp",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "module",
     "license": "MIT",
     "description": "GeoLeaf MCP server — lets any MCP client (an AI assistant) describe, write, validate and export a GeoLeaf profile, inside one folder chosen at launch.",
+    "mcpName": "io.github.geoleaf/geoleaf-mcp",
+    "keywords": [
+        "mcp",
+        "mcp-server",
+        "model-context-protocol",
+        "claude",
+        "ai",
+        "geoleaf",
+        "map",
+        "mapping",
+        "cartography",
+        "gis",
+        "geospatial",
+        "geojson",
+        "maplibre",
+        "open-data"
+    ],
     "author": "Mattieu Pottier",
     "homepage": "https://geoleaf.dev",
     "repository": {

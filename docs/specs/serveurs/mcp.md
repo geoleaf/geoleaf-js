@@ -4,8 +4,8 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 8478c67d1
-date: 18 décembre 2026
+verifie_contre: ad3e57899
+date: 19 décembre 2026
 ---
 
 # mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
@@ -177,9 +177,12 @@ la fermer : **la racine ne doit être écrite par personne d'autre pendant que l
 - **Un nom lu dans un fichier est une donnée tierce**, même dans la racine de l'utilisateur : un
   champ `plugin`, un nom de fichier ou un `_comment` d'un profil sur disque n'entre jamais dans une
   phrase du serveur.
-- **Windows et macOS n'ont pas été éprouvés sur une machine à eux** ; les trois clients de la v1
-  (Claude Code, Claude Desktop, un modèle local par Goose) l'ont été sous Linux, Desktop sous Windows
-  avec le serveur lancé dans WSL.
+- **macOS n'a pas été éprouvé.** Les trois clients de la v1 (Claude Code, Claude Desktop, un modèle
+  local par Goose) l'ont été sous Linux, Desktop sous Windows avec le serveur lancé dans WSL. Sous
+  Windows sans WSL, l'installation, l'écriture d'un profil et le serveur d'aperçu ont été éprouvés en
+  ligne de commande le 19/12/2026, sans client.
+- **Sous Windows, le client lance `cmd /c geoleaf-mcp`**, pas `geoleaf-mcp` : npm installe un fichier
+  `.cmd`, que Node refuse de lancer directement (`EINVAL`).
 
 ## Tests
 
@@ -193,3 +196,8 @@ et le fuzzing des analyseurs, à graine fixe et sans dépendance. Seuils de couv
 Publié sur npm en accès public, MIT, depuis le dépôt public, comme les autres paquets. La première
 version se publie à la main, faute d'éditeur de confiance déclarable sur un paquet qui n'existe pas
 encore ; les suivantes passent par le workflow de publication, avec provenance.
+
+`packages/mcp/server.json` est la fiche du **registre MCP officiel**, publiée à la main par
+`mcp-publisher` **après** le paquet npm : le registre lit `mcpName` dans le tarball et refuse un nom ou
+une version qui diffère. Elle n'entre pas dans le tarball ; `registry-manifest.test.ts` la tient égale
+au manifeste du paquet.

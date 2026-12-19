@@ -13,6 +13,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- **`@geoleaf/mcp` 0.1.1 can be found by its subject.** The package carries npm keywords and the
+  name that the MCP registry checks (`mcpName`), and its README gives the request to paste into an
+  assistant and the configuration for Windows, where a client starts the server through `cmd /c`.
+
+### Fixed
+
+- **Address search no longer depends on a decommissioned service** (`@geoleaf-plugins/geocoding`
+  1.3.3). The default provider, `addok`, asked `api-adresse.data.gouv.fr`, whose operator announces
+  its end; it now asks the same service at its new address, `https://data.geopf.fr/geocodage/search`
+  — same parameters, same answers, no key. Nothing changes in a profile. A page whose
+  Content-Security-Policy names its hosts must allow `https://data.geopf.fr` in `connect-src`. The
+  request is sent with `cache: "no-store"`, so that the service worker does not keep what the user
+  typed among the map tiles.
+
+---
+
+## [3.29.1] - 2026-12-19
+
 ### Fixed
 
 - **A long map credit no longer crushes the mobile toolbar** (`@geoleaf/core` 3.29.1). Since 3.29.0

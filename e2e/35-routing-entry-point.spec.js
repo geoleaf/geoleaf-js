@@ -523,7 +523,7 @@ test.describe("④ composer un trajet à TROIS points, depuis la barre d'outils"
         // unchanged.
         await page.route(
             (u) =>
-                /nominatim\.openstreetmap\.org|api-adresse\.data\.gouv\.fr|photon\.komoot\.io/.test(
+                /nominatim\.openstreetmap\.org|data\.geopf\.fr\/geocodage|photon\.komoot\.io/.test(
                     u.href
                 ),
             (route) =>

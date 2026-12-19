@@ -49,7 +49,7 @@ registerCoverageCollection(test, "geocoding");
 // addok/photon.
 const PROVIDER_HOSTS = [
     "nominatim.openstreetmap.org",
-    "api-adresse.data.gouv.fr",
+    "data.geopf.fr/geocodage",
     "photon.komoot.io",
 ];
 

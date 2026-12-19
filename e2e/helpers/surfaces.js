@@ -13,7 +13,7 @@ export const HERE = { latitude: -32.95, longitude: -60.65 };
 
 const GEOCODER_HOSTS = [
     "nominatim.openstreetmap.org",
-    "api-adresse.data.gouv.fr",
+    "data.geopf.fr/geocodage",
     "photon.komoot.io",
 ];
 const GEOCODER_ANSWER = {

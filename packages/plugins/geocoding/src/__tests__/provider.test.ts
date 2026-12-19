@@ -82,7 +82,10 @@ describe("AddokProvider", () => {
         expect(results[0].lat).toBe(48.8);
         expect(results[0].lng).toBe(2.3);
         expect(fetchMock).toHaveBeenCalledWith(
-            expect.stringContaining("api-adresse.data.gouv.fr/search/?q=Paris&limit=5")
+            "https://data.geopf.fr/geocodage/search?q=Paris&limit=5",
+            // The core's service worker holds every `data.geopf.fr` response for a map tile,
+            // cache first; only a `no-store` request goes through it untouched.
+            { cache: "no-store" }
         );
 
         vi.unstubAllGlobals();

@@ -4720,7 +4720,7 @@ CallSignature | GeoLeaf Core API.utils/validators/style-validator.validateStyle.
 Class | @geoleaf-plugins/connector.auth-client.AuthError | doc:5f90cb651355
 Class | @geoleaf-plugins/connector.config.ConfigError | doc:6b9e2802e6a6
 Class | @geoleaf-plugins/editor.persistence/adapter-interface.PersistenceError | doc:d14403d08160
-Class | @geoleaf-plugins/geocoding.provider.AddokProvider | doc:7737f17b6a6c
+Class | @geoleaf-plugins/geocoding.provider.AddokProvider | doc:35b56c7345f0
 Class | @geoleaf-plugins/geocoding.provider.CustomProvider | doc:7da2a0b542a4
 Class | @geoleaf-plugins/geocoding.provider.NominatimProvider | doc:0ae28b32d801
 Class | @geoleaf-plugins/geocoding.provider.PhotonProvider | doc:19fe61bb4ba8
@@ -17952,7 +17952,7 @@ Property | @geoleaf-plugins/geocoding.types.GeocodingConfig.flyToZoom | doc:8ebe
 Property | @geoleaf-plugins/geocoding.types.GeocodingConfig.minChars | doc:ef694d748c08
 Property | @geoleaf-plugins/geocoding.types.GeocodingConfig.placeholder | doc:005e985793ec
 Property | @geoleaf-plugins/geocoding.types.GeocodingConfig.position | doc:e3eb16957a64
-Property | @geoleaf-plugins/geocoding.types.GeocodingConfig.provider | doc:90e656f7a0ec
+Property | @geoleaf-plugins/geocoding.types.GeocodingConfig.provider | doc:2a97dabb3b9b
 Property | @geoleaf-plugins/geocoding.types.GeocodingConfig.resultLimit | doc:0474eafefae1
 Property | @geoleaf-plugins/geocoding.types.GeocodingResult.bounds | doc:a9270e7fcb0f
 Property | @geoleaf-plugins/geocoding.types.GeocodingResult.bounds.__type.east | doc:-

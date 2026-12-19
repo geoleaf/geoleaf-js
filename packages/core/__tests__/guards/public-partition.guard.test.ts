@@ -85,6 +85,7 @@ const CASES: ReadonlyArray<[string, boolean, string]> = [
     ["packages/core/STATUS.md", true, "fiche de suivi, motif NON ancré"],
     ["docs/recette/README.md", true, "index des recettes"],
     ["docs/recette/outils/cellules.mjs", true, "outillage de recette, profond"],
+    ["docs/landing/README.md", true, "matière du site vitrine"],
     ["docs/recetteur.md", false, "préfixe de nom, pas le répertoire"],
     ["docs/reference/menage-disque.md", true, "registre du ménage disque, ancré"],
     ["docs/reference/ARCHITECTURE.md", false, "voisin public du registre"],
@@ -112,6 +113,7 @@ function plausibleLot(): string[] {
         ".github/copilot-instructions.md",
         "STATUS.md",
         "docs/recette/plan-recette.md",
+        "docs/landing/README.md",
         "docs/reference/menage-disque.md"
     );
     return files;

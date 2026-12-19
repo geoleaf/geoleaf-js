@@ -31,24 +31,26 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.29.0 <Badge type="tip" text="2026-12-18" />
+## Release v3.29.1 <Badge type="tip" text="2026-12-19" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf/field-renderer` 1.5.2, four plugins in
-patch and the first release of `@geoleaf/mcp` 0.1.0.
+A patch release of `@geoleaf/core`. Its subject is the room the map's corners leave each other, and
+every default of the profile is unchanged.
 
 **Highlights:**
 
-- **Added** — `@geoleaf/mcp`, a Model Context Protocol server: an AI client (Claude Code, Claude
-  Desktop, a local model) writes, validates, previews and exports a GeoLeaf profile, inside one
-  folder you choose. See
-  [its README](https://github.com/geoleaf/geoleaf-js/blob/main/packages/mcp/README.md).
-- **Added** — a data layer credits its data: `data.attribution` and `data.licence` show in the map's
-  attribution while the layer is drawn. A profile that already declares a `licence` now shows it.
-- **Fixed** — a point that wears a proportional circle no longer draws its own disc under it.
-- **Security** — a link kept in a map credit or a popup points only to `http:` or `https:`, and
-  `validateUrl` reads a `data:` URL's type on the parsed URL.
+- **Fixed** — a long map credit no longer crushes the mobile toolbar on a very short map: a compact
+  credit that would take more than a quarter of the map's height starts folded behind its button.
+- **Fixed** — the list of the map's entities no longer covers the scale when the credit runs on two
+  lines.
+- **Fixed** — on a wide screen, the compass is whole during a guidance session.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.29.0 (2026-12-18) — a minor release of `@geoleaf/core`, published with
+`@geoleaf/field-renderer` 1.5.2, four plugins in patch and the first release of `@geoleaf/mcp`
+0.1.0: a data layer credits its data in the map's attribution, a point no longer draws its disc
+under a proportional circle, and a link kept in a credit or a popup points only to `http:` or
+`https:`.
 
 Release v3.28.1 (2026-12-14) — a patch release of `@geoleaf/core`: a vector-tile layer declared on a
 PMTiles archive draws its features.

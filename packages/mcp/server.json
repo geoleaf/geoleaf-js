@@ -1,0 +1,32 @@
+{
+    "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+    "name": "io.github.geoleaf/geoleaf-mcp",
+    "title": "GeoLeaf",
+    "description": "Describe a map; the AI writes, checks, previews and exports it as a GeoLeaf profile, locally.",
+    "websiteUrl": "https://www.geoleaf.dev/en/mcp.html",
+    "repository": {
+        "url": "https://github.com/geoleaf/geoleaf-js",
+        "source": "github",
+        "subfolder": "packages/mcp"
+    },
+    "version": "0.1.1",
+    "packages": [
+        {
+            "registryType": "npm",
+            "registryBaseUrl": "https://registry.npmjs.org",
+            "identifier": "@geoleaf/mcp",
+            "version": "0.1.1",
+            "transport": { "type": "stdio" },
+            "packageArguments": [
+                { "type": "positional", "value": "--root" },
+                {
+                    "type": "positional",
+                    "valueHint": "maps_folder",
+                    "description": "An existing folder for the maps: the server reads and writes there and nowhere else.",
+                    "format": "filepath",
+                    "isRequired": true
+                }
+            ]
+        }
+    ]
+}

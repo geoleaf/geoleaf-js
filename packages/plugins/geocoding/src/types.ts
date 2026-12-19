@@ -25,7 +25,7 @@ export interface GeocodingConfig {
     enabled?: boolean;
     /**
      * Service(s) a search asks — one, or an ordered list of them (since 1.1.0).
-     * - `"addok"` (default): French BAN (data.gouv.fr) — no API key required.
+     * - `"addok"` (default): French BAN, served by the Géoplateforme (IGN) — no API key required.
      * - `"nominatim"`: OpenStreetMap Nominatim — worldwide.
      * - `"photon"`: Photon by Komoot — worldwide, no API key.
      * - `"layers"`: the features the map holds, in the layers declaring `searchable`

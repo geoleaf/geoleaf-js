@@ -51,7 +51,7 @@ const REF = "PT-4472";
 
 /** Every geocoding service the plugin knows: none may be asked off-network. */
 const GEOCODERS =
-    /^https:\/\/(nominatim\.openstreetmap\.org|photon\.komoot\.io|api-adresse\.data\.gouv\.fr)\//;
+    /^https:\/\/(nominatim\.openstreetmap\.org|photon\.komoot\.io|data\.geopf\.fr\/geocodage)\//;
 
 /** Third-party, and not a geocoder — the basemap tiles a moving camera asks for. */
 const THIRD_PARTY_NOT_GEOCODER = new RegExp(

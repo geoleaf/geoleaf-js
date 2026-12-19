@@ -188,6 +188,20 @@ advertised a version the registry had never seen.
 > The two coordinate orders coexist and are not interchangeable: `map.center` is `[lat, lng]`,
 > while the `coordinates` of a GeoJSON feature stay `[lng, lat]`.
 
+### Or describe the map to an AI
+
+[`@geoleaf/mcp`](packages/mcp/README.md) is a Model Context Protocol (MCP) server: from Claude
+Desktop, Claude Code or another MCP client, describe a map in your own words, and the AI writes the
+GeoLeaf profile, checks it and gives you a link to open it in your browser. It runs on your
+computer, and there is nothing to clone:
+
+```bash
+npm install --global @geoleaf/mcp
+```
+
+Step by step: [in English](https://www.geoleaf.dev/en/mcp.html) ·
+[in French](https://www.geoleaf.dev/mcp.html).
+
 ---
 
 ## What GeoLeaf is for

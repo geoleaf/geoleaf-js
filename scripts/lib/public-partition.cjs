@@ -91,6 +91,13 @@ const INTERNAL_PATTERNS = [
         why: "recettes jouées sur le poste — sources, scripts, outillage d'isolation",
     },
     {
+        // Raw material for the website: copy, captures, and a list of what the live page gets
+        // wrong. The published page is the public form of it, and it lives in another repo.
+        pattern: "docs/landing/",
+        dir: true,
+        why: "matière du site vitrine — textes, captures, corrections de la page en ligne",
+    },
+    {
         // The disk-cleanup register names workstation paths and backups; read at this location only.
         pattern: "docs/reference/menage-disque.md",
         dir: false,

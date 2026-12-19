@@ -14,7 +14,17 @@ your browser — and the AI reads back what that map draws.
 npm install --global @geoleaf/mcp
 ```
 
-It needs Node 22 or later.
+It needs Node 22 or later. There is no source code to download.
+
+An assistant that can run commands, such as Claude Code, can do it for you. Give it the exact name
+of the package:
+
+> Install the GeoLeaf MCP server, npm package `@geoleaf/mcp`, by following
+> https://www.geoleaf.dev/en/mcp.html. If Node.js 22 or later is not installed, guide me step by
+> step.
+
+The same steps for someone who has never used a terminal:
+[in English](https://www.geoleaf.dev/en/mcp.html), [in French](https://www.geoleaf.dev/mcp.html).
 
 ## Starting it
 
@@ -23,7 +33,7 @@ geoleaf-mcp --root ~/maps/profiles
 ```
 
 - `--root <folder>` — **required**. The folder that holds the profiles, one sub-folder per
-  profile. The server reads and writes there and nowhere else: a path that leaves it, or goes
+  profile. It must exist before the start. The server reads and writes there and nowhere else: a path that leaves it, or goes
   through a symbolic link, is refused.
 - `--http [port]` — serve Streamable HTTP on `127.0.0.1` instead of standard input and output.
   Without a port, the system picks a free one. A request carrying an `Origin` header, or a `Host`
@@ -51,8 +61,23 @@ A client configuration, for a client that starts its servers itself:
 
 ## Connecting a client
 
-The server has been tried from the three clients below, under Linux; Windows and macOS have not
-been tried on a machine of their own.
+The server has been tried from the three clients below, under Linux. Under Windows, the installation,
+the writing of a profile and the preview server have been tried from the command line, without a
+client. macOS has not been tried.
+
+**Under Windows**, start it through `cmd /c`: npm installs the command as a `.cmd` file, which a
+program cannot always start directly (Node answers `EINVAL`).
+
+```json
+{
+    "mcpServers": {
+        "geoleaf": {
+            "command": "cmd",
+            "args": ["/c", "geoleaf-mcp", "--root", "C:\\Users\\me\\maps"]
+        }
+    }
+}
+```
 
 **Claude Code** — add it once, for every session of your user:
 

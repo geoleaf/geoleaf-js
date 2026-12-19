@@ -79,6 +79,7 @@ That is all the UI needs — the pill appears and works on its own. You can also
 - ⚠️ **An unknown `provider`**, or a custom URL that does not start with `https://`, **is refused** — alone or inside a list, nothing is asked for it — and a warning names it with the known ones. Until 1.2.x a single one fell back to Addok, which sent the search to that service (1.3.0).
 - **Nominatim** is the only provider that honours `countrycodes`; it enforces a max of **1 request/second** (the plugin sends an identifying `User-Agent`).
 - **Addok** has no strict `bbox` filter — the box centroid is used as a proximity bias.
+- **Addok** is asked at `https://data.geopf.fr/geocodage/search`, the geocoding service of the French Géoplateforme, limited to **50 requests/second** from one IP address. Until 1.3.2 it was asked at `api-adresse.data.gouv.fr`, which its operator has announced as decommissioned (1.3.3): a Content-Security-Policy that names its hosts must allow `https://data.geopf.fr` in `connect-src`.
 - A custom endpoint is called with `?q=<query>&limit=<n>` and must return a GeoJSON `FeatureCollection`.
 
 ---
@@ -212,7 +213,7 @@ Before the extraction (`@geoleaf/core` ≤ v3), geocoding was part of the core: 
 ## Limitations
 
 - **Nominatim** is the only provider honouring `countrycodes`; **Addok** maps `bbox` to a proximity bias, not a strict filter.
-- A **custom endpoint must be HTTPS** (anything else falls back to Addok, with a warning, until the next minor version refuses it) and must return a GeoJSON `FeatureCollection` answering `?q=` and `&limit=`.
+- A **custom endpoint must be HTTPS** (anything else is refused with a warning, and nothing is asked) and must return a GeoJSON `FeatureCollection` answering `?q=` and `&limit=`.
 - **`"layers"` finds only what the map holds**: a layer never loaded (`active: false`) and a vector-tile layer are not searched. A search that finds nothing says so ("No results").
 - The pill mounts on the map returned by `GeoLeaf.Core.getMap()` — one map at a time (no per-`mapId` scoping yet).
 

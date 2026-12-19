@@ -37,21 +37,25 @@ export interface IGeocodingProvider {
     readonly network?: boolean;
 }
 
-// ── Addok BAN (data.gouv.fr) ──────────────────────────────────────────────────
+// ── Addok BAN (Géoplateforme) ─────────────────────────────────────────────────
 
 /**
- * Addok BAN provider — French national address database.
- * Free, no API key required, no quota for reasonable traffic.
+ * Addok BAN provider — French national address database, served by the Géoplateforme (IGN).
+ * Free, no API key required, limited to 50 requests per second from one IP address.
  * When `config.bbox` is set, the centroid is passed as `lat`/`lon` for
  * proximity-score boosting (BAN has no strict bbox filter).
- * @see https://adresse.data.gouv.fr/api-doc/adresse
+ *
+ * The request is sent with `cache: "no-store"`: the core's service worker takes every
+ * `data.geopf.fr` response for a map tile, answers it cache first and keeps it. Only a
+ * `no-store` request goes through it untouched, so what the user types is not kept.
+ * @see https://data.geopf.fr/geocodage/openapi
  */
 export class AddokProvider implements IGeocodingProvider {
     constructor(private readonly _config: GeocodingConfig = {}) {}
 
     async search(query: string, limit: number): Promise<GeocodingResult[]> {
         let url =
-            `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}` +
+            `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(query)}` +
             `&limit=${limit}`;
         if (this._config.bbox) {
             const [west, south, east, north] = this._config.bbox;
@@ -59,7 +63,7 @@ export class AddokProvider implements IGeocodingProvider {
             const lon = ((west + east) / 2).toFixed(5);
             url += `&lat=${lat}&lon=${lon}`;
         }
-        return _fetchAndParseGeoJSON(url);
+        return _fetchAndParseGeoJSON(url, { cache: "no-store" });
     }
 }
 
@@ -152,9 +156,9 @@ export class CustomProvider implements IGeocodingProvider {
  * Returns an empty array on any network or parsing error.
  * @internal
  */
-async function _fetchAndParseGeoJSON(url: string): Promise<GeocodingResult[]> {
+async function _fetchAndParseGeoJSON(url: string, init?: RequestInit): Promise<GeocodingResult[]> {
     try {
-        const res = await fetch(url);
+        const res = await fetch(url, init);
         if (!res.ok) return [];
         return _parseGeoJSON(await res.json());
     } catch {
