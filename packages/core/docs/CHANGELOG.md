@@ -13,6 +13,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- **A long map credit no longer crushes the mobile toolbar** (`@geoleaf/core` 3.29.1). Since 3.29.0
+  a data layer credits its source, and the corner controls and the toolbar are lifted by the height
+  of the expanded credit: on a 320 × 256 px map — a page zoomed to 400 % — four lines of credit
+  left the toolbar 2 px high, its buttons out of reach. A compact credit that would take more than
+  a quarter of the map's height now starts folded behind its button; on an ordinary phone it still
+  starts expanded. Once the user has folded or unfolded it, their choice stands.
+- **The list of the map's entities no longer covers the scale when the credit runs on two lines**
+  (`@geoleaf/core` 3.29.1): its height now leaves room for the lifted corner controls.
+- **The compass is whole during a guidance session on a wide screen** (`@geoleaf/core` 3.29.1). From
+  1440 px up, immersive mode hid the right tab strip but kept its place free, so the map's right
+  corners stayed 35 px inwards (356 px with a tab open) and "stop guidance" covered half the
+  compass.
+
 ---
 
 ## [3.29.0] - 2026-12-18

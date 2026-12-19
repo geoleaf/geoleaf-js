@@ -34,12 +34,13 @@
        so what it covers stays in the Tab order: at 8 px from the corner it hid the address
        search, the left column (fullscreen, zoom; the whole toolbar at 1024 px) and the scale,
        each ENTIRELY, while each took the focus (WCAG 2.4.11). It opens under the address pill
-       (top 8 px + 44 px), right of the left column (11 px + 44 px), above the scale bar. */
+       (top 8 px + 44 px), right of the left column (11 px + 44 px), above the scale bar
+       — which a credit on two lines lifts by the height the adapter measures. */
     @media (min-width: 769px) {
         .gl-map-access {
             top: 60px;
             left: 64px;
-            max-height: calc(100% - 60px - 76px);
+            max-height: calc(100% - 60px - 76px - var(--gl-attrib-clearance, 0px));
         }
     }
 

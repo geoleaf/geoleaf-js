@@ -30,10 +30,13 @@ function fakeMap(opts: {
     terrain?: string;
     zoom?: number;
     width?: number;
+    height?: number;
 }) {
     const handlers: Record<string, Array<(e?: unknown) => void>> = {};
     const canvas = document.createElement("div");
     Object.defineProperty(canvas, "offsetWidth", { get: () => opts.width ?? 1280 });
+    const container = document.createElement("div");
+    Object.defineProperty(container, "clientHeight", { get: () => opts.height ?? 800 });
     const map = {
         opts,
         getLayersOrder: () => opts.layers.map((l) => l.id),
@@ -45,6 +48,7 @@ function fakeMap(opts: {
         getTerrain: () => (opts.terrain ? { source: opts.terrain } : null),
         getZoom: () => opts.zoom ?? 10,
         getCanvasContainer: () => canvas,
+        getContainer: () => container,
         on: vi.fn((type: string, fn: (e?: unknown) => void) => {
             (handlers[type] ??= []).push(fn);
         }),
@@ -181,6 +185,48 @@ describe("CoreAttributionControl — règles d'affichage", () => {
         expect(el.classList.contains("maplibregl-compact-show")).toBe(false);
         (el.querySelector("summary") as HTMLElement).click();
         expect(el.classList.contains("maplibregl-compact-show")).toBe(true);
+    });
+
+    /** A compact credit 84 px high once expanded, 24 px folded, on a map `height` px high. */
+    function tallCredit(height: number) {
+        const map = fakeMap({
+            layers: [{ id: "1", source: "a" }],
+            sources: { a: "© A" },
+            width: 320,
+            height,
+        });
+        const { el } = mount(map);
+        Object.defineProperty(el, "offsetHeight", {
+            get: () => (el.classList.contains("maplibregl-compact-show") ? 84 : 24),
+        });
+        map.fire("resize");
+        return { map, el, expanded: () => el.classList.contains("maplibregl-compact-show") };
+    }
+
+    it("🔴 plus d'un quart de la hauteur de la carte : il démarre replié, et son bouton l'ouvre", () => {
+        const { map, el, expanded } = tallCredit(256);
+        expect(el.classList.contains("maplibregl-compact")).toBe(true);
+        expect(expanded()).toBe(false);
+        (el.querySelector("summary") as HTMLElement).click();
+        expect(expanded()).toBe(true);
+        // The user's choice stands, whatever the next measure says.
+        map.fire("resize");
+        expect(expanded()).toBe(true);
+    });
+
+    it("sur une carte assez haute il reste déplié, et se redéplie quand la carte grandit", () => {
+        expect(tallCredit(844).expanded()).toBe(true);
+        const { map, expanded } = tallCredit(256);
+        map.opts.height = 844;
+        map.fire("resize");
+        expect(expanded()).toBe(true);
+    });
+
+    it("replié par un glissé, il ne se redéplie pas à un redimensionnement", () => {
+        const { map, expanded } = tallCredit(844);
+        map.fire("drag");
+        map.fire("resize");
+        expect(expanded()).toBe(false);
     });
 
     it("plus large : toujours déplié, sans repli au glissé", () => {

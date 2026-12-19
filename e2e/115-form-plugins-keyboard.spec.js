@@ -211,7 +211,10 @@ test.describe("[a11y][keyboard] form plugins — deploy-full", () => {
         const dialog = page.getByRole("dialog").filter({ has: page.locator("#gl-print-title") });
         await expect(dialog).toBeVisible({ timeout: 15_000 });
         await expect(dialog).toHaveAttribute("aria-modal", "true");
-        await expect.poll(() => holdsFocus(dialog)).toBe(true);
+        // The preview draws a second map as it opens, which holds the main thread: on a runner
+        // without a GPU this one read took 6 s, past the poll's default 5 s, while the focus was
+        // already on the title field. The budget covers the read, not a wait for the focus.
+        await expect.poll(() => holdsFocus(dialog), { timeout: 20_000 }).toBe(true);
 
         // 4. Tab stays inside it.
         for (let i = 0; i < 25; i++) await page.keyboard.press("Tab");

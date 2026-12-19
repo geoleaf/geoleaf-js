@@ -167,6 +167,13 @@ test.describe("124 — a joined layer boots, reports and is classed", () => {
             FRANCE,
             { timeout: WAIT_MS }
         );
+        // The report is published by the join, which runs BEFORE the layer is added: between the
+        // two, the layer has a report and no features yet.
+        await page.waitForFunction(
+            (id) => !!(/** @type {any} */ (window).GeoLeaf.Layers.getFeatures(id)?.length),
+            FRANCE,
+            { timeout: WAIT_MS }
+        );
         const france = await readLayer(page, FRANCE, "taux_pauvrete");
         const report = france.report;
 

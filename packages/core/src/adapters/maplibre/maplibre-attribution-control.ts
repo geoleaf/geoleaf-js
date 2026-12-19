@@ -25,6 +25,12 @@
  * ask for: at most 640 px wide the credit is expanded at load and folds at the first drag; wider,
  * it always stays expanded.
  *
+ * One rule is the core's own: a credit that expanded would take more than a quarter of the map's
+ * height starts folded behind its button. The corner controls and the mobile toolbar are lifted
+ * by the expanded credit's height; on a 320 × 256 px map (a page zoomed to 400 %) four lines of
+ * credit left the toolbar 2 px high, its buttons out of reach. Once the user has folded or
+ * unfolded the credit, their choice stands.
+ *
  * Read through the engine's public API only — the layer order, each layer's source, zoom range
  * and visibility, each source's `attribution`, the terrain — so an engine upgrade within the
  * peer range cannot silently empty it.
@@ -36,6 +42,9 @@ import { trackMapCleanup } from "./maplibre-event-subscriptions.js";
 
 /** Below or at this container width, the credit folds at the first drag (the engine's threshold). */
 const COMPACT_MAX_WIDTH_PX = 640;
+
+/** Above this share of the map's height, an expanded compact credit starts folded. */
+const MAX_HEIGHT_SHARE = 0.25;
 
 /** The engine's English label, used when the dictionary has none. */
 const TOGGLE_FALLBACK = "Toggle attribution";
@@ -58,6 +67,7 @@ interface AttributionMapLike {
     getTerrain(): { source?: unknown } | null;
     getZoom(): number;
     getCanvasContainer(): HTMLElement;
+    getContainer(): HTMLElement;
     on(type: string, listener: (e?: unknown) => void): unknown;
     off(type: string, listener: (e?: unknown) => void): unknown;
 }
@@ -123,6 +133,8 @@ export class CoreAttributionControl {
     private _container: HTMLDetailsElement | null = null;
     private _inner: HTMLElement | null = null;
     private _shown: string | undefined;
+    /** The user folded or unfolded the compact credit: its height no longer decides. */
+    private _chosen = false;
 
     /** @returns `"bottom-right"`, the engine's place for its credit. */
     getDefaultPosition(): "bottom-right" {
@@ -234,21 +246,36 @@ export class CoreAttributionControl {
                 c.setAttribute("open", "");
                 c.classList.add("maplibregl-compact", "maplibregl-compact-show");
             }
+            this._foldIfTall(map, c);
         } else {
+            this._chosen = false;
             c.setAttribute("open", "");
             c.classList.remove("maplibregl-compact", "maplibregl-compact-show");
         }
     };
 
+    /**
+     * Folds the compact credit when, expanded, it takes too much of the map's height, and expands
+     * it again when it no longer does. Measured expanded: a folded credit has no height to read.
+     */
+    private _foldIfTall(map: AttributionMapLike, c: HTMLDetailsElement): void {
+        if (this._chosen || !c.classList.contains("maplibregl-compact")) return;
+        c.classList.add("maplibregl-compact-show");
+        if (c.offsetHeight > map.getContainer().clientHeight * MAX_HEIGHT_SHARE)
+            c.classList.remove("maplibregl-compact-show");
+    }
+
     private readonly _minimize = (): void => {
         const c = this._container;
-        if (c?.classList.contains("maplibregl-compact"))
-            c.classList.remove("maplibregl-compact-show");
+        if (!c?.classList.contains("maplibregl-compact")) return;
+        this._chosen = true;
+        c.classList.remove("maplibregl-compact-show");
     };
 
     private readonly _toggle = (): void => {
         const c = this._container;
         if (!c?.classList.contains("maplibregl-compact")) return;
+        this._chosen = true;
         if (c.classList.contains("maplibregl-compact-show")) {
             c.setAttribute("open", "");
             c.classList.remove("maplibregl-compact-show");

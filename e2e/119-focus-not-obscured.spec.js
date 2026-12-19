@@ -304,3 +304,55 @@ for (const { width, surface } of [
         expect(clipped, `last theme reached by Tab at ${width} px`).toBeNull();
     });
 }
+
+// During a guidance session the host strips its chrome, the right tab strip included. Measured
+// before the fix at 1440 px: the map's right corners kept the strip's 35 px free (356 px with a
+// tab open) although the strip was gone, so the compass sat under « stop guidance », half
+// covered — which the walk above accepts, a partly covered stop being the criterion's minimum.
+for (const { width, height, tab } of [
+    { width: 1440, height: 900, tab: false },
+    { width: 1440, height: 900, tab: true },
+    { width: 412, height: 839, tab: false },
+]) {
+    test(`[a11y][focus-obscured] guidance at ${width} px${tab ? ", a panel tab open" : ""}: the compass is whole and reachable`, async ({
+        page,
+    }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize({ width, height });
+        await boot(page);
+        if (tab) {
+            await page.locator('#gl-right-panel [data-gl-rp-tab="legend"]').click();
+            await expect(page.locator("#gl-right-panel.gl-has-active")).toBeVisible();
+        }
+        await /** @type {NonNullable<ReturnType<typeof SURFACES.find>>} */ (
+            SURFACES.find((s) => s.name === "navigation")
+        ).open(page);
+        // Turned, the map shows its compass.
+        await page.evaluate(() =>
+            /** @type {any} */ (window).GeoLeaf.Core.getMap().getNativeMap().jumpTo({ bearing: 30 })
+        );
+        const compass = page.locator(".gl-map-compass__button");
+        await expect(compass).toBeVisible();
+        await waitAnimationsSettled(page);
+
+        const seen = await page.evaluate(() => {
+            const box = (/** @type {string} */ s) =>
+                /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+            const c = box(".gl-map-compass");
+            const stop = box(".gl-nav-controls__stop");
+            const map = box("#geoleaf-map");
+            const x = Math.min(c.right, stop.right) - Math.max(c.left, stop.left);
+            const y = Math.min(c.bottom, stop.bottom) - Math.max(c.top, stop.top);
+            return {
+                overlap: x > 0 && y > 0 ? `${Math.round(x)} × ${Math.round(y)} px` : null,
+                fromRight: Math.round(map.right - c.right),
+            };
+        });
+        expect(seen.overlap, "the compass under « stop guidance »").toBeNull();
+        // The engine's own margin: nothing is reserved for a strip that is not drawn.
+        expect(seen.fromRight, "space kept right of the compass").toBeLessThanOrEqual(12);
+        await compass.focus();
+        await expect(compass).toBeFocused();
+        await compass.click({ timeout: 5000 });
+    });
+}

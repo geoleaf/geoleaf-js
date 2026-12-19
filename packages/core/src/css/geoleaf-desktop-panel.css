@@ -398,14 +398,18 @@
    carries the same two flags for the bottom-left corner, for the same reason. */
 @media (min-width: 1440px) {
     /* The top-right corner too: a control placed there (`position: "topright"`) ran under the
-       strip, its end cut off. Same boxes as the bottom-right corner. */
-    body.gl-right-panel-open .maplibregl-ctrl-bottom-right,
-    body.gl-right-panel-open .maplibregl-ctrl-top-right {
+       strip, its end cut off. Same boxes as the bottom-right corner.
+       Not in immersive mode: the strip is hidden there (`geoleaf-ui-base.css`) while the class
+       stays, and its empty place kept the compass under a guidance session's buttons. */
+    body.gl-right-panel-open:not(.gl-immersive) .maplibregl-ctrl-bottom-right,
+    body.gl-right-panel-open:not(.gl-immersive) .maplibregl-ctrl-top-right {
         right: 35px !important;
     }
 
-    body.gl-right-panel-open:has(#gl-right-panel.gl-has-active) .maplibregl-ctrl-bottom-right,
-    body.gl-right-panel-open:has(#gl-right-panel.gl-has-active) .maplibregl-ctrl-top-right {
+    body.gl-right-panel-open:not(.gl-immersive):has(#gl-right-panel.gl-has-active)
+        .maplibregl-ctrl-bottom-right,
+    body.gl-right-panel-open:not(.gl-immersive):has(#gl-right-panel.gl-has-active)
+        .maplibregl-ctrl-top-right {
         right: 356px !important;
     }
 

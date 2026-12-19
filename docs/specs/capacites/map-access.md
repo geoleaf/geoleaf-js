@@ -4,14 +4,16 @@ title: map-access — l'accès clavier à la carte
 capability_id: map-access
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: f0f04d0d3
-date: 06 décembre 2026
+verifie_contre: 5f2a18cb2
+date: 19 décembre 2026
 ---
 
 # map-access — l'accès clavier à la carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/map-access/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (hauteur de la liste, core 3.29.1).** `5f2a18cb2` : la hauteur maximale de la liste retire le crédit de la carte (§La liste des entités, Hauteur). Le reste de la capacité est inchangé.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre (non-régression, E2E entière).** `f0f04d0d3` : le démontage arrête la capacité avant de détacher le suivi de l'orientation, qui tolère une carte déjà détruite (un `destroy` depuis un écouteur d'`app:ready` laissait une erreur non rattrapée) ; `openFeature` centre aussi une entité visible mais trop près d'un bord pour que la bulle y tienne.
 >
@@ -112,6 +114,10 @@ gauche (64 px + 320 px). De 769 à 1439 px, une barre centrée en tête de carte
 liste couvrait un thème focalisé (WCAG 2.4.11). Elle déclare sa largeur, `--gl-map-left-column`
 (392 px, écart compris) : une barre centrée se centre dans ce qui reste. Gardé par
 `e2e/119-focus-not-obscured.spec.js` (liste ouverte à 1440, 1024, 900 et 800 px).
+
+**Hauteur (3.29.1).** La liste s'arrête au-dessus de l'échelle, et l'échelle monte avec le crédit de
+la carte : sa hauteur maximale retire donc aussi `--gl-attrib-clearance`. Sans cela, un crédit sur
+deux lignes remontait l'échelle sous la liste.
 
 **Plafond.** Au-delà de `maxListed` entrées, la liste montre les premières et dit combien elle en
 tait ; la ligne d'état invite à zoomer.
