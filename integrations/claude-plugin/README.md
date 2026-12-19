@@ -19,7 +19,7 @@ cannot be made from there.
 ## What it runs, reads and sends
 
 - **It runs** one program on your computer, the [GeoLeaf MCP server](https://www.npmjs.com/package/@geoleaf/mcp),
-  version 0.1.1, installed from npm with the plugin. The server runs no other command.
+  version 0.1.2, installed from npm with the plugin. The server runs no other command.
 - **It writes** in one folder, `GeoLeaf`, in your home folder, created at the first start. It reads
   and writes nowhere else.
 - **It fetches** over `https` the data addresses that Claude hands to its tools, to inspect them,

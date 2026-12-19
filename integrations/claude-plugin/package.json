@@ -1,6 +1,6 @@
 {
     "name": "geoleaf-claude-plugin",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "private": true,
     "type": "module",
     "license": "MIT",
@@ -9,6 +9,6 @@
         "node": ">=22"
     },
     "dependencies": {
-        "@geoleaf/mcp": "0.1.1"
+        "@geoleaf/mcp": "0.1.2"
     }
 }

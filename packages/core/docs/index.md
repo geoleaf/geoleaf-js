@@ -31,20 +31,26 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.29.1 <Badge type="tip" text="2026-12-19" />
+## Release v3.30.0 <Badge type="tip" text="2026-12-19" />
 
-A patch release of `@geoleaf/core`. Its subject is the room the map's corners leave each other, and
-every default of the profile is unchanged.
+A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 1.1.3,
+`@geoleaf-plugins/navigation` 1.1.1, `@geoleaf-plugins/routing` 1.1.6 and `@geoleaf/mcp` 0.1.2.
+Every default of the profile is unchanged.
 
 **Highlights:**
 
-- **Fixed** — a long map credit no longer crushes the mobile toolbar on a very short map: a compact
-  credit that would take more than a quarter of the map's height starts folded behind its button.
-- **Fixed** — the list of the map's entities no longer covers the scale when the credit runs on two
-  lines.
-- **Fixed** — on a wide screen, the compass is whole during a guidance session.
+- **Added** — the look of the clusters is set in the profile: steps, colours, radii, outline, blur
+  and number, for the whole map (`modules.cluster.style`) or for one layer (`clustering.style`).
+- **Added** — a plugin for Claude: ask for a map, and it is made. In Claude Code,
+  `/plugin install geoleaf --marketplace geoleaf/geoleaf-js`.
+- **Fixed** — during guidance, the route stays visible behind the basemap's 3D buildings.
+- **Fixed** — the route's credit and the map's no longer cover each other.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.29.1 (2026-12-19) — a patch release of `@geoleaf/core`: a long map credit no longer
+crushes the mobile toolbar on a very short map, the list of the map's entities no longer covers the
+scale, and the compass is whole during a guidance session on a wide screen.
 
 Release v3.29.0 (2026-12-18) — a minor release of `@geoleaf/core`, published with
 `@geoleaf/field-renderer` 1.5.2, four plugins in patch and the first release of `@geoleaf/mcp`
