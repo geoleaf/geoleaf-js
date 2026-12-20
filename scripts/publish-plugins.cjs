@@ -96,6 +96,7 @@ const PUBLISHED_PLUGINS = [
     "@geoleaf-plugins/cog",
     "@geoleaf-plugins/connector",
     "@geoleaf-plugins/editor",
+    "@geoleaf-plugins/elevation-profile",
     "@geoleaf-plugins/file-import",
     "@geoleaf-plugins/flatgeobuf",
     "@geoleaf-plugins/geocoding",

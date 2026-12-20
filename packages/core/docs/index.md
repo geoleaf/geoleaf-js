@@ -31,22 +31,29 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.30.0 <Badge type="tip" text="2026-12-19" />
+## Release v3.31.0 <Badge type="tip" text="2026-12-20" />
 
-A minor release of `@geoleaf/core`, published with `@geoleaf-plugins/studio` 1.1.3,
-`@geoleaf-plugins/navigation` 1.1.1, `@geoleaf-plugins/routing` 1.1.6 and `@geoleaf/mcp` 0.1.2.
-Every default of the profile is unchanged.
+A minor release of `@geoleaf/core`, published with the first release of
+`@geoleaf-plugins/elevation-profile` 1.0.0, `@geoleaf-plugins/routing` 1.2.0,
+`@geoleaf-plugins/navigation` 1.2.0, `@geoleaf-plugins/table` 1.2.9, `@geoleaf-plugins/studio`
+1.1.4 and `@geoleaf/mcp` 0.2.0. Every default of the profile is unchanged.
 
 **Highlights:**
 
-- **Added** — the look of the clusters is set in the profile: steps, colours, radii, outline, blur
-  and number, for the whole map (`modules.cluster.style`) or for one layer (`clustering.style`).
-- **Added** — a plugin for Claude: ask for a map, and it is made. In Claude Code,
-  `/plugin install geoleaf --marketplace geoleaf/geoleaf-js`.
-- **Fixed** — during guidance, the route stays visible behind the basemap's 3D buildings.
-- **Fixed** — the route's credit and the map's no longer cover each other.
+- **Added** — hiking routes: the travel mode `hike` follows mountain paths, and a route that stops
+  short is completed with a straight line.
+- **Added** — circuits: a line of your own layers gets "Go", "Profile" and "Start" buttons on
+  its card, and is followed even without a network once prepared offline.
+- **Added** — `@geoleaf-plugins/elevation-profile`: the elevation profile of a line, at the bottom of
+  the screen, with a cursor the map follows, computed from the basemap's elevation tiles.
+- **Added** — an AI assistant can set the itinerary and the circuits of a map through the MCP server.
+- **Fixed** — the map's credit stays above a panel at the bottom of the screen.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.30.0 (2026-12-19) — a minor release of `@geoleaf/core`: the look of the clusters is set in
+the profile, a plugin for Claude makes a map from a request, and during guidance the route stays
+visible behind 3D buildings.
 
 Release v3.29.1 (2026-12-19) — a patch release of `@geoleaf/core`: a long map credit no longer
 crushes the mobile toolbar on a very short map, the list of the map's entities no longer covers the

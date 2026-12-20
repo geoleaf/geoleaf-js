@@ -47,6 +47,9 @@ needs version 22 or later (https://nodejs.org), then to restart Claude.
    choropleth; a count is a proportional symbol. Above ten categories the colours repeat, and two
    neighbours can look the same: use one colour with a clear outline instead.
 6. **Check it** with `validate_profile`. Fix the cause of an error; do not remove the key it names.
+   For walks and hikes, `set_itinerary` adds the route search (travel mode `hike` follows mountain
+   paths); then `set_circuits` turns the lines of a layer into circuits, with their buttons and an
+   elevation profile. Call `set_itinerary` first: the circuits' "Go" and "Start" need it.
 7. **Show it** with `show_profile`, and give the user the link: it opens one browser tab, on this
    computer. If a source is heavy or slow, say that the layer takes a moment to appear.
 8. **Look at it** with `diagnose_boot` once the user has opened the link. If a layer is empty or a
