@@ -54,7 +54,7 @@ import {
     type RenderSurface,
 } from "./dom.js";
 import type { GeoLeafPopupActionDetail } from "../../../contracts/event-bus.contract.js";
-import { getLabel as _getLabel } from "../../../utils/i18n/i18n.js";
+import { getLabel as _getLabel, t as _t } from "../../../utils/i18n/i18n.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
 import {
     renderBadge,
@@ -234,7 +234,7 @@ function textOfLink(value: unknown): string {
 function textOfMetric(value: unknown, field: RenderField): string {
     const prefix = typeof field.prefix === "string" ? field.prefix : "";
     const suffix = typeof field.suffix === "string" ? field.suffix : "";
-    return prefix + String(value) + suffix;
+    return prefix + textOfNumber(value) + suffix;
 }
 
 /** A widget with no one-line form contributes nothing to a text surface. */
@@ -249,7 +249,7 @@ function textOfStringList(value: unknown): string {
 
 /**
  * Widget → text formatter. A widget absent from this table stringifies plainly,
- * which is the right answer for `text`, `longtext` and their kin. `number` is written in
+ * which is the right answer for `text`, `longtext` and their kin. `number` and `metric` are written in
  * the active language, as the legend and the attribute table write it.
  *
  * ⚠️ A table rather than a `switch`, for the same reason the renderers are one:
@@ -323,10 +323,12 @@ function _setActionBusy(btn: HTMLButtonElement, busy: boolean): void {
 /**
  * Renders an action button emitting `geoleaf:popup:action` on click.
  *
- * Five option keys are honoured, and each is read from the descriptor rather than
+ * Six option keys are honoured, and each is read from the descriptor rather than
  * from prose:
  *
  * - `actionId` — opaque to the core, forwarded verbatim. Absent, nothing renders;
+ * - `labelKey` — the button's text in the active language; the field's `label` when no
+ *   dictionary holds the key;
  * - `requiresPlugin` — a button whose plugin is missing is not rendered at all,
  *   because rendering it then failing on click would promise an action nothing can
  *   serve;
@@ -368,7 +370,8 @@ function renderActionButton(
     btn.type = "button";
     btn.className = "gl-poi-popup__action";
     btn.dataset["glActionId"] = actionId;
-    btn.textContent = String(field.label ?? actionId);
+    const label = String(field.label ?? actionId);
+    btn.textContent = typeof field.labelKey === "string" ? _t(field.labelKey, label) : label;
     applyActionVariant(btn, field.variant, actionId, ctx.layerId);
 
     btn.addEventListener("click", () => {

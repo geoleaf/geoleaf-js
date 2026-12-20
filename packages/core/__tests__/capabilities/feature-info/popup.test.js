@@ -180,7 +180,8 @@ describe("handleClick()", () => {
     it("applies prefix/suffix on text-family fields", () => {
         stubGeoLeaf({ popup: [{ field: "altitude", type: "metric", suffix: " m" }] });
         handleClick(DETAIL);
-        expect(popup().textContent).toContain("2115 m");
+        // A metric is a number: written as the interface language writes one.
+        expect(popup().textContent).toContain(`${(2115).toLocaleString("fr")} m`);
     });
     // ⚠️ This case PINNED the defect: it was called "skips action fields (no
     // button rendered)" and asserted `querySelector("button")` at `null`. It

@@ -31,6 +31,7 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { sanitizeAttribution } from "../security/map-credit.js";
 import type { TerrainConfig } from "../config/geoleaf-config/config-types.js";
 import type {
     BasemapDefinition,
@@ -145,14 +146,16 @@ export function getActiveTerrainBasemapKey(): string | null {
     return _selected !== null && isTerrainActive() ? _selected.key : null;
 }
 
-/** The raster-dem source a terrain config asks for. */
+/** The raster-dem source a terrain config asks for, with the credit of its tiles. */
 function _demSpec(config: TerrainConfig): Record<string, unknown> {
+    const attribution = sanitizeAttribution(config.demAttribution ?? "");
     return {
         type: "raster-dem",
         tiles: [config.demUrl],
         encoding: config.demEncoding ?? "terrarium",
         tileSize: 256,
         maxzoom: config.demMaxZoom ?? 15,
+        ...(attribution && { attribution }),
     };
 }
 
@@ -535,7 +538,8 @@ function _sameDem(live: NativeSourceView, wanted: Record<string, unknown>): bool
     return (
         url === (wanted.tiles as unknown[])[0] &&
         (spec.encoding ?? "terrarium") === wanted.encoding &&
-        (spec.maxzoom ?? 15) === wanted.maxzoom
+        (spec.maxzoom ?? 15) === wanted.maxzoom &&
+        (spec.attribution ?? "") === (wanted.attribution ?? "")
     );
 }
 

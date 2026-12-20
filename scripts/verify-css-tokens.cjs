@@ -63,10 +63,11 @@ const RUNTIME_SET = {
     // `PEEK_CLEARANCE_VAR` on the map's host), hence invisible to a literal grep.
     "--gl-sheet-peek-height": "packages/core/src/kernel/ui/mobile/mobile-toolbar-sheet.ts:289",
     "--gl-sheet-peek-clearance": "packages/core/src/kernel/ui/mobile/mobile-toolbar-sheet.ts:294",
-    // The table drawer's real height, on open and while it is resized: the left toolbar
-    // takes it off its band.
-    "--gl-table-panel-height":
-        "packages/plugins/table/src/table-api.ts:107, packages/plugins/table/src/panel-resize.ts:63",
+    // The bottom panel's drawn height, through a constant (`HEIGHT_VAR`), on the body while it is
+    // open: the left toolbar, the map's corners and the toasts stand above it.
+    "--gl-bottom-panel-height": "packages/libs/host-runtime/src/ui/bottom-panel.ts",
+    // The same height under the table's own name, for a page that already reads it.
+    "--gl-table-panel-height": "packages/plugins/table/src/bottom-drawer.ts",
     // A language or palette list kept inside a short window: its height bound, and the shift
     // that brings it back when it opens past an edge (both unset in a tall window).
     "--gl-choice-max-height": "packages/core/src/utils/controls/choice-popover.ts:77",

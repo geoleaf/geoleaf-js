@@ -43,11 +43,15 @@ function quotedLayers(layers: ResultOf<"diagnose">["layers"]): ResultOf<"diagnos
     return layers.map((l) => ({ ...l, id: quoted(l.id, MAX_PAGE_KEY) }));
 }
 
-/** A finding about one layer of the running map. */
-function layerFindings(layers: ResultOf<"diagnose">["layers"]): ToolJson[] {
+/** A finding about one layer of the running map; `filled` are empty until a route is computed. */
+function layerFindings(
+    layers: ResultOf<"diagnose">["layers"],
+    filled: readonly string[]
+): ToolJson[] {
     const out: ToolJson[] = [];
     for (const layer of layers) {
         if (layer.features === 0) {
+            if (filled.includes(layer.id)) continue;
             out.push({
                 layer: layer.id,
                 code: "empty",
@@ -98,6 +102,7 @@ export interface PageDiagnosis {
  * @param preview - The preview of the process.
  * @param profile - The profile diagnosed.
  * @param declared - The layers the profile declares, each expected on the map once it loads.
+ * @param filled - Those that stay empty until the user computes a route: not a fault.
  * @returns The page's state and a capture; a state without capture when the page does not show
  *   this profile, is not open, or does not answer — with a fresh opening URL when no page is
  *   attached, the page that did not answer in time included.
@@ -105,7 +110,8 @@ export interface PageDiagnosis {
 export async function diagnosePage(
     preview: Preview,
     profile: string,
-    declared: readonly string[]
+    declared: readonly string[],
+    filled: readonly string[] = []
 ): Promise<PageDiagnosis> {
     const shown = preview.shown;
     if (shown?.id !== profile) {
@@ -142,7 +148,7 @@ export async function diagnosePage(
                 visible: l.visible,
             })),
             findings: [
-                ...layerFindings(layers),
+                ...layerFindings(layers, filled),
                 ...(state.state === "failed" ? [] : missingFindings(layers, declared)),
             ],
             joins: state.joins.map((j): ToolJson => ({

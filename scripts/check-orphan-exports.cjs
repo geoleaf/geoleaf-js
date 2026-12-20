@@ -301,7 +301,6 @@ const CLASS_U = [
     "packages/plugins/realtime-layer/src/public-api.ts::RealtimeLayerPublicAPI",
     "packages/plugins/routing/src/composition.ts::CompositionRefusal",
     "packages/plugins/routing/src/composition.ts::DEFAULT_MAX_WAYPOINTS",
-    "packages/plugins/routing/src/config.ts::TravelProfile",
     "packages/plugins/routing/src/entry-point.ts::ActionDetail",
     "packages/plugins/routing/src/entry-point.ts::EntryOutcome",
     "packages/plugins/routing/src/fit-route.ts::Bbox",
@@ -387,6 +386,10 @@ const CLASS_D = [
     "packages/libs/field-renderer/src/types/field-media.ts::_createObjectUrl",
     "packages/libs/field-renderer/src/types/field-media.ts::_openLightbox",
     "packages/libs/field-renderer/src/types/field-media.ts::_safeImageSrc",
+    // elevation-profile: the two decisions taken before any request — how many tiles a line costs,
+    // and which address is refused. One production caller each, in their own file.
+    "packages/plugins/elevation-profile/src/dem-tiles.ts::planTiles",
+    "packages/plugins/elevation-profile/src/elevation-sources.ts::checkDem",
     // The MCP server's own seams, tested where they decide: the address filter and the resolver
     // that refuses an internal address, the local HTTP guard, the policy reader, the bounds. Each
     // has one production caller in its file and is pinned by its suite; the tools' bodies are
@@ -471,6 +474,7 @@ const CLASS_C = [
     // this repository, the consumer fixture of the core, which this net does not walk.
     "packages/plugins/cog/src/entry.ts::CogApi",
     "packages/plugins/connector/src/entry.ts::ConnectorApi",
+    "packages/plugins/elevation-profile/src/entry.ts::ElevationProfileApi",
     "packages/plugins/file-import/src/entry.ts::FileImportApi",
     "packages/plugins/flatgeobuf/src/entry.ts::FlatGeobufApi",
     "packages/plugins/geocoding/src/entry.ts::GeocodingApi",

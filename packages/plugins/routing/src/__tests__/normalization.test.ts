@@ -50,7 +50,7 @@ describe("corpus", () => {
         // Every assertion below iterates CASES. A corpus that failed to load would make the
         // whole file pass by iterating nothing, which is the failure mode this repo names most
         // often. Assert the count first.
-        expect(fs.readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))).toHaveLength(2);
+        expect(fs.readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))).toHaveLength(8);
         expect(CASES).toHaveLength(2);
     });
 });
@@ -169,6 +169,33 @@ describe("what the corpus proves about the PROVIDERS, not about us", () => {
         expect(osrm!.legs[0].steps[0].maneuver).toBe("depart");
         expect(valhalla!.legs[0].steps[0].maneuver).toBe("depart");
     });
+});
+
+describe("a mountain path — La Flégère to Lac Blanc, in hike", () => {
+    const hike = (difficulty: number) =>
+        normalizeValhalla(fixture(`valhalla-hike-t${difficulty}.json`))!;
+
+    it("🛑 follows the path at T3, and avoids it at T1", () => {
+        // The reason the setting exists: the engine's own default is 1, and it goes round the
+        // mountain by the tracks.
+        expect(hike(3).distance).toBeGreaterThan(2_500);
+        expect(hike(3).distance).toBeLessThan(4_000);
+        expect(hike(1).distance).toBeGreaterThan(10_000);
+        expect(hike(6).distance).toBe(hike(3).distance);
+    });
+
+    it.each([1, 3, 6])(
+        "T%i — the total is the sum of the legs, a leg the sum of its steps",
+        (t) => {
+            const route = hike(t);
+            const sum = (parts: readonly { distance: number }[]) =>
+                parts.reduce((a, p) => a + p.distance, 0);
+            expect(Math.abs(sum(route.legs) - route.distance)).toBeLessThan(1);
+            for (const leg of route.legs) {
+                expect(Math.abs(sum(leg.steps) - leg.distance)).toBeLessThan(leg.steps.length);
+            }
+        }
+    );
 });
 
 describe("a response that carries no route is answered with null, never with an empty shape", () => {

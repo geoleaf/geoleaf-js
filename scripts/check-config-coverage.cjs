@@ -145,6 +145,7 @@ const FAMILIES = {
             "basemaps[].hillshade.demUrl",
             "basemaps[].hillshade.demEncoding",
             "basemaps[].hillshade.demMaxZoom",
+            "basemaps[].hillshade.demAttribution",
             "basemaps[].hillshade.exaggeration",
             "basemaps[].hillshade.illuminationDirection",
             "basemaps[].hillshade.highlightColor",
@@ -168,6 +169,7 @@ const FAMILIES = {
             // turns it off — a leaf, not a container, for this inventory.
             "basemaps[].sky",
             "basemaps[].terrain.demMaxZoom",
+            "basemaps[].terrain.demAttribution",
             "basemaps[].wms.crs",
             "basemaps[].wms.styles",
             "basemaps[].wms.tileSize",

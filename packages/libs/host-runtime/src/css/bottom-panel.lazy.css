@@ -1,0 +1,168 @@
+/* @geoleaf/host-runtime — the panel at the bottom of the screen
+   Adopted when the first panel is built (`ui/bottom-panel.ts`), hence AFTER the sheet of the
+   plugin that owns it: at equal specificity this one wins. An owner's sheet styles what the
+   panel holds; of the panel itself it may only set the stacking level. */
+
+[data-gl-bottom-panel] {
+    /* On `document.body`, outside the application's root: without this the panel took the
+       host page's default font — measured, a serif for a table's cells. */
+    font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 40%;
+    /* Never shorter than a toolbar and a few rows: at 40 % of a short window (a phone held
+       sideways, a screen zoomed to 400 %) the toolbar ran below the screen, out of reach. */
+    min-height: min(100dvh, 12rem);
+    background: var(--gl-color-bg-surface);
+    border-top: 1px solid var(--gl-color-border-soft);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(100%);
+    /* Closed, it is not painted and Tab does not enter it: slid aside only, its controls kept
+       taking the focus off screen. Hidden once the slide ends, shown at once on opening. */
+    visibility: hidden;
+    transition:
+        transform 0.3s ease-in-out,
+        visibility 0s linear 0.3s;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Under the host's modal dialogs. At no specificity, so that an owner sets its own level. */
+:where([data-gl-bottom-panel]) {
+    z-index: var(--gl-z-panel, 1040);
+}
+
+[data-gl-bottom-panel].gl-is-visible {
+    transform: translateY(0);
+    visibility: visible;
+    transition:
+        transform 0.3s ease-in-out,
+        visibility 0s;
+}
+
+[data-gl-bottom-panel]:focus-visible,
+.gl-bottom-panel__handle:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring);
+    outline-offset: -2px;
+}
+
+/* A form control does not inherit its font: left alone, the panel's buttons, its search
+   field and its selects were drawn in the browser's own (Arial), next to the panel's text. */
+[data-gl-bottom-panel] :is(button, input, select) {
+    font-family: inherit;
+}
+
+body.gl-theme-dark [data-gl-bottom-panel] {
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* ── The handle ─────────────────────────────────────────────────────────── */
+
+.gl-bottom-panel__handle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    /* The repository's touch target is 44px, out of reach here without breaking the layout;
+       16px is safe because the handle lies OVER the top padding of the panel's content — it
+       eats padding, not buttons. Do not grow it UPWARDS: that would be over the map. */
+    height: 16px;
+    cursor: ns-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    /* 🛑 REQUIRED, and without it the pointer events are PURELY COSMETIC: under a finger the
+       browser claims the vertical drag as a scroll and emits no `pointermove` — it emits a
+       `pointercancel`. This rule gives the gesture to the script, not the `preventDefault()`
+       of the `pointerdown`. */
+    touch-action: none;
+}
+
+.gl-bottom-panel__bar {
+    width: 40px;
+    height: 3px;
+    background: var(--gl-color-border-soft);
+    border-radius: 2px;
+    transition: background 0.2s ease;
+}
+
+.gl-bottom-panel__handle:hover > div {
+    background: var(--gl-color-accent);
+}
+
+/* ── Wide screens: it slides in from the right, beside the tab strip ────── */
+
+@media (min-width: 1440px) {
+    [data-gl-bottom-panel] {
+        /* 34px: the width of the right panel's tab strip. */
+        right: 34px;
+        /* Panel width = 100vw - 34px, so translateX(100%) leaves a 34px sliver of its left edge
+           past the right edge, over the tab strip. Add +40px to clear it. */
+        transform: translateX(calc(100% + 40px));
+        transition:
+            transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+            visibility 0s linear 0.5s;
+        min-height: 30%;
+        max-height: 60%;
+    }
+    [data-gl-bottom-panel].gl-is-visible {
+        transform: translateX(0);
+        transition:
+            transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+            visibility 0s;
+    }
+}
+
+/* ── What stands above it, on its REAL height ───────────────────────────── */
+
+/* The toasts, with the 70 px they keep over the map's bottom corners without a panel: at
+   40 % + 20 px a toast covered the credits lifted to 40 % + 24 px, and a focused credit link
+   vanished under it (WCAG 2.4.11). */
+body[data-gl-bottom-panel-open] .gl-notifications--bottom-center {
+    bottom: calc(var(--gl-bottom-panel-height, 40%) + 70px);
+}
+
+/* The left toolbar stops above the panel, which covered its bottom. This sheet is adopted
+   outside the cascade layers, so it outranks the kernel's layered `bottom`. It keeps the
+   kernel's 80 px over the panel: the scale and the credits are lifted there too, and at 12 px
+   the toolbar's last buttons covered them. And its clearance above an expanded credit, which
+   the scale keeps. */
+body[data-gl-bottom-panel-open] .gl-map-toolbar-wrapper {
+    bottom: calc(var(--gl-bottom-panel-height, 40%) + 80px + var(--gl-attrib-clearance, 0px));
+}
+
+/* Both bottom corners of the map — the credits on the right, the scale on the left. The left
+   one stayed under the panel: the scale, which takes the focus, was entirely hidden
+   (WCAG 2.4.11). */
+body[data-gl-bottom-panel-open] .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--gl-bottom-panel-height, 40%) + 4px);
+    transition: bottom 0.3s ease-in-out;
+}
+
+/* 🛑 The left corner moves by `transform`, never by `bottom`: the core's branding sheet pins its
+   `bottom` with a LAYERED `!important`, which no unlayered rule beats — a `bottom` here was
+   measured inert (`0px`). The core lifts this corner by `transform` too; this unlayered rule
+   outranks that layered one while a panel is open, so it carries the one clearance that still
+   counts, the expanded credit's: a phone's credit spans the width, and covered the scale. The
+   other, the folded sheet's, is under the panel. */
+body[data-gl-bottom-panel-open] .maplibregl-ctrl-bottom-left {
+    transform: translateY(
+        calc(-1 * (var(--gl-bottom-panel-height, 40vh) + 4px + var(--gl-attrib-clearance, 0px)))
+    );
+    transition: transform 0.3s ease-in-out;
+}
+
+/* MapLibre's corners are outside the core's reduced-motion floor, which reaches GeoLeaf's own
+   elements only. */
+@media (prefers-reduced-motion: reduce) {
+    /* Both states: the open one declares its own transition, at a higher specificity. */
+    [data-gl-bottom-panel],
+    [data-gl-bottom-panel].gl-is-visible,
+    body[data-gl-bottom-panel-open] .maplibregl-ctrl-bottom-right,
+    body[data-gl-bottom-panel-open] .maplibregl-ctrl-bottom-left {
+        transition: none;
+    }
+}

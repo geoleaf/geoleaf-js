@@ -4,14 +4,16 @@ title: editor — le plugin d'édition UNIQUE : géométries, capture de POI, pe
 plugin_id: editor
 package: "@geoleaf-plugins/editor"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 37663e666
-date: 18 décembre 2026
+verifie_contre: c1ce873cd
+date: 19 décembre 2026
 ---
 
 # editor — le plugin d'édition UNIQUE
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/editor` ·
 **Code :** `packages/plugins/editor/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — editor 1.7.5. `c1ce873cd` ne touche du paquet que sa version : il embarque `@geoleaf/host-runtime` 1.4.0, qui gagne le panneau bas, sans l'appeler. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 18/12/2026 couvre** — editor 1.7.4. `37663e666` ne touche du paquet que sa version : il embarque `@geoleaf/field-renderer` 1.5.2, dont `validateUrl` lit le type d'une URL `data:` au début de l'URL analysée. Le reste n'a pas été re-mesuré.
 

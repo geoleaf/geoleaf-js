@@ -4,14 +4,24 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 94dfee107
-date: 19 décembre 2026
+verifie_contre: 750284e57
+date: 20 décembre 2026
 ---
 
 # mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, mcp 0.2.0).** `f7cc3010f` : le README d'un export sans couche de données. `89103ff66` : faits nommés, quatre dans la popup, nom du circuit envoyé. `750284e57` : `uncoloured` et le texte des boutons dans les réponses. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.2.0).** `c59ceddb2` : `set_itinerary`, `set_circuits`, les tuiles d'altitude du guide des sources. `bee811ca0` : changer de moteur retire l'adresse de l'ancien, `label` renomme la couche, un circuit n'a qu'un titre, une propriété inconnue de `details` est refusée.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.1.3).** `177488500` : l'aperçu sert aussi `elevation-profile`, dépendance neuve du paquet — elle doit être sur npm avant lui. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, mcp 0.1.3).** `ef5f95d5a` collatérale : le descripteur embarqué porte les clés de la randonnée, absentes de la 0.1.2 publiée. Le code du serveur est inchangé.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (fusion de `main`, core 3.30.0).** `8b496b559` réunit mcp 0.1.2 sur les deux lignes ; le descripteur embarqué porte les clés des clusters et celles de `routing`. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre (mcp 0.1.2).** Collatérale : `3aec7bc37` ne pose que le numéro de version et les plages des paquets embarqués. Les clés du style des clusters arrivent à `describe_params` par le descripteur, et les deux avertissements neufs à `validate_profile` par `profile-kit` ; aucun outil ne change.
 
@@ -69,6 +79,21 @@ outil. Les ressources (`geoleaf://rules`, `guide`, `schema`, `sources`) sont dé
 `packages/mcp/src/resources.ts` ; elles sont copiées dans le paquet au build depuis la version de
 GeoLeaf qui le construit, jamais lues sur le réseau, et un document trop long est servi en index de
 sections.
+
+Deux outils règlent un module plutôt qu'une couche : `set_itinerary` et `set_circuits`
+(`packages/mcp/src/tools/set-itinerary.ts`, `set-circuits.ts`). La couche où le greffon `routing`
+dessine son calcul est déclarée **vide** et remplie par la carte : elle n'a ni source ni crédit, et
+`packages/mcp/src/profile/run-time-layer.ts` le dit à la validation, à l'export et au diagnostic. Une
+couche qui porte ce nom et contient une entité redoit un crédit. Rappelés, les deux outils gardent ce
+qu'on ne redonne pas, à une exception : changer de moteur sans donner d'adresse retire celle de l'ancien. Les boutons d'un circuit viennent
+d'une **liste fermée** (`packages/mcp/src/profile/circuit-fields.ts`) : un identifiant d'action mal
+écrit dessine un bouton qui ne fait rien. Chacun envoie le nom du circuit (`payloadFields`) : sans identifiant,
+c'est ce qui départage deux circuits superposés. Chaque fait porte son nom (« 450 m » seul ne dit pas de quoi), et la
+popup n'en montre que quatre : au-delà, les boutons passaient sous le pli, sans rien pour le signaler.
+
+L'aperçu charge les greffons **un par un**, dans l'ordre de `requiredPlugins`
+(`packages/mcp/src/tools/boot-checks.ts`) : `navigation` refuse de se charger avant `routing`, et la
+carte entière ne démarrait pas. Le README d'un export donne le même ordre.
 
 `prepare_data` ne transforme une donnée que par des **étapes typées d'une liste fermée**
 (`packages/mcp/src/data/steps.ts`) : jamais de code fourni par le client.
@@ -221,6 +246,9 @@ sans attendre cet annuaire.
 - **Portée** : Claude Code et Cowork sur l'ordinateur. Le chat web et mobile ignore un serveur local.
 - **Un connecteur de données n'est jamais branché par le plugin** : la compétence utilise ceux que
   l'utilisateur a déjà, et peut lui en proposer un.
+
+La compétence `make-a-map` ne nomme pas encore `set_itinerary` ni `set_circuits` : le plugin installe
+la version **publiée** du serveur, qui ne les a pas. Les y ajouter au moment de monter la dépendance.
 
 **À chaque version du serveur**, après npm : monter la dépendance et la version du plugin (Claude
 garde l'ancienne copie si elle ne bouge pas), réécrire le verrou par

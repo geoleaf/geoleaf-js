@@ -8,9 +8,29 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 let _cfg: Record<string, unknown> = {};
-vi.mock("@geoleaf/host-runtime", () => ({ coreConfigGet: () => _cfg }));
+/** The features the map holds, by layer. */
+let _layers: Record<string, unknown[]> = {};
+const warn = vi.fn();
+vi.mock("@geoleaf/host-runtime", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@geoleaf/host-runtime")>()),
+    coreConfigGet: () => _cfg,
+    Log: { warn: (m: string) => warn(m) },
+}));
 
-const { wireEntryPoint, actionId } = await import("../entry-point.js");
+// On the page and not in the mock: the lookup of the line reads the namespace itself.
+Reflect.set(globalThis, "GeoLeaf", {
+    I18n: {
+        getLabel: (key: string) => (key === "routing.circuit.start" ? "Départ de {0}" : key),
+    },
+    Layers: {
+        getFeatures: (id: string) => _layers[id] ?? [],
+        getFeatureById: (id: string, fid: unknown) =>
+            (_layers[id] ?? []).find((f) => (f as { id?: unknown }).id === fid) ?? null,
+    },
+});
+
+const { wireEntryPoint, wireCircuitEntry, actionId, circuitActionId } =
+    await import("../entry-point.js");
 const ACTION_ID = actionId();
 
 let unwire: (() => void) | null = null;
@@ -42,6 +62,8 @@ function fire(over: Record<string, unknown> = {}): void {
 
 beforeEach(() => {
     _cfg = {};
+    _layers = {};
+    warn.mockClear();
     seen = [];
     closed = 0;
     unwire = wireEntryPoint((d) => seen.push(d));
@@ -136,5 +158,94 @@ describe("unsubscribing", () => {
         unwire = null;
         fire();
         expect(seen).toHaveLength(0);
+    });
+});
+
+describe("a line: the destination is its START, not the clicked point", () => {
+    const LINE = {
+        id: 7,
+        geometry: {
+            type: "LineString",
+            coordinates: [
+                [6, 45, 1800],
+                [6.01, 45.01, 1900],
+                [6.02, 45, 2000],
+            ],
+        },
+    };
+    const CLICK = { lng: 6.015, lat: 45.005 };
+
+    it("takes the first vertex of the line found by its identifier, without its altitude", () => {
+        _layers = { trails: [LINE] };
+        fire({ layerId: "trails", featureId: 7, lngLat: CLICK });
+        expect(seen[0]).toEqual({ coordinates: [6, 45], name: "Départ de Piton des Neiges" });
+    });
+
+    it("takes the first vertex of the data when the parts cannot be sewn", () => {
+        _layers = {
+            trails: [
+                {
+                    id: 7,
+                    geometry: {
+                        type: "MultiLineString",
+                        coordinates: [
+                            [
+                                [5, 44],
+                                [5.1, 44],
+                            ],
+                            LINE.geometry.coordinates,
+                        ],
+                    },
+                },
+            ],
+        };
+        fire({ layerId: "trails", featureId: 7, lngLat: CLICK });
+        expect((seen[0] as { coordinates: unknown }).coordinates).toEqual([5, 44]);
+    });
+
+    it("takes the start guidance begins at, when the parts come in no useful order", () => {
+        const coordinates = [
+            [
+                [6.01, 45],
+                [6.02, 45],
+            ],
+            [
+                [6.01, 45],
+                [6, 45],
+            ],
+        ];
+        _layers = { trails: [{ id: 7, geometry: { type: "MultiLineString", coordinates } }] };
+        fire({ layerId: "trails", featureId: 7, lngLat: CLICK });
+        expect((seen[0] as { coordinates: unknown }).coordinates).toEqual([6, 45]);
+    });
+
+    it("keeps the clicked point for a feature that is not a line, and says nothing", () => {
+        _layers = { poi: [{ id: 42, geometry: { type: "Point", coordinates: [1, 2] } }] };
+        fire();
+        expect((seen[0] as { coordinates: unknown }).coordinates).toEqual([55.4781, -21.0964]);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("keeps the clicked point for a feature it cannot find again, and says it ONCE", () => {
+        fire({ layerId: "tiles" });
+        fire({ layerId: "tiles" });
+        expect(seen).toHaveLength(2);
+        expect((seen[1] as { coordinates: unknown }).coordinates).toEqual([55.4781, -21.0964]);
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("the button that follows a line", () => {
+    it("closes the card, then hands over the feature — and the two buttons do not answer each other", () => {
+        const order: unknown[] = [];
+        const off = wireCircuitEntry((t) => order.push(t.featureId));
+        fire({ actionId: circuitActionId(), close: () => order.push("closed") });
+        expect(order).toEqual(["closed", 42]);
+        expect(seen).toHaveLength(0);
+        fire();
+        expect(order).toHaveLength(2);
+        off();
+        fire({ actionId: circuitActionId() });
+        expect(order).toHaveLength(2);
     });
 });

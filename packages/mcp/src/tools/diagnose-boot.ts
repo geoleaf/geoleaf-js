@@ -26,6 +26,7 @@ import { compileProfile, layerIds, writeOut } from "@geoleaf/profile-kit";
 import { RootError, rootRefusal } from "../profile-root.js";
 import { findingJson } from "../profile/findings.js";
 import { compileDeps, openProfile } from "../profile/open-profile.js";
+import { isFilledAtRunTime } from "../profile/run-time-layer.js";
 import { diagnosePage } from "../preview/page-diagnosis.js";
 import { defineTool, ok, type Outcome, type ToolContext } from "../tool.js";
 import {
@@ -82,7 +83,13 @@ export async function diagnoseBoot(
         const sources = [];
         for (const ref of addresses.slice(0, MAX_PROBED_SOURCES))
             sources.push(await probeSource(ref, fetch, pageOrigin));
-        const { page, image } = await diagnosePage(ctx.preview, id, layerIds(opened.draft));
+        const layers = layerIds(opened.draft);
+        const { page, image } = await diagnosePage(
+            ctx.preview,
+            id,
+            layers,
+            layers.filter((layer) => isFilledAtRunTime(opened.draft, layer))
+        );
         return ok(
             {
                 profile: id,

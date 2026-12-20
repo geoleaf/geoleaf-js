@@ -103,6 +103,26 @@ and calls `stop()`.
 
 ---
 
+## Following a circuit
+
+A circuit is a line of the map, not a computed route: `GeoLeaf.Navigation.start()` takes
+`kind: "circuit"` in its third argument, and `@geoleaf-plugins/routing` passes it when the user
+presses a `routing.circuit` button. What changes:
+
+- **Nothing is recomputed.** `recompute` is never called, and the session makes no request.
+- **A banner of its own**, as there is no manoeuvre to announce: the distance left and the distance
+  covered. Off the circuit, it gives the way back to its nearest point — an arrow, the distance and
+  the direction in words — and the map follows the walker, not the line.
+- **A closed loop is not over at its first step.** Start and end are the same place: the end counts
+  as an arrival only once the circuit has been walked on, short of its end. A trail walked out and
+  back is followed both ways.
+
+`onProgress` reports the state `rerouting` while the user is off the circuit, as on a route.
+
+The direction is the line's own. Someone who walks it backwards sees the distance left grow.
+
+---
+
 ## What guidance changes on the map
 
 On a basemap with a relief, its 3D buildings turn translucent for the length of a session and are

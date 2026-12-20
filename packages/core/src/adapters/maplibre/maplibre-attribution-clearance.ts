@@ -16,8 +16,9 @@
  *
  * Rather than fold the credit, the corner moves up: while the expanded credit overlaps the
  * corner horizontally, the map container carries `--gl-attrib-clearance` — the distance from
- * the map's bottom edge to the credit's top, plus a gap — and `geoleaf-controls.css` lifts `.maplibregl-ctrl-bottom-left` by it. Measured,
- * not guessed: the credit's text — hence its height — depends on the basemap.
+ * the bottom of the credit's corner to the credit's top, plus a gap — and `geoleaf-controls.css`
+ * lifts `.maplibregl-ctrl-bottom-left` by it. Measured, not guessed: the credit's text — hence its
+ * height — depends on the basemap.
  *
  * The map's credit is not always alone in its corner: a plugin owes one for the data it draws
  * (the routing engine's, for a route) and stacks it there. Everything the bottom-right corner
@@ -52,18 +53,23 @@ function _clearance(container: HTMLElement): number {
         if (a.height > 0 && a.left < c.right && a.right > c.left) top = Math.min(top, a.top);
     }
     if (top === Infinity) return 0;
-    // From the map's bottom edge to the credit's top — not the credit's height: the credit
-    // floats above the edge (10 px on a phone), and a corner lifted by the height alone still
-    // overlapped it by those pixels. Measured on the map container, never on the corner: the
-    // corner is what this value moves, and measuring it would feed the lift back into itself.
-    return Math.ceil(container.getBoundingClientRect().bottom - top) + GAP_PX;
+    // From the bottom of the credit's corner to the credit's top — not the credit's height: the
+    // credit floats above the edge (10 px on a phone), and a corner lifted by the height alone
+    // still overlapped it by those pixels. Never from the left corner: this value moves it, and
+    // measuring it would feed the lift back into itself. Nor from the map's bottom edge: what
+    // stands at the bottom of the map lifts both corners, and its height would count twice — then
+    // stay once it has gone, since the credit does not change and nothing measures it again.
+    return Math.ceil(right.getBoundingClientRect().bottom - top) + GAP_PX;
 }
 
 /**
  * Starts keeping the bottom-left corner clear of the expanded credit, for the life of `map`.
  *
  * Re-measures when the credit opens or folds (its `class` changes), when it or its corner
- * changes size — another notice stacked there —, and on map resize. Torn down with the map's tracked cleanups (`flushMapCleanups` on destroy).
+ * changes size — another notice stacked there —, when a side panel opens or closes, and on map
+ * resize. A panel moves the credit towards the other corner without changing its size; the
+ * stylesheet decides it from a class on the body or on the right panel, so both are watched. Torn
+ * down with the map's tracked cleanups (`flushMapCleanups` on destroy).
  *
  * @param map - The native MapLibre map.
  *
@@ -87,6 +93,7 @@ export function watchAttributionClearance(map: MapLike): void {
         }
     };
 
+    const classes = { attributes: true, attributeFilter: ["class"] };
     let classObserver: MutationObserver | null = null;
     let sizeObserver: ResizeObserver | null = null;
     const attach = (): void => {
@@ -95,7 +102,8 @@ export function watchAttributionClearance(map: MapLike): void {
         if (!attrib || classObserver) return;
         if (typeof MutationObserver !== "undefined") {
             classObserver = new MutationObserver(update);
-            classObserver.observe(attrib, { attributes: true, attributeFilter: ["class"] });
+            const movers = [attrib, document.body, document.getElementById("gl-right-panel")];
+            for (const el of movers) if (el) classObserver.observe(el, classes);
         }
         if (typeof ResizeObserver !== "undefined") {
             sizeObserver = new ResizeObserver(update);

@@ -139,6 +139,8 @@ const OPENERS: ReadonlyArray<[string, Record<string, unknown>]> = [
     ["validate_profile", { profile: "kourou" }],
     ["export_profile", { profile: "kourou" }],
     ["set_view", { profile: "kourou", bounds: { west: -60, south: 0, east: -50, north: 10 } }],
+    ["set_itinerary", { profile: "kourou" }],
+    ["set_circuits", { profile: "kourou", layer: "a", title: "name" }],
     ["show_profile", { profile: "kourou" }],
     ["diagnose_boot", { profile: "kourou" }],
     ["remove_layer", { profile: "kourou", layer: "a" }],

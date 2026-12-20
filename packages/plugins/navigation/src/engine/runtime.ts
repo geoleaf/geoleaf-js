@@ -23,10 +23,18 @@ import type {
     PositionFailureListener,
     GuidanceViewListener,
 } from "../guidance-contract.js";
-import { buildTrack, haversine, snapToTrack, type Position, type RouteTrack } from "./snap.js";
+import {
+    buildTrack,
+    haversine,
+    snapToTrack,
+    type Position,
+    type RouteTrack,
+    type SnapResult,
+} from "./snap.js";
 import { computeProgress } from "./progress.js";
 import { nextManeuver } from "./maneuver.js";
 import { resolveHeading } from "./heading.js";
+import { CircuitTracker } from "./circuit.js";
 import { OffRouteDetector } from "./off-route.js";
 import { GuidanceMachine } from "./state-machine.js";
 import { startGeoWatch, type GeoFix } from "../platform/geo.js";
@@ -86,6 +94,8 @@ export interface GuidanceConfig {
  * the schema declares, repeated nowhere: the runtime refuses to run without being told.
  */
 export interface GuidanceOptions {
+    /** `circuit` for a line of the map, never recomputed. Absent, a computed route. */
+    readonly kind?: "route" | "circuit";
     /** The thresholds. */
     readonly config: GuidanceConfig;
     /**
@@ -108,12 +118,6 @@ export interface GuidanceOptions {
 }
 
 /**
- * Creates a guidance runtime.
- *
- * @param options Thresholds and the two functions this package cannot supply itself.
- * @returns The runtime.
- */
-/**
  * Everything one guidance session holds.
  *
  * ⚠️ An explicit object rather than closure variables, and not only to keep the factory under
@@ -124,6 +128,8 @@ export interface GuidanceOptions {
 interface Session {
     route: RouteResult | null;
     track: RouteTrack | null;
+    /** What following a circuit adds, or `null` on a computed route. */
+    circuit: CircuitTracker | null;
     /** Distance along the line at the last accepted fix, or `null` when re-acquiring. */
     anchor: number | null;
     lastTimestamp: number | null;
@@ -258,7 +264,13 @@ function releaseAnchor(session: Session): void {
  */
 function adopt(session: Session, deps: Deps, route: RouteResult, line: readonly Position[]): void {
     session.route = route;
-    session.track = buildTrack(line);
+    const track = buildTrack(line);
+    const { offRouteThresholdMetres, arrivalRadiusMetres } = deps.options.config;
+    session.track = track;
+    session.circuit =
+        deps.options.kind === "circuit"
+            ? new CircuitTracker(track, offRouteThresholdMetres, arrivalRadiusMetres)
+            : null;
     session.heldAt = null;
     session.nextLeg = 0;
     releaseAnchor(session);
@@ -371,6 +383,53 @@ function continueToNextLeg(session: Session, deps: Deps): void {
 }
 
 /**
+ * Projects a fix onto the line being followed.
+ *
+ * @param session The session.
+ * @param track   Its line.
+ * @param fix     Where the user is.
+ * @param elapsed Seconds since the previous fix, or `null`.
+ * @returns Where the fix falls, or `null` on a line too short to project onto.
+ */
+function project(
+    session: Session,
+    track: RouteTrack,
+    fix: Position,
+    elapsed: number | null
+): SnapResult | null {
+    return session.circuit
+        ? session.circuit.locate(fix, session.anchor, elapsed)
+        : snapToTrack(track, fix, session.anchor, elapsed);
+}
+
+/**
+ * The heading to show for a fix.
+ *
+ * @param session The session, before this fix is recorded in it.
+ * @param fix     The fix.
+ * @param snapped Its projection.
+ * @param strayed Whether the user is off a circuit.
+ * @returns Degrees clockwise from north, or `null`.
+ */
+function headingOf(
+    session: Session,
+    fix: GeoFix,
+    snapped: SnapResult,
+    strayed: boolean
+): number | null {
+    // The heading is resolved from the PROJECTED positions, and `travelled` is measured ALONG
+    // the line rather than as the straight-line gap: on a bend the two differ, and the one that
+    // says whether a fallback bearing is meaningful is the distance actually covered.
+    // ⚠️ `session.anchor` cannot serve here — it was overwritten with THIS fix eight lines
+    // above, so the difference would be zero on every sample and the fallback would never fire.
+    const travelled =
+        session.lastAlong === null ? 0 : Math.abs(snapped.distanceAlong - session.lastAlong);
+    // Off a circuit, the projection slides along the circuit, not the way the walker goes.
+    const previous = strayed ? null : session.lastProjected;
+    return resolveHeading(fix.heading, previous, snapped.position, travelled);
+}
+
+/**
  * One measured fix, all the way through.
  *
  * @param session The session.
@@ -378,14 +437,14 @@ function continueToNextLeg(session: Session, deps: Deps): void {
  * @param fix     What the platform reported.
  */
 function processFix(session: Session, deps: Deps, fix: GeoFix): void {
-    const { route, track } = session;
+    const { route, track, circuit } = session;
     if (!route || !track) return;
     // A fix is the end of any failure of the watch.
     deps.positionFailure(null);
 
     const elapsed =
         session.lastTimestamp === null ? null : (fix.timestamp - session.lastTimestamp) / 1000;
-    const snapped = snapToTrack(track, fix.position, session.anchor, elapsed);
+    const snapped = project(session, track, fix.position, elapsed);
     if (!snapped) return;
     session.lastTimestamp = fix.timestamp;
 
@@ -396,10 +455,12 @@ function processFix(session: Session, deps: Deps, fix: GeoFix): void {
 
     const progress = computeProgress(route, snapped.distanceAlong, track.length);
     releaseLeftStop(session, deps, fix.position);
+    const circuitFix = { raw: fix.position, snapped, off: verdict.off };
+    const mayArrive = circuit?.mayArrive(circuitFix) ?? true;
     const state = deps.machine.accept({
         off: verdict.off,
         legIndex: progress.legIndex,
-        legDistanceRemaining: progress.legDistanceRemaining,
+        legDistanceRemaining: mayArrive ? progress.legDistanceRemaining : Infinity,
         isFinalLeg: progress.legIndex === route.legs.length - 1,
     });
     noteHeldStop(session, state, snapped.position, progress.legIndex);
@@ -407,28 +468,16 @@ function processFix(session: Session, deps: Deps, fix: GeoFix): void {
     // ⚠️ `stepIndex` was a literal `0` here until the interface was wired, at both emit sites.
     // A field that is always zero is indistinguishable from a field nobody reads — right up to
     // the moment something does.
-    const leg = route.legs[progress.legIndex];
-    const ahead = leg
-        ? nextManeuver(
-              leg,
-              progress.legDistanceTravelled,
-              progress.legDistanceTravelled + progress.legDistanceRemaining
-          )
-        : null;
-
-    // The heading is resolved from the PROJECTED positions, and `travelled` is measured ALONG
-    // the line rather than as the straight-line gap: on a bend the two differ, and the one that
-    // says whether a fallback bearing is meaningful is the distance actually covered.
-    // ⚠️ `session.anchor` cannot serve here — it was overwritten with THIS fix eight lines
-    // above, so the difference would be zero on every sample and the fallback would never fire.
-    const travelled =
-        session.lastAlong === null ? 0 : Math.abs(snapped.distanceAlong - session.lastAlong);
-    const heading = resolveHeading(fix.heading, session.lastProjected, snapped.position, travelled);
+    const ahead = nextManeuver(
+        route.legs[progress.legIndex],
+        progress.legDistanceTravelled,
+        progress.legDistanceTravelled + progress.legDistanceRemaining
+    );
 
     deps.emit({
         state,
         legIndex: progress.legIndex,
-        stepIndex: ahead?.stepIndex ?? 0,
+        stepIndex: ahead.stepIndex,
         distanceRemaining: progress.distanceRemaining,
         durationRemaining: progress.durationRemaining,
         offRouteDistance: snapped.distanceToLine,
@@ -439,14 +488,16 @@ function processFix(session: Session, deps: Deps, fix: GeoFix): void {
         ...(session.lastFailure ? { rerouteFailure: session.lastFailure } : {}),
     });
 
+    const strayed = circuit !== null && verdict.off;
     deps.emitView({
-        step: ahead?.step ?? null,
-        distanceToManeuver: ahead?.distanceToManeuver ?? 0,
-        position: snapped.position,
-        heading,
+        step: ahead.step,
+        distanceToManeuver: ahead.distanceToManeuver,
+        position: strayed ? fix.position : snapped.position,
+        heading: headingOf(session, fix, snapped, strayed),
         elapsedSeconds: elapsed,
         state,
         finalLeg: progress.legIndex === route.legs.length - 1,
+        ...(circuit ? { circuit: circuit.progress(circuitFix) } : {}),
         ...(session.lastFailure ? { rerouteFailure: session.lastFailure } : {}),
     });
 
@@ -456,10 +507,35 @@ function processFix(session: Session, deps: Deps, fix: GeoFix): void {
     session.lastAlong = snapped.distanceAlong;
 
     if (session.cooldown > 0) session.cooldown -= 1;
-    if (state === "rerouting" && session.cooldown === 0) {
+    // Off a circuit, the way back is the circuit: no engine is asked.
+    if (!circuit && state === "rerouting" && session.cooldown === 0) {
         const leg = Math.max(progress.legIndex, session.nextLeg);
         void attemptRecompute(session, deps, fix.position, leg);
     }
+}
+
+/**
+ * A session with nothing to follow yet.
+ *
+ * @param backoff How many fixes a refused recomputation first waits.
+ * @returns The session.
+ */
+function emptySession(backoff: number): Session {
+    return {
+        route: null,
+        track: null,
+        circuit: null,
+        anchor: null,
+        lastTimestamp: null,
+        cooldown: 0,
+        backoff,
+        recomputing: false,
+        lastFailure: null,
+        lastProjected: null,
+        lastAlong: null,
+        heldAt: null,
+        nextLeg: 0,
+    };
 }
 
 /**
@@ -475,20 +551,7 @@ export function createGuidanceRuntime(options: GuidanceOptions): GuidanceRuntime
     const viewListeners = new Set<GuidanceViewListener>();
     const failure = positionFailureChannel();
 
-    const session: Session = {
-        route: null,
-        track: null,
-        anchor: null,
-        lastTimestamp: null,
-        cooldown: 0,
-        backoff: cfg.retryAfterFixes,
-        recomputing: false,
-        lastFailure: null,
-        lastProjected: null,
-        lastAlong: null,
-        heldAt: null,
-        nextLeg: 0,
-    };
+    const session = emptySession(cfg.retryAfterFixes);
     const deps: Deps = {
         options,
         detector: new OffRouteDetector({
@@ -579,6 +642,7 @@ export function createGuidanceRuntime(options: GuidanceOptions): GuidanceRuntime
             releaseAnchor(session);
             session.route = null;
             session.track = null;
+            session.circuit = null;
             session.lastFailure = null;
             session.heldAt = null;
             session.nextLeg = 0;

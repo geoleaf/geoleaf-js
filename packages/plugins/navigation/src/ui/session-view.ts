@@ -6,13 +6,14 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { getNativeMap, tLabel } from "@geoleaf/host-runtime";
+import { getGeoLeaf, getNativeMap, tLabel } from "@geoleaf/host-runtime";
 import type {
     GuidanceView,
     GuidanceViewListener,
     PositionFailureListener,
 } from "../guidance-contract.js";
 import { createManeuverBanner, type ManeuverBanner } from "./maneuver-banner.js";
+import { createCircuitBanner } from "./circuit-banner.js";
 import { maneuverLabel, formatApproachDistance } from "./maneuver-labels.js";
 import { createFollowCamera, type CameraOptions } from "./camera.js";
 import { showSessionNotice, removeSessionNotice } from "./session-notice.js";
@@ -84,9 +85,55 @@ export interface ViewSource {
     continueToNextLeg(): void;
 }
 
+/** What a session follows. */
+type GuidedLine = "route" | "circuit";
+
 /** The map surface this needs — `getContainer`, as `editor` and `measure` already use it. */
 interface ContainerCapableMap {
     getContainer(): HTMLElement;
+}
+
+/**
+ * Where the top of the map faces, asked of the map adapter.
+ *
+ * @returns Degrees clockwise from north; `0` when no map answers.
+ */
+function mapBearing(): number {
+    const map = getGeoLeaf()?.Core?.getMap?.() as { getBearing?(): number } | undefined;
+    return map?.getBearing?.() ?? 0;
+}
+
+/**
+ * The notice's texts, in the language of the interface.
+ *
+ * @param kind What is followed: on a trail, the highway code says nothing useful.
+ * @returns What {@link showSessionNotice} writes.
+ */
+function noticeLabels(kind: GuidedLine): Parameters<typeof showSessionNotice>[0] {
+    return {
+        road: tLabel(`navigation.notice.${kind === "circuit" ? "path" : "road"}`, ""),
+        background: tLabel("navigation.notice.background", ""),
+        dismiss: tLabel("navigation.notice.dismiss", ""),
+    };
+}
+
+/**
+ * The session controls' texts, in the language of the interface.
+ *
+ * @returns What {@link createSessionControls} writes.
+ */
+function controlLabels(): Parameters<typeof createSessionControls>[0] {
+    return {
+        stop: tLabel("navigation.session.stop", ""),
+        finish: tLabel("navigation.session.finish", ""),
+        continue: tLabel("navigation.session.continue", ""),
+        arrived: tLabel("navigation.session.arrived", ""),
+        stopReached: tLabel("navigation.session.stopReached", ""),
+        reroute: (reason) => tLabel(`navigation.reroute.${reason}`, ""),
+        position: (reason) => tLabel(`navigation.position.${reason}`, ""),
+        waiting: tLabel("navigation.position.waiting", ""),
+        voice: tLabel("navigation.session.voice", ""),
+    };
 }
 
 /**
@@ -97,6 +144,7 @@ interface ContainerCapableMap {
  *               configuration is resolved once, in `session.ts`, so two readings cannot differ.
  * @param voice Starting state and distance for spoken announcements, resolved the same way.
  * @param onStop Ends the session: what the driver's stop button calls.
+ * @param kind What is followed — a computed route, or a circuit of the map.
  * @returns The attached view. Detaching is safe to call more than once, and safe to call when
  *          nothing attached: a session must be able to end even if the map went away first.
  */
@@ -104,7 +152,8 @@ export function attachSessionView(
     source: ViewSource,
     camera: CameraOptions,
     voice: AnnouncerOptions,
-    onStop: () => void
+    onStop: () => void,
+    kind: GuidedLine = "route"
 ): SessionView {
     const banner = createManeuverBanner({
         maneuver: (maneuver, modifier) => maneuverLabel(maneuver, modifier),
@@ -116,6 +165,7 @@ export function attachSessionView(
             ),
     });
 
+    const circuitBanner = createCircuitBanner();
     const anchor = mountAnchor(banner);
     const followCamera = createFollowCamera(camera);
     const arrow: PositionArrow = createPositionArrow();
@@ -124,33 +174,21 @@ export function attachSessionView(
     // from the same two label helpers. Putting it beside the state module would have meant a
     // second subscription to `onView` for data the view already holds.
     const announcer: Announcer = createAnnouncer(voice);
-    const controls: SessionControls = createSessionControls(
-        {
-            stop: tLabel("navigation.session.stop", ""),
-            finish: tLabel("navigation.session.finish", ""),
-            continue: tLabel("navigation.session.continue", ""),
-            arrived: tLabel("navigation.session.arrived", ""),
-            stopReached: tLabel("navigation.session.stopReached", ""),
-            reroute: (reason) => tLabel(`navigation.reroute.${reason}`, ""),
-            position: (reason) => tLabel(`navigation.position.${reason}`, ""),
-            voice: tLabel("navigation.session.voice", ""),
-        },
-        {
-            onStop,
-            ...(announcer.available && {
-                voice: {
-                    enabled: announcer.enabled,
-                    set: (on: boolean) => announcer.setEnabled(on),
-                },
-            }),
-            onContinue: () => {
-                source.continueToNextLeg();
-                // ⚠️ Redrawn here: the samples follow the fixes, and a vehicle at a standstill
-                // sends none, so the button would stay under the finger that pressed it.
-                controls.update("navigating", undefined);
+    const controls: SessionControls = createSessionControls(controlLabels(), {
+        onStop,
+        ...(announcer.available && {
+            voice: {
+                enabled: announcer.enabled,
+                set: (on: boolean) => announcer.setEnabled(on),
             },
-        }
-    );
+        }),
+        onContinue: () => {
+            source.continueToNextLeg();
+            // ⚠️ Redrawn here: the samples follow the fixes, and a vehicle at a standstill
+            // sends none, so the button would stay under the finger that pressed it.
+            controls.update("navigating", undefined);
+        },
+    });
 
     // ⚠️ Placed beside the banner, in the container `mountAnchor` found: with no map there is
     // nowhere to put them, and a host driving guidance headless has `stop()` for itself.
@@ -169,20 +207,26 @@ export function attachSessionView(
     // 🛑 Shown here rather than gated in front of `start()`: the position watch opens with the
     // session, so an acknowledgement that held it back would cost the first fix — the one that
     // places the driver on the route. The engine runs behind the notice.
-    showSessionNotice({
-        road: tLabel("navigation.notice.road", ""),
-        background: tLabel("navigation.notice.background", ""),
-        dismiss: tLabel("navigation.notice.dismiss", ""),
-    });
+    showSessionNotice(noticeLabels(kind));
 
     const unsubscribe = source.onView((view: GuidanceView) => {
         const step = namedStep(view);
         banner.update({ step, distanceMetres: view.distanceToManeuver });
+        // Placed by the first sample that needs it: a computed route never has a second banner.
+        if (view.circuit && !circuitBanner.element.isConnected) {
+            anchor?.append(circuitBanner.element);
+        }
+        // Once arrived, the status line says it: a distance left of zero would add nothing.
+        circuitBanner.update(
+            view.state === "arrived" ? null : (view.circuit ?? null),
+            // Where the camera is about to face; without a heading it does not turn.
+            view.heading ?? mapBearing()
+        );
         controls.update(view.state, view.rerouteFailure);
         followCamera.follow(view.position, view.heading, view.elapsedSeconds);
-        // ⚠️ The arrow is fed the PROJECTED position, the same one the camera centres on. Using
-        // the raw fix instead would make the driver's marker drift off the line the map is
-        // holding under it — two truths about one position, a metre apart, both on screen.
+        // ⚠️ The arrow is fed the same position the camera centres on — the PROJECTED one, except
+        // off a circuit. Using the raw fix on the line would make the driver's marker drift off the
+        // line the map is holding under it — two truths about one position, a metre apart.
         arrow.update(view.position, view.heading);
         announcer.update(step, view.distanceToManeuver);
     });
@@ -220,6 +264,7 @@ export function attachSessionView(
             unsubscribe();
             unsubscribeFailure();
             banner.destroy();
+            circuitBanner.destroy();
             controls.destroy();
             arrow.destroy();
             // ⚠️ Before anything else that could take time: a session ending while a sentence is

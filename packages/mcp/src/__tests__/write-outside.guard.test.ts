@@ -98,6 +98,8 @@ const CASES: ReadonlyArray<[string, Record<string, unknown>, string[][]]> = [
         [["profile"], ["layer"]],
     ],
     ["set_view", { profile: "kourou" }, [["profile"]]],
+    ["set_itinerary", { profile: "kourou" }, [["profile"]]],
+    ["set_circuits", { profile: "kourou", layer: "a", title: "name" }, [["profile"], ["layer"]]],
     ["remove_layer", { profile: "kourou", layer: "a" }, [["profile"], ["layer"]]],
     ["export_profile", { profile: "kourou" }, [["profile"]]],
     [

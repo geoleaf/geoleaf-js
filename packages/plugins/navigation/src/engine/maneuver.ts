@@ -53,7 +53,7 @@ const NOTHING_AHEAD: ManeuverAhead = { stepIndex: 0, step: null, distanceToManeu
 /**
  * The manoeuvre ahead on this leg.
  *
- * @param leg         The leg being travelled.
+ * @param leg         The leg being travelled, `undefined` on a route that has none.
  * @param travelledM  Distance already travelled along the leg, in METRES, measured against the
  *                    line — `ProgressSample.legDistanceTravelled`.
  * @param legLengthM  Length of the leg by the SAME measure, in METRES. Pass
@@ -63,8 +63,12 @@ const NOTHING_AHEAD: ManeuverAhead = { stepIndex: 0, step: null, distanceToManeu
  *          manoeuvre rather than throwing: a banner with nothing to say is a banner that hides,
  *          and a guidance session must not end because a provider returned a stepless leg.
  */
-export function nextManeuver(leg: RouteLeg, travelledM: number, legLengthM: number): ManeuverAhead {
-    const steps = leg.steps;
+export function nextManeuver(
+    leg: RouteLeg | undefined,
+    travelledM: number,
+    legLengthM: number
+): ManeuverAhead {
+    const steps = leg?.steps ?? [];
     if (steps.length === 0) return NOTHING_AHEAD;
 
     const declared = steps.reduce((acc, s) => acc + s.distance, 0);

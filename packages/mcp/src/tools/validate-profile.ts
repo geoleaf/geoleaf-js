@@ -27,6 +27,7 @@ import { MAX_PATH, boundedText, safeText } from "../net/sniff.js";
 import { RootError, rootRefusal } from "../profile-root.js";
 import { MAX_FINDINGS, validationJson } from "../profile/findings.js";
 import { compileDeps, layerConfig, openProfile } from "../profile/open-profile.js";
+import { isFilledAtRunTime } from "../profile/run-time-layer.js";
 import { defineTool, ok, type Outcome, type ToolJson } from "../tool.js";
 
 /**
@@ -51,7 +52,8 @@ export const profileIdSchema = identifierSchema.describe(
 );
 
 /**
- * One warning per layer without both `data.licence` and `data.attribution`. The map
+ * One warning per layer without both `data.licence` and `data.attribution` — the empty layer a
+ * computed route is drawn in aside: it has no data to credit. The map
  * can show a profile without them, so it is not an error; but the export refuses such a layer,
  * and the data's licence asks for its credit.
  *
@@ -60,6 +62,7 @@ export const profileIdSchema = identifierSchema.describe(
  */
 function creditWarnings(draft: ProfileDraft): ToolJson[] {
     return layerIds(draft).flatMap((id): ToolJson[] => {
+        if (isFilledAtRunTime(draft, id)) return [];
         if (creditOf(layerConfig(draft, id)["data"]) !== null) return [];
         // The id is read from the profile on disk: a field of its own, never in the sentence.
         return [

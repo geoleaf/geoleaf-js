@@ -4,14 +4,26 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: de368487d
-date: 19 décembre 2026
+verifie_contre: 89103ff66
+date: 20 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, routing 1.2.0).** `f7cc3010f` : « Y aller » vise le départ de la ligne recousue et le nomme, les phrases de refus viennent d'une règle, plus d'une table. `89103ff66` : le bouton départage deux circuits superposés, une seule fabrique de bouton. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (revue, routing 1.2.0).** `bee811ca0` : un trajet trop long ou hors de la zone du service rend `out-of-reach`, jamais un trait droit.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre — routing 1.2.0.** `4b857246f` : la recherche et la couture d'un circuit viennent de `@geoleaf/host-runtime` (§Les deux boutons d'un circuit) ; destination et tracé inchangés. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, routing 1.2.0).** `ef5f95d5a` réunit les boutons d'un circuit et la place de la mention (`de368487d`, publiée en 1.1.6). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — routing 1.2.0 : `9d819f465`, les deux boutons d'un circuit (§Les deux boutons d'un circuit) ; `eef8947d3`, l'accès au guidage sorti d'`itinerary.ts` vers `guidance.ts`. Le reste n'a pas été re-mesuré.
+
+> ⚠️ **Ce que l'estampille du 18/12/2026 couvre** — routing 1.2.0 : le mode `hike` et le sélecteur de mode (§Configuration), le trait droit là où le moteur s'arrête et le `NoRoute` d'OSRM (§Ce que le moteur répond quand il n'y a pas d'itinéraire), les requêtes tronçon par tronçon (§Le quota), le style conseillé (§Publication). Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — routing 1.1.6. `de368487d` : la mention de l'itinéraire se range dans le coin bas-droit du moteur, sous le crédit du fond (§Attribution, « Deux mentions, un seul coin »). Relu et inchangé : le reste.
 
@@ -120,6 +132,7 @@ gardes est consignée et assumée : la modifier changerait la sémantique de `re
 | `registerProvider(id, factory)`                                      | `(string, RouteProviderFactory): void` | ✅ livré     |
 | `listProviders()`                                                    | `(): string[]`                         | ✅ livré     |
 | `getProvider()`                                                      | `(): ProviderIdentity \| null`         | ✅ livré     |
+| `actionId()` · `circuitActionId()`                                   | `(): string`                           | ✅ livré     |
 | `addWaypoint` / `removeWaypoint` / `moveWaypoint` / `clearWaypoints` | composition                            | ✅ livré     |
 | `isRoutable(waypoints)` · `maxWaypoints()`                           | `(): boolean` · `(): number`           | ✅ livré     |
 | `legSummaries(route)`                                                | `(): LegSummary[]`                     | ✅ livré     |
@@ -188,17 +201,18 @@ différences :
 `IRouteProvider.route()` rend un **`RouteOutcome`**, pas un `RouteResult | null`.
 
 ⚠️ **C'est un changement de contrat assumé, daté du 21/08/2026.** Le sprint qui l'a écrit n'avait
-pas encore rencontré l'exigence qu'un échec soit _actionnable_ ; `null` rendait indiscernables cinq
-causes qui appellent cinq phrases différentes :
+pas encore rencontré l'exigence qu'un échec soit _actionnable_ ; `null` rendait indiscernables des
+causes qui appellent des phrases différentes :
 
-| Raison      | Ce que c'est                                    | Ce que l'utilisateur peut faire                |
-| ----------- | ----------------------------------------------- | ---------------------------------------------- |
-| `timeout`   | le moteur a eu son temps et n'a pas répondu     | réessayer tel quel peut marcher                |
-| `network`   | la requête n'a pas atteint le moteur            | vérifier la connexion                          |
-| `http`      | le moteur a répondu et refusé (429 quota, 400…) | rien — mais le message ne doit pas le suggérer |
-| `malformed` | réponse illisible par l'adaptateur              | rien — c'est un défaut d'un des deux côtés     |
-| `no-route`  | **réponse ordinaire** : il n'y a pas de route   | changer de points                              |
-| `refused`   | configuration refusée avant tout envoi          | rien — c'est la configuration à corriger       |
+| Raison         | Ce que c'est                                    | Ce que l'utilisateur peut faire                |
+| -------------- | ----------------------------------------------- | ---------------------------------------------- |
+| `timeout`      | le moteur a eu son temps et n'a pas répondu     | réessayer tel quel peut marcher                |
+| `network`      | la requête n'a pas atteint le moteur            | vérifier la connexion                          |
+| `http`         | le moteur a répondu et refusé (429 quota, 400…) | rien — mais le message ne doit pas le suggérer |
+| `malformed`    | réponse illisible par l'adaptateur              | rien — c'est un défaut d'un des deux côtés     |
+| `no-route`     | **réponse ordinaire** : il n'y a pas de route   | changer de points                              |
+| `out-of-reach` | trajet trop long, ou hors de la zone du moteur  | raccourcir, ou ajouter une étape               |
+| `refused`      | configuration refusée avant tout envoi          | rien — c'est la configuration à corriger       |
 
 🛑 **`no-route` est le cas qui rend le regroupement inacceptable.** Deux points sur des îles
 différentes n'ont pas d'itinéraire, et le rendre par « une erreur est survenue » est un mensonge
@@ -222,17 +236,30 @@ est correct contre un fournisseur et blanc contre l'autre.
 
 Le plugin lit **`modules.routing`**, et cette branche est la seule (INV-CONFIG).
 
-| Clé            | Type                 | Défaut            | Rôle                                                                                                                                                     |
-| -------------- | -------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`      | `boolean`            | `true`            | `false` : ni créneau ni volet (`isAvailable()`, `offered.ts`), et pas de « Démarrer le guidage » ; un profil sans la couche `layerId` est traité de même |
-| `showButton`   | `boolean`            | `false`           | affiche le point d'entrée dans la barre                                                                                                                  |
-| `provider`     | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre                                                                                                             |
-| `endpoint`     | `string`             | `""`              | base URL du moteur ; vide = défaut du fournisseur                                                                                                        |
-| `timeoutMs`    | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                  |
-| `maxWaypoints` | `number`             | `10`              | plafond d'étapes ; au-delà, l'ajout est **refusé** (raison `cap-reached`, limite portée par `limit`)                                                     |
-| `profile`      | `string`             | `"car"`           | mode de déplacement — `car`, `foot` ou `bike`. Un jeton inconnu **retombe** sur `car`, il n'est jamais transmis au moteur                                |
-| `layerId`      | `string`             | `"routing-route"` | couche du profil où la géométrie est publiée                                                                                                             |
-| `labelField`   | `string \| string[]` | `"name"`          | propriété(s) du POI portant son libellé — **aussi nommée(s) dans `payloadFields`** ; la première présente et non vide gagne                              |
+| Clé                   | Type                 | Défaut            | Rôle                                                                                                                                                             |
+| --------------------- | -------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`             | `boolean`            | `true`            | `false` : ni créneau ni volet (`isAvailable()`, `offered.ts`), et pas de « Démarrer le guidage » ; un profil sans la couche `layerId` est traité de même         |
+| `showButton`          | `boolean`            | `false`           | affiche le point d'entrée dans la barre                                                                                                                          |
+| `provider`            | `string`             | `"valhalla"`      | moteur à interroger, résolu dans le registre                                                                                                                     |
+| `endpoint`            | `string`             | `""`              | base URL du moteur ; vide = défaut du fournisseur                                                                                                                |
+| `timeoutMs`           | `number`             | `10000`           | délai accordé au moteur avant **abandon** de la requête                                                                                                          |
+| `maxWaypoints`        | `number`             | `10`              | plafond d'étapes ; au-delà, l'ajout est **refusé** (raison `cap-reached`, limite portée par `limit`)                                                             |
+| `profile`             | `string`             | `"car"`           | mode de déplacement — `car`, `foot`, `bike` ou `hike`. Un jeton inconnu **retombe** sur `car`, il n'est jamais transmis au moteur                                |
+| `modes`               | `string[]`           | `[]`              | modes proposés dans le volet, dans cet ordre ; sous deux, aucun sélecteur. Jeton inconnu et doublon écartés ; si `profile` n'y figure pas, le premier est choisi |
+| `maxHikingDifficulty` | `number`             | `3`               | sentier le plus difficile accepté en `hike`, entier de 0 à 6 (échelle SAC) ; hors plage, retombe sur 3                                                           |
+| `layerId`             | `string`             | `"routing-route"` | couche du profil où la géométrie est publiée                                                                                                                     |
+| `labelField`          | `string \| string[]` | `"name"`          | propriété(s) du POI portant son libellé — **aussi nommée(s) dans `payloadFields`** ; la première présente et non vide gagne                                      |
+
+**Le mode `hike` (1.2.0)** demande à Valhalla son mode piéton avec
+`costing_options.pedestrian.max_hiking_difficulty`. Le défaut du moteur vaut 1 et évite les sentiers
+de montagne : sur La Flégère → Lac Blanc (`fixtures/valhalla-hike-t*.json`), un long détour par les
+pistes au lieu du sentier. OSRM ne gradue pas ses chemins : `hike` y est son profil piéton. Les
+requêtes des trois autres modes sont inchangées.
+
+**Le sélecteur de mode (1.2.0)** — `src/ui/mode-picker.ts`, des boutons radio natifs. Il n'existe que
+si `modes` en propose au moins deux ; sinon le contrôleur ne fournit pas `modes` au volet, et une
+carte existante ne change pas. Changer de mode efface le tracé et garde les étapes. Un guidage en
+cours garde le mode de l'itinéraire qu'il suit.
 
 ⚠️ **Le délai est tenu par un `AbortController`, pas par une promesse en course.** Une course
 laisse la requête vivre : un moteur lent garde une connexion et une place de quota pour une
@@ -550,14 +577,44 @@ liste vidée : le message parlait d'une composition qui n'existait plus.
 
 🛑 **Valhalla le dit par une erreur HTTP 400, pas par un `status` dans une réussite.** Mesuré sur une
 instance locale : code 171 pour un point trop loin de toute route, 154 au-delà de la distance
-maximale. Lus comme un simple échec HTTP, ces cas arrivaient à l'utilisateur sous la phrase d'une
+que le moteur accepte. Lus comme un simple échec HTTP, ces cas arrivaient à l'utilisateur sous la phrase d'une
 clé refusée. `fetchRouteJson` accepte donc un `classify` qui lit le corps de l'erreur, et
-`providers/valhalla.ts` y nomme ces codes `no-route`.
+`providers/valhalla.ts` y nomme ces réponses : `no-route` pour 170, 171 et 442.
+
+🛑 **154 et 155 (hors de la zone couverte) sont `out-of-reach`, pas `no-route` (1.2.0).** Le moteur
+refuse de chercher : il ne dit rien des chemins. Confondus avec une absence de chemin, ils faisaient
+tracer d'un trait droit un trajet simplement trop long, avec « aucun chemin trouvé ». Un trajet à
+plusieurs étapes est tout de même redemandé tronçon par tronçon, chacun étant plus court.
+
+🛑 **OSRM aussi : `NoRoute` et `NoSegment` arrivent en HTTP 400 (1.2.0).** L'adaptateur les attendait
+dans une réussite, et l'utilisateur lisait « le service a refusé la requête »
+(`fixtures/osrm-no-route.json`).
 
 ⚠️ **Une réussite ne dit pas où la route s'arrête.** Le moteur rattache chaque étape à la route la
-plus proche, à n'importe quelle distance, et rend les coordonnées qu'on lui a données. Seule la
-géométrie le montre : `stop-gap.ts` compare les étapes à la ligne, et au-delà du seuil le panneau
-l'écrit à la place du total. Le tracé reste affiché, il peut être ce que l'utilisateur voulait.
+plus proche, à n'importe quelle distance. Seule la géométrie le montre.
+
+### Le trait droit — dans tous les modes (1.2.0)
+
+Le moteur va aussi loin qu'il peut, et le plugin relie le reste tout droit, comme le font les cartes
+grand public. Le module est `src/compute-route.ts`, hors des adaptateurs : il vaut aussi pour un
+moteur qu'un intégrateur enregistre.
+
+| Cas                                                               | Ce qui est tracé                                                | Ce que dit le volet                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
+| étape à plus de 50 m du réseau                                    | du dernier point calculé à l'étape (`closeGaps`, `stop-gap.ts`) | total, puis `routing.straight.gap` |
+| deux étapes sans chemin                                           | d'une étape à l'autre                                           | total, puis `routing.straight.leg` |
+| panne (délai, réseau, refus, quota, forme), trajet hors de portée | rien                                                            | la panne, nommée comme avant       |
+
+- **Distance** : le trait compte, à vol d'oiseau. **Durée** : jamais ; un tronçon droit affiche « en
+  ligne droite » et non « 0 min ».
+- 🛑 **L'écart allonge aussi la première ou la dernière manœuvre du tronçon.** Le guidage remet les
+  manœuvres à l'échelle du tronçon : un écart ajouté au tronçon seul décalerait toutes les annonces.
+- Une étape intermédiaire s'attache au sommet proche de sa distance cumulée, pas au plus proche de
+  tous : une boucle passe deux fois au même endroit.
+- 🛑 **Un recalcul pendant le guidage ferme les écarts mais ne tire jamais un tronçon entier.** Un
+  `no-route` y remplacerait l'itinéraire suivi par une ligne vers l'arrivée.
+- `RouteResult.directSections` porte les traits, en indices de la géométrie décodée. Absent quand il
+  n'y en a pas : un fournisseur tiers reste valide.
 
 🛑 **Une réponse de forme fausse n'est pas « aucun itinéraire » (1.1.1).** Tout corps que la
 normalisation ne savait pas lire tombait sur `no-route`, et l'utilisateur déplaçait ses points pour
@@ -597,7 +654,8 @@ OSRM n'ont pas été rejouées : aucune instance OSRM locale n'existe.
 
 📌 **Le chemin de saisie déclaratif est VIVANT, et un grep naïf le manque.**
 `profiles/tourism/layers/aires_protegees_nationales_sib/aires_protegees_nationales_sib_config.json`
-déclare `"widget": "action"` avec `"actionId": "routing.destination"` (mesuré le 26/08/2026).
+déclare `"widget": "action"` avec `"actionId": "routing.destination"` (mesuré le 26/08/2026). La couche
+`parcours` déclare les deux actions d'un circuit (19/12/2026).
 ⚠️ La recherche qui aurait dû le trouver cherchait `"type": "action"` : la clé du schéma est
 **`widget`**. Un inventaire de ce chemin qui grepperait `type` conclurait qu'il n'est pas utilisé.
 
@@ -653,10 +711,17 @@ est très exactement la dette que la capacité `route` a dissoute**, et la refai
 plugin la remettrait là où elle est plus difficile à voir.
 
 **Style conseillé pour la couche** (décidé le 02/12/2026, appliqué au profil de démonstration) : un
-trait bleu `#1a73e8`, épaisseur 6 à 7, sur un liseré `#0b57d0`, opacité pleine — ce qu'un conducteur
+trait bleu `#1a73e8`, épaisseur 6 à 7, opacité pleine — ce qu'un conducteur
 reconnaît comme « mon itinéraire » sur tout fond de carte. Le style reste celui du profil : le
 plugin ne le pose pas. Le trait violet fin de 4 px d'avant se perdait sous la pastille de position
 et sur un fond sombre.
+
+**Les traits droits se peignent en tirets par une règle de style** sur `properties.direct` (exemple
+dans le README du paquet). Sans section droite, une seule ligne, comme avant ; sinon une ligne par
+section, `role: "route"` partout et `direct: true` sur les droites. Les autres portent `direct: false` :
+le cœur avertit d'une règle dont aucune entité chargée ne porte le champ. ⚠️ Le liseré
+(`casing`) conseillé jusqu'à la 1.1.5 se retire : il ne suit pas les règles de style et resterait
+plein sous les tirets. Un profil sans la règle montre un trait plein.
 
 **Une seule couche, les rôles sur les features** — `route`, `origin`, `via` (portant son index),
 `destination`. Une sous-couche par rôle doublerait les sources MapLibre par itinéraire, ce qui est
@@ -759,6 +824,44 @@ configuration réelle.** Il part dans le tarball npm, il est immuable une fois p
 surfaces internes. Mesuré le 22/08/2026 : il documentait **2 clés sur 8**. La table y est
 désormais complète ; c'est une relecture qui l'a corrigée, pas un instrument, et rien n'empêche la
 divergence de revenir.
+
+---
+
+## Les deux boutons d'un circuit (1.2.0)
+
+Un circuit est une ligne d'une couche de données. Deux widgets `action` du profil le servent, tous
+deux écoutés par `src/entry-point.ts` :
+
+| `actionId`            | Effet                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `routing.destination` | ouvre le panneau ; sur une ligne, la destination est son **départ**, celui où le guidage commence, nommé « Départ de … » |
+| `routing.circuit`     | guide le long de la ligne, sans moteur ni requête (`circuitActionId()`)                                                  |
+
+**Retrouver la ligne** (`findLine` de `@geoleaf/host-runtime`, partagé avec `elevation-profile`). Le clic porte une couche, un identifiant et un
+point, jamais la géométrie. Avec identifiant : `Layers.getFeatureById`. Sans (`featureId` à `null`,
+cas de `parcours`) : la ligne de la couche la plus proche du clic, **parmi celles qui portent les
+propriétés envoyées par le bouton** (`payloadFields`) ; deux circuits qui partagent un sentier sont tous les
+deux sous le doigt, et le premier de la donnée n'est pas celui de la fiche. ⚠️ Une couche qui mêle lignes et
+points sans identifiant est refusée : deviner mènerait au départ d'une autre entité.
+
+**En faire un itinéraire** (`src/circuit-route.ts`). Un tronçon, aucune étape, durée nulle. Les
+altitudes de la donnée sont laissées. Les parties d'une ligne multiple sont cousues (`sewLine`), remises bout à bout et retournées au besoin, jusqu'à 50 m
+d'écart ; un trou plus grand ou un embranchement fait refuser le circuit : le guidage traverserait ce que personne n'a
+tracé, ou passerait deux fois au même endroit.
+
+Leurs textes sont portés par le greffon, en six langues : `"labelKey": "routing.action.destination"`
+(« Y aller ») et `"labelKey": "routing.action.circuit"` (« Commencer »). Un core antérieur à la 3.31.0
+affiche `label`.
+
+🛑 **`requiresPlugin` vaut `"routing"` sur les deux, jamais `"navigation"`.** Le core teste
+`isLoaded`, et un greffon paresseux ne l'est pas : le bouton serait toujours caché. D'où le refus dit
+au clic, en notification (`routing.circuit.notFound`, `inPieces`, `noGuidance`), quand le guidage est
+injoignable. La disponibilité et le chargement vivent dans `src/guidance.ts`, partagé avec le panneau.
+
+⚠️ **Limites.** Le sens est celui de la donnée. Une couche en tuiles vectorielles n'a pas d'entités en
+mémoire : « Y aller » retombe sur le point cliqué, dit une fois en console, et le circuit est refusé.
+
+Gardes : `src/__tests__/circuit.test.ts`, `entry-point.test.ts`, `e2e/143-circuit-guidance.spec.js`.
 
 ---
 
@@ -979,11 +1082,19 @@ Ce qui dépense réellement du quota, sur la même mesure :
 
 | Pièce                     | Ce qu'elle couvre                                                 |
 | ------------------------- | ----------------------------------------------------------------- |
-| Garde de ré-entrance      | les appuis qui arrivent pendant qu'une réponse se fait attendre   |
+| Garde de ré-entrance      | les appuis répétés sur le MÊME itinéraire pendant l'attente       |
 | `route-cache.ts`          | la demande identique, quel que soit le temps écoulé               |
 | `__tests__/quota.test.ts` | **le compteur** — sans lui, les deux au-dessus sont invérifiables |
 
-⚠️ **Un drapeau et non un anti-rebond temporisé.** Une temporisation RETARDERAIT un appui explicite,
+**Un refus « pas d'itinéraire » à plus de deux étapes coûte une requête de plus par tronçon (1.2.0).**
+Le moteur refuse la demande entière sans dire quel tronçon manque. Les tronçons partent l'un après
+l'autre, jamais ensemble, et passent par le cache. À deux étapes, aucune requête de plus.
+
+⚠️ **La garde porte sur l'époque de l'itinéraire, pas sur « occupé » (1.2.0)** : une liste modifiée
+pendant l'attente est un autre itinéraire, dont le calcul doit partir. La réponse en retard est
+écartée.
+
+⚠️ **Une garde et non un anti-rebond temporisé.** Une temporisation RETARDERAIT un appui explicite,
 qui est le geste qu'un utilisateur est en droit de voir répondre tout de suite. La garde ne refuse
 que ce qui arrive pendant que la première réponse se fabrique — et elle est relâchée dans un
 `finally`, parce qu'une garde coincée transforme une panne passagère en panneau définitivement
@@ -991,7 +1102,7 @@ inutilisable.
 
 ### Ce que la clé de cache porte, et pourquoi chaque terme y est
 
-**Le mode et la langue.** Le narratif vient du moteur, dans la langue qu'on lui a demandée : une clé
+**Le mode, la difficulté des sentiers et la langue.** Le narratif vient du moteur, dans la langue qu'on lui a demandée : une clé
 sans la langue servirait à un conducteur français les instructions anglaises calculées une minute
 plus tôt — le même tracé, la mauvaise voix, et rien à l'écran pour l'expliquer.
 

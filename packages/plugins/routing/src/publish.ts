@@ -10,7 +10,7 @@
 import type { Feature } from "geojson";
 import { showRouteAttribution, removeRouteAttribution } from "./ui/attribution.js";
 import { showStepLabels, hideStepLabels } from "./labels-seam.js";
-import type { RouteResult } from "./model.js";
+import type { DirectSection, RouteResult } from "./model.js";
 import { decodePolyline } from "./polyline.js";
 import { roleAt } from "./composition.js";
 import { getPluginConfig } from "./config.js";
@@ -85,6 +85,30 @@ function layerStore(): LayerStore | null {
 }
 
 /**
+ * Cuts a line into what the engine computed and what was drawn straight.
+ *
+ * @param count Number of vertices of the line.
+ * @param sections The straight sections, in travel order.
+ * @returns The parts, in travel order, each sharing its end vertex with the next one's start.
+ *          One part covering the line when nothing was drawn straight; none for a line of fewer
+ *          than two vertices.
+ */
+function lineParts(
+    count: number,
+    sections: readonly DirectSection[]
+): { from: number; to: number; direct: boolean }[] {
+    const parts: { from: number; to: number; direct: boolean }[] = [];
+    let at = 0;
+    for (const { from, to } of sections) {
+        if (from > at) parts.push({ from: at, to: from, direct: false });
+        parts.push({ from, to, direct: true });
+        at = to;
+    }
+    if (count - 1 > at) parts.push({ from: at, to: count - 1, direct: false });
+    return parts;
+}
+
+/**
  * Builds the GeoJSON a route renders as.
  *
  * Exported for its own sake: the features are worth testing without a host, and a caller that
@@ -92,27 +116,34 @@ function layerStore(): LayerStore | null {
  * not have to publish it to get it.
  *
  * @param route A computed route.
- * @returns The line, then one point per waypoint, in travel order.
+ * @returns The line — cut in as many features as it has straight sections and computed ones, the
+ *          straight ones carrying `direct: true` — then one point per waypoint, in travel order.
  */
 export function routeFeatures(route: RouteResult): Feature[] {
     const coordinates = decodePolyline(route.geometry, 5);
     const features: Feature[] = [];
 
-    // The line first: a renderer that paints in source order draws the markers ON the line
+    // The lines first: a renderer that paints in source order draws the markers ON the line
     // rather than under it, which is the order a reader expects.
-    if (coordinates.length >= 2) {
+    lineParts(coordinates.length, route.directSections ?? []).forEach((part, i) => {
         features.push({
             type: "Feature",
-            id: "route",
-            geometry: { type: "LineString", coordinates },
+            id: i === 0 ? "route" : `route-${i}`,
+            geometry: {
+                type: "LineString",
+                coordinates: coordinates.slice(part.from, part.to + 1),
+            },
             properties: {
                 role: "route",
                 provider: route.provider,
                 distance: route.distance,
                 duration: route.duration,
+                // Written on every part: the core warns about a style rule whose field no loaded
+                // feature carries, which would be every ordinary route.
+                direct: part.direct,
             },
         });
-    }
+    });
 
     route.waypoints.forEach((wp, i) => {
         const role = roleAt(i, route.waypoints.length);

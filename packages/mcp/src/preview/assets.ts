@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 /** The plugins the preview serves, by module id — each `@geoleaf-plugins/<id>`. */
 export const SERVED_PLUGINS: readonly string[] = [
     "editor",
+    "elevation-profile",
     "flatgeobuf",
     "geocoding",
     "isochrone",

@@ -126,6 +126,26 @@ const inputSchema = z.object({
 
 type StyleArg = z.infer<typeof modeSchema>;
 
+/** A field of the layer's embedded data, as the summary tells it; `null` when it says nothing. */
+function summaryOf(draft: ProfileDraft, layer: string, name: string) {
+    for (const asset of layerAssets(draft, layer)) {
+        const found = readSummary(asset.summary)?.fields.find((f) => f.name === name);
+        if (found !== undefined) return found;
+    }
+    return null;
+}
+
+/**
+ * The values of the data the client gave no colour to: the map draws them in the layer's default
+ * one, which nobody asked for, and the legend does not name.
+ */
+function uncoloured(draft: ProfileDraft, layer: string, style: StyleArg): JsonObject {
+    if (style.mode !== "categorized" || style.values === undefined) return {};
+    const given = new Set<unknown>(style.values);
+    const left = (summaryOf(draft, layer, style.field)?.values ?? []).filter((v) => !given.has(v));
+    return left.length > 0 ? { uncoloured: left } : {};
+}
+
 /** The categories of a field, from the client or from the embedded data's summary. */
 function categoriesOf(
     draft: ProfileDraft,
@@ -135,11 +155,7 @@ function categoriesOf(
 ) {
     if (values !== undefined)
         return { name, values, distinct: values.length, distinctCapped: false };
-    for (const asset of layerAssets(draft, layer)) {
-        const found = readSummary(asset.summary)?.fields.find((f) => f.name === name);
-        if (found !== undefined) return found;
-    }
-    return null;
+    return summaryOf(draft, layer, name);
 }
 
 /** The categorized rules with the client's colours, one per rule, in order. */
@@ -194,7 +210,8 @@ function commandsFor(
  *
  * @param ctx - The tool context: the root and the preview.
  * @param args - The arguments, as the schema checked them.
- * @returns The files written and, when the preview shows the profile, what the page did; a refusal
+ * @returns What was written, the values of the data left without a colour and, when the preview
+ *   shows the profile, what the page did; a refusal
  *   naming its cause, and then nothing is written.
  */
 export async function setStyle(
@@ -239,6 +256,7 @@ export async function setStyle(
             layer: args.layer,
             mode: args.style.mode,
             warnings: saved.warnings,
+            ...uncoloured(opened.draft, args.layer, args.style),
             ...(preview !== undefined ? { preview } : {}),
         });
     } catch (err) {
@@ -252,7 +270,7 @@ export const setStyleTool = defineTool({
     name: "set_style",
     title: "Style a layer",
     description:
-        "Writes the default style of a layer: simple (one fill and stroke), categorized (a colour per value of a field, yours or a palette), graduated (classes of a numeric field, for a rate), or proportional (circles sized by a count, one per feature, a polygon's inside it). Read the cartographic rules resource to choose. visible sets whether the layer shows when the map opens. Validated before anything is written.",
+        "Writes the default style of a layer: simple (one fill and stroke), categorized (a colour per value of a field, yours or a palette; uncoloured in the answer lists the values you left out), graduated (classes of a numeric field, for a rate), or proportional (circles sized by a count, one per feature, a polygon's inside it). Read the cartographic rules resource to choose. visible sets whether the layer shows when the map opens. Validated before anything is written.",
     input: inputSchema,
     readOnly: false,
     openWorld: false,

@@ -125,11 +125,20 @@ describe("🛑 Valhalla dit « pas d'itinéraire » par une erreur HTTP", () => 
 
     it.each([
         [171, "No suitable edges near location"],
-        [154, "Path distance exceeds the max distance limit: 5000000 meters"],
-    ])("le code %i, mesuré sur le moteur, est `no-route`", async (code, error) => {
+        [442, "No path could be found for input"],
+    ])("le code %i est `no-route`", async (code, error) => {
         refusing(400, { error_code: code, error, status_code: 400 });
         const res = await createValhallaProvider("https://moteur.example").route(REQUEST);
         expect(res).toEqual({ ok: false, reason: "no-route" });
+    });
+
+    it.each([
+        [154, "Path distance exceeds the max distance limit: 5000000 meters"],
+        [155, "Outside the valid leg service area"],
+    ])("🛑 le code %i ne dit rien des chemins : `out-of-reach`", async (code, error) => {
+        refusing(400, { error_code: code, error, status_code: 400 });
+        const res = await createValhallaProvider("https://moteur.example").route(REQUEST);
+        expect(res).toEqual({ ok: false, reason: "out-of-reach" });
     });
 
     it("une clé refusée reste un refus", async () => {

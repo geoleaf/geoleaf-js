@@ -45,6 +45,8 @@ const langTemplateEn = {
     "navigation.session.stopReached": "Stop reached.",
     "navigation.notice.road":
         "The highway code and actual conditions come before the suggested route.",
+    "navigation.notice.path":
+        "The ground, the waymarks and your own ability come before the suggested line.",
     "navigation.notice.background":
         "⚠️ Guidance stops if you leave the app or lock the screen: keep this page in front.",
     "navigation.notice.dismiss": "Got it",
@@ -58,6 +60,7 @@ const langTemplateEn = {
     // concatenation: the two swap order between languages.
     "navigation.voice.ahead": "In {0}, {1}",
     "navigation.maneuver.unknown": "Carry on",
+    "navigation.position.waiting": "Waiting for your position…",
     "navigation.position.unsupported": "This device gives no position: guidance cannot follow you.",
     "navigation.position.denied": "Location refused — allow it to be guided.",
     "navigation.position.unavailable": "Position not found for now — waiting for GPS.",
@@ -67,9 +70,22 @@ const langTemplateEn = {
     "navigation.reroute.timeout":
         "Off route — the routing service did not answer in time. Retrying automatically.",
     "navigation.reroute.no-route": "Off route — no route from your position.",
+    "navigation.reroute.out-of-reach": "Off route — too far for the routing service.",
     "navigation.reroute.refused": "Off route — recomputation refused by the service.",
     "navigation.reroute.http": "Off route — the routing service returned an error.",
     "navigation.reroute.malformed": "Off route — unreadable answer from the service.",
+    "navigation.circuit.away": "Off the circuit",
+    "navigation.circuit.back": "Back on the circuit",
+    "navigation.circuit.remaining": "to go",
+    "navigation.circuit.travelled": "Done: {0}",
+    "navigation.compass.n": "north",
+    "navigation.compass.ne": "north-east",
+    "navigation.compass.e": "east",
+    "navigation.compass.se": "south-east",
+    "navigation.compass.s": "south",
+    "navigation.compass.sw": "south-west",
+    "navigation.compass.w": "west",
+    "navigation.compass.nw": "north-west",
 } satisfies Record<string, string>;
 
 export default langTemplateEn;

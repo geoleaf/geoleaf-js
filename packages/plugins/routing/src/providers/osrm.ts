@@ -6,7 +6,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import type { IRouteProvider, RouteRequest, RouteOutcome } from "../model.js";
+import type { IRouteProvider, RouteFailure, RouteRequest, RouteOutcome } from "../model.js";
 import { normalizeOsrm } from "../normalize-osrm.js";
 import { fetchRouteJson, DEFAULT_TIMEOUT_MS, OSM_ATTRIBUTION } from "./http.js";
 import { buildEngineUrl } from "../engine-url.js";
@@ -29,7 +29,29 @@ const PROFILE: Readonly<Record<RouteRequest["profile"], string>> = {
     car: "driving",
     foot: "walking",
     bike: "cycling",
+    // Not `walking`: the instances that serve hiking name their profile `foot`.
+    hike: "foot",
 };
+
+/**
+ * The `code` values by which OSRM says that no route exists.
+ *
+ * 🛑 **It answers them with an HTTP 400.** Measured on the public instance, between two islands:
+ * read as a plain HTTP failure, `NoRoute` reached the user as "the service refused the request".
+ * `NoSegment` — a stop no road can be found for — is the same answer.
+ */
+const NO_ROUTE_CODES: ReadonlySet<unknown> = new Set(["NoRoute", "NoSegment"]);
+
+/**
+ * Names a body that is really an answer about the map.
+ *
+ * @param body The body of the response, whatever its HTTP status.
+ * @returns `no-route` when the code says so, `null` otherwise.
+ */
+function classifyRefusal(body: unknown): RouteFailure | null {
+    const code = (body as { code?: unknown } | null)?.code;
+    return NO_ROUTE_CODES.has(code) ? "no-route" : null;
+}
 
 /**
  * Builds the OSRM adapter for one endpoint.
@@ -64,17 +86,14 @@ export function createOsrmProvider(
             });
             if (url === null) return { ok: false, reason: "refused" };
 
-            const res = await fetchRouteJson(url, { method: "GET" }, timeoutMs);
+            const res = await fetchRouteJson(url, { method: "GET" }, timeoutMs, classifyRefusal);
             if (!res.ok) return res;
 
             const route = normalizeOsrm(res.body);
-            // OSRM answers `code: "NoRoute"` with HTTP 200 when the points cannot be joined. An
-            // ordinary answer about the map, not a malfunction.
             if (route) return { ok: true, route };
-            // ⚠️ Only `NoRoute` is that answer. `code: "Ok"` without a usable route, or a body
-            // without `code`, is a malfunction — not a statement about the map.
-            const code = (res.body as { code?: unknown } | null)?.code;
-            return { ok: false, reason: code === "NoRoute" ? "no-route" : "malformed" };
+            // ⚠️ Only the two codes above are an answer about the map. `code: "Ok"` without a
+            // usable route, or a body without `code`, is a malfunction.
+            return { ok: false, reason: classifyRefusal(res.body) ?? "malformed" };
         },
     };
 }

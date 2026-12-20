@@ -199,6 +199,23 @@ describe("set_style", () => {
         expect(out, JSON.stringify(out)).toMatchObject({ ok: true });
         const style = await readFile(join(root, "kourou/layers/sites/styles/default.json"), "utf8");
         expect(style).toContain('"styleRules"');
+        expect(out).not.toHaveProperty("data.uncoloured");
+    });
+
+    it("names the values of the data a given list leaves without a colour", async () => {
+        await addSites();
+        const paint = (values: string[]) =>
+            setStyle(contextOn(root), {
+                profile: "kourou",
+                layer: "sites",
+                style: { mode: "categorized", field: "kind", values },
+            });
+        const none = await paint(["nothing in the data"]);
+        const held = none.ok
+            ? ((none.data as Record<string, unknown>)["uncoloured"] as string[])
+            : [];
+        expect(held.length).toBeGreaterThan(0);
+        expect(await paint(held)).not.toHaveProperty("data.uncoloured");
     });
 
     it("refuses a layer that does not exist", async () => {

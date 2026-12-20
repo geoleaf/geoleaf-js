@@ -25,7 +25,10 @@
  * 1. The entries: every `import("./dist/<plugin>.plugin.js?v=…")` of the DEPLOYED `init.js`,
  *    comments out — query string kept, since the worker matches without `ignoreSearch` and the
  *    browser will ask for exactly that key.
- * 2. Their closure: every `"./<file>.js"` each file imports, statically or not — a plugin's
+ * 2. The plugins the page loads at boot, read off the boot pre-cache: one that fetches its panel at
+ *    the first click (`elevation-profile`) has chunks nothing else names. The entry itself stays
+ *    out, being pre-cached already.
+ * 3. Their closure: every `"./<file>.js"` each file imports, statically or not — a plugin's
  *    drawing engine or exporter is itself an `import()`, and it is the part a user needs offline.
  *    Chunk imports carry no query string; they are kept bare, as the browser asks for them.
  *
@@ -52,6 +55,32 @@ function extractLazyPluginEntries(initCode) {
     return entries;
 }
 
+/** The two static forms — `… from "./x.js"` and `import "./x.js"`. Never `import("./x.js")`. */
+const STATIC_IMPORTS = [
+    /\bfrom\s*["']\.\/([^"'?]+\.js)["']/g,
+    /\bimport\s*["']\.\/([^"'?]+\.js)["']/g,
+];
+
+/** The dynamic form. */
+const DYNAMIC_IMPORTS = [/\bimport\(\s*["']\.\/([^"'?]+\.js)["']\s*\)/g];
+
+/** Every specifier the given patterns capture, deduplicated. */
+function matchAllOf(code, patterns) {
+    const found = new Set();
+    for (const re of patterns) for (const m of code.matchAll(re)) found.add(m[1]);
+    return [...found];
+}
+
+/**
+ * Relative `.js` files one built file imports STATICALLY: fetched with it, hence at boot when it is.
+ *
+ * @param {string} code The built file.
+ * @returns {string[]} Specifiers as written, `./` stripped.
+ */
+function extractStaticImports(code) {
+    return matchAllOf(code, STATIC_IMPORTS);
+}
+
 /**
  * Relative `.js` files one built file imports, statically or through `import()`.
  *
@@ -59,19 +88,11 @@ function extractLazyPluginEntries(initCode) {
  * @returns {string[]} Specifiers as written, `./` stripped.
  */
 function extractRelativeImports(code) {
-    const found = new Set();
-    for (const re of [
-        /\bfrom\s*["']\.\/([^"'?]+\.js)["']/g,
-        /\bimport\s*["']\.\/([^"'?]+\.js)["']/g,
-        /\bimport\(\s*["']\.\/([^"'?]+\.js)["']\s*\)/g,
-    ]) {
-        for (const m of code.matchAll(re)) found.add(m[1]);
-    }
-    return [...found];
+    return matchAllOf(code, [...STATIC_IMPORTS, ...DYNAMIC_IMPORTS]);
 }
 
 /**
- * Every file of every plugin the deploy loads on demand, minus what the boot pre-cache holds.
+ * Every file of every plugin the deploy loads on demand, whole or in part, minus what the boot pre-cache holds.
  *
  * @param {{ outDir: string, bootAssets: string[] }} args `outDir` — the deploy directory, after
  *   `init.js` is copied; `bootAssets` — the boot pre-cache, left out of this list (a plugin the
@@ -87,7 +108,10 @@ function deriveLazyPluginAssets({ outDir, bootAssets }) {
     }
     const boot = new Set(bootAssets);
     const seen = new Set();
-    const queue = extractLazyPluginEntries(fs.readFileSync(initFile, "utf8"));
+    const queue = [
+        ...extractLazyPluginEntries(fs.readFileSync(initFile, "utf8")),
+        ...bootAssets.filter((u) => /^dist\/[^/]+\.plugin\.js(?:\?|$)/.test(u)),
+    ];
     const missing = [];
     while (queue.length > 0) {
         const url = queue.shift();
@@ -111,4 +135,9 @@ function deriveLazyPluginAssets({ outDir, bootAssets }) {
     return [...seen].filter((u) => !boot.has(u));
 }
 
-module.exports = { deriveLazyPluginAssets, extractLazyPluginEntries, extractRelativeImports };
+module.exports = {
+    deriveLazyPluginAssets,
+    extractLazyPluginEntries,
+    extractRelativeImports,
+    extractStaticImports,
+};

@@ -15,6 +15,107 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.31.0] - 2026-12-20
+
+### Added
+
+- **Hiking routes** (`@geoleaf-plugins/routing` 1.2.0). The travel mode `hike` follows mountain
+  paths up to `modules.routing.maxHikingDifficulty` (SAC scale, 3 by default), where `foot` goes
+  round them. `modules.routing.modes` lists the modes the itinerary panel lets the user choose
+  from; without it, no selector appears and nothing changes. `RouteRequest.profile` accepts
+  `"hike"`, and the request carries `maxHikingDifficulty` in that mode: a provider you registered
+  receives both.
+- **The profile editor and the MCP server know the two keys** (`@geoleaf-plugins/studio` 1.1.4,
+  `@geoleaf/mcp` 0.2.0): `modes` and `maxHikingDifficulty` are offered with their defaults.
+- **An AI assistant can set the itinerary and the circuits of a map** (`@geoleaf/mcp` 0.2.0).
+  `set_itinerary` writes the routing module and the layer its route is drawn in; `set_circuits` turns
+  the lines of a layer into circuits, with their three buttons and, if wanted, the elevation tiles
+  the profile reads. `recommend_sources` knows two worldwide elevation sources. The preview loads the
+  plugins in the order they need each other: a map with guidance did not start there.
+- **Follow a circuit — a line of your own layers** (`@geoleaf-plugins/routing` 1.2.0,
+  `@geoleaf-plugins/navigation` 1.2.0). An `action` widget with `"actionId": "routing.circuit"`
+  starts a guidance along the line: distance left and covered, way back to the nearest point when
+  the walker strays, and not a single request. A line cut into pieces, in any order and direction, is
+  put back end to end; a gap of more than 50 m or a branch is refused, and the interface says so. `GeoLeaf.Navigation.start()` accepts
+  `kind: "circuit"`, and `GeoLeaf.Routing.circuitActionId()` gives the id. See _Circuits_ in the
+  README of `routing` for what the data must look like.
+- **An action button speaks the language of the interface: `labelKey`** (`@geoleaf/core` 3.31.0).
+  The options of an `action` widget take an i18n key, which takes precedence over `label`; `label`
+  stays the text shown when no dictionary holds the key. `@geoleaf-plugins/routing` carries
+  `routing.action.destination` and `routing.action.circuit` in its six languages.
+- **The elevation tiles of a basemap are credited: `terrain.demAttribution` and
+  `hillshade.demAttribution`** (`@geoleaf/core` 3.31.0). The map shows the credit while the relief
+  or the shading is drawn, beside the basemap's own. Until now a profile had nowhere to write it.
+- **`@geoleaf-plugins/elevation-profile` 1.0.0** — a new plugin. An `action` widget with
+  `"actionId": "elevation-profile.open"` puts a button on the card of a line; it opens the elevation
+  profile at the bottom of the screen, with a cursor — mouse, finger or keyboard — that a point follows
+  on the map. The computation stands alone too: `GeoLeaf.ElevationProfile.compute()` takes a line and gives back its elevation profile: evenly spaced points with altitude and slope, climb,
+  descent and walking time. A line without altitudes is read in elevation tiles — those declared in
+  `modules.elevation-profile.dem`, else those of the active basemap, else a worldwide fallback — and
+  the credits to show come with the profile. Preparing the map for offline use keeps the profiles of the
+  circuits it stores, and says how many.
+- **A hiking circuit in the demonstration profile** (`profiles/tourism`): the path from El Chaltén to
+  Laguna de los Tres, in the « Tourisme » theme, with its three buttons — go there, profile, start.
+
+### Changed
+
+- **The data table's panel can be driven from the keyboard** (`@geoleaf-plugins/table` 1.2.9). It is a
+  named region that takes the focus when a button opens it and gives it back on closing; Escape inside
+  it closes it; its handle is resized with the arrow keys, Page Up, Page Down, Home and End. Closed, it
+  is out of the tab order. Its look does not change.
+- **`@geoleaf-plugins/editor` 1.7.5 and `@geoleaf-plugins/realtime-layer` 1.0.14 are rebuilt** with no
+  change of behaviour: they embed the shared runtime library, which gained the bottom panel.
+- **"Go there" on a line leads to its start** (`@geoleaf-plugins/routing` 1.2.0). The destination
+  of a `routing.destination` button pressed on a line is the start of that line, named as such,
+  where it was the point that had been clicked. Points and surfaces are unchanged.
+- **A `metric` value is written in the language of the interface** (`@geoleaf/core` 3.31.0), as a
+  `number` already was: "10,6 km" and "2 115 m" in French.
+- **A route that stops short is completed with a straight line, in every travel mode**
+  (`@geoleaf-plugins/routing` 1.2.0). Where the panel answered "no route between these points", it
+  now joins them directly and says so, including by car across water; with more than two stops, the
+  legs that have a path keep it. Where a stop lies more than 50 m from the network, the gap is
+  drawn too, instead of a warning beyond 500 m. These lines count in the distance, not in the
+  duration, and travel in `RouteResult.directSections`. They are published as separate lines
+  carrying `direct: true`: **add the style rule of the plugin's README to your route layer to see
+  them dashed**, and remove its `casing`; without the rule they are drawn like the rest.
+
+### Fixed
+
+- **The user's position is drawn where it is** (`@geoleaf/core` 3.31.0). The dot stood 11 pixels to
+  the right and below of the position, and the draggable centre of the proximity filter 10: the
+  anchor point of a marker's icon was added as an offset instead of being placed on the position.
+- **On a phone, the card of a feature touches its tip** (`@geoleaf/core` 3.31.0), and under the dark
+  theme the « i » of the map's credit can be seen.
+- **A toolbar button's tooltip no longer stays over the map after a tap** (`@geoleaf/core` 3.31.0). It
+  is for a mouse and for the keyboard; a finger, or a panel handing the focus back on closing, no
+  longer shows it.
+- **A side panel no longer pushes the map's credit over the "Powered by" line** (`@geoleaf/core`
+  3.31.0). That line is now as wide as its words, fully opaque, and no longer drawn in hairlines by a
+  browser that has a light face of the font (Safari).
+- **On a phone, the controls of a guidance and its opening notice stand above the scale**
+  (`@geoleaf-plugins/navigation` 1.2.0): they covered its zoom, or its row of coordinates.
+- **An expanded credit no longer covers the scale above a panel at the bottom of the screen, and the
+  scale comes back down when the panel closes** (`@geoleaf/core` 3.31.0, and the plugins that own such
+  a panel). On a phone it stayed half-way up the map after the data table had closed.
+- **A trip longer than the routing engine accepts says so** (`@geoleaf-plugins/routing` 1.2.0), under
+  the new reason `out-of-reach`; it was reported as having no route.
+- **The side panel of a feature stays open while a panel at the bottom of the screen is used**
+  (`@geoleaf/core` 3.31.0): a click in the data table or in the elevation profile closed it.
+- **A panel at the bottom of the screen closes when a guidance starts** (`@geoleaf-plugins/table`
+  1.2.9): it stood over the controls of the guidance.
+- **Two action buttons no longer touch each other in the side panel** (`@geoleaf/core` 3.31.0).
+  Consecutive actions share one spaced row there, as they already did in the popup.
+- **The map's credits no longer slip under the data table** (`@geoleaf-plugins/table` 1.2.9).
+  `--gl-table-panel-height` carried the height asked for; it now carries the height drawn, also after
+  the window is resized.
+- **OSRM: points without a route between them are no longer reported as a refused request**
+  (`@geoleaf-plugins/routing` 1.2.0). The engine answers them with an HTTP 400 the plugin did not
+  read.
+- **An itinerary edited while its route was being computed no longer receives the late answer**
+  (`@geoleaf-plugins/routing` 1.2.0), and can be computed at once.
+
+---
+
 ## [3.30.0] - 2026-12-19
 
 ### Added

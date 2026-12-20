@@ -16,6 +16,7 @@ const LABELS = {
     stopReached: "Étape atteinte",
     reroute: (reason: string) => `refus:${reason}`,
     position: (reason: string) => `position:${reason}`,
+    waiting: "waiting",
     voice: "Annonces vocales",
 };
 

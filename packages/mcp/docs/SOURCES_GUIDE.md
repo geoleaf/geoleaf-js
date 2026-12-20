@@ -29,6 +29,7 @@ it finds still goes through `inspect_source` and `add_layer`.
 | Level | Name | Format | Extent | Themes | Licence | Attribution | Address |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | recommended, tried 2026-12-15 | Géoplateforme WFS (IGN) | wfs | france | boundaries, cadastre_planning, elevation, open_data | Licence Ouverte Etalab 2.0 | © IGN France — Géoplateforme | <https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ADMINEXPRESS-COG-CARTO.LATEST:region&COUNT=1&OUTPUTFORMAT=application/json> |
+| recommended, tried 2026-12-20 | Mapterhorn elevation tiles | raster-dem | world | elevation | Open licences, one per source: mapterhorn.com/attribution | © Mapterhorn (mapterhorn.com/attribution) | <https://tiles.mapterhorn.com/12/2126/1457.webp> |
 | recommended, tried 2026-12-14 | Plan IGN | style | france | basemap | Licence Ouverte Etalab 2.0 | © IGN France — Géoplateforme | <https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json> |
 | official | API Découpage administratif (geo.api.gouv.fr) | geojson | france | boundaries | Licence Ouverte 2.0 | geo.api.gouv.fr — IGN (Admin Express), Insee (COG) | <https://geo.api.gouv.fr/departements/973/communes?format=geojson&geometry=contour> |
 | official | GISCO — countries 1:20M (Eurostat) | geojson | world | boundaries | GISCO terms, non-commercial use | © EuroGeographics for the administrative boundaries | <https://gisco-services.ec.europa.eu/distribution/v2/countries/geojson/CNTR_RG_20M_2024_4326.geojson> |
@@ -36,6 +37,7 @@ it finds still goes through `inspect_source` and `add_layer`.
 | official | Natural Earth — countries 1:110m | geojson | world | boundaries | Public domain | Made with Natural Earth | <https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson> |
 | official | OpenStreetMap | xyz | world | basemap | ODbL — tile usage policy of the OpenStreetMap Foundation applies | © OpenStreetMap contributors | <https://tile.openstreetmap.org/{z}/{x}/{y}.png> |
 | official | Orthophotos IGN | wmts | france | imagery, basemap | Licence Ouverte Etalab 2.0 | © IGN France — Géoplateforme | <https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities> |
+| listed | Terrain Tiles (AWS Open Data), meant by its producer for use from AWS | raster-dem | world | elevation | Open licences, one per source: github.com/tilezen/joerd, docs/attribution.md | Terrain Tiles (registry.opendata.aws/terrain-tiles) | <https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2126/1457.png> |
 
 ## MCP servers
 

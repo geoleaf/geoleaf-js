@@ -38,6 +38,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
+const { extractStaticImports } = require("./lazy-plugin-assets.cjs");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 
@@ -298,6 +299,37 @@ function keyEngineWorker(outDir, closure) {
     return closure.map((u) => (u === WORKER ? `${WORKER}?v=${m[1]}` : u));
 }
 
+/**
+ * Chunks the document's plugins import STATICALLY, transitively.
+ *
+ * A plugin loaded at boot whose panel is fetched later is a facade over a hashed chunk: the
+ * document names the facade, the browser fetches both. Left out, the chunk would be missing from
+ * the pre-cache — the plugin would not start offline — and from the weight of the page.
+ *
+ * @param {string} outDir Output directory of the variant.
+ * @param {string[]} htmlRefs URLs returned by `extractHtmlAssetRefs`.
+ * @returns {string[]} URLs relative to `outDir`, the plugins themselves left out.
+ */
+function extractPluginChunks(outDir, htmlRefs) {
+    const chunks = [];
+    const queue = htmlRefs
+        .map((u) => u.split("?")[0])
+        .filter((u) => /^dist\/[^/]+\.plugin\.js$/.test(u));
+    while (queue.length > 0) {
+        const rel = queue.shift();
+        const file = path.join(outDir, rel);
+        // A missing file is named by the bijection of `deriveBootCriticalAssets`.
+        if (!fs.existsSync(file)) continue;
+        for (const spec of extractStaticImports(fs.readFileSync(file, "utf8"))) {
+            const dep = path.posix.join(path.posix.dirname(rel), spec);
+            if (chunks.includes(dep)) continue;
+            chunks.push(dep);
+            queue.push(dep);
+        }
+    }
+    return chunks;
+}
+
 function deriveBootCriticalAssets({ outDir, patchedHtml, eagerChunks }) {
     const assets = [];
     const htmlRefs = extractHtmlAssetRefs(patchedHtml);
@@ -315,6 +347,8 @@ function deriveBootCriticalAssets({ outDir, patchedHtml, eagerChunks }) {
         // The worker under the key the engine asks for (`?v=` from 6.13).
         ...keyEngineWorker(outDir, extractVendorModuleClosure(outDir, htmlRefs)),
         ...eagerChunks,
+        // A chunk the facade of a plugin imports statically, named by no tag.
+        ...extractPluginChunks(outDir, htmlRefs),
         // The GeoJSON worker: asked for by `new Worker()` the first time a layer is parsed off
         // the main thread, hence by nothing the markup names. Without it, a visit that goes
         // offline before that moment cannot build its worker, and the core parses on the main
@@ -488,6 +522,7 @@ module.exports = {
     APP_SHELL_DEPLOY_PATH,
     ROOT_CONFIG_DEPLOY_PATH,
     extractEagerChunks,
+    extractPluginChunks,
     extractHtmlAssetRefs,
     extractVendorModuleClosure,
     extractWorkerUrl,

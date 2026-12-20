@@ -18,6 +18,7 @@
  */
 
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -100,9 +101,13 @@ async function run() {
     const root = await mkdtemp(join(tmpdir(), "geoleaf-mcp-probe-"));
     await mkdir(join(root, "_prepared"));
     await writeFile(join(root, "_prepared", "points.geojson"), points(), "utf8");
+    // Drawn here, so that the server does not print one: every HTTP request must carry it.
+    const token = randomBytes(32).toString("base64url");
+    process.env["GEOLEAF_MCP_TOKEN"] = token;
     const server = await startServer(["--root", root, "--http", "0"]);
     const client = new Client({ name: "probe", version: "0" });
-    await client.connect(new StreamableHTTPClientTransport(new URL(server.url)));
+    const requestInit = { headers: { Authorization: `Bearer ${token}` } };
+    await client.connect(new StreamableHTTPClientTransport(new URL(server.url), { requestInit }));
     const browser = await chromium.launch({ args: SOFTWARE_GL_ARGS });
     try {
         await scenario(client, browser, root);
@@ -121,15 +126,22 @@ const centreOf = (page) =>
         return [c.lng, c.lat];
     });
 
+/** Calls diagnose_boot until the points are drawn: the map is ready before its data arrives. */
+async function waitForPoints(client) {
+    let out = null;
+    for (let i = 0; i < 40; i++) {
+        out = await call(client, "diagnose_boot", { profile: "probe" });
+        if (out.json.page?.layers?.find((l) => l.id === "points")?.features === 5) break;
+        await new Promise((r) => setTimeout(r, 250));
+    }
+    return out;
+}
+
 /** `set_view` from the data: after a reload, the map starts on the points, not on the world. */
 async function checkStartView(client, page) {
     // Reloading while the layer still loads aborts its request, and the page that is left logs
     // it: wait for the data, as a model reads its map before it acts.
-    for (let i = 0; i < 40; i++) {
-        const out = await call(client, "diagnose_boot", { profile: "probe" });
-        if (out.json.page?.layers?.find((l) => l.id === "points")?.features === 5) break;
-        await new Promise((r) => setTimeout(r, 250));
-    }
+    await waitForPoints(client);
     const [lngBefore] = await centreOf(page);
     const view = await call(client, "set_view", { profile: "probe" });
     check("set_view writes the bounds", view.isError !== true, JSON.stringify(view.json));
@@ -192,7 +204,8 @@ async function scenario(client, browser, root) {
     });
     await page.goto(url);
 
-    const diag = await waitForPage(client, "ready");
+    await waitForPage(client, "ready");
+    const diag = await waitForPoints(client);
     const layer = diag.json.page?.layers?.find((l) => l.id === "points");
     check(
         "the page boots the profile",

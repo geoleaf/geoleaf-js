@@ -130,6 +130,15 @@ describe("le verrou d'écran — pris avec la session, rendu avec elle", () => {
         }
     });
 
+    it("dit au moteur si la ligne est un circuit, ou un itinéraire calculé", () => {
+        createRuntimeMock.mockClear();
+        startSession(ROUTE, [], { ...DEPS, kind: "circuit" });
+        startSession(ROUTE, [], DEPS);
+        const kinds = createRuntimeMock.mock.calls.map(([o]) => (o as { kind: string }).kind);
+        expect(kinds).toEqual(["circuit", "route"]);
+        stopSession();
+    });
+
     it("prend un verrou au démarrage, et le rend à l'arrêt", () => {
         startSession(ROUTE, [], DEPS);
         expect(createLockMock).toHaveBeenCalledTimes(1);

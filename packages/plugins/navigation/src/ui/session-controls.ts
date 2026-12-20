@@ -40,6 +40,8 @@ interface ControlLabels {
     reroute(reason: RouteFailure): string;
     /** The sentence for a position that does not come — refused, absent or silent sensor. */
     position(reason: PositionFailure): string;
+    /** Says the first position has not come yet: until it does, the session draws nothing else. */
+    readonly waiting: string;
     /** The voice toggle's name. Constant: its state is said by `aria-pressed`. */
     readonly voice: string;
 }
@@ -111,6 +113,8 @@ export function createSessionControls(
     // Polite, like the banner: it must reach a screen reader without interrupting a manoeuvre.
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
+    // Until the first fix, which redraws: pressed « start » and nothing moved looks like a failure.
+    status.textContent = labels.waiting;
 
     const resume = makeButton("gl-nav-controls__continue", actions.onContinue);
     resume.textContent = labels.continue;

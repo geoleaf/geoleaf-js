@@ -32,6 +32,7 @@ basemaps.json — basemap tile source definitions for a GeoLeaf profile. Strict 
 | `basemaps.{id}.hillshade` | object | — | — | — | Relief shading drawn from a raster-dem source. Read in two ways. On a basemap of `type: "hillshade"` the shading IS the basemap. On a basemap of any other type it is read only when `overlay` is true, and is then drawn OVER that basemap, which stays what it is. |
 | `basemaps.{id}.hillshade.accentColor` | string | — | — | — | Accent colour of the hillshade layer (`hillshade-accent-color`). Any CSS colour. |
 | `basemaps.{id}.hillshade.beforeLayer` | string | — | — | — | Vector basemap only: id of the layer of the basemap's style the overlay is inserted before — typically its first water or road layer, so that the shading covers the land fills and stays under water, roads and labels. Absent, or naming a layer the style does not have: the overlay goes before the first `symbol` layer of the style, which keeps the labels readable but shades whatever is drawn under them, water and roads included. |
+| `basemaps.{id}.hillshade.demAttribution` | string | — | — | — | Credit of the elevation tiles, shown by the map while they are drawn, beside the basemap's own `attribution`. HTML allowed: inline formatting and links. |
 | `basemaps.{id}.hillshade.demEncoding` | string | — | `"terrarium"` | "terrarium" \| "mapbox" | — |
 | `basemaps.{id}.hillshade.demMaxZoom` | number | — | — | — | — |
 | `basemaps.{id}.hillshade.demUrl` | string | — | — | — | — |
@@ -72,6 +73,7 @@ basemaps.json — basemap tile source definitions for a GeoLeaf profile. Strict 
 | `basemaps.{id}.terrain.bearing` | number | — | `0` | — | Camera bearing in degrees, posted when the terrain is activated by the selection of the basemap. Refused with `activation: "pitch"`, which never moves the camera. |
 | `basemaps.{id}.terrain.deactivateBelowPitch` | number | — | — | — | With `activation: "pitch"` only, and refused without it: tilt, in degrees, under which the terrain is removed. Must be lower than `activateFromPitch` — a value that is not is reported at start-up and replaced by the default. Default: half of `activateFromPitch`. |
 | `basemaps.{id}.terrain.default3D` | boolean | — | `false` | — | When true, 3D terrain activates automatically when this basemap is selected. Not read — and refused when true — with `activation: "pitch"`. |
+| `basemaps.{id}.terrain.demAttribution` | string | — | — | — | Credit of the elevation tiles, shown by the map while they are drawn, beside the basemap's own `attribution`. HTML allowed: inline formatting and links. |
 | `basemaps.{id}.terrain.demEncoding` | string | — | `"terrarium"` | "terrarium" \| "mapbox" | Tile encoding format for elevation data. |
 | `basemaps.{id}.terrain.demMaxZoom` | number | — | — | — | Maximum zoom of the DEM tile source. Falls back to 15 when absent. |
 | `basemaps.{id}.terrain.demUrl` | string | — | — | — | URL template for the raster-dem tile source (may contain {z}/{x}/{y} placeholders). Required when enabled is true. |
@@ -170,6 +172,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `attributes.fields[].edit.options.firstDay` | string | — | — | "mon" \| "tue" \| "wed" \| "thu" \| "fri" \| "sat" \| "sun" | — |
 | `attributes.fields[].edit.options.format` | string | — | — | "integer" \| "decimal" | — |
 | `attributes.fields[].edit.options.halfStars` | boolean | — | — | — | — |
+| `attributes.fields[].edit.options.labelKey` | string | — | — | — | `action` only — i18n key of the button's text, resolved in the active language. Takes precedence over the field's `label`, shown when no dictionary holds the key. |
 | `attributes.fields[].edit.options.locale` | string | — | — | — | — |
 | `attributes.fields[].edit.options.max` | number \| string | — | — | — | — |
 | `attributes.fields[].edit.options.maxCount` | number | — | — | — | — |
@@ -218,6 +221,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `attributes.fields[].options.firstDay` | string | — | — | "mon" \| "tue" \| "wed" \| "thu" \| "fri" \| "sat" \| "sun" | — |
 | `attributes.fields[].options.format` | string | — | — | "integer" \| "decimal" | — |
 | `attributes.fields[].options.halfStars` | boolean | — | — | — | — |
+| `attributes.fields[].options.labelKey` | string | — | — | — | `action` only — i18n key of the button's text, resolved in the active language. Takes precedence over the field's `label`, shown when no dictionary holds the key. |
 | `attributes.fields[].options.locale` | string | — | — | — | — |
 | `attributes.fields[].options.max` | number \| string | — | — | — | — |
 | `attributes.fields[].options.maxCount` | number | — | — | — | — |
@@ -594,6 +598,7 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `modules.cluster.style.steps[].radius` | number | oui | — | — | Radius of the disc in pixels. The outline adds its own width around it. |
 | `modules.cluster.style.weight` | number | — | — | — | Outline width in pixels. A wide and translucent one draws a halo. Default: 2. |
 | `modules.editor` | object | — | — | — | Read by @geoleaf-plugins/editor, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
+| `modules.elevation-profile` | object | — | — | — | Read by @geoleaf-plugins/elevation-profile, whose README lists its keys. Elevation tiles it cannot use — an address that is not https, no attribution — are refused and reported, never replaced in silence; a misspelled key is silently ignored. |
 | `modules.geocoding` | object | — | — | — | Read by @geoleaf-plugins/geocoding, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |
 | `modules.isochrone` | object | — | — | — | Read by @geoleaf-plugins/isochrone, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. ⚠️ A profile is a served file: no key of a routing engine is ever written here, neither in `endpoint` nor elsewhere — it is given at runtime. |
 | `modules.measure` | object | — | — | — | Read by @geoleaf-plugins/measure, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. |

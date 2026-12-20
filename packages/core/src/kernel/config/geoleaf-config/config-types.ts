@@ -295,6 +295,12 @@ export interface TerrainConfig {
     demEncoding?: "terrarium" | "mapbox";
     /** Maximum zoom level available for DEM tiles. Default: 15. */
     demMaxZoom?: number;
+    /**
+     * Credit of the elevation tiles (HTML allowed: inline formatting and links). It belongs to
+     * them, not to the basemap: shown by the map's credit control while they are drawn, beside the
+     * basemap's own `attribution`. Without it the elevation is drawn uncredited.
+     */
+    demAttribution?: string;
     /** Vertical exaggeration factor. Default: 1.5. Recommended range: 1.0–3.0. */
     exaggeration?: number;
     /**
@@ -433,6 +439,12 @@ export interface HillshadeConfig {
     demEncoding?: "terrarium" | "mapbox";
     /** Maximum zoom level available for DEM tiles. Default: 15. */
     demMaxZoom?: number;
+    /**
+     * Credit of the elevation tiles (HTML allowed: inline formatting and links). It belongs to
+     * them, not to the basemap: shown by the map's credit control while they are drawn, beside the
+     * basemap's own `attribution`. Without it the elevation is drawn uncredited.
+     */
+    demAttribution?: string;
     /** Hillshade shadow color (CSS color string). Default: MapLibre default. */
     shadowColor?: string;
     /** Hillshade highlight color (CSS color string). Default: MapLibre default. */

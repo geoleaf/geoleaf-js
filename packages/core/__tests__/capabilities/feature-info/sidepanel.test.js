@@ -517,3 +517,25 @@ describe("openSidePanel() — titled and named after its entity", () => {
         expect(panel()?.hasAttribute("aria-labelledby")).toBe(false);
     });
 });
+
+describe("FeatureInfo — a click outside the panel", () => {
+    const click = (el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const isOpen = () => panel()?.classList.contains("open");
+
+    it("closes it, except in a panel at the bottom of the screen, which shows the same entity", () => {
+        stubGeoLeaf({ sidepanel: [{ field: "area", type: "text" }] });
+        const bottom = document.createElement("div");
+        bottom.setAttribute("data-gl-bottom-panel", "");
+        const inside = document.createElement("button");
+        bottom.append(inside);
+        document.body.append(bottom);
+
+        openSidePanel(BASE);
+        click(inside);
+        expect(isOpen()).toBe(true);
+
+        click(document.body);
+        expect(isOpen()).toBe(false);
+        bottom.remove();
+    });
+});

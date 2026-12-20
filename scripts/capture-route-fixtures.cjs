@@ -11,7 +11,8 @@
  * real providers, once, and versioned.
  *
  * 🛑 **No test ever calls a provider, and the capture scripts are the only code in the
- * repository that touches the network** — this one, and `capture-isochrone-fixtures.cjs` for
+ * repository that touches the network** — this one, `capture-elevation-fixtures.cjs` for the
+ * elevation-profile plugin, and `capture-isochrone-fixtures.cjs` for
  * the isochrone plugin. That is not caution, it is the only shape that stays green unattended:
  * a test hitting a public instance is subject to a fair-use quota, and it makes the run
  * non-reproducible — a red would mean "the internet moved", which nobody can act on.
@@ -40,6 +41,15 @@
  * does not need it, while the other still requires the decoder. Measured on this very trip:
  * 95 780 bytes in GeoJSON against 34 137 in polyline, for the same legs, the same steps and the
  * same totals. One path, and a third of the weight.
+ *
+ * ## The two trips added for hiking and for « no route »
+ *
+ * - **Flégère → Lac Blanc**, a mountain path: the same trip at three hiking difficulties,
+ *   because the engine's default one refuses the path and answers a detour four times longer. OSRM
+ *   answers it from an instance that serves walking — the public demo serves the car alone — and
+ *   stops a kilometre short of the lake, which is the gap the plugin closes with a straight line.
+ * - **Réunion → Mauritius**, two islands no road joins. Both engines say it with an HTTP 400, so
+ *   these two files keep the status beside the body: `{ status, body }`.
  *
  * ## No credentials, and nothing to configure
  *
@@ -81,8 +91,86 @@ const WAYPOINTS = [
     { name: "Saint-Pierre", lat: -21.3393, lon: 55.4781 },
 ];
 
+/** A mountain path: start of the trail, then the lake it leads to. */
+const HIKE = [
+    { name: "La Flégère", lat: 45.9606, lon: 6.8875 },
+    { name: "Lac Blanc", lat: 45.981, lon: 6.892 },
+];
+
+/** Two stops on one island, the third on another. */
+const ISLANDS = [
+    { name: "Saint-Denis", lat: -20.8823, lon: 55.4504 },
+    { name: "Saint-Paul", lat: -21.0096, lon: 55.2708 },
+    { name: "Port-Louis", lat: -20.1609, lon: 57.5012 },
+];
+
 /**
- * The two captures.
+ * An OSRM request.
+ *
+ * @param {string} base Instance and travel profile.
+ * @param {{ lat: number, lon: number }[]} trip The stops.
+ * @returns {{ method: string, url: string, body: null }} The request.
+ */
+function osrmRequest(base, trip) {
+    const coords = trip.map((w) => `${w.lon},${w.lat}`).join(";");
+    return {
+        method: "GET",
+        url: `${base}/${coords}?steps=true&overview=full&geometries=polyline`,
+        body: null,
+    };
+}
+
+/**
+ * A Valhalla request, asking for the narrative in French.
+ *
+ * @param {{ lat: number, lon: number }[]} trip The stops.
+ * @param {string} costing Travel mode.
+ * @param {object} [extra] More members of the body.
+ * @returns {{ method: string, url: string, body: object }} The request.
+ */
+function valhallaRequest(trip, costing, extra = {}) {
+    return {
+        method: "POST",
+        url: "https://valhalla1.openstreetmap.de/route",
+        body: {
+            locations: trip.map((w) => ({ lat: w.lat, lon: w.lon })),
+            costing,
+            ...extra,
+            // The narrative is asked of the SERVER in the interface language rather than
+            // translated client-side: it is free, already written, and it spares the
+            // plugin a corpus of turn phrases to maintain in every locale.
+            directions_options: { units: "kilometers", language: "fr-FR" },
+        },
+    };
+}
+
+/**
+ * One hiking capture on Valhalla.
+ *
+ * @param {number} difficulty The hardest path accepted, on the engine's 0 to 6 scale.
+ * @returns {any} The capture.
+ */
+function valhallaHike(difficulty) {
+    return {
+        id: `valhalla-hike-t${difficulty}`,
+        file: `valhalla-hike-t${difficulty}.json`,
+        describe: () =>
+            valhallaRequest(HIKE, "pedestrian", {
+                costing_options: { pedestrian: { max_hiking_difficulty: difficulty } },
+            }),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) =>
+            json?.trip?.status === 0 && json.trip.legs?.length === 1
+                ? null
+                : "pas de trajet d'un tronçon",
+    };
+}
+
+/**
+ * The captures.
  *
  * ⚠️ The coordinate ORDER differs between the two, and it is the classic way to capture a trip
  * that is not the one you meant: OSRM takes `lon,lat` in its path, Valhalla takes `{lat, lon}`
@@ -92,16 +180,7 @@ const CAPTURES = [
     {
         id: "osrm",
         file: "osrm-reunion-3-waypoints.json",
-        describe() {
-            const coords = WAYPOINTS.map((w) => `${w.lon},${w.lat}`).join(";");
-            return {
-                method: "GET",
-                url:
-                    `https://router.project-osrm.org/route/v1/driving/${coords}` +
-                    `?steps=true&overview=full&geometries=polyline`,
-                body: null,
-            };
-        },
+        describe: () => osrmRequest("https://router.project-osrm.org/route/v1/driving", WAYPOINTS),
         /**
          * @param {any} json Parsed response.
          * @returns {string|null} Why it is unusable, or null.
@@ -120,20 +199,7 @@ const CAPTURES = [
     {
         id: "valhalla",
         file: "valhalla-reunion-3-waypoints.json",
-        describe() {
-            return {
-                method: "POST",
-                url: "https://valhalla1.openstreetmap.de/route",
-                body: {
-                    locations: WAYPOINTS.map((w) => ({ lat: w.lat, lon: w.lon })),
-                    costing: "auto",
-                    // The narrative is asked of the SERVER in the interface language rather than
-                    // translated client-side: it is free, already written, and it spares the
-                    // plugin a corpus of turn phrases to maintain in every locale.
-                    directions_options: { units: "kilometers", language: "fr-FR" },
-                },
-            };
-        },
+        describe: () => valhallaRequest(WAYPOINTS, "auto"),
         /**
          * @param {any} json Parsed response.
          * @returns {string|null} Why it is unusable, or null.
@@ -151,6 +217,45 @@ const CAPTURES = [
             if (trip.language !== "fr-FR") return `language = ${JSON.stringify(trip.language)}`;
             return null;
         },
+    },
+    valhallaHike(1),
+    valhallaHike(3),
+    valhallaHike(6),
+    {
+        id: "osrm-hike",
+        file: "osrm-hike.json",
+        describe: () =>
+            osrmRequest("https://routing.openstreetmap.de/routed-foot/route/v1/foot", HIKE),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) =>
+            json?.code === "Ok" && json.routes?.[0]?.legs?.length === 1
+                ? null
+                : "pas de trajet d'un tronçon",
+    },
+    {
+        id: "valhalla-no-route",
+        file: "valhalla-no-route.json",
+        refusal: true,
+        describe: () => valhallaRequest(ISLANDS, "auto"),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) => (typeof json?.error_code === "number" ? null : "aucun `error_code`"),
+    },
+    {
+        id: "osrm-no-route",
+        file: "osrm-no-route.json",
+        refusal: true,
+        describe: () => osrmRequest("https://router.project-osrm.org/route/v1/driving", ISLANDS),
+        /**
+         * @param {any} json Parsed response.
+         * @returns {string|null} Why it is unusable, or null.
+         */
+        reject: (json) => (json?.code === "NoRoute" ? null : `code = ${json?.code}`),
     },
 ];
 
@@ -181,13 +286,16 @@ async function main() {
         if (req.body) console.log(`   body: ${JSON.stringify(req.body)}`);
 
         let json;
+        let status;
         try {
             const res = await fetch(req.url, {
                 method: req.method,
                 headers: req.body ? { "Content-Type": "application/json" } : undefined,
                 body: req.body ? JSON.stringify(req.body) : undefined,
             });
-            if (!res.ok) {
+            status = res.status;
+            // A capture of a refusal WANTS the error, and the other way round.
+            if (res.ok === Boolean(capture.refusal)) {
                 problems.push(`${capture.id} — HTTP ${res.status}`);
                 continue;
             }
@@ -205,7 +313,8 @@ async function main() {
             continue;
         }
 
-        fs.writeFileSync(out, `${JSON.stringify(json, null, 2)}\n`, "utf8");
+        const kept = capture.refusal ? { status, body: json } : json;
+        fs.writeFileSync(out, `${JSON.stringify(kept, null, 2)}\n`, "utf8");
         console.log(`   ✅ ${rel} — ${fs.statSync(out).size} octets, non retouché.`);
     }
 
@@ -225,8 +334,7 @@ async function main() {
     console.log("");
     console.log(
         `✅ [ROUTE-FIXTURES] corpus dans ${path.relative(ROOT, OUT_DIR)} — ` +
-            `${CAPTURES.length} fournisseur(s), même trajet à ${WAYPOINTS.length} étapes ` +
-            `(${WAYPOINTS.map((w) => w.name).join(" → ")}).`
+            `${CAPTURES.length} captures.`
     );
 }
 

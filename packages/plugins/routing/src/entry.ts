@@ -15,7 +15,8 @@ import { buildPublicApi } from "./public-api.js";
 // `provider: "valhalla"` mean something without the host calling anything.
 import "./providers/builtins.js";
 import { destroyPanel, ensurePanel, openPanel, PANE_ID } from "./itinerary.js";
-import { wireEntryPoint } from "./entry-point.js";
+import { wireCircuitEntry, wireEntryPoint } from "./entry-point.js";
+import { startCircuit } from "./circuit-guidance.js";
 import { registerPane } from "./ui-seam.js";
 
 // The route model IS the public contract of this package, and a consumer that only wants to
@@ -28,6 +29,8 @@ export type {
     RouteStep,
     RouteLeg,
     RouteResult,
+    DirectSection,
+    TravelProfile,
     NavState,
     NavProgress,
     RouteFailure,
@@ -208,8 +211,8 @@ if (typeof document !== "undefined" && !declarePane()) {
     // so the panel becomes unreachable — and every other part of the plugin still works, which
     // is exactly the shape of failure that gets misread as a styling problem.
     Log.warn(
-        "[routing] GeoLeaf.UI.registerPanelPane is missing — the panel will have neither a tab nor a " +
-            "sheet entry. Load this bundle AFTER @geoleaf/core, as the README prescribes."
+        "[routing] GeoLeaf.UI.registerPanelPane is missing — no tab for the panel. Load this bundle " +
+            "AFTER @geoleaf/core."
     );
 }
 
@@ -228,9 +231,11 @@ onToolbarAction("routing", () => {
 //
 // ⚠️ The POI opens as the DESTINATION, not as a stop: the operator starts from a POI they are
 // looking at and wants to go there. Adding a stop to an itinerary that does not exist yet has no
-// meaning; being taken to a destination does.
+// meaning; being taken to a destination does. A line opens at its start, and has a second button,
+// which follows it.
 if (typeof document !== "undefined") {
     wireEntryPoint((destination) => {
         openPanel([destination], { asDestination: true });
     });
+    wireCircuitEntry((target) => void startCircuit(target));
 }

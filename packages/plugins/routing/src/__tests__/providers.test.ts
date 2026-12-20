@@ -123,10 +123,29 @@ describe("valhalla adapter", () => {
             ["car", "auto"],
             ["foot", "pedestrian"],
             ["bike", "bicycle"],
+            ["hike", "pedestrian"],
         ] as const) {
             calls = [];
             await p.route({ ...REQUEST, profile });
             expect(JSON.parse(String(calls[0].init.body)).costing).toBe(costing);
+        }
+    });
+
+    it("🛑 sends the path difficulty in hike, and NOTHING new in the other modes", async () => {
+        answering(VALHALLA_BODY);
+        const p = createValhallaProvider("https://valhalla.example");
+        await p.route({ ...REQUEST, profile: "hike", maxHikingDifficulty: 4 });
+        expect(JSON.parse(String(calls[0].init.body)).costing_options).toEqual({
+            pedestrian: { max_hiking_difficulty: 4 },
+        });
+        for (const profile of ["car", "foot", "bike"] as const) {
+            calls = [];
+            await p.route({ ...REQUEST, profile, maxHikingDifficulty: 4 });
+            expect(Object.keys(JSON.parse(String(calls[0].init.body))).sort()).toEqual([
+                "costing",
+                "directions_options",
+                "locations",
+            ]);
         }
     });
 
@@ -246,6 +265,23 @@ describe("the four failures are NAMED, and none of them yields a partial route",
         answering({ code: "NoRoute", routes: [] });
         const res = await createOsrmProvider("https://x.example").route(REQUEST);
         expect(res).toEqual({ ok: false, reason: "no-route" });
+    });
+
+    it.each(["NoRoute", "NoSegment"])(
+        "osrm — `%s` is `no-route` although it arrives as an HTTP 400",
+        async (code) => {
+            // Measured on the public instance: this is how the engine really says it. Read as
+            // `http`, it told the user the service had refused them.
+            answering({ message: "Impossible route between points", code }, 400);
+            const res = await createOsrmProvider("https://x.example").route(REQUEST);
+            expect(res).toEqual({ ok: false, reason: "no-route" });
+        }
+    );
+
+    it("osrm — any other HTTP 400 stays `http`", async () => {
+        answering({ code: "InvalidQuery" }, 400);
+        const res = await createOsrmProvider("https://x.example").route(REQUEST);
+        expect(res).toEqual({ ok: false, reason: "http", status: 400 });
     });
 
     it("valhalla — a body of the WRONG SHAPE is `malformed`, not « no route »", async () => {

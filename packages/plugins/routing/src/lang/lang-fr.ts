@@ -40,25 +40,37 @@ const langTemplateFr = {
     "routing.step.remove": "Retirer « {name} »",
     "routing.steps.label": "Étapes de l'itinéraire",
     "routing.step.moved": "« {name} », position {rank} sur {count}",
+    "routing.mode.label": "Mode de déplacement",
+    "routing.mode.car": "Voiture",
+    "routing.mode.foot": "À pied",
+    "routing.mode.bike": "Vélo",
+    "routing.mode.hike": "Randonnée",
+    "routing.leg.straight": "en ligne droite",
+    "routing.straight.leg": "Aucun chemin trouvé : les deux points ont été reliés directement.",
+    "routing.straight.gap":
+        "Le réseau s'arrête avant une étape : l'écart est tracé en ligne droite.",
     "routing.origin.you": "Votre position",
     "routing.error.timeout": "Le service d'itinéraire n'a pas répondu à temps. Réessayez.",
     "routing.error.network": "La requête n'a pas pu être envoyée. Vérifiez votre connexion.",
     "routing.error.http": "Le service d'itinéraire a refusé la requête.",
     "routing.error.malformed": "Le service a répondu quelque chose d'illisible.",
     "routing.error.noRoute": "Aucun itinéraire entre ces points.",
+    "routing.error.outOfReach": "Trajet trop long ou hors de la zone couverte par le service.",
     "routing.error.refused": "La configuration du service d'itinéraire a été refusée.",
     "routing.error.capReached": "Nombre maximal d'étapes atteint.",
-    "routing.error.farFromRoad":
-        "Une étape est loin de toute route : l'itinéraire s'arrête à la route la plus proche.",
     "routing.error.noLayer": "Le profil ne déclare pas la couche où tracer l'itinéraire.",
     "routing.error.originDenied": "Position refusée. Saisissez un point de départ.",
     "routing.error.originNoFix":
         "Position pas encore connue. Réessayez ou saisissez un point de départ.",
     "routing.error.originUnavailable": "La géolocalisation n'est pas disponible ici.",
-    "routing.origin.denied": "Position refusée. Saisissez un point de départ.",
-    "routing.origin.noFix":
-        "Position pas encore connue. Réessayez ou saisissez un point de départ.",
-    "routing.origin.unavailable": "La géolocalisation n'est pas disponible ici.",
+    "routing.action.destination": "Y aller",
+    "routing.action.circuit": "Commencer",
+    "routing.circuit.start": "Départ de {0}",
+    "routing.circuit.notFound":
+        "Ce circuit est introuvable sur la carte : le guidage ne peut pas démarrer.",
+    "routing.circuit.inPieces":
+        "Ce circuit est en plusieurs morceaux séparés : il ne peut pas être suivi d'un bout à l'autre.",
+    "routing.circuit.noGuidance": "Le guidage n'est pas disponible ici.",
 } satisfies Record<string, string>;
 
 export default langTemplateFr;

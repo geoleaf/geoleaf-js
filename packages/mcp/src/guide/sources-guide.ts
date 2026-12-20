@@ -41,6 +41,10 @@ const SourceEntrySchema = z.object({
     example: z.string().optional(),
     /** An endpoint's format: `wfs`, `geojson`, `xyz`, `wmts`, `style`… */
     format: z.string().optional(),
+    /** How elevation tiles (`raster-dem`) write an altitude. */
+    encoding: z.string().optional(),
+    /** The finest zoom elevation tiles are served at. */
+    maxZoom: z.number().int().optional(),
     /** An endpoint's data licence; a server's code licence. */
     licence: z.string().optional(),
     /** The credit an endpoint's licence asks for. */

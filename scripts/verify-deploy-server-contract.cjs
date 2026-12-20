@@ -162,12 +162,21 @@ const ENTRY_POINTS = ["index.html", "init.js", "sw-core.js"];
  * characters before the extension. ⚠️ The digit-or-capital requirement is what keeps a plain
  * word of eight letters (`-download.js`) from passing for a hash.
  *
- * @param {string} name A file's base name.
+ * A hash of lowercase letters alone does occur (`-cofsndei.js`). It is believed where the build
+ * writes nothing but chunks, whose name pattern always ends with the hash: under `chunks/`, and
+ * in the two-part name of a plugin's chunk (`geoleaf-<plugin>.<chunk>-<hash>.js`).
+ *
+ * @param {string} file A file's path in the variant.
  * @returns {boolean}
  */
-function isContentNamed(name) {
-    const m = /-([A-Za-z0-9_-]{8})\.(?:m?js|css)$/.exec(name);
-    return m !== null && /[A-Z0-9]/.test(m[1]);
+function isContentNamed(file) {
+    const m = /-([A-Za-z0-9_-]{8})\.(?:m?js|css)$/.exec(file);
+    if (m === null) return false;
+    return (
+        /[A-Z0-9]/.test(m[1]) ||
+        /(?:^|\/)chunks\/[^/]+$/.test(file) ||
+        /(?:^|\/)geoleaf-[a-z-]+\.[^/.]+\.js$/.test(file)
+    );
 }
 
 /**
@@ -446,7 +455,7 @@ for (const variant of variantDirs) {
     }));
     for (const file of pinned) {
         stats.pinned += 1;
-        if (isContentNamed(path.basename(file))) continue;
+        if (isContentNamed(file)) continue;
         const token = contentToken(path.join(dir, file));
         const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const asked = entryPoints.flatMap(({ name, text }) =>

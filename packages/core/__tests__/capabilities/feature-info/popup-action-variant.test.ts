@@ -212,9 +212,9 @@ describe("les actions consécutives partagent une rangée", () => {
         expect(root.querySelector(".gl-poi-popup__actions")).toBeNull();
     });
 
-    it("le panneau latéral garde sa mise en page — la rangée est celle de la bulle", () => {
+    it("le panneau latéral range ses boutons dans la même rangée : ils s'y touchaient", () => {
         const body = buildSidePanelBody([action("a"), action("b")], PROPS, CTX);
-        expect(body.querySelector(".gl-poi-popup__actions")).toBeNull();
+        expect(body.querySelector(".gl-poi-popup__actions")?.childElementCount).toBe(2);
     });
 });
 

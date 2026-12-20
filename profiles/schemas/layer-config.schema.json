@@ -1846,6 +1846,10 @@
                     "type": "string",
                     "description": "`action` only — i18n key of the confirmation text. Takes precedence over `confirm`."
                 },
+                "labelKey": {
+                    "type": "string",
+                    "description": "`action` only — i18n key of the button's text, resolved in the active language. Takes precedence over the field's `label`, shown when no dictionary holds the key."
+                },
                 "payloadFields": {
                     "type": "array",
                     "items": {

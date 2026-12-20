@@ -107,6 +107,57 @@ describe("routeFeatures — one layer, roles on the features", () => {
     });
 });
 
+describe("routeFeatures — straight sections", () => {
+    const at = (from: number, to: number) => ({ leg: 0, from, to, whole: false });
+    /** The lines of a route drawn straight over `sections`, as [id, vertices, direct]. */
+    const lines = (...sections: ReturnType<typeof at>[]) =>
+        routeFeatures({ ...OSRM, directSections: sections })
+            .filter((f) => f.geometry.type === "LineString")
+            .map((f) => [
+                f.id,
+                (f.geometry as { coordinates: unknown[] }).coordinates.length,
+                f.properties?.direct,
+            ]);
+    const COUNT = (routeFeatures(OSRM)[0]!.geometry as { coordinates: unknown[] }).coordinates
+        .length;
+
+    it("🛑 without any, one line, whose `direct` is written all the same", () => {
+        // The core warns about a style rule whose field no loaded feature carries: absent, every
+        // ordinary route would warn the integrator who followed the README.
+        expect(lines()).toEqual([["route", COUNT, false]]);
+    });
+
+    it("cuts the line, the parts sharing their end vertex", () => {
+        expect(lines(at(0, 1), at(10, 11))).toEqual([
+            ["route", 2, true],
+            ["route-1", 10, false],
+            ["route-2", 2, true],
+            ["route-3", COUNT - 11, false],
+        ]);
+        const last = at(COUNT - 2, COUNT - 1);
+        expect(lines(last)).toEqual([
+            ["route", COUNT - 1, false],
+            ["route-1", 2, true],
+        ]);
+    });
+
+    it("keeps the role and the totals on every part", () => {
+        const parts = routeFeatures({ ...OSRM, directSections: [at(0, 1)] }).slice(0, 2);
+        for (const p of parts) {
+            expect(p.properties).toMatchObject({ role: "route", distance: OSRM.distance });
+        }
+    });
+
+    it("a leg is said straight only when the whole of it is", () => {
+        const direct = (whole: boolean) =>
+            legSummaries({ ...OSRM, directSections: [{ ...at(0, 1), whole }] }).map(
+                (l) => l.straight
+            );
+        expect(direct(true)).toEqual([true, false]);
+        expect(direct(false)).toEqual([false, false]);
+    });
+});
+
 describe("publishRoute — the plugin does not draw, and says so when it cannot publish", () => {
     let setData: ReturnType<typeof vi.fn>;
     let clear: ReturnType<typeof vi.fn>;

@@ -188,6 +188,11 @@
              `requiresPlugin` for every existing profile. -->
         <script type="module" src="dist/geoleaf-routing.plugin.js"></script>
 
+        <!-- elevation-profile stays EAGER for the same reason: its button is an `action` widget of a
+             card. Only the button loads here; the computation and the panel are fetched at the first
+             profile. -->
+        <script type="module" src="dist/geoleaf-elevation-profile.plugin.js"></script>
+
         <!-- GEOLEAF-DEPLOY:DEV-CONNECTOR ─── START
              Local workstation bootstrap, removed from every SHIPPED variant by build-deploy.cjs
              (marker cut, not regex); only deploy-local keeps it, along with the file it loads.

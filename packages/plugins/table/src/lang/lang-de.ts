@@ -20,6 +20,8 @@ const lang_de: Record<string, string> = {
     "ui.table.exportLayer": "Ebene",
     "ui.table.searchCount": "{n} / {total} Zeilen",
     "ui.table.capped": "Ebene gekürzt: {kept} von {total} Zeilen angezeigt.",
+    "aria.table.panel": "Datentabelle",
+    "aria.table.resize": "Höhe der Tabelle",
     "aria.table.hide": "Tabelle ausblenden",
     "aria.table.show": "Tabelle einblenden",
     "aria.table.layerSelect": "Anzuzeigende Ebene",

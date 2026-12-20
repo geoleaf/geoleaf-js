@@ -149,6 +149,11 @@
             "icon": "✈️",
             "layers": [
                 {
+                    "id": "randonnees",
+                    "visible": true,
+                    "style": "defaut"
+                },
+                {
                     "id": "cultures",
                     "visible": true,
                     "style": "defaut"

@@ -15,7 +15,7 @@
  * https://geoleaf.dev
  */
 
-import { isTitleField, type RenderContext, type RenderField } from "./dom.js";
+import { el, isTitleField, type RenderContext, type RenderField } from "./dom.js";
 import { buildNormalizedModel, resolvePath } from "../resolve.js";
 import { emptyTextOf, isEmptyFieldValue, renderFieldNode } from "./widget-dispatch.js";
 import { attachGalleryEvents, attachSingleAccordionBehavior, lightbox } from "./lightbox.js";
@@ -64,6 +64,8 @@ function wrapInAccordion(field: RenderField, content: HTMLElement, isOpen: boole
  * kinds that render without one (a title field, a badge, an action), render it through the shared widget
  * dispatch, and wrap it in a collapsible section when the declaration asks for one.
  *
+ * Consecutive actions share one row, as in the popup: side by side and spaced.
+ *
  * Gallery events are wired against the shared lightbox singleton afterwards, and
  * accordions get exclusive-open behaviour — opening one collapses the others.
  *
@@ -87,6 +89,8 @@ export function buildSidePanelBody(
     body.className = "gl-poi-sidepanel__body";
 
     const model = buildNormalizedModel(rawProperties);
+    // The row the last action went into, while nothing else has followed it.
+    let actions: HTMLElement | null = null;
 
     for (const field of fields) {
         if (field.hidden) continue;
@@ -103,7 +107,14 @@ export function buildSidePanelBody(
         const content = renderFieldNode(field, value, ctx, "sidepanel", rawProperties);
         if (!content) continue;
 
-        if (field.accordion) {
+        if (field.type === "action" && !field.accordion) {
+            // The popup's row, and its class: the same buttons, spaced the same way.
+            if (!actions || actions !== body.lastElementChild) {
+                actions = el("div", "gl-poi-popup__actions");
+                body.appendChild(actions);
+            }
+            actions.appendChild(content);
+        } else if (field.accordion) {
             body.appendChild(wrapInAccordion(field, content, field.defaultOpen === true));
         } else {
             body.appendChild(content);

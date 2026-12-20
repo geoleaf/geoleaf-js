@@ -27,28 +27,54 @@ const COSTING: Readonly<Record<RouteRequest["profile"], string>> = {
     car: "auto",
     foot: "pedestrian",
     bike: "bicycle",
+    hike: "pedestrian",
 };
 
 /**
- * The `error_code` values by which Valhalla says that no route exists.
+ * The `error_code` values by which Valhalla answers about the trip, and what each one says.
  *
  * 🛑 **Valhalla answers these with an HTTP 400, not with a `status` inside a success.** Measured on
  * a local instance: 171 for a stop too far from any road, 154 beyond the distance limit. Read as
  * a plain HTTP failure, they reached the user as "the service refused the request", the sentence
- * of a refused key, about a question that simply has no answer. 155 (outside the service area),
- * 170 (unconnected regions) and 442 (no path found) are the same answer in its documented forms.
+ * of a refused key, about a question that simply has no answer. 170 (unconnected regions) and 442
+ * (no path found) say the same as 171.
+ *
+ * 🛑 **154 and 155 (outside the service area) are not `no-route`**: the engine refused to look.
+ * Taken for an absence of path, a trip beyond the limit was drawn as one straight line.
  */
-const NO_ROUTE_CODES: ReadonlySet<unknown> = new Set([154, 155, 170, 171, 442]);
+const ANSWERS: ReadonlyMap<unknown, "no-route" | "out-of-reach"> = new Map([
+    [154, "out-of-reach"],
+    [155, "out-of-reach"],
+    [170, "no-route"],
+    [171, "no-route"],
+    [442, "no-route"],
+]);
 
 /**
  * Names an HTTP error that is really an answer about the map.
  *
  * @param body The body of the error.
- * @returns `no-route` when the code says so, `null` for any other refusal.
+ * @returns What the code says of the trip, `null` for any other refusal.
  */
-function classifyRefusal(body: unknown): "no-route" | null {
+function classifyRefusal(body: unknown): "no-route" | "out-of-reach" | null {
     const code = (body as { error_code?: unknown } | null)?.error_code;
-    return NO_ROUTE_CODES.has(code) ? "no-route" : null;
+    return ANSWERS.get(code) ?? null;
+}
+
+/**
+ * What a hiking request adds to a walking one.
+ *
+ * ⚠️ Nothing in any other mode: `foot` keeps the engine's own default, which avoids mountain
+ * paths, so a profile that walks in town is not sent up one.
+ *
+ * @param request What is asked.
+ * @returns The members to add to the body.
+ */
+function hikingOptions(request: RouteRequest): object {
+    if (request.profile !== "hike" || request.maxHikingDifficulty === undefined) return {};
+    return {
+        costing_options: { pedestrian: { max_hiking_difficulty: request.maxHikingDifficulty } },
+    };
 }
 
 /**
@@ -76,6 +102,7 @@ export function createValhallaProvider(
                     lon: w.coordinates[0],
                 })),
                 costing: COSTING[request.profile] ?? COSTING.car,
+                ...hikingOptions(request),
                 directions_options: {
                     // Metric, so the normaliser's kilometre conversion is the only one in play.
                     // Asking for miles would work — it handles both — but it would make the

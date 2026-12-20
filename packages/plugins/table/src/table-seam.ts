@@ -42,6 +42,7 @@ interface TableInstanceLike {
     exportLayer?(format?: string, options?: object): void;
     toggle?(): void;
     show?(): void;
+    hide?(): void;
     getSelectedIds?(): string[];
     setSelection?(ids: string[], fireEvent?: boolean): void;
     clearSelection?(): void;
@@ -148,6 +149,15 @@ const TableContract = {
     show() {
         if (_table && typeof _table.show === "function") {
             _table.show();
+        }
+    },
+
+    /**
+     * Hides the table.
+     */
+    hide() {
+        if (_table && typeof _table.hide === "function") {
+            _table.hide();
         }
     },
 

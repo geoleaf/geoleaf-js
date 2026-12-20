@@ -45,6 +45,7 @@
                 "beforeLayer": "water",
                 "demUrl": "https://dem.example.com/terrarium/{z}/{x}/{y}.png",
                 "demEncoding": "terrarium",
+                "demAttribution": "Elevation: &copy; Example DEM",
                 "exaggeration": 0.45,
                 "accentColor": "#6b5d4f",
                 "illuminationAnchor": "viewport"
@@ -73,6 +74,7 @@
             "hillshade": {
                 "demUrl": "https://dem.example.com/terrarium/{z}/{x}/{y}.png",
                 "demEncoding": "terrarium",
+                "demAttribution": "Elevation: &copy; Example DEM",
                 "demMaxZoom": 13,
                 "exaggeration": 1,
                 "illuminationDirection": 315,
@@ -119,6 +121,7 @@
                 "enabled": true,
                 "demUrl": "https://dem.example.com/terrarium/{z}/{x}/{y}.png",
                 "demEncoding": "terrarium",
+                "demAttribution": "Elevation: &copy; Example DEM",
                 "exaggeration": 1.5,
                 "default3D": true,
                 "pitch": 60,
@@ -138,6 +141,7 @@
                 "enabled": true,
                 "demUrl": "https://dem.example.com/terrarium/{z}/{x}/{y}.png",
                 "demEncoding": "terrarium",
+                "demAttribution": "Elevation: &copy; Example DEM",
                 "exaggeration": 1.5,
                 "activation": "pitch",
                 "activateFromPitch": 12,
@@ -148,6 +152,7 @@
                 "onlyWithTerrain": true,
                 "demUrl": "https://dem.example.com/terrarium/{z}/{x}/{y}.png",
                 "demEncoding": "terrarium",
+                "demAttribution": "Elevation: &copy; Example DEM",
                 "exaggeration": 0.45
             }
         }

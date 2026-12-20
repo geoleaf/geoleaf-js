@@ -17,6 +17,9 @@ const { deriveLazyPluginAssets, extractLazyPluginEntries } =
         deriveLazyPluginAssets(args: { outDir: string; bootAssets: string[] }): string[];
         extractLazyPluginEntries(code: string): string[];
     };
+const { extractPluginChunks } = require("../../../../scripts/lib/boot-assets.cjs") as {
+    extractPluginChunks(outDir: string, htmlRefs: string[]): string[];
+};
 
 let dir = "";
 
@@ -31,6 +34,40 @@ function deploy(files: Record<string, string>): string {
 afterEach(() => {
     if (dir) rmSync(dir, { recursive: true, force: true });
     dir = "";
+});
+
+/** A plugin the page loads at boot, whose panel is fetched at the first click. */
+const BOOT_PLUGIN = {
+    "init.js": "",
+    "dist/geoleaf-p.plugin.js": `import"./geoleaf-p.entry-X.js";`,
+    "dist/geoleaf-p.entry-X.js": `import{a}from"./geoleaf-p.shared-Z.js";const m=()=>import("./geoleaf-p.panel-Y.js");`,
+    "dist/geoleaf-p.shared-Z.js": `export const a=1;`,
+    "dist/geoleaf-p.panel-Y.js": `import{a}from"./geoleaf-p.shared-Z.js";import("./geoleaf-p.extra-W.js");`,
+    "dist/geoleaf-p.extra-W.js": "",
+};
+
+describe("a plugin loaded at boot that fetches its panel later", () => {
+    it("has what it imports statically at boot, and only that", () => {
+        const out = deploy(BOOT_PLUGIN);
+        expect(extractPluginChunks(out, ["dist/geoleaf-p.plugin.js?v=1", "init.js"])).toEqual([
+            "dist/geoleaf-p.entry-X.js",
+            "dist/geoleaf-p.shared-Z.js",
+        ]);
+    });
+
+    it("has the rest in the list kept for offline use", () => {
+        const out = deploy(BOOT_PLUGIN);
+        const bootAssets = [
+            "index.html",
+            "dist/geoleaf-p.plugin.js?v=1",
+            "dist/geoleaf-p.entry-X.js",
+            "dist/geoleaf-p.shared-Z.js",
+        ];
+        expect(deriveLazyPluginAssets({ outDir: out, bootAssets })).toEqual([
+            "dist/geoleaf-p.panel-Y.js",
+            "dist/geoleaf-p.extra-W.js",
+        ]);
+    });
 });
 
 describe("deriveLazyPluginAssets", () => {

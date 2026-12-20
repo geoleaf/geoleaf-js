@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /*!
- * @geoleaf/host-runtime — the three `.lazy.css` sheets adopt at CALL time
+ * @geoleaf/host-runtime — the `.lazy.css` sheets adopt at CALL time
  * © 2026 Mattieu Pottier — MIT License
  *
  * Needs a DOM (`CSSStyleSheet` + `document.adoptedStyleSheets`), hence the per-file
@@ -66,6 +66,11 @@ describe("les feuilles `.lazy.css` n'entrent pas au chargement du module", () =>
         expect(adopted()).toBe(0);
     });
 
+    it("🛑 importer `bottom-panel` n'adopte RIEN", async () => {
+        await import("../ui/bottom-panel.js");
+        expect(adopted()).toBe(0);
+    });
+
     it("🛑 importer le BARIL n'adopte rien non plus — c'est par lui que les plugins entrent", async () => {
         // The one that matters in practice: a plugin writes `import { getGeoLeaf } from
         // "@geoleaf/host-runtime"`, and it is the barrel that used to drag three stylesheets in
@@ -90,6 +95,20 @@ describe("elles entrent au premier APPEL, et une seule fois", () => {
         expect(adopted()).toBe(0);
         void confirmDialog({ message: "m", confirmLabel: "ok", cancelLabel: "non" });
         expect(adopted()).toBeGreaterThanOrEqual(1);
+    });
+
+    it("`createBottomPanel` adopte à la création, avant que le panneau soit dessiné", async () => {
+        const { createBottomPanel } = await import("../ui/bottom-panel.js");
+        const build = () =>
+            createBottomPanel(document.createElement("div"), {
+                label: "test",
+                onRequestClose: () => {},
+            });
+        expect(adopted()).toBe(0);
+        build();
+        expect(adopted()).toBe(1);
+        build();
+        expect(adopted()).toBe(1);
     });
 
     it("`wireTooltips` adopte AVANT de poser les écouteurs", async () => {

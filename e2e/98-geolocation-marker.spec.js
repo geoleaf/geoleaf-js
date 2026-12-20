@@ -55,5 +55,23 @@ for (const accuracy of [25, 5000]) {
             .toBeGreaterThan(8);
         const dot = await read();
         expect(dot?.fill).not.toMatch(/^(none|rgba\(0, 0, 0, 0\))$/);
+
+        // And the dot stands ON the position: its icon's anchor was added as an offset to an icon
+        // already centred, which put it 11 px too far right and down.
+        const gap = () =>
+            page.evaluate(() => {
+                const r = document
+                    .querySelector(".gl-user-location-marker circle")
+                    ?.getBoundingClientRect();
+                const map = /** @type {any} */ (window).GeoLeaf.Core.getMap().getNativeMap();
+                const box = map.getCanvas().getBoundingClientRect();
+                const at = map.project([-60.65, -32.95]);
+                if (!r) return Infinity;
+                return Math.hypot(
+                    r.x + r.width / 2 - box.x - at.x,
+                    r.y + r.height / 2 - box.y - at.y
+                );
+            });
+        await expect.poll(gap, { timeout: 10_000 }).toBeLessThan(2);
     });
 }

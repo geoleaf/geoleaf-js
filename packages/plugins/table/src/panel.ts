@@ -17,6 +17,7 @@ import { events as _events } from "./utils/events.js";
 import { TableContract } from "./table-seam.js";
 import { tLabel as getLabel } from "@geoleaf/host-runtime";
 import { createResizeHandle } from "./panel-resize.js";
+import { drawerOf } from "./bottom-drawer.js";
 import { createExportDropdown, unbindExportDocListener } from "./export-menu.js";
 import { DEFAULTS } from "./config.js";
 import { TableRenderer } from "./renderer.js";
@@ -84,7 +85,8 @@ _TablePanel.create = function (_map: TableMap, config: TableConfig) {
     table.className = "gl-table-panel__table";
     tableWrapper.appendChild(table);
 
-    // Append to the body
+    // Append to the body, as a bottom panel: before it is drawn, so that it starts hidden.
+    drawerOf(container);
     document.body.appendChild(container);
 
     // Force a reflow so the initial hidden transform is committed before the first

@@ -8,66 +8,10 @@
 /* ========================================================================== */
 
 .gl-table-panel {
-    /* On `document.body`, outside the application's root: without this the panel took the
-       host page's default font — measured, a serif for its cells. */
-    font-family: var(--gl-font-family, system-ui, -apple-system, sans-serif);
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 40%;
-    /* Never shorter than its toolbar and a few rows: at 40 % of a short window (a phone held
-       sideways, a screen zoomed to 400 %) the toolbar ran below the screen, out of reach. */
-    min-height: min(100dvh, 12rem);
-    background: var(--gl-color-bg-surface);
-    border-top: 1px solid var(--gl-color-border-soft);
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
-    transform: translateY(100%);
-    transition: transform 0.3s ease-in-out;
-    /* Under the host's modal dialogs: a record opened from a row must cover the panel. */
+    /* Position, slide, height, handle and what stands above the panel are the shared bottom
+       panel's (`@geoleaf/host-runtime`, `bottom-panel.lazy.css`).
+       Under the host's modal dialogs: a record opened from a row must cover the panel. */
     z-index: var(--gl-z-table-panel, var(--gl-z-panel, 1040));
-    display: flex;
-    flex-direction: column;
-}
-
-.gl-table-panel.gl-is-visible {
-    transform: translateY(0);
-}
-
-/* Barre de redimensionnement */
-.gl-table-panel__resize-handle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    /* 8px à l'origine. La cible tactile de référence du dépôt est 44px, inatteignable ici
-       sans casser la mise en page ; 16px est sûr parce que la poignée est `position:absolute;
-       top:0` AU-DESSUS d'un toolbar dont le padding haut offre une bande morte — elle mange
-       du padding, pas des boutons. Ne pas l'agrandir vers le HAUT : ce serait par-dessus la
-       carte. */
-    height: 16px;
-    cursor: ns-resize;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10;
-    /* 🛑 OBLIGATOIRE, et sans elle la conversion en Pointer Events est PUREMENT COSMÉTIQUE :
-       au doigt, le navigateur revendique le glissement vertical comme un défilement et
-       n'émet aucun `pointermove` — il émet un `pointercancel`. C'est la règle CSS qui rend
-       le geste au JS, pas le `preventDefault()` du `pointerdown`. */
-    touch-action: none;
-}
-
-.gl-table-panel__resize-handle:hover .gl-table-panel__resize-bar {
-    background: var(--gl-color-accent);
-}
-
-.gl-table-panel__resize-bar {
-    width: 40px;
-    height: 3px;
-    background: var(--gl-color-border-soft);
-    border-radius: 2px;
-    transition: background 0.2s ease;
 }
 
 /* ========================================================================== */
@@ -487,12 +431,6 @@
 /* ========================================================================== */
 
 @media (max-width: 768px) {
-    .gl-table-panel {
-        height: 40%;
-    }
-
-    /* Position gérée dynamiquement par JavaScript */
-
     /* `!important` against the base rule's `nowrap !important` / `overflow-x: auto !important`,
        which won here: the bar scrolled with no hint, and the close button ended off screen. */
     .gl-table-panel__toolbar {
@@ -534,14 +472,6 @@
     }
 }
 
-/* ========================================================================== */
-/* 7. Mode sombre (déjà géré par les variables CSS du thème)                  */
-/* ========================================================================== */
-
-body.gl-theme-dark .gl-table-panel {
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.35);
-}
-
 /* PLUGINS S10: section 8 (`__empty` / `__loading` / `__error`) removed — the
    three message-state selectors had no producer (the live loading state is
    `gl-is-loading` on the trigger, panel.ts). */
@@ -550,30 +480,9 @@ body.gl-theme-dark .gl-table-panel {
    Core-integration rules — relocated from core CSS during the S3 extraction
    (formerly in desktop-panel.css / geoleaf-core.css / notifications.css /
    layer-manager-panel.css). These selectors target core elements (right-panel
-   tab strip, fullscreen body class, notifications, bottom-right map controls)
-   so the data table coexists with the core UI. The plugin stylesheet is
+   tab strip) so the data table coexists with the core UI. The plugin stylesheet is
    injected globally (CSP-safe), so the selectors resolve at runtime.
    ========================================================================== */
-
-/* Desktop bottom-drawer: slides in from the right, offset by the right-panel
-   tab strip width (34px = .gl-rp-tabs). Height 30% initial, draggable, max 60%. */
-@media (min-width: 1440px) {
-    .gl-table-panel {
-        right: 34px !important;
-        /* Panel width = 100vw - 34px, so translateX(100%) leaves a 34px sliver of its
-           left edge (the layer selector) peeking past the right edge, over the tab
-           strip. Add +40px to clear the offset and hide it completely. */
-        transform: translateX(calc(100% + 40px)) !important;
-        transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1) !important;
-        height: 30%;
-        min-height: 30%;
-        max-height: 60%;
-    }
-    .gl-table-panel.gl-is-visible {
-        transform: translateX(0) !important;
-        z-index: var(--gl-z-table-panel, var(--gl-z-panel, 1040)) !important;
-    }
-}
 
 /* Active state for the desktop "Tableau" vertical tab (registry tab button).
    Dedicated class (not core's gl-is-active, which _closeAllTabs strips on native
@@ -588,58 +497,3 @@ body.gl-theme-dark .gl-table-panel {
    ever set `gl-fullscreen-active` (it was the single occurrence in the repo).
    Core fullscreen toggles `gl-map-toolbar--fullscreen` on the toolbar and reads
    `document.fullscreenElement`; it never puts a class on <body>. */
-
-/* Offset bottom-center notifications when the table drawer is open.
-   PLUGINS S10: was `calc(var(--gl-table-height, 300px) + 20px)`, but nothing
-   ever set `--gl-table-height`, so it was pinned at a fixed 300px regardless of
-   the drawer's actual size (default 30% of the viewport, resizable to 60%).
-   Aligned to the same viewport-% approximation the sibling rule below already
-   uses for the map controls over this same drawer — scales with the drawer
-   instead of a fixed pixel guess, and drops the dead token. */
-/* On the drawer's REAL height, like the toolbar below, and with the 70 px the toasts keep over
-   the map's bottom corners without the drawer: at 40 % + 20 px a toast covered the credits
-   lifted to 40 % + 24 px, and a focused credit link vanished under it (WCAG 2.4.11). */
-body.gl-table-open .gl-notifications--bottom-center {
-    bottom: calc(var(--gl-table-panel-height, 40%) + 70px);
-}
-
-/* The left toolbar stops above the drawer, which covered its bottom: the drawer publishes its
-   real height (`--gl-table-panel-height`, set on open and while it is resized). This sheet is
-   adopted outside the cascade layers, so it outranks the kernel's layered `bottom`. It keeps the
-   kernel's 80 px over the drawer: the scale and the credits are lifted there too, and at 12 px
-   the toolbar's last buttons covered them. */
-body.gl-table-open .gl-map-toolbar-wrapper {
-    bottom: calc(var(--gl-table-panel-height, 40%) + 80px);
-}
-
-/* Both bottom corners of the map — the credits on the right, the scale on the left — go up
-   above the drawer, on its real height. The left one stayed under it: the scale, which takes
-   the focus, was entirely hidden under the table's rows (WCAG 2.4.11). */
-body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-right {
-    bottom: calc(var(--gl-table-panel-height, 40%) + 4px);
-    transition: bottom 0.3s ease-in-out;
-}
-
-/* 🛑 The left corner moves by `transform`, never by `bottom`: the core's branding sheet pins its
-   `bottom` with a LAYERED `!important`, which no unlayered rule beats — a `bottom` here was
-   measured inert (`0px`). The core lifts this corner by `transform` too; this unlayered rule
-   outranks that layered one while the drawer is open, the clearances it carries being under
-   the drawer then anyway. */
-body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-left {
-    transform: translateY(calc(-1 * (var(--gl-table-panel-height, 40vh) + 4px)));
-    transition: transform 0.3s ease-in-out;
-}
-
-/* MapLibre's corners, lifted above the table: Outside the accessibility floor, which reaches GeoLeaf's own elements only. */
-@media (prefers-reduced-motion: reduce) {
-    body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-right,
-    body:has(.gl-table-panel.gl-is-visible) .maplibregl-ctrl-bottom-left {
-        transition: none;
-    }
-}
-
-/* A form control does not inherit its font: left alone, the panel's buttons, its search
-   field and its selects were drawn in the browser's own (Arial), next to the panel's text. */
-.gl-table-panel :is(button, input, select) {
-    font-family: inherit;
-}

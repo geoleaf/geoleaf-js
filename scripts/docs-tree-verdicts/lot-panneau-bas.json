@@ -1,0 +1,68 @@
+{
+    "schemaVersion": 2,
+    "lot": "panneau-bas",
+    "scope": [
+        "packages/libs/host-runtime/src/css/bottom-panel.lazy.css",
+        "packages/libs/host-runtime/src/ui/bottom-panel-resize.ts",
+        "packages/libs/host-runtime/src/ui/bottom-panel.ts",
+        "packages/plugins/table/src/bottom-drawer.ts"
+    ],
+    "verdicts": {
+        "packages/libs/host-runtime/src/ui/bottom-panel.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le panneau du bas de l'écran : ouverture, hauteur publiée, un seul ouvert à la fois, focus et Échap",
+            "confidence": "haute",
+            "rationale": "Extrait du tableau pour que le profil altimétrique ouvre le même panneau. Tenu par `src/__tests__/bottom-panel.test.ts`, dont deux copies du module"
+        },
+        "packages/libs/host-runtime/src/ui/bottom-panel-resize.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La poignée du panneau bas : pointeur, flèches, Page haut et bas, Origine et Fin",
+            "confidence": "haute",
+            "rationale": "Séparée de `bottom-panel.ts` : un panneau peut ne pas être redimensionnable (`resizable`), et rollup l'élague alors. Tenu par `src/__tests__/bottom-panel.test.ts`"
+        },
+        "packages/libs/host-runtime/src/css/bottom-panel.lazy.css": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Feuille du panneau bas : position, glissement, poignée, contrôles de la carte relevés",
+            "confidence": "haute",
+            "rationale": "Seule source de ces règles, retirées de la feuille du tableau. Adoptée à l'appel ; gardée par `checkOrphanStylesheets` (check-bundle-size.cjs)"
+        },
+        "packages/plugins/table/src/bottom-drawer.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le panneau du tableau, branché sur celui de `@geoleaf/host-runtime`",
+            "confidence": "haute",
+            "rationale": "Un panneau par conteneur, créé au premier besoin, et `--gl-table-panel-height` encore publiée. Tenu par `src/__tests__/bottom-drawer.test.ts`"
+        }
+    }
+}

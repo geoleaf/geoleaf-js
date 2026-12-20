@@ -303,7 +303,10 @@ const PLUGIN_BUDGETS_GZ_KB = {
     geocoding: { boot: { warn: 7, fail: 8.6 }, total: { warn: 7, fail: 8.6 } }, // 8.50
     // table: zero npm deps — renderer + selection + export + the in-house OOXML (.xlsx)
     // writer inlined (rollup inlineDynamicImports).
-    table: { boot: { warn: 18, fail: 20 }, total: { warn: 18, fail: 20 } }, // 15.10
+    // Total fail raised 20 → 21 on 19/12/2026, by decision: the panel moved to `host-runtime`
+    // came back with the keyboard, the focus, one panel at a time and a measured height. Total
+    // ~19.1 before, 20.23 after; trimming the code gave back a few bytes. The warn stays lit.
+    table: { boot: { warn: 18, fail: 20 }, total: { warn: 18, fail: 21 } }, // 20.23
     // taxonomy + feature-info reclassified into @geoleaf/core (SR0) — no longer standalone
     // plugin bundles; their weight is counted in the core boot closure (`npm run size`).
     // connector — 🛑 RE-ANCHORED UPWARD on 2026-09-27, 8.56 → 11.06 (+29 %), and every byte of
@@ -495,6 +498,12 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // written in the plugin (measured against a k-d tree of the points: faster, and 1.9 KB gz
     // lighter). Anchored the day it landed, at its measure: `ceil(×1.15)` and `ceil(×1.30)`.
     "spatial-join": { boot: { warn: 5, fail: 6 }, total: { warn: 5, fail: 6 } }, // 4.3
+    // elevation-profile: zero npm deps — the tiles are decoded by the browser, the curve is plain
+    // SVG. Both anchored at their measure the day its panel landed. The page loads the button alone:
+    // `ceil(×1.15)` and `ceil(×1.30)` of 1.8 both render 3, so the fail is one step above. The total
+    // counts what is fetched on first use: the computation, the panel and its six dictionaries —
+    // and, since it warns, the profiles an offline preparation keeps.
+    "elevation-profile": { boot: { warn: 3, fail: 4 }, total: { warn: 22, fail: 25 } }, // 1.9 / 23.0
 };
 // Plugins to scan — derived from package.json#workspaces, not typed
 // out. The BUDGETS above stay hand-written on purpose: they are data (a measured
@@ -941,6 +950,7 @@ const HOST_RUNTIME_SHEETS = [
     { cls: "gl-form-modal-panel", sheet: "modal-shell", seam: "createModalShell" },
     { cls: "gl-form-modal-confirm", sheet: "confirm-dialog", seam: "confirmDialog" },
     { cls: "gl-tooltip", sheet: "tooltip", seam: "wireTooltips" },
+    { cls: "gl-bottom-panel__bar", sheet: "bottom-panel", seam: "createBottomPanel" },
 ];
 
 /**

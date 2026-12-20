@@ -4,14 +4,22 @@ title: navigation — le guidage temps réel, et les trois adaptateurs qui le re
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 86c339a49
-date: 19 décembre 2026
+verifie_contre: 750284e57
+date: 20 décembre 2026
 ---
 
 # navigation — le guidage temps réel, et les trois adaptateurs qui le rendent portable
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, navigation 1.2.0).** `f7cc3010f` : la position attendue se dit, l'avis d'un circuit parle du terrain. `89103ff66` et `750284e57` : avis et commandes se tiennent au-dessus de l'échelle, une ligne ou deux. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (revue, navigation 1.2.0).** `bee811ca0` : la phrase du nouvel échec `out-of-reach` au recalcul, dans les six langues ; aucun autre comportement.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, navigation 1.2.0).** `ef5f95d5a` réunit la session de circuit (`07afea46a`) et les correctifs publiés en 1.1.1 (bâtiments translucides, crédits, plancher de l'avis de départ) : ils valent aussi pour un circuit, la vue étant la même. Les textes de l'avis sortent dans une fonction, sans effet. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — navigation 1.2.0, `07afea46a` : la session de circuit (§Suivre un circuit), `kind` sur `start()` (§API publique). Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — navigation 1.1.1. `c4e46a5b6` : les bâtiments 3D du fond laissent voir le tracé, et les commandes se placent au-dessus des crédits (les deux sections après le mode immersif). `ee28a8409` : la mesure des crédits reçoit le conteneur de la vue, sans effet visible. `86c339a49` : l'avis de départ a un plancher, au-dessus des messages de la carte (§ L'avertissement de début de session). Relu et inchangé : le reste.
 
@@ -52,6 +60,7 @@ date: 19 décembre 2026
 - Il **suit** la position de l'utilisateur le long d'un itinéraire déjà calculé.
 - Il **énonce** la manœuvre suivante, dans la langue de l'interface.
 - Il **recalcule** lorsque l'écart au tracé dépasse un seuil — avec hystérésis.
+- Il **suit un circuit**, une ligne de la carte, sans rien recalculer (§Suivre un circuit).
 
 ### Ce qu'il ne fait pas, et ne fera pas
 
@@ -185,6 +194,7 @@ Livré le 21/08/2026. Les modules du tableau sont purs, sans état global ni acc
 | `off-route.ts`     | Détection de sortie à **hystérésis dans les deux sens**, deux compteurs séparés              |
 | `state-machine.ts` | Les cinq états et leurs transitions, dont `waypoint-reached`                                 |
 | `maneuver.ts`      | `nextManeuver` — la manœuvre suivante et sa distance, lue à la frontière des étapes          |
+| `circuit.ts`       | `CircuitTracker` — où l'on est sur une ligne de la carte, et quand sa fin est une arrivée    |
 
 🛑 **La fenêtre de projection est bornée par la VITESSE, pas par un rayon.** Un itinéraire qui
 repasse près de lui-même a deux points proches dans l'espace et éloignés le long du tracé : sans
@@ -245,12 +255,50 @@ dépôt inerte. L'appelant, lui, tient déjà les deux.
 
 ---
 
+## Suivre un circuit (1.2.0)
+
+Un circuit est une ligne d'une couche de données. `routing` la remet à `start()` avec
+`kind: "circuit"` ; sans `kind`, tout se passe comme avant.
+
+**Aucun recalcul, aucune requête.** Hors du circuit, le chemin du retour est le circuit : le runtime
+n'appelle jamais `recompute`. `NavState` n'a pas de valeur neuve — l'état reste `rerouting` —,
+parce qu'une valeur de plus casserait les `switch` exhaustifs des intégrateurs.
+
+🛑 **Une boucle était « arrivée » au premier relevé.** Son départ et sa fin sont au même endroit :
+à 15 m du départ, le point le plus proche du tracé était la fin, et `arrived` ne se quitte qu'en
+arrêtant. Même défaut pour qui démarre loin du tracé avec sa fin pour point le plus proche. Deux
+règles, dans `engine/circuit.ts` :
+
+- **la position se pèse**, elle ne se prend pas au plus proche : distance au tracé, écart le long du
+  tracé avec le dernier endroit connu (le départ, au premier relevé), et sens de marche. Le sens
+  compte pour l'**aller-retour**, dont chaque point est deux endroits : sans lui, le restant
+  remontait après le demi-tour et l'arrivée n'était jamais atteinte. Il se lit sur un déplacement
+  au moins égal au seuil de sortie, pas d'un relevé au suivant, où il ne serait que du bruit ;
+- **la fin n'est une arrivée qu'après un relevé sur le circuit, avant sa fin.**
+
+**Le bandeau** (`ui/circuit-banner.ts`) remplace celui de manœuvre, qui se cache faute de manœuvre :
+restant et parcouru sur le circuit ; hors du circuit, flèche, distance et point cardinal vers son
+point le plus proche. La flèche tient compte de l'orientation de la carte. La sortie et le retour sont
+dits une fois chacun par la région polie (clé `navigation:circuit`), jamais à chaque relevé.
+
+**Hors du circuit, la carte suit le marcheur**, pas sa projection : à 500 m du tracé, il ne se serait
+pas vu. Sans cap de la plateforme, la caméra ne tourne plus, la projection ne disant rien de sa marche.
+
+⚠️ **Limites.** Le sens du circuit est celui de la donnée : qui le parcourt à l'envers voit le restant
+augmenter, sans arrivée. Faire demi-tour loin du bout d'un aller-retour n'est pas l'avoir fini : le
+restant remonte.
+
+Gardes : `src/__tests__/circuit-runtime.test.ts`, `ui-circuit-banner.test.ts`,
+`e2e/143-circuit-guidance.spec.js`.
+
+---
+
 ## API publique — `GeoLeaf.Navigation`
 
 | Membre                | Signature                                                                                                                                                                    | État                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | `getConfig()`         | `(): PluginConfig`                                                                                                                                                           | ✅ livré             |
-| `start()`             | `(route, line, deps): void` — `deps` porte `recompute` et `decodeGeometry`                                                                                                   | ✅ livré             |
+| `start()`             | `(route, line, deps): void` — `deps` porte `recompute`, `decodeGeometry` et, depuis la 1.2.0, `kind` (`"route"` par défaut)                                                  | ✅ livré             |
 | `stop()`              | `(): void` — définitif : un recalcul en vol qui aboutit après lui est ignoré (1.1.0)                                                                                         | ✅ livré, idempotent |
 | `onPositionFailure()` | `(listener): () => void` — refusé, absent ou muet : la raison du capteur (`PositionFailure`), puis `null` au relevé qui revient ; la ligne d'état du greffon l'écrit (1.1.0) | ✅ livré             |
 | `isGuiding()`         | `(): boolean` — une session tourne                                                                                                                                           | ✅ livré             |
@@ -788,7 +836,11 @@ divergence de revenir.
 `src/ui/session-notice.ts`, posé par `attachSessionView` à chaque session.
 
 La première phrase est celle qu'on attend : la route et ses conditions réelles priment sur
-l'itinéraire proposé. Elle se dit brièvement.
+l'itinéraire proposé. Elle se dit brièvement. Sur un circuit, elle parle du terrain et du balisage : le code de la
+route n'y dit rien d'utile.
+
+Jusqu'au premier relevé, la ligne d'état dit que la position est attendue : sans elle, « Commencer » ne
+changeait rien à l'écran et passait pour un échec.
 
 **La seconde est celle pour laquelle ce bandeau existe.** La géolocalisation en arrière-plan est
 **impossible en navigateur** — iOS l'interrompt au verrouillage, Android gèle les onglets — donc le
@@ -824,9 +876,11 @@ s'affiche aussi : il couvrait « Annonces vocales » et « Arrêter le guidage �
 posé sur eux était masqué. Tant qu'il est affiché, `ui/session-notice.ts` publie sa hauteur sur le
 conteneur de la carte, dans la variable `--gl-nav-notice-height`, tenue à jour par un
 `ResizeObserver` (un téléphone tourné, une traduction plus longue) ; `.gl-nav-controls` se place à
-`max(6rem, 1rem + cette hauteur + 0.5rem)` du bas, plus la hauteur des crédits (§ Les crédits
-restent lisibles pendant le guidage). Au retrait de l'avertissement, la variable est
-retirée et les 6 rem d'avant tiennent. Le jeton posé à l'exécution est déclaré dans
+cette hauteur plus 0.5rem au-dessus du bas de l'avertissement. Au retrait de l'avertissement, la variable
+est retirée et les commandes descendent à sa place : `max(8.25rem, 5.25rem + la hauteur des crédits)`, donc
+**au-dessus de l'échelle**, qui repose sur les crédits (§ Les crédits restent lisibles pendant le guidage).
+À une demi-ligne des crédits, elles en coupaient le zoom ; à 4.5rem, la ligne des coordonnées que l'échelle
+prend en plus sous 768 px quand le profil les montre. Le jeton posé à l'exécution est déclaré dans
 `scripts/verify-css-tokens.cjs`.
 
 ### Pourquoi à chaque SESSION et non une fois par page

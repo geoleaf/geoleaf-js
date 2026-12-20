@@ -43,6 +43,7 @@ import { TablePanel as _TablePanel } from "./panel.js";
 import { TableRenderer as _TableRenderer } from "./renderer.js";
 import { TableContract } from "./table-seam.js";
 import { getPluginConfig } from "./config.js";
+import { drawerOf, releaseDrawer } from "./bottom-drawer.js";
 import type { ExportFormat, ExportOptions } from "./export.js";
 import type {
     TableBounds,
@@ -91,22 +92,6 @@ function _syncTriggerButtons(active: boolean): void {
     document.body.classList.toggle("gl-table-open", active);
 }
 
-/**
- * Publishes the drawer's real height on the body, as `--gl-table-panel-height`: the left toolbar
- * takes it off its band, which the drawer used to cover. Real and not a percentage: the drawer
- * is resizable. Removed when it closes.
- *
- * @param container - The drawer, or `null` to remove the value.
- */
-function publishTablePanelHeight(container: HTMLElement | null): void {
-    if (typeof document === "undefined") return;
-    if (!container) {
-        document.body.style.removeProperty("--gl-table-panel-height");
-        return;
-    }
-    document.body.style.setProperty("--gl-table-panel-height", `${container.offsetHeight}px`);
-}
-
 /** Gives back what `attachMapEvents` attached for the panel now built; `null` without one. */
 let _detachMapEvents: (() => void) | null = null;
 
@@ -153,10 +138,10 @@ const TableModule = {
             Log.warn("[Table] Container not initialized");
             return;
         }
-        tableState._container.classList.add("gl-is-visible");
+        // Asks the bottom panel of another plugin, if one is open, to close first.
+        drawerOf(tableState._container).open();
         tableState._isVisible = true;
         _syncTriggerButtons(true);
-        publishTablePanelHeight(tableState._container);
         fireEvent("geoleaf:table:opened", {});
         Log.debug("[Table] Table shown");
     },
@@ -165,10 +150,9 @@ const TableModule = {
         if (!tableState._container) return;
         clearHighlightLayers();
         tableState._highlightActive = false;
-        tableState._container.classList.remove("gl-is-visible");
+        drawerOf(tableState._container).close();
         tableState._isVisible = false;
         _syncTriggerButtons(false);
-        publishTablePanelHeight(null);
         fireEvent("geoleaf:table:closed", {});
         Log.debug("[Table] Table hidden");
     },
@@ -203,6 +187,7 @@ const TableModule = {
             _detachMapEvents = null;
             _TablePanel.destroy();
             _TableRenderer.destroy();
+            releaseDrawer();
             tableState._container?.remove();
             resetTableState();
         }

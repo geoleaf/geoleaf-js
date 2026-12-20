@@ -1293,6 +1293,18 @@ What puts the terrain ON is chosen by `activation`, and the two ways do not comb
 
 ---
 
+#### `basemaps.{id}.terrain.demAttribution` (string, optional)
+
+**Description:** Credit of the elevation tiles. The map shows it while they are drawn, beside the basemap's own `attribution`: the two rarely have the same owner. HTML allowed — inline formatting and links.
+
+**Possible values:** Any text. Most elevation services require one: copy what theirs asks for.
+
+**Default:** None — the elevation is drawn uncredited
+
+**Status:** Active and functional
+
+---
+
 #### `basemaps.{id}.terrain.exaggeration` (number, optional)
 
 **Description:** Vertical exaggeration factor of the relief. `1.0` renders true elevation; higher values accentuate the relief visually.
@@ -1582,6 +1594,18 @@ Absent, or naming a layer the style does not have (a warning is then logged), th
 **Possible values:** Any number — the schema sets no bound
 
 **Default:** `15`
+
+**Status:** Active and functional
+
+---
+
+#### `basemaps.{id}.hillshade.demAttribution` (string, optional)
+
+**Description:** Credit of the elevation tiles. The map shows it while they are drawn, beside the basemap's own `attribution`: the two rarely have the same owner. HTML allowed — inline formatting and links.
+
+**Possible values:** Any text. Most elevation services require one: copy what theirs asks for.
+
+**Default:** None — the elevation is drawn uncredited
 
 **Status:** Active and functional
 

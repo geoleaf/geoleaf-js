@@ -245,6 +245,10 @@
                         "demMaxZoom": {
                             "type": "number"
                         },
+                        "demAttribution": {
+                            "type": "string",
+                            "description": "Credit of the elevation tiles, shown by the map while they are drawn, beside the basemap's own `attribution`. HTML allowed: inline formatting and links."
+                        },
                         "exaggeration": {
                             "type": "number"
                         },
@@ -409,6 +413,10 @@
                         "demMaxZoom": {
                             "type": "number",
                             "description": "Maximum zoom of the DEM tile source. Falls back to 15 when absent."
+                        },
+                        "demAttribution": {
+                            "type": "string",
+                            "description": "Credit of the elevation tiles, shown by the map while they are drawn, beside the basemap's own `attribution`. HTML allowed: inline formatting and links."
                         }
                     }
                 }

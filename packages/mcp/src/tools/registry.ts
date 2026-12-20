@@ -18,6 +18,8 @@ import { inspectSourceTool } from "./inspect-source.js";
 import { prepareDataTool } from "./prepare-data.js";
 import { recommendSourcesTool } from "./recommend-sources.js";
 import { removeLayerTool } from "./remove-layer.js";
+import { setCircuitsTool } from "./set-circuits.js";
+import { setItineraryTool } from "./set-itinerary.js";
 import { setStyleTool } from "./set-style.js";
 import { setViewTool } from "./set-view.js";
 import { showProfileTool } from "./show-profile.js";
@@ -34,6 +36,8 @@ export const ALL_TOOLS: readonly ToolDef[] = [
     removeLayerTool,
     setStyleTool,
     setViewTool,
+    setItineraryTool,
+    setCircuitsTool,
     validateProfileTool,
     exportProfileTool,
     showProfileTool,

@@ -12,6 +12,7 @@ import { createReorderableList } from "@geoleaf/host-runtime";
 import type { Waypoint, RouteResult } from "../model.js";
 import { roleAt } from "../composition.js";
 import { legSummaries } from "../legs.js";
+import { makeButton } from "./make-button.js";
 
 /**
  * ## Why reordering has BUTTONS and not only a drag
@@ -50,8 +51,8 @@ export interface StepListLabels {
     /** Said after a keyboard move: the stop, its new place from 1, and the number of stops. */
     moved(name: string, rank: number, count: number): string;
     readonly empty: string;
-    /** Formats a leg, e.g. `(d, s) => "12,3 km · 18 min"`. */
-    leg(distanceMetres: number, durationSeconds: number): string;
+    /** Formats a leg, e.g. `"12,3 km · 18 min"`. A `straight` one has no time to tell. */
+    leg(distanceMetres: number, durationSeconds: number, straight: boolean): string;
 }
 
 /** What the list calls back into. */
@@ -179,7 +180,11 @@ export function createStepList(labels: StepListLabels, handlers: StepListHandler
                 row.leg.remove();
                 return;
             }
-            row.leg.textContent = labels.leg(arriving.distance, arriving.duration);
+            row.leg.textContent = labels.leg(
+                arriving.distance,
+                arriving.duration,
+                arriving.straight
+            );
             if (!row.leg.isConnected) row.item.insertBefore(row.leg, row.item.lastElementChild);
         });
     };
@@ -204,8 +209,7 @@ function span(className: string): HTMLElement {
  *
  * 🛑 The sentence is the ACCESSIBLE NAME and the glyph is the drawing — two different jobs, and
  * writing the sentence into both was a bug: three sentences on every row of a 320 px column
- * pushed the stop's own name out of view. Text rather than an inline SVG: an arrow needs
- * neither a sanitiser nor a sprite.
+ * pushed the stop's own name out of view.
  *
  * ⚠️ A move button at an end is `disabled` (by the reorderable list), never hidden: a button that
  * disappears makes the control count change per row, and a keyboard user loses their place.
@@ -216,11 +220,8 @@ function span(className: string): HTMLElement {
  * @returns The button.
  */
 function glyphButton(className: string, glyph: string, label: string): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = className;
+    const b = makeButton(className, glyph);
     b.setAttribute("aria-label", label);
-    b.textContent = glyph;
     return b;
 }
 

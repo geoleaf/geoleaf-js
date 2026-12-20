@@ -84,21 +84,22 @@ have produced it — a false statement rather than a missing one.
 
 ## Configuration — `modules.routing`
 
-| Key            | Type                 | Default           | Meaning                                                                                                                                         |
-| -------------- | -------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`      | `boolean`            | `true`            | Turns the plugin on.                                                                                                                            |
-| `showButton`   | `boolean`            | `false`           | Shows the toolbar entry point.                                                                                                                  |
-| `provider`     | `string`             | `"valhalla"`      | Which engine to query. An id with no registered adapter yields `null` — **never a silent substitution**.                                        |
-| `endpoint`     | `string`             | `""`              | Base URL of the engine. Empty selects the provider's own default. A value that does not start with `https://` is **refused**, never downgraded. |
-| `timeoutMs`    | `number`             | `10000`           | How long before the request is **aborted**. `≤ 0` or non-finite falls back to the default.                                                      |
-| `maxWaypoints` | `number`             | `10`              | Cap on stops. Beyond it, adding is refused **with the limit named**.                                                                            |
-| `profile`      | `string`             | `"car"`           | Travel mode: `car`, `foot` or `bike`. An unknown token **falls back** to `car` rather than reaching the engine.                                 |
-| `layerId`      | `string`             | `"routing-route"` | The profile layer the computed route is published into.                                                                                         |
-| `labelField`   | `string \| string[]` | `"name"`          | The feature property (or ordered list of candidates) carrying a stop's display name.                                                            |
+| Key                   | Type                 | Default           | Meaning                                                                                                                                                                  |
+| --------------------- | -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`             | `boolean`            | `true`            | Turns the plugin on.                                                                                                                                                     |
+| `showButton`          | `boolean`            | `false`           | Shows the toolbar entry point.                                                                                                                                           |
+| `provider`            | `string`             | `"valhalla"`      | Which engine to query. An id with no registered adapter yields `null` — **never a silent substitution**.                                                                 |
+| `endpoint`            | `string`             | `""`              | Base URL of the engine. Empty selects the provider's own default. A value that does not start with `https://` is **refused**, never downgraded.                          |
+| `timeoutMs`           | `number`             | `10000`           | How long before the request is **aborted**. `≤ 0` or non-finite falls back to the default.                                                                               |
+| `maxWaypoints`        | `number`             | `10`              | Cap on stops. Beyond it, adding is refused **with the limit named**.                                                                                                     |
+| `profile`             | `string`             | `"car"`           | Travel mode: `car`, `foot`, `bike` or `hike` (see _Hiking_ below). An unknown token **falls back** to `car` rather than reaching the engine.                             |
+| `modes`               | `string[]`           | `[]`              | Travel modes offered in the panel, in this order. Below two, no selector is shown. `profile` is the one selected at first; when it is not in the list, the first one is. |
+| `maxHikingDifficulty` | `number`             | `3`               | Hardest path accepted in `hike`, an integer from 0 to 6. Any other value falls back to `3`.                                                                              |
+| `layerId`             | `string`             | `"routing-route"` | The profile layer the computed route is published into.                                                                                                                  |
+| `labelField`          | `string \| string[]` | `"name"`          | The feature property (or ordered list of candidates) carrying a stop's display name.                                                                                     |
 
-`showButton` defaults to `false` on purpose while there is no panel to open: a visible control
-that does nothing is worse than an absent one, because it does not announce itself — it gets
-clicked.
+`showButton` defaults to `false`: the panel already opens from a feature's "Route to here" action,
+and the toolbar entry point is yours to add.
 
 🛑 **A LIST is accepted, and it is what a multi-layer profile needs.** The entry-point button is
 declared PER LAYER in the profile, while this setting is global to the plugin — and layers rarely
@@ -125,6 +126,45 @@ sides and renders a silent panel.
     }
 }
 ```
+
+### Hiking
+
+`hike` asks the engine for mountain paths, up to `maxHikingDifficulty` on the
+[SAC scale](https://wiki.openstreetmap.org/wiki/Key:sac_scale). `foot` keeps the engine's own
+default, which avoids them: between La Flégère and Lac Blanc, 13.2 km of tracks instead of 3.1 km
+of path. The difficulty reaches **Valhalla** only; OSRM does not grade its paths, and `hike` is its
+foot profile.
+
+### A route that stops short is completed with a straight line
+
+In every travel mode, the engine goes as far as it can, and the plugin draws the rest straight:
+
+- **a stop more than 50 m from the network** is joined from the last point computed;
+- **two stops without any path between them** are joined directly, and the panel says so. With more
+  than two stops, the legs are then asked one at a time, so that the ones with a path keep it.
+
+A straight line counts in the distance and never in the duration. A failure of the engine — no
+network, timeout, quota — stays a failure: nothing is drawn for it. During guidance, a recomputed
+route never holds a whole straight leg: the route being followed is kept.
+
+The plugin does not draw: it publishes the straight parts as separate lines carrying
+`direct: true`, and **your layer's style makes them dashed**. Without this rule they look like a
+road:
+
+```json
+{
+    "style": { "color": "#1a73e8", "weight": 6 },
+    "styleRules": [
+        {
+            "when": { "field": "properties.direct", "operator": "==", "value": true },
+            "style": { "dashArray": "1 1" }
+        }
+    ]
+}
+```
+
+⚠️ Leave `casing` out of that style: a casing does not follow the rules, and would stay solid under
+the dashes.
 
 ---
 
@@ -170,6 +210,74 @@ the application and do not survive a reload.
 ⚠️ Restriction by referrer is a **mitigation, not a secret**: it makes the key useless from another
 origin, it does not make it unreadable from yours. A key that reaches a browser can be read there,
 so choose it so that being read is acceptable.
+
+---
+
+## Circuits — the two buttons of a line
+
+A trail, a tour, a patrol route: a line of one of your layers. Two `action` widgets on that layer
+make it usable, both gated on `routing`:
+
+```json
+{
+    "attributes": {
+        "fields": [
+            {
+                "field": "properties.name",
+                "label": "Go",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["name"]
+                },
+                "display": { "surfaces": ["popup", "sidepanel"] }
+            },
+            {
+                "field": "properties.name",
+                "label": "Start",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.circuit",
+                    "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["name"]
+                },
+                "display": { "surfaces": ["sidepanel"] }
+            }
+        ]
+    }
+}
+```
+
+- **`routing.destination`** opens the itinerary panel. On a line, the destination is its
+  **start**, named as such, not the point that was clicked. On a point, nothing changes.
+- **`routing.circuit`** (`GeoLeaf.Routing.circuitActionId()`) starts
+  [`@geoleaf-plugins/navigation`](https://www.npmjs.com/package/@geoleaf-plugins/navigation) ≥ 1.2.0
+  along the line itself. No engine is asked and no request is made, so it works out of coverage
+  once the layer and the plugin are on the device.
+
+`labelKey` shows the two buttons in the language of the interface: the plugin carries both keys
+in its six languages. It needs `@geoleaf/core` 3.31.0; an older core shows `label`.
+
+⚠️ Write `"requiresPlugin": "routing"` on both, never `"navigation"`: the core tests whether a
+plugin is LOADED, and a guidance loaded on demand is not — the button would never appear. When
+guidance cannot start, the press says so.
+
+What it needs from your data:
+
+- **The direction of the circuit is the direction of its line.** Walking it the other way is not
+  handled.
+- **A line in several parts is sewn**, whatever their order and their direction, when their ends lie
+  50 m apart or less. Each part is walked once, and the first part of the data gives the direction. A
+  longer gap or a branch is refused with a message: guidance would cross what nobody traced. Where
+  the line crosses itself, the data does not say which way comes first: the plugin chooses.
+- **An `id` on the features is better, not required.** Without one, the line nearest to the click is
+  taken, among those holding the properties the button sends: name the circuit in `payloadFields`, or
+  two circuits sharing a path cannot be told apart. A layer that mixes lines and points without identifiers is refused.
+- **A vector-tile layer does not work**: the map holds its drawing, not its features. « Go there »
+  falls back on the clicked point, and the circuit is refused.
 
 ---
 

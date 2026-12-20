@@ -89,7 +89,10 @@ export function buildMarker(
 
     if (options?.draggable) markerOpts.draggable = true;
     if (options?.iconAnchor) {
-        markerOpts.offset = [options.iconAnchor[0], options.iconAnchor[1]];
+        // The contract counts from the icon's top-left corner. The engine centres an icon by default
+        // and ADDS the offset: given as it was, it pushed a centred dot away by its own half-size.
+        markerOpts.anchor = "top-left";
+        markerOpts.offset = [-options.iconAnchor[0], -options.iconAnchor[1]];
     }
     // ⚠️ Relayed at CREATION, not applied afterwards: `rotationAlignment` decides which formula
     // `Marker._update` uses, and that method is subscribed to the map's `move` event — so

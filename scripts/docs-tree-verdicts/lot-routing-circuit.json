@@ -1,0 +1,98 @@
+{
+    "schemaVersion": 2,
+    "lot": "routing-circuit",
+    "scope": [
+        "packages/plugins/routing/src/guidance.ts",
+        "packages/plugins/routing/src/circuit-guidance.ts",
+        "packages/plugins/routing/src/circuit-route.ts",
+        "packages/libs/host-runtime/src/line-lookup.ts",
+        "packages/libs/host-runtime/src/line-chain.ts",
+        "packages/plugins/routing/src/ui/make-button.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/routing/src/guidance.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "L'accès au guidage : `navigation` est-il joignable, et comment le charger",
+            "confidence": "haute",
+            "rationale": "Extrait de `itinerary.ts` : deux gestes démarrent un guidage, depuis un itinéraire calculé et depuis une ligne de la carte. Tenu par `src/__tests__/itinerary.test.ts`"
+        },
+        "packages/plugins/routing/src/circuit-guidance.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "« Commencer ce circuit » : de la fiche d'une ligne au guidage, sans moteur ; dit pourquoi rien ne démarre",
+            "confidence": "haute",
+            "rationale": "Le refus se dit au clic : le core rend le bouton depuis le profil et ne sait pas si un greffon paresseux est joignable. Tenu par `src/__tests__/circuit.test.ts`"
+        },
+        "packages/plugins/routing/src/circuit-route.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Une ligne de la carte en itinéraire d'un tronçon, sans manœuvre ; refuse une ligne trouée",
+            "confidence": "haute",
+            "rationale": "Module unique de la conversion. Tenu par `src/__tests__/circuit.test.ts`"
+        },
+        "packages/libs/host-runtime/src/line-lookup.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "La ligne derrière une entité cliquée, altitudes comprises ; une collection qui contient une ligne est cette ligne",
+            "confidence": "haute",
+            "rationale": "Partagé : `routing` suit la ligne, `elevation-profile` en lit le profil. Tenu par `src/__tests__/line-lookup.test.ts`"
+        },
+        "packages/libs/host-runtime/src/line-chain.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Une ligne en morceaux, remise bout à bout quels que soient leur ordre et leur sens ; refuse un trou ou un embranchement ; distance entre deux positions",
+            "confidence": "haute",
+            "rationale": "Partagé : le guidage et le profil ont besoin d'une seule ligne, que la donnée publique écrit rarement. Séparé de la recherche, qui lit la carte. Tenu par `src/__tests__/line-chain.test.ts`"
+        },
+        "packages/plugins/routing/src/ui/make-button.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le bouton du volet : une seule fabrique pour la fermeture, les actions, les étapes et les réponses d'adresse",
+            "confidence": "haute",
+            "rationale": "Le même objet était construit à sept endroits, dans trois fichiers"
+        }
+    }
+}

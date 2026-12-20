@@ -74,6 +74,8 @@
         grid-row: 2;
         margin: 0;
         align-self: end;
+        /* As wide as its words: stretched to the column, it drew an empty band on the map. */
+        justify-self: start;
         /* The `> *` rule below turns the pointer off for every child of the corner; the
        overlay blocks map propagation (BR-07), which it cannot do without receiving the
        pointer. (0,2,0) outranks `> *` (0,1,0) in the same layer. */
@@ -123,19 +125,16 @@
         border-bottom: none;
         box-shadow: var(--gl-shadow-soft);
         text-align: left;
-        font-weight: 300;
+        /* Not 300: at this size, a browser that has a light face (Safari) drew hairlines. */
+        font-weight: 400;
         letter-spacing: 0.01em;
         white-space: nowrap;
-        opacity: 0.75;
-        transition: opacity 120ms ease;
+        /* Fully opaque: at 0.75 over the map, the muted text went under the 4.5:1 it needs. */
+        opacity: 1;
         height: 22px;
         display: flex;
         align-items: center;
         font-size: 0.6rem;
-    }
-
-    .gl-branding__content:hover {
-        opacity: 0.95;
     }
 
     /* =======================================================================

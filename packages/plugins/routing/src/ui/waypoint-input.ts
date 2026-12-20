@@ -9,6 +9,7 @@
 import type { Waypoint } from "../model.js";
 import { parseTypedPoint, type ParseRefusal } from "../parse-point.js";
 import { searchAddress, geocodingAvailable, type AddressHit } from "../geocode-seam.js";
+import { makeButton } from "./make-button.js";
 
 /**
  * ## 🛑 Why this file exists: the model could compose N stops and nothing fed it
@@ -104,8 +105,8 @@ export function createWaypointInput(
     // 11.1.3); the tooltip is the technique the test accepts.
     field.title = labels.field;
 
-    const addBtn = button("gl-routing-add__submit", labels.add);
-    const pickBtn = button("gl-routing-add__pick", labels.pickOnMap);
+    const addBtn = makeButton("gl-routing-add__submit", labels.add);
+    const pickBtn = makeButton("gl-routing-add__pick", labels.pickOnMap);
 
     const results = document.createElement("ul");
     results.className = "gl-routing-add__results";
@@ -230,21 +231,6 @@ export function createWaypointInput(
 }
 
 /**
- * One button.
- *
- * @param className Its class.
- * @param label Its text and accessible name.
- * @returns The button.
- */
-function button(className: string, label: string): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = className;
-    b.textContent = label;
-    return b;
-}
-
-/**
  * One address match, as a row the user can choose.
  *
  * @param hit The match.
@@ -253,12 +239,11 @@ function button(className: string, label: string): HTMLButtonElement {
  */
 function hitRow(hit: AddressHit, onChoose: (waypoint: Waypoint) => void): HTMLLIElement {
     const li = document.createElement("li");
-    const choose = document.createElement("button");
-    choose.type = "button";
-    choose.className = "gl-routing-add__result";
-    // `textContent`: the label comes from a geocoding provider — data from outside this package
+    // Written as text: the label comes from a geocoding provider — data from outside this package
     // and outside the integrator's control.
-    choose.textContent = hit.label;
+    const choose = makeButton("gl-routing-add__result", hit.label, () => {
+        onChoose({ coordinates: [hit.lng, hit.lat], name: hit.label });
+    });
     // Two « Saint-Denis » were indistinguishable: the detail the geocoder gave, under the label.
     if (hit.detail) {
         const detail = document.createElement("span");
@@ -266,9 +251,6 @@ function hitRow(hit: AddressHit, onChoose: (waypoint: Waypoint) => void): HTMLLI
         detail.textContent = hit.detail;
         choose.append(detail);
     }
-    choose.addEventListener("click", () => {
-        onChoose({ coordinates: [hit.lng, hit.lat], name: hit.label });
-    });
     li.append(choose);
     return li;
 }

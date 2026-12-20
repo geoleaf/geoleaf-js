@@ -39,6 +39,8 @@ const langTemplateEs = {
     "navigation.session.stopReached": "Parada alcanzada.",
     "navigation.notice.road":
         "El código de circulación y las condiciones reales prevalecen sobre la ruta sugerida.",
+    "navigation.notice.path":
+        "El terreno, la señalización y su capacidad prevalecen sobre el trazado sugerido.",
     "navigation.notice.background":
         "⚠️ El guiado se detiene si sale de la aplicación o bloquea la pantalla: mantenga esta página en primer plano.",
     "navigation.notice.dismiss": "Entendido",
@@ -48,6 +50,7 @@ const langTemplateEs = {
     "navigation.voice.unit.kilometres": "kilómetros",
     "navigation.voice.ahead": "En {0}, {1}",
     "navigation.maneuver.unknown": "Continúe",
+    "navigation.position.waiting": "Esperando su posición…",
     "navigation.position.unsupported":
         "Este dispositivo no da ninguna posición: el guiado no puede seguirle.",
     "navigation.position.denied": "Ubicación denegada: permítala para ser guiado.",
@@ -58,9 +61,22 @@ const langTemplateEs = {
     "navigation.reroute.timeout":
         "Fuera de ruta: el servicio de rutas no respondió a tiempo. Nuevo intento automático.",
     "navigation.reroute.no-route": "Fuera de ruta: no hay ruta desde su posición.",
+    "navigation.reroute.out-of-reach": "Fuera de ruta: demasiado lejos para el servicio de rutas.",
     "navigation.reroute.refused": "Fuera de ruta: el servicio rechazó el nuevo cálculo.",
     "navigation.reroute.http": "Fuera de ruta: el servicio de rutas devolvió un error.",
     "navigation.reroute.malformed": "Fuera de ruta: respuesta ilegible del servicio.",
+    "navigation.circuit.away": "Fuera del circuito",
+    "navigation.circuit.back": "De vuelta en el circuito",
+    "navigation.circuit.remaining": "por recorrer",
+    "navigation.circuit.travelled": "Recorrido: {0}",
+    "navigation.compass.n": "norte",
+    "navigation.compass.ne": "noreste",
+    "navigation.compass.e": "este",
+    "navigation.compass.se": "sureste",
+    "navigation.compass.s": "sur",
+    "navigation.compass.sw": "suroeste",
+    "navigation.compass.w": "oeste",
+    "navigation.compass.nw": "noroeste",
 } satisfies Record<string, string>;
 
 export default langTemplateEs;

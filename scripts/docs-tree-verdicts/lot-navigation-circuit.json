@@ -1,0 +1,38 @@
+{
+    "schemaVersion": 2,
+    "lot": "navigation-circuit",
+    "scope": [
+        "packages/plugins/navigation/src/engine/circuit.ts",
+        "packages/plugins/navigation/src/ui/circuit-banner.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/navigation/src/engine/circuit.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Suivre une ligne de la carte : où est le marcheur sur une boucle ou un aller-retour, quand la fin est une arrivée, le chemin du retour",
+            "confidence": "haute",
+            "rationale": "Séparé de `snap.ts`, qui projette sur un itinéraire calculé, et de `runtime.ts`, à sa limite de taille. Tenu par `src/__tests__/circuit-runtime.test.ts`, trois règles vues rougir"
+        },
+        "packages/plugins/navigation/src/ui/circuit-banner.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Bandeau d'un circuit : distances parcourue et restante, flèche et direction hors du tracé",
+            "confidence": "haute",
+            "rationale": "Le bandeau de manœuvre se cache sans manœuvre, et un circuit n'en a pas. Tenu par `src/__tests__/ui-circuit-banner.test.ts`"
+        }
+    }
+}

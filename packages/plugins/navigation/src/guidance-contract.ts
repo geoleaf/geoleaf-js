@@ -54,11 +54,16 @@ export type GuidanceListener = (progress: NavProgress) => void;
  * sample, and inventing a duration would make the first camera move an arbitrary length.
  */
 export interface GuidanceView {
+    /** The circuit being followed. Absent on a computed route. */
+    readonly circuit?: CircuitProgress;
     /** The step whose manoeuvre comes next, or `null` when there is nothing to announce. */
     readonly step: RouteStep | null;
     /** Distance to that manoeuvre, in METRES. */
     readonly distanceToManeuver: number;
-    /** The fix PROJECTED onto the route line, `[longitude, latitude]`. */
+    /**
+     * The fix PROJECTED onto the line, `[longitude, latitude]` — or the fix itself once off a
+     * circuit: nothing recomputes a line to the walker, and the map must show them, not the circuit.
+     */
     readonly position: readonly [number, number];
     /** Degrees clockwise from north, or `null` when neither the platform nor the track gives one. */
     readonly heading: number | null;
@@ -70,6 +75,21 @@ export interface GuidanceView {
     readonly finalLeg: boolean;
     /** Why the last recomputation was refused, when one was. */
     readonly rerouteFailure?: RouteFailure;
+}
+
+/** Where a walker is on a circuit, for whatever draws the session. */
+export interface CircuitProgress {
+    /** Distance from the start of the circuit, along it. METRES. */
+    readonly travelled: number;
+    /** Distance to its end, along it. METRES. */
+    readonly remaining: number;
+    /** Off the circuit, the way to its nearest point; `null` on it. */
+    readonly wayBack: {
+        /** How far it is, in METRES. */
+        readonly distance: number;
+        /** Which way, in degrees clockwise from north. */
+        readonly bearing: number;
+    } | null;
 }
 
 /** A view sample handed to whatever draws the session. */

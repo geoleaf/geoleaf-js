@@ -42,7 +42,8 @@ export interface NavigationPublicApi {
      *
      * @param route The route to follow, as any provider normalised it.
      * @param line  Its geometry, ALREADY DECODED — this package may not import a codec.
-     * @param deps  How to recompute and how to decode what comes back.
+     * @param deps  How to recompute and how to decode what comes back — and, with
+     *              `kind: "circuit"`, that the line is followed as it is and never recomputed.
      */
     start(route: RouteResult, line: readonly Position[], deps: GuidanceDeps): void;
     /** Stops guidance and releases the platform. Idempotent. */

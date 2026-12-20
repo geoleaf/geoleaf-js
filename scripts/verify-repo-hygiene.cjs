@@ -91,6 +91,9 @@ const SCRIPTS_ALLOWLIST = new Set([
     // above: a test calling a public instance makes the run non-reproducible.
     // Run by hand; the corpus is versioned, and `.prettierignore` protects it.
     "capture-isochrone-fixtures.cjs",
+    // ELEVATION-FIXTURES — captures the corpus of the elevation-profile plugin: one path seen by
+    // a routing engine and two sets of elevation tiles. By hand, for the same reason.
+    "capture-elevation-fixtures.cjs",
     // REGISTRY-CROSSREFS — detector of dead `B-nnn`/`D-nn` references,
     // shared with `packages/core/__tests__/guards/registry-crossrefs.guard.test.ts`.
     // In `ci:local` through `test:guards`, hence OUTSIDE THE CACHE: its

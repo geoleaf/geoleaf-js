@@ -9,25 +9,32 @@
  */
 import { removeRouteAttribution } from "./ui/attribution.js";
 import { isRoutingOffered } from "./offered.js";
-import {
-    coreConfigGet,
-    getActiveLang,
-    getGeoLeaf,
-    isCapabilityOn,
-    Log,
-    tLabel,
-} from "@geoleaf/host-runtime";
-import type { RouteFailure, RouteOutcome, RouteResult, Waypoint } from "./model.js";
+import { getActiveLang, Log, tLabel } from "@geoleaf/host-runtime";
+import type {
+    RouteFailure,
+    RouteOutcome,
+    RouteRequest,
+    RouteResult,
+    TravelProfile,
+    Waypoint,
+} from "./model.js";
 import { decodePolyline } from "./polyline.js";
 import { createProvider } from "./provider.js";
 import { publishRoute, clearRoute } from "./publish.js";
 import { originFromUserPosition } from "./origin.js";
-import { openItineraryPanel, type ItineraryPanel, type PanelLabels } from "./ui/itinerary-panel.js";
-import { travelProfile } from "./config.js";
+import {
+    openItineraryPanel,
+    type ItineraryPanel,
+    type PanelHandlers,
+} from "./ui/itinerary-panel.js";
+import { panelLabels } from "./panel-labels.js";
+import { hikingDifficulty, offeredModes, travelProfile } from "./config.js";
+import { computeRoute } from "./compute-route.js";
 import { cachedRoute, rememberRoute } from "./route-cache.js";
 import { pickWaypointOnMap, type PickMode } from "./pick-on-map.js";
 import { fitRouteIfOutOfView } from "./fit-route.js";
-import { hasStopFarFromRoad } from "./stop-gap.js";
+import { isGuidanceReachable, loadGuidance } from "./guidance.js";
+import { closeGaps } from "./stop-gap.js";
 import { showPane } from "./ui-seam.js";
 
 /**
@@ -69,6 +76,9 @@ let lastRoute: RouteResult | null = null;
  */
 let itineraryEpoch = 0;
 
+/** The travel mode picked in the panel, `null` while the profile's own stands. */
+let pickedMode: TravelProfile | null = null;
+
 /**
  * The live "pick a stop on the map" mode, when there is one.
  *
@@ -98,81 +108,26 @@ function stopPicking(): void {
  */
 const POLYLINE_PRECISION = 5;
 
-/**
- * Every string the panel renders, in the interface language.
- *
- * @returns The labels.
- */
-function labels(): PanelLabels {
-    const t = (k: string) => tLabel(`routing.${k}`);
-    return {
-        title: t("panel.title"),
-        close: t("panel.close"),
-        useMyPosition: t("origin.you"),
-        clear: t("panel.clear"),
-        compute: t("panel.compute"),
-        startGuidance: t("panel.startGuidance"),
-        empty: t("panel.empty"),
-        origin: t("step.origin"),
-        via: t("step.via"),
-        destination: t("step.destination"),
-        list: t("steps.label"),
-        moveUp: (name) => t("step.moveUp").replace("{name}", name),
-        moveDown: (name) => t("step.moveDown").replace("{name}", name),
-        remove: (name) => t("step.remove").replace("{name}", name),
-        moved: (name, rank, count) =>
-            t("step.moved")
-                .replace("{name}", name)
-                .replace("{rank}", String(rank))
-                .replace("{count}", String(count)),
-        leg: (metres, seconds) => `${formatDistance(metres)} · ${formatDuration(seconds)}`,
-        total: (metres, seconds) => `${formatDistance(metres)} · ${formatDuration(seconds)}`,
-        failure: (reason) => t(`error.${FAILURE_KEYS[reason] ?? "http"}`),
-        input: {
-            field: t("add.field"),
-            add: t("add.submit"),
-            pickOnMap: t("add.pick"),
-            picking: t("add.picking"),
-            refusal: (reason) => t(`add.${INPUT_REFUSAL_KEYS[reason] ?? "notCoordinates"}`),
-        },
-    };
+/** The travel mode the next computation uses. */
+function currentMode(): TravelProfile {
+    return pickedMode ?? travelProfile();
 }
 
 /**
- * i18n key per input refusal.
+ * What is asked of the engine for a list of stops.
  *
- * ⚠️ A table and not `t(\`add.\${reason}\`)`: the refusals are kebab-case because they read as
- * data, the keys are camelCase because every other key in this package is, and interpolating one
- * into the other yields a key that resolves nowhere — which the banner's own note calls the most
- * alarming possible way to say "unknown".
+ * @param stops The stops, in travel order.
+ * @param mode The travel mode.
+ * @returns The request, in the interface language.
  */
-const INPUT_REFUSAL_KEYS: Record<string, string> = {
-    "not-coordinates": "notCoordinates",
-    "out-of-range": "outOfRange",
-    "no-match": "noMatch",
-    "search-failed": "searchFailed",
-};
-
-/** Refusal → i18n key suffix. */
-const FAILURE_KEYS: Readonly<Record<string, string>> = {
-    "far-from-road": "farFromRoad",
-    timeout: "timeout",
-    network: "network",
-    http: "http",
-    malformed: "malformed",
-    "no-route": "noRoute",
-    refused: "refused",
-    "cap-reached": "capReached",
-    "no-layer": "noLayer",
-    // ⚠️ The three origin refusals have their OWN sentences, and not out of
-    // finesse: a refused permission is not a routing failure. Folding it onto
-    // `refused` would tell the user their CONFIGURATION is at fault, when it
-    // is they who said no — and the next step they must know (type a start by
-    // hand) is unrelated.
-    "origin-denied": "originDenied",
-    "origin-no-fix": "originNoFix",
-    "origin-unavailable": "originUnavailable",
-};
+function requestFor(stops: readonly Waypoint[], mode: TravelProfile): RouteRequest {
+    return {
+        waypoints: stops,
+        profile: mode,
+        language: getActiveLang(),
+        ...(mode === "hike" ? { maxHikingDifficulty: hikingDifficulty() } : {}),
+    };
+}
 
 /**
  * Opens the panel, appending whatever stops the caller brought.
@@ -227,6 +182,7 @@ export function destroyPanel(): void {
     panel = null;
     waypoints = [];
     lastRoute = null;
+    pickedMode = null;
     itineraryEpoch++;
 }
 
@@ -249,7 +205,7 @@ export function ensurePanel(): ItineraryPanel {
     // before your eyes is the worst of both worlds — it looks like it works.
     lastRoute = null;
     itineraryEpoch++;
-    panel = openItineraryPanel(labels(), {
+    panel = openItineraryPanel(panelLabels(), {
         onChange: (next) => {
             waypoints = next;
             // The drawn route describes an itinerary that no longer exists.
@@ -290,6 +246,7 @@ export function ensurePanel(): ItineraryPanel {
             // click that can never come.
             panel?.setPicking(picking.active);
         },
+        ...modeHandler(),
         // 🛑 The handler is provided ONLY when guidance is reachable, and
         // its absence is the guard: the panel then creates no button. See `guidanceHandler`.
         ...guidanceHandler(),
@@ -298,43 +255,28 @@ export function ensurePanel(): ItineraryPanel {
 }
 
 /**
- * The plugin registry, with the two lazy-loading members the namespace does not declare.
+ * The mode selector, when the profile offers a choice.
  *
- * ⚠️ `isLazyAvailable` and `load` EXIST on the registry — `kernel/api/plugin-registry.ts`
- * and `:220`, measured — but `GeoLeafGlobal.plugins` declares neither, so both fall into its
- * `[key: string]: unknown` tail and are not callable through the typed surface.
+ * ⚠️ Omitted below two modes, like the guidance handler: a selector of one changes nothing.
  *
- * 🛑 The right repair is to DECLARE them, which narrows that tail — the direction the
- * namespace-typing ratchet moves, and never back towards `any`. It is not done here: adding a
- * member to the published namespace changes `packages/core/`'s public surface, and this sprint
- * is deliberately not the one that touches the core. Recorded as a finding instead.
- *
- * @returns The registry, typed for what this file calls.
+ * @returns An object carrying `modes`, or an empty one.
  */
-function lazyRegistry():
-    | {
-          isLoaded?(name: string): boolean;
-          isLazyAvailable?(name: string): boolean;
-          load?(name: string): Promise<void>;
-      }
-    | undefined {
-    return getGeoLeaf()?.plugins as
-        | {
-              isLoaded?(name: string): boolean;
-              isLazyAvailable?(name: string): boolean;
-              load?(name: string): Promise<void>;
-          }
-        | undefined;
+function modeHandler(): Pick<PanelHandlers, "modes"> {
+    const offered = offeredModes();
+    if (offered.length < 2) return {};
+    return {
+        modes: {
+            offered,
+            selected: currentMode(),
+            onSelect: (mode) => {
+                pickedMode = mode;
+            },
+        },
+    };
 }
 
 /**
  * The guidance handler, when guidance can be reached at all.
- *
- * 🛑 **`isLazyAvailable`, never `isLoaded`.** `navigation` is registered lazily, so `isLoaded`
- * answers `false` until something loads it — and the only thing that ever would is this
- * button. Gating on `isLoaded` would hide the entry point behind the condition it exists to
- * satisfy. This is the same trap that forces `routing` itself to stay eager (D2), met from the
- * other side.
  *
  * ⚠️ The handler is OMITTED rather than supplied-and-disabled when guidance is absent. A
  * disabled button says "this exists but not for you", which is false: an integrator who did
@@ -344,17 +286,7 @@ function lazyRegistry():
  * @returns An object carrying `onStartGuidance`, or an empty one.
  */
 function guidanceHandler(): { onStartGuidance?: () => void } {
-    const plugins = lazyRegistry();
-    const reachable =
-        plugins?.isLoaded?.("navigation") === true ||
-        plugins?.isLazyAvailable?.("navigation") === true;
-    if (!reachable) return {};
-    // `modules.navigation.enabled: false` switches guidance off: the button is not offered, as
-    // when the plugin is not installed. It used to start a session anyway.
-    if (coreConfigGet<boolean>("modules.navigation.enabled", true) === false) return {};
-    // No position to guide from: the guidance follows the GPS, and without the capability the
-    // session could only wait for a fix that never comes.
-    if (!isCapabilityOn("geolocation")) return {};
+    if (!isGuidanceReachable()) return {};
     return { onStartGuidance: () => void startGuidance() };
 }
 
@@ -372,33 +304,13 @@ function guidanceHandler(): { onStartGuidance?: () => void } {
  */
 async function startGuidance(): Promise<void> {
     if (!lastRoute) return;
-    try {
-        await lazyRegistry()?.load?.("navigation");
-    } catch {
+    const nav = await loadGuidance();
+    if (!nav) {
         panel?.showFailure("refused");
         return;
     }
-    const nav = getGeoLeaf()?.Navigation as
-        | {
-              start?(
-                  route: RouteResult,
-                  line: readonly (readonly [number, number])[],
-                  deps: {
-                      recompute(
-                          from: readonly [number, number],
-                          remaining: readonly Waypoint[]
-                      ): Promise<RouteOutcome>;
-                      decodeGeometry(geometry: string): readonly (readonly [number, number])[];
-                  }
-              ): void;
-          }
-        | undefined;
-    if (typeof nav?.start !== "function") {
-        // Loaded, but without the expected surface: a version on one side not
-        // matching the other. Saying so beats a button that does nothing.
-        panel?.showFailure("refused");
-        return;
-    }
+    // The mode of the route being followed: one picked in the panel later is for the next route.
+    const mode = currentMode();
     nav.start(lastRoute, decodePolyline(lastRoute.geometry, POLYLINE_PRECISION), {
         recompute: async (from, remaining): Promise<RouteOutcome> => {
             // Same call shape as `compute` — a provider created on demand,
@@ -407,11 +319,13 @@ async function startGuidance(): Promise<void> {
             const provider = createProvider();
             if (!provider) return { ok: false, reason: "refused" };
             const asked = itineraryEpoch;
-            const outcome = await provider.route({
-                waypoints: [{ coordinates: from }, ...remaining],
-                profile: travelProfile(),
-                language: getActiveLang(),
-            });
+            const stops = [{ coordinates: from }, ...remaining];
+            // ⚠️ The gaps are closed, and a leg without a path is NOT drawn straight, unlike a
+            // first computation: the route being followed is better than a line to the arrival.
+            const answer = await provider.route(requestFor(stops, mode));
+            const outcome: RouteOutcome = answer.ok
+                ? { ok: true, route: closeGaps(answer.route, stops) }
+                : answer;
             // 🛑 The guidance adopts the new route — and the map must show it: published through
             // the core's seam like the first one. Without it the driver followed a line the map
             // did not draw, under the one they had just left. Neither the panel nor the framing:
@@ -464,37 +378,35 @@ async function useMyPosition(): Promise<boolean> {
 }
 
 /**
+ * The itinerary whose computation is in flight, by its epoch, or `null`.
+ *
+ * 🛑 **The re-entrance guard.** Editing the list recomputes nothing — `compute()` is reached from
+ * the compute button alone. What DOES fire three requests is pressing that button three times: it
+ * is disabled on an unroutable itinerary, and while an answer is awaited.
+ *
+ * ⚠️ The epoch and not a flag: a list edited meanwhile is another itinerary, whose computation
+ * must start — the answer in flight is for the previous one and will be dropped.
+ *
+ * ⚠️ Not a debounce timer either. A timer would DELAY an explicit press, which is the one gesture
+ * a user is entitled to see answered immediately.
+ */
+let computing: number | null = null;
+
+/**
  * Asks the configured engine and publishes what comes back.
  *
  * @param next The itinerary to compute.
  */
-/**
- * Whether a computation is in flight.
- *
- * 🛑 **The re-entrance guard, and the burst it actually prevents is not the one the backlog line
- * described.** That line assumed a recomputation on every edit; measured, editing the list
- * recomputes nothing — `compute()` is reached from the compute button alone. What DOES fire three
- * requests is pressing that button three times, which nothing stopped: it is disabled on an
- * unroutable itinerary and on nothing else.
- *
- * ⚠️ A flag and not a debounce timer. A timer would DELAY an explicit press, which is the one
- * gesture a user is entitled to see answered immediately; this refuses only the presses that
- * arrive while the first is still being answered.
- */
-let computing = false;
-
 async function compute(next: readonly Waypoint[]): Promise<void> {
-    if (computing) return;
+    const asked = itineraryEpoch;
+    if (computing === asked) return;
 
-    // ⚠️ Read BEFORE the guard is set, so a cache hit does not leave the flag raised on a path
-    // that never clears it. A hit costs no request and no quota, which is the whole point.
-    const cached = cachedRoute({
-        waypoints: next,
-        profile: travelProfile(),
-        language: getActiveLang(),
-    });
+    const request = requestFor(next, currentMode());
+    // ⚠️ Read BEFORE the guard is set, so a cache hit does not leave it raised on a path that
+    // never clears it. A hit costs no request and no quota, which is the whole point.
+    const cached = cachedRoute(request);
     if (cached) {
-        show(cached, next);
+        show(cached);
         return;
     }
 
@@ -506,42 +418,38 @@ async function compute(next: readonly Waypoint[]): Promise<void> {
         return;
     }
 
-    const request = {
-        waypoints: next,
-        profile: travelProfile(),
-        language: getActiveLang(),
-    };
-
-    computing = true;
+    computing = asked;
     panel?.setComputing(true);
     let outcome;
     try {
-        outcome = await provider.route(request);
+        outcome = await computeRoute(provider, request);
     } finally {
         // `finally`, so a provider that throws does not leave the button dead for the rest of the
-        // session. A guard that can get stuck is worse than none: it turns a transient failure
-        // into a panel nobody can use again.
-        computing = false;
-        panel?.setComputing(false);
+        // session. ⚠️ Unless another itinerary is being computed by now: the button is its own.
+        if (computing === asked) {
+            computing = null;
+            panel?.setComputing(false);
+        }
     }
 
+    // ⚠️ Only a SUCCESS is remembered. Caching a refusal would make a transient network failure
+    // permanent for the rest of the session, with a retry that never leaves the page.
+    if (outcome.ok) rememberRoute(request, outcome.route);
+    // The list or the mode changed while the answer flew: it describes nothing on screen.
+    if (asked !== itineraryEpoch) return;
     if (!outcome.ok) {
         panel?.showFailure(outcome.reason satisfies RouteFailure);
         return;
     }
-    // ⚠️ Only a SUCCESS is remembered. Caching a refusal would make a transient network failure
-    // permanent for the rest of the session, with a retry that never leaves the page.
-    rememberRoute(request, outcome.route);
-    show(outcome.route, next);
+    show(outcome.route);
 }
 
 /**
  * Draws a computed route and tells the panel about it.
  *
  * @param route The route.
- * @param stops The stops as the user placed them.
  */
-function show(route: RouteResult, stops: readonly Waypoint[]): void {
+function show(route: RouteResult): void {
     lastRoute = route;
     panel?.setRoute(route);
     const published = publishRoute(route);
@@ -555,38 +463,4 @@ function show(route: RouteResult, stops: readonly Waypoint[]): void {
     // screen. Moving the map for a line that was not drawn would leave someone looking at an empty
     // frame that just moved to show them nothing.
     fitRouteIfOutOfView(route);
-    // ⚠️ After the drawing, and only a warning: the route exists and may be what was meant. It
-    // replaces the total in the message area, and each leg keeps its own figures in the list.
-    if (hasStopFarFromRoad(stops, decodePolyline(route.geometry, POLYLINE_PRECISION))) {
-        panel?.showFailure("far-from-road");
-    }
-}
-
-/**
- * A distance, in the unit a reader expects at that magnitude.
- *
- * @param metres The distance.
- * @returns The text.
- */
-function formatDistance(metres: number): string {
-    if (metres < 1000) return `${Math.round(metres)} m`;
-    // ⚠️ In the interface language and not `toFixed`, which always writes a point: the guidance
-    // banner writes the same figure with the locale's own separator.
-    const km = (metres / 1000).toLocaleString(getActiveLang(), {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-    });
-    return `${km} km`;
-}
-
-/**
- * A duration, in whole minutes — the precision a travel estimate can honestly carry.
- *
- * @param seconds The duration.
- * @returns The text.
- */
-function formatDuration(seconds: number): string {
-    const minutes = Math.round(seconds / 60);
-    if (minutes < 60) return `${minutes} min`;
-    return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }

@@ -10,6 +10,7 @@
  * https://geoleaf.dev
  */
 import { coreConfigGet } from "@geoleaf/host-runtime";
+import type { TravelProfile } from "./model.js";
 
 const DEFAULTS = {
     enabled: true,
@@ -46,6 +47,15 @@ const DEFAULTS = {
     // modes differently, and letting an unrecognised token through produces
     // either a provider error or — worse — a route computed for a mode nobody asked for.
     profile: "car",
+
+    // Travel modes the panel lets the user choose from. Empty: no selector, and `profile` is
+    // the only mode — what every profile written before the selector existed expects.
+    modes: [],
+
+    // The hardest path the `hike` mode accepts, on the SAC scale. ⚠️ 3 and not the engine's own
+    // default of 1, which avoids mountain paths: measured on one trip, 13.2 km of tracks instead
+    // of 3.1 km of path.
+    maxHikingDifficulty: 3,
 
     // Cap on the number of stops. Beyond it, adding is REFUSED: the `cap-reached`
     // reason carries the limit, and the panel says it is reached — a silently
@@ -91,8 +101,12 @@ export interface PluginConfig {
 
     /** Maximum number of waypoints. Below 2 is a mistake and falls back. */
     maxWaypoints: number;
-    /** Travel mode asked of the engine — `car`, `foot` or `bike`. */
+    /** Travel mode asked of the engine — `car`, `foot`, `bike` or `hike`. */
     profile: TravelProfile;
+    /** Travel modes offered in the panel. Empty: no selector. Read through `offeredModes`. */
+    modes: readonly TravelProfile[];
+    /** Hardest path accepted in `hike`, 0 to 6. Read through `hikingDifficulty`. */
+    maxHikingDifficulty: number;
 
     /** Profile layer the geometry is published to. */
     layerId: string;
@@ -115,11 +129,46 @@ export interface PluginConfig {
     [key: string]: unknown;
 }
 
-/** The three travel modes every adapter of this package maps onto its engine's own vocabulary. */
-export type TravelProfile = "car" | "foot" | "bike";
+/** The modes, as a set, so an unknown token is refused rather than forwarded. */
+const TRAVEL_PROFILES: ReadonlySet<unknown> = new Set<TravelProfile>([
+    "car",
+    "foot",
+    "bike",
+    "hike",
+]);
 
-/** The three, as a set, so an unknown token is refused rather than forwarded. */
-const TRAVEL_PROFILES: ReadonlySet<string> = new Set<TravelProfile>(["car", "foot", "bike"]);
+/**
+ * Whether a configured value names a travel mode.
+ *
+ * @param v The value.
+ * @returns `true` for one of the known modes.
+ */
+function isTravelProfile(v: unknown): v is TravelProfile {
+    return TRAVEL_PROFILES.has(v);
+}
+
+/**
+ * The travel modes the panel offers, in the profile's order.
+ *
+ * @param config The merged configuration. Defaults to the live one.
+ * @returns The known modes, each once. Empty when the profile names none: no selector then.
+ */
+export function offeredModes(config: PluginConfig = getPluginConfig()): TravelProfile[] {
+    const v: unknown = config.modes;
+    return Array.isArray(v) ? [...new Set(v.filter(isTravelProfile))] : [];
+}
+
+/**
+ * The hardest path the `hike` mode accepts.
+ *
+ * @param config The merged configuration. Defaults to the live one.
+ * @returns A whole number from 0 to 6; 3 when the configured value is not one.
+ */
+export function hikingDifficulty(config: PluginConfig = getPluginConfig()): number {
+    const v: unknown = config.maxHikingDifficulty;
+    const valid = typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 6;
+    return valid ? v : DEFAULTS.maxHikingDifficulty;
+}
 
 /**
  * The configured travel mode, or `car`.
@@ -130,11 +179,13 @@ const TRAVEL_PROFILES: ReadonlySet<string> = new Set<TravelProfile>(["car", "foo
  * nobody asked for, which nothing on screen would contradict.
  *
  * @param config The merged configuration. Defaults to the live one.
- * @returns One of the three modes.
+ * @returns One of the modes. When the panel offers a choice that lacks it, the first one offered:
+ *          a selector showing nothing selected would hide which mode computes.
  */
 export function travelProfile(config: PluginConfig = getPluginConfig()): TravelProfile {
-    const v = config.profile;
-    return typeof v === "string" && TRAVEL_PROFILES.has(v) ? v : "car";
+    const mode = isTravelProfile(config.profile) ? config.profile : "car";
+    const offered = offeredModes(config);
+    return offered.includes(mode) ? mode : (offered[0] ?? mode);
 }
 
 /**

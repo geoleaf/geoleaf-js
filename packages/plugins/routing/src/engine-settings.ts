@@ -92,7 +92,7 @@ export function setEngineSettings(input: unknown): boolean {
     if ("refused" in result) {
         Log.warn(
             `[routing] configure() refused — \`${result.refused}\` is not usable. ` +
-                "Nothing was applied; the previous settings stay in force."
+                "The previous settings stay in force."
         );
         return false;
     }

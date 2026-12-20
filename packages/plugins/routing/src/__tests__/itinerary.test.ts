@@ -71,6 +71,8 @@ const _fits: unknown[][] = [];
 let _origin: unknown = { ok: false, reason: "unavailable" };
 /** What the doubled capability accessor answers. */
 let _capabilityOn = true;
+/** The `modules.routing` branch the doubled configuration answers. */
+let _config: Record<string, unknown> = {};
 vi.mock("../origin.js", () => ({ originFromUserPosition: async () => _origin }));
 /**
  * The plugin registry the double returns.
@@ -90,7 +92,7 @@ vi.mock("@geoleaf/host-runtime", () => ({
     // configuration. Without this seam it throws BEFORE any decision, and four
     // tests fail accusing the controller of having stopped reporting its
     // refusals. Second time this incomplete mock reads as a defect of the code it doubles.
-    coreConfigGet: () => ({}),
+    coreConfigGet: (path: string) => (path === "modules.routing" ? _config : {}),
     tLabel: (k: string) => k,
     getActiveLang: () => "fr",
     getGeoLeaf: () => (_plugins ? { plugins: _plugins, Navigation: _navigation } : undefined),
@@ -126,10 +128,11 @@ beforeEach(() => {
     shown = [];
     setTo = null;
     _provider = null;
+    _config = {};
 });
 
 describe("the labels it resolves", () => {
-    it("names every refusal with its OWN key — dix causes, dix phrases", () => {
+    it("names every refusal with its OWN key — onze causes, onze phrases", () => {
         openPanel();
         const f = captured!.labels.failure;
         expect([
@@ -138,6 +141,7 @@ describe("the labels it resolves", () => {
             f("http"),
             f("malformed"),
             f("no-route"),
+            f("out-of-reach"),
             f("cap-reached"),
             f("no-layer"),
             f("origin-denied"),
@@ -149,6 +153,7 @@ describe("the labels it resolves", () => {
             "routing.error.http",
             "routing.error.malformed",
             "routing.error.noRoute",
+            "routing.error.outOfReach",
             "routing.error.capReached",
             "routing.error.noLayer",
             "routing.error.originDenied",
@@ -160,8 +165,8 @@ describe("the labels it resolves", () => {
     it("formats a distance in the unit a reader expects at that magnitude", () => {
         openPanel();
         const leg = captured!.labels.leg;
-        expect(leg(450, 60)).toContain("450 m");
-        expect(leg(1500, 60)).toContain("1,5 km");
+        expect(leg(450, 60, false)).toContain("450 m");
+        expect(leg(1500, 60, false)).toContain("1,5 km");
     });
 
     it("formats a duration in whole minutes, then in hours", () => {
@@ -169,8 +174,68 @@ describe("the labels it resolves", () => {
         // promise an accuracy no routing engine has.
         openPanel();
         const leg = captured!.labels.leg;
-        expect(leg(0, 90)).toContain("2 min");
-        expect(leg(0, 3900)).toContain("1 h 05");
+        expect(leg(0, 90, false)).toContain("2 min");
+        expect(leg(0, 3900, false)).toContain("1 h 05");
+    });
+});
+
+describe("a straight line has no time to tell", () => {
+    it("🛑 says « en ligne droite » for a straight leg, never « 0 min »", () => {
+        openPanel();
+        expect(captured!.labels.leg(1500, 0, true)).toBe("1,5 km · routing.leg.straight");
+    });
+
+    it("omits the time of a route that has none", () => {
+        openPanel();
+        expect(captured!.labels.total(1500, 0)).toBe("1,5 km");
+        expect(captured!.labels.total(1500, 60)).toBe("1,5 km · 1 min");
+    });
+});
+
+describe("the travel mode", () => {
+    /** Computes once and returns the request the engine received. */
+    async function requested(): Promise<Record<string, unknown>> {
+        const seen: Record<string, unknown>[] = [];
+        _provider = {
+            id: "x",
+            route: async (r: Record<string, unknown>) => (
+                seen.push(r),
+                { ok: false, reason: "timeout" }
+            ),
+        };
+        captured!.handlers.onCompute([]);
+        await new Promise((r) => setTimeout(r, 0));
+        return seen[0]!;
+    }
+
+    it("🛑 provides no selector below two modes", () => {
+        openPanel();
+        expect(captured!.handlers.modes).toBeUndefined();
+        destroyPanel();
+        _config = { modes: ["hike"] };
+        openPanel();
+        expect(captured!.handlers.modes).toBeUndefined();
+    });
+
+    it("🛑 the picked mode is the one asked, with the difficulty in hike only", async () => {
+        _config = { modes: ["car", "hike"], maxHikingDifficulty: 4 };
+        openPanel();
+        expect(captured!.handlers.modes).toMatchObject({
+            offered: ["car", "hike"],
+            selected: "car",
+        });
+        expect(await requested()).not.toHaveProperty("maxHikingDifficulty");
+        captured!.handlers.modes!.onSelect("hike");
+        expect(await requested()).toMatchObject({ profile: "hike", maxHikingDifficulty: 4 });
+    });
+
+    it("a destroyed panel forgets the pick", () => {
+        _config = { modes: ["car", "hike"] };
+        openPanel();
+        captured!.handlers.modes!.onSelect("hike");
+        destroyPanel();
+        openPanel();
+        expect(captured!.handlers.modes!.selected).toBe("car");
     });
 });
 
@@ -239,6 +304,19 @@ describe("computing", () => {
         captured!.handlers.onCompute([]);
         await new Promise((r) => setTimeout(r, 0));
         expect(_fits).toHaveLength(0);
+    });
+
+    it("🛑 une réponse revenue APRÈS une modification des étapes n'est ni dessinée ni cadrée", async () => {
+        _published = { ok: true, layerId: "x", features: 3 };
+        _publishedRoutes.length = 0;
+        const route = { distance: 1, duration: 1, legs: [], geometry: "", waypoints: [] };
+        _provider = { id: "x", route: async () => ({ ok: true, route }) };
+        openPanel();
+        captured!.handlers.onCompute([]);
+        captured!.handlers.onChange([]);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(_publishedRoutes).toEqual([]);
+        _published = { ok: false, reason: "no-such-layer", layerId: "x" };
     });
 
     it("says `no-layer` when a route computed but could NOT be drawn", async () => {
@@ -374,6 +452,51 @@ describe("le point d'entrée du guidage", () => {
             await deps.recompute([1, 2], []);
 
             expect(_publishedRoutes).toEqual([expect.objectContaining({ tag: "recalculé" })]);
+        } finally {
+            _navigation = undefined;
+            _published = { ok: false, reason: "no-such-layer", layerId: "x" };
+        }
+    });
+
+    it("🛑 un recalcul SANS chemin ne tire aucun trait droit, et garde le mode du départ", async () => {
+        // A line to the arrival would replace the good route being followed. And the mode is the
+        // one guidance left with, whatever is picked in the panel since.
+        const asked: { profile: string }[] = [];
+        _config = { modes: ["car", "hike"] };
+        _published = { ok: true, layerId: "x", features: 3 };
+        const route = { distance: 1, duration: 1, legs: [], geometry: "", waypoints: [] };
+        _provider = {
+            id: "x",
+            route: async (r: { profile: string }) => (
+                asked.push(r),
+                asked.length === 1 ? { ok: true, route } : { ok: false, reason: "no-route" }
+            ),
+        };
+        const start = vi.fn();
+        _plugins = {
+            isLoaded: () => false,
+            isLazyAvailable: () => true,
+            load: vi.fn().mockResolvedValue(undefined),
+        };
+        _navigation = { start };
+        try {
+            openPanel();
+            captured!.handlers.modes!.onSelect("hike");
+            captured!.handlers.onCompute([]);
+            await new Promise((r) => setTimeout(r, 0));
+            captured?.handlers.onStartGuidance?.();
+            await new Promise((r) => setTimeout(r, 0));
+            const deps = start.mock.calls[0]![2] as {
+                recompute(from: [number, number], remaining: unknown[]): Promise<unknown>;
+            };
+            captured!.handlers.modes!.onSelect("car");
+            _publishedRoutes.length = 0;
+
+            const answer = await deps.recompute([1, 2], [{ coordinates: [3, 4] }]);
+
+            expect(answer).toEqual({ ok: false, reason: "no-route" });
+            expect(_publishedRoutes).toEqual([]);
+            expect(asked.map((r) => r.profile)).toEqual(["hike", "hike"]);
         } finally {
             _navigation = undefined;
             _published = { ok: false, reason: "no-such-layer", layerId: "x" };

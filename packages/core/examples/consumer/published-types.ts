@@ -63,6 +63,7 @@ type _Websocket = typeof import("@geoleaf-plugins/websocket");
 type _Navigation = typeof import("@geoleaf-plugins/navigation");
 type _PositionShare = typeof import("@geoleaf-plugins/position-share");
 type _Routing = typeof import("@geoleaf-plugins/routing");
+type _ElevationProfile = typeof import("@geoleaf-plugins/elevation-profile");
 type _SpatialJoin = typeof import("@geoleaf-plugins/spatial-join");
 type _Studio = typeof import("@geoleaf-plugins/studio");
 
@@ -178,6 +179,13 @@ const _routingNamed: Same<
 > = true;
 // @ts-expect-error — `GeoLeaf.Routing` is its plugin's API, not a bag
 _mounted.Routing?.memberNoPluginHas;
+const _elevationProfileTyped: Typed<"ElevationProfile"> = true;
+const _elevationProfileNamed: Same<
+    import("@geoleaf-plugins/elevation-profile").ElevationProfileApi,
+    GeoLeafPluginApi<"ElevationProfile">
+> = true;
+// @ts-expect-error — `GeoLeaf.ElevationProfile` is its plugin's API, not a bag
+_mounted.ElevationProfile?.memberNoPluginHas;
 const _spatialJoinTyped: Typed<"SpatialJoin"> = true;
 const _spatialJoinNamed: Same<
     import("@geoleaf-plugins/spatial-join").SpatialJoinApi,

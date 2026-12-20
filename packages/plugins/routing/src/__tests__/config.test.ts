@@ -20,7 +20,8 @@ vi.mock("@geoleaf/host-runtime", () => ({
     },
 }));
 
-const { getPluginConfig, travelProfile } = await import("../config.js");
+const { getPluginConfig, hikingDifficulty, offeredModes, travelProfile } =
+    await import("../config.js");
 
 beforeEach(() => {
     _branch = null;
@@ -71,7 +72,7 @@ describe("@geoleaf-plugins/routing — getPluginConfig", () => {
 
 describe("travelProfile — un jeton inconnu RETOMBE, il ne part pas au fournisseur", () => {
     it("rend le mode configuré quand il est connu", () => {
-        for (const mode of ["car", "foot", "bike"] as const) {
+        for (const mode of ["car", "foot", "bike", "hike"] as const) {
             _raw = { profile: mode };
             expect(travelProfile(), mode).toBe(mode);
         }
@@ -96,5 +97,43 @@ describe("travelProfile — un jeton inconnu RETOMBE, il ne part pas au fourniss
         expect(travelProfile()).toBe("car");
         _raw = { profile: null };
         expect(travelProfile()).toBe("car");
+    });
+});
+
+describe("offeredModes — the selector of the panel", () => {
+    it("🛑 rien par défaut : un profil existant ne change pas", () => {
+        expect(offeredModes()).toEqual([]);
+    });
+
+    it("écarte un jeton inconnu et un doublon, garde l'ordre", () => {
+        _raw = { modes: ["hike", "hovercraft", "car", "hike", 3] };
+        expect(offeredModes()).toEqual(["hike", "car"]);
+    });
+
+    it("une valeur qui n'est pas une liste ne propose rien", () => {
+        _raw = { modes: "hike" };
+        expect(offeredModes()).toEqual([]);
+    });
+
+    it("un mode de départ absent de la liste cède au premier proposé", () => {
+        _raw = { profile: "car", modes: ["foot", "hike"] };
+        expect(travelProfile()).toBe("foot");
+        _raw = { profile: "hike", modes: ["foot", "hike"] };
+        expect(travelProfile()).toBe("hike");
+    });
+});
+
+describe("hikingDifficulty", () => {
+    it("vaut 3 par défaut, et accepte les bornes", () => {
+        expect(hikingDifficulty()).toBe(3);
+        for (const n of [0, 6]) {
+            _raw = { maxHikingDifficulty: n };
+            expect(hikingDifficulty()).toBe(n);
+        }
+    });
+
+    it.each([-1, 7, 2.5, "4", null])("🛑 %s retombe sur 3", (value) => {
+        _raw = { maxHikingDifficulty: value };
+        expect(hikingDifficulty()).toBe(3);
     });
 });

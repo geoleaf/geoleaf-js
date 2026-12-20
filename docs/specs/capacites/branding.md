@@ -4,14 +4,16 @@ title: branding — la ligne de marque posée en surimpression sur la carte
 capability_id: branding
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 97c51a1a1
-date: 05 décembre 2026
+verifie_contre: ed4613303
+date: 20 décembre 2026
 ---
 
 # branding — la ligne de marque posée en surimpression sur la carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/branding/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, core 3.31.0).** `f7cc3010f` : la mention est aussi large que ses mots et pleinement opaque (contraste). `ed4613303` : graisse 400, filiforme dans Safari à 300. Relu et inchangé : le reste.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >

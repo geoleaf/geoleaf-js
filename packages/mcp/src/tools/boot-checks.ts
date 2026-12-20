@@ -98,12 +98,18 @@ const MAX_PLUGIN_NAME = 64;
 const MAX_PLUGINS = 30;
 
 /**
- * The plugins the profile needs: the source plugins of its layers and the plugin modules it
+ * The plugins that refuse to load before another one: guidance follows the route `routing`
+ * computes, and throws when it is not there yet. Their names sort the wrong way round.
+ */
+const LOADED_LAST: readonly string[] = ["navigation"];
+
+/**
+ * The plugins the profile needs, in an order they load in: the source plugins of its layers and the plugin modules it
  * configures.
  *
  * @param files - The documents, by path.
  * @param pluginModules - The module ids read by a plugin rather than by the core.
- * @returns Plugin identifiers, sorted, at most `MAX_PLUGINS`. A layer's `plugin` is any
+ * @returns Plugin identifiers, at most `MAX_PLUGINS`. A layer's `plugin` is any
  *   string its author wrote: each comes back cleaned and cut at `MAX_PLUGIN_NAME` points,
  *   data to quote, never words for a sentence.
  */
@@ -118,7 +124,8 @@ export function requiredPlugins(
         const module = /^config\/plugins\/([^/]+)\.json$/.exec(path)?.[1];
         if (module !== undefined && pluginModules.has(module)) out.add(module);
     }
-    return [...out].sort().slice(0, MAX_PLUGINS);
+    const last = [...LOADED_LAST].filter((id) => out.delete(id));
+    return [...[...out].sort().slice(0, MAX_PLUGINS - last.length), ...last];
 }
 
 /**

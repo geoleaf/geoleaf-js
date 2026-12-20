@@ -51,6 +51,26 @@
       "listedBy": "geoleaf"
     },
     {
+      "id": "mapterhorn",
+      "name": "Mapterhorn elevation tiles",
+      "url": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+      "example": "https://tiles.mapterhorn.com/12/2126/1457.webp",
+      "format": "raster-dem",
+      "encoding": "terrarium",
+      "maxZoom": 12,
+      "licence": "Open licences, one per source: mapterhorn.com/attribution",
+      "attribution": "© Mapterhorn (mapterhorn.com/attribution)",
+      "themes": [
+        "elevation"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-20",
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
       "id": "studio-ign-plan",
       "kind": "endpoint",
       "name": "Plan IGN",
@@ -492,6 +512,25 @@
       "kind": "mcp_server",
       "url": "https://wd-mcp.wmcloud.org/mcp",
       "level": "official",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "aws-terrain-tiles",
+      "name": "Terrain Tiles (AWS Open Data), meant by its producer for use from AWS",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "example": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2126/1457.png",
+      "format": "raster-dem",
+      "encoding": "terrarium",
+      "maxZoom": 15,
+      "licence": "Open licences, one per source: github.com/tilezen/joerd, docs/attribution.md",
+      "attribution": "Terrain Tiles (registry.opendata.aws/terrain-tiles)",
+      "themes": [
+        "elevation"
+      ],
+      "extent": "world",
+      "official": false,
+      "kind": "endpoint",
+      "level": "listed",
       "listedBy": "geoleaf"
     },
     {

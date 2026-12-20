@@ -48,7 +48,7 @@
         }
         .maplibregl-popup-content {
             max-width: 240px !important;
-            margin: 8px 10px !important;
+            /* No margin of its own: it parted the card from its tip by as much. */
         }
     }
 

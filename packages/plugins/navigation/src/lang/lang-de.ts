@@ -39,6 +39,8 @@ const langTemplateDe = {
     "navigation.session.stopReached": "Zwischenstopp erreicht.",
     "navigation.notice.road":
         "Die Straßenverkehrsordnung und die tatsächlichen Verhältnisse gehen der vorgeschlagenen Route vor.",
+    "navigation.notice.path":
+        "Gelände, Markierungen und Ihre Verfassung gehen der vorgeschlagenen Strecke vor.",
     "navigation.notice.background":
         "⚠️ Die Navigation stoppt, wenn Sie die App verlassen oder den Bildschirm sperren: Lassen Sie diese Seite im Vordergrund.",
     "navigation.notice.dismiss": "Verstanden",
@@ -48,6 +50,7 @@ const langTemplateDe = {
     "navigation.voice.unit.kilometres": "Kilometer",
     "navigation.voice.ahead": "In {0}: {1}",
     "navigation.maneuver.unknown": "Weiterfahren",
+    "navigation.position.waiting": "Warten auf Ihren Standort …",
     "navigation.position.unsupported":
         "Dieses Gerät liefert keinen Standort: Die Navigation kann Ihnen nicht folgen.",
     "navigation.position.denied":
@@ -59,10 +62,23 @@ const langTemplateDe = {
     "navigation.reroute.timeout":
         "Von der Route abgekommen – der Routing-Dienst hat nicht rechtzeitig geantwortet. Automatischer neuer Versuch.",
     "navigation.reroute.no-route": "Von der Route abgekommen – keine Route von Ihrem Standort aus.",
+    "navigation.reroute.out-of-reach": "Von der Route abgekommen – zu weit für den Routing-Dienst.",
     "navigation.reroute.refused": "Von der Route abgekommen – Neuberechnung vom Dienst abgelehnt.",
     "navigation.reroute.http":
         "Von der Route abgekommen – der Routing-Dienst hat einen Fehler gemeldet.",
     "navigation.reroute.malformed": "Von der Route abgekommen – unlesbare Antwort des Dienstes.",
+    "navigation.circuit.away": "Abseits der Strecke",
+    "navigation.circuit.back": "Zurück auf der Strecke",
+    "navigation.circuit.remaining": "verbleibend",
+    "navigation.circuit.travelled": "Zurückgelegt: {0}",
+    "navigation.compass.n": "Norden",
+    "navigation.compass.ne": "Nordosten",
+    "navigation.compass.e": "Osten",
+    "navigation.compass.se": "Südosten",
+    "navigation.compass.s": "Süden",
+    "navigation.compass.sw": "Südwesten",
+    "navigation.compass.w": "Westen",
+    "navigation.compass.nw": "Nordwesten",
 } satisfies Record<string, string>;
 
 export default langTemplateDe;

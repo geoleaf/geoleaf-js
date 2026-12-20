@@ -11,6 +11,11 @@
             "layerManagerId": "data-tourism"
         },
         {
+            "id": "randonnees",
+            "configFile": "layers/randonnees/randonnees_config.json",
+            "layerManagerId": "data-tourism"
+        },
+        {
             "id": "routing-route",
             "configFile": "layers/routing-route/routing-route_config.json",
             "layerManagerId": "data-tourism"

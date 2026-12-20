@@ -5,6 +5,8 @@
     "endpoint": "",
     "timeoutMs": 10000,
     "profile": "car",
+    "modes": ["car", "foot", "bike", "hike"],
+    "maxHikingDifficulty": 3,
     "maxWaypoints": 10,
     "layerId": "routing-route",
     "labelField": "name"

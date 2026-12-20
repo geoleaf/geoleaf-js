@@ -103,12 +103,18 @@ export function exportReadme(facts: ReadmeFacts): string {
         "",
         "## Layers, licences and credits",
         "",
-        "Show every credit below with the map: each licence asks for it.",
-        "",
-        ...facts.layers.flatMap(layerLines),
+        ...(facts.layers.length > 0
+            ? [
+                  "Show every credit below with the map: each licence asks for it.",
+                  "",
+                  ...facts.layers.flatMap(layerLines),
+              ]
+            : ["No data layer to credit.", ""]),
         "## Plugins the map must load",
         "",
-        ...(facts.plugins.length > 0 ? facts.plugins.map((p) => `- ${inline(p)}`) : ["None."]),
+        ...(facts.plugins.length > 0
+            ? ["In this order.", "", ...facts.plugins.map((p) => `- ${inline(p)}`)]
+            : ["None."]),
         "",
         "## Deposit",
         "",

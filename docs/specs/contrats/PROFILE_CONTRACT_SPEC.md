@@ -463,7 +463,7 @@ général demande une branche par widget : **versé au registre, pas fait au pas
 | `edit` **refusé**             | `display`-seul (Q6) : un bouton est un geste, pas une valeur qu'on saisit      |
 
 Ses autres options sont **dérivées de ce que le code lit**, pas de la prose : `requiresPlugin` (le
-bouton n'est pas rendu si le plugin nommé manque), `confirm` / `confirmKey` (confirmation avant
+bouton n'est pas rendu si le plugin nommé manque), `labelKey` (texte traduit du bouton, `label` en repli), `confirm` / `confirmKey` (confirmation avant
 émission), `payloadFields` (liste blanche des propriétés jointes).
 
 ⚠️ **Sans `payloadFields`, AUCUNE propriété n'est jointe.** Le défaut va vers la confidentialité :

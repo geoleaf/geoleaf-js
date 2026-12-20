@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 2,
+    "lot": "routing-hike",
+    "scope": [
+        "packages/plugins/routing/src/compute-route.ts",
+        "packages/plugins/routing/src/panel-labels.ts",
+        "packages/plugins/routing/src/ui/mode-picker.ts"
+    ],
+    "verdicts": {
+        "packages/plugins/routing/src/compute-route.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "L'itinéraire qui atteint chaque étape : demande au moteur, relie tout droit un tronçon sans chemin, ferme les écarts au réseau",
+            "confidence": "haute",
+            "rationale": "Hors des adaptateurs, pour valoir aussi sur un moteur qu'un intégrateur enregistre. Une panne n'y devient jamais un trait droit. Tenu par `src/__tests__/compute-route.test.ts`, qui compte les requêtes, vu rougir"
+        },
+        "packages/plugins/routing/src/panel-labels.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les libellés du volet d'itinéraire dans la langue de l'interface, et l'écriture des distances et des durées",
+            "confidence": "haute",
+            "rationale": "Sorti du contrôleur `itinerary.ts`, qui approchait le plafond de 700 lignes : résoudre une phrase n'est pas conduire un calcul. Tenu par `src/__tests__/itinerary.test.ts`"
+        },
+        "packages/plugins/routing/src/ui/mode-picker.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Le sélecteur de mode de déplacement du volet : des boutons radio natifs, posés seulement si le profil propose un choix",
+            "confidence": "haute",
+            "rationale": "Le volet n'avait aucun moyen de changer de mode. Natif, pour que le clavier et le nom du groupe ne demandent aucun script. Tenu par `src/__tests__/itinerary-panel.test.ts`"
+        }
+    }
+}

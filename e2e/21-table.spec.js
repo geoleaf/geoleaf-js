@@ -209,3 +209,116 @@ test.describe("21-table — façade + panneau + ouverture (deploy-coverage, tour
         expect(await resourceLoaded(page, TABLE_CHUNK)).toBe(true);
     });
 });
+
+// The table is the shared bottom panel of @geoleaf/host-runtime. happy-dom lays nothing out: what
+// depends on the drawn height — the sheet bounds it, the map's controls stand on it — is held here.
+test.describe("21-table — the shared bottom panel", () => {
+    /** Opens the table as a user does — a click, which gives the focus to the button. */
+    async function openTable(page) {
+        await bootMapUntilIdle(page);
+        await page.locator('[data-gl-toolbar-action="table"]:visible').first().click();
+        await expect(page.locator(".gl-table-panel.gl-is-visible")).toBeVisible({
+            timeout: 15000,
+        });
+        await settled(page);
+    }
+
+    /** Waits for the panel and the corners it lifts to stop moving. */
+    function settled(page) {
+        return page.waitForFunction(() => document.getAnimations().length === 0, null, {
+            timeout: 10000,
+        });
+    }
+
+    /** The published height, the drawn one, and the gap left between the credits and the panel. */
+    function measure(page) {
+        return page.evaluate(() => {
+            const panel = /** @type {HTMLElement} */ (document.querySelector(".gl-table-panel"));
+            const corner = /** @type {HTMLElement} */ (
+                document.querySelector(".maplibregl-ctrl-bottom-right")
+            );
+            const read = (/** @type {string} */ v) =>
+                parseFloat(document.body.style.getPropertyValue(v));
+            return {
+                drawn: panel.offsetHeight,
+                shared: read("--gl-bottom-panel-height"),
+                own: read("--gl-table-panel-height"),
+                gap: panel.getBoundingClientRect().top - corner.getBoundingClientRect().bottom,
+            };
+        });
+    }
+
+    // Measured before the fix, at 1440 × 900: dragged to its lowest, the table published 180 px
+    // for 270 drawn; at 900 then 500 px of window, 360 for 200. The credits went under it.
+    test("it publishes the height drawn: dragged under its floor, and in a window made shorter", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await openTable(page);
+        const grip = await page.locator(".gl-table-panel__resize-handle").boundingBox();
+        if (!grip) throw new Error("the handle has no box");
+        await page.mouse.move(700, grip.y + 6);
+        await page.mouse.down();
+        await page.mouse.move(700, 890, { steps: 5 });
+        await page.mouse.up();
+
+        for (const height of [900, 500]) {
+            await page.setViewportSize({ width: 1440, height });
+            // Retried: the height is published by an observer, a moment after the window changes,
+            // and the corners then slide to it. A height that is only computed never gets there.
+            await expect(async () => {
+                const m = await measure(page);
+                expect(m.shared, `published at ${height} px`).toBe(m.drawn);
+                expect(m.own).toBe(m.drawn);
+                expect(m.gap, `credits above the panel at ${height} px`).toBeGreaterThanOrEqual(0);
+            }).toPass({ timeout: 5000 });
+        }
+    });
+
+    test("keyboard: the focus enters it, the handle moves it, Escape gives the focus back", async ({
+        page,
+    }) => {
+        await openTable(page);
+        const panel = page.getByRole("region", { name: "Tableau de données" });
+        await expect(panel).toBeFocused();
+
+        await page.keyboard.press("Tab");
+        const handle = page.getByRole("separator", { name: "Hauteur du tableau" });
+        await expect(handle).toBeFocused();
+        const before = await measure(page);
+        await page.keyboard.press("ArrowUp");
+        await expect.poll(async () => (await measure(page)).shared).toBeGreaterThan(before.drawn);
+
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".gl-table-panel")).not.toHaveClass(/gl-is-visible/);
+        await expect(page.locator('[data-gl-toolbar-action="table"]:focus')).toHaveCount(1);
+        // Slid away, it is not in the Tab order either.
+        await expect(page.locator(".gl-table-panel")).toBeHidden();
+    });
+
+    test("one bottom panel at a time: each closes the other", async ({ page }) => {
+        await bootMapUntilIdle(page);
+        // Another plugin's panel, reduced to what its copy of the library shares through the page.
+        await page.evaluate(() => {
+            const w = /** @type {any} */ (window);
+            w.__asked = 0;
+            Reflect.set(document, Symbol.for("geoleaf.host-runtime.bottom-panel"), {
+                current: { requestClose: () => w.__asked++ },
+            });
+        });
+        await page.locator('[data-gl-toolbar-action="table"]:visible').first().click();
+        const panel = page.locator(".gl-table-panel");
+        await expect(panel).toHaveClass(/gl-is-visible/, { timeout: 15000 });
+        expect(await page.evaluate(() => /** @type {any} */ (window).__asked)).toBe(1);
+
+        await page.evaluate(() =>
+            /** @type {any} */ (
+                Reflect.get(document, Symbol.for("geoleaf.host-runtime.bottom-panel"))
+            ).current.requestClose()
+        );
+        await expect(panel).not.toHaveClass(/gl-is-visible/);
+        expect(await page.evaluate(() => /** @type {any} */ (window).GeoLeaf.Table.isOpen())).toBe(
+            false
+        );
+    });
+});

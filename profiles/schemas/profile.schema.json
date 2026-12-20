@@ -279,6 +279,11 @@
                     "additionalProperties": true,
                     "description": "Read by @geoleaf-plugins/isochrone, whose README lists its keys. Neither the core nor the plugin reports a key it does not know: a misspelled key is silently ignored. ⚠️ A profile is a served file: no key of a routing engine is ever written here, neither in `endpoint` nor elsewhere — it is given at runtime."
                 },
+                "elevation-profile": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Read by @geoleaf-plugins/elevation-profile, whose README lists its keys. Elevation tiles it cannot use — an address that is not https, no attribution — are refused and reported, never replaced in silence; a misspelled key is silently ignored."
+                },
                 "spatial-join": {
                     "type": "object",
                     "additionalProperties": true,

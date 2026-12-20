@@ -4,14 +4,20 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: c8e2e0cef
-date: 19 décembre 2026
+verifie_contre: c59ceddb2
+date: 20 décembre 2026
 ---
 
 # profile-kit — la boîte à outils de profils, partagée par leurs éditeurs
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-kit` ·
 **Code :** `packages/libs/profile-kit/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (descripteur).** `c59ceddb2` collatérale : le descripteur embarqué décrit les sous-clés de `modules.elevation-profile.dem` ; aucune commande ne change.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre.** Le descripteur seul, régénéré sur `demAttribution` (`c58a3ce9d`) et sur le bloc `modules.elevation-profile` (`b15c50519`). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (fusion de `main`, core 3.30.0).** `8b496b559` réunit le style des clusters (`714389d57`, `c8e2e0cef`) et le descripteur de la branche, qui porte aussi `modules.routing.modes` et `maxHikingDifficulty`. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre (clusters).** `714389d57` : `layer-clustering.ts`, regroupement et dessin résolus pour l'aperçu, deux avertissements à la validation ; descripteur régénéré sur les clés `clustering.style.*` et `modules.cluster.style.*`. Le reste n'a pas été re-mesuré. `c8e2e0cef` ne fait que renommer un module, sans changer de comportement.
 

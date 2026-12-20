@@ -30,6 +30,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { validateUrl } from "../../utils/general/utils-base.js";
+import { sanitizeAttribution } from "../security/map-credit.js";
 import {
     BASEMAP_SOURCE_ID,
     BASEMAP_LAYER_ID,
@@ -97,7 +98,8 @@ function _buildHillshadeLayerSpec(
 
 /**
  * Builds a MapLibre `raster-dem` source spec for a hillshade basemap.
- * Pure factory — does not call any map API.
+ * Pure factory — does not call any map API. The spec carries the credit of the elevation tiles
+ * (`hillshade.demAttribution`) when one is declared, never the basemap's.
  *
  * @param definition - Basemap config with `hillshade.demUrl` (or top-level `demUrl`).
  * @returns The raster-dem source spec.
@@ -112,6 +114,7 @@ export function buildHillshadeSourceSpec(definition: BasemapDefinition): Record<
             : typeof definition.demMaxZoom === "number"
               ? definition.demMaxZoom
               : 15;
+    const attribution = sanitizeAttribution(config.demAttribution ?? "");
 
     return {
         type: "raster-dem",
@@ -119,6 +122,7 @@ export function buildHillshadeSourceSpec(definition: BasemapDefinition): Record<
         encoding,
         tileSize: 256,
         maxzoom,
+        ...(attribution && { attribution }),
     };
 }
 
@@ -126,7 +130,8 @@ export function buildHillshadeSourceSpec(definition: BasemapDefinition): Record<
  * Applies a hillshade basemap to the map.
  *
  * - Adds its own `raster-dem` source in the basemap slot — never the terrain's `terrain-dem`,
- *   even on the same elevation tiles — carrying the basemap's declared credit.
+ *   even on the same elevation tiles — carrying the basemap's declared credit, then the one of
+ *   the elevation tiles.
  * - Inserts the hillshade layer below all existing layers.
  *
  * @param map - Native `maplibregl.Map` instance.
@@ -158,9 +163,10 @@ export function applyHillshadeBasemap(
     if (!map.getSource?.(HILLSHADE_SOURCE_ID)) {
         const sourceSpec = buildHillshadeSourceSpec(definition);
         // The basemap's credit, on the basemap's own source — not in the pure factory, which the
-        // overlay shares: an overlay's credit is its basemap's, already on that basemap's source.
-        const attribution = declaredAttribution(definition);
-        if (attribution) sourceSpec.attribution = attribution;
+        // overlay shares: an overlay's basemap credits itself on its own source. The credit of the
+        // elevation tiles, which the factory did set, follows it.
+        const credits = [declaredAttribution(definition), sourceSpec.attribution].filter(Boolean);
+        if (credits.length > 0) sourceSpec.attribution = [...new Set(credits)].join(" | ");
         map.addSource(HILLSHADE_SOURCE_ID, sourceSpec);
     }
 

@@ -38,6 +38,8 @@ export interface LegSummary {
     readonly distance: number;
     /** Expected time for this leg, in SECONDS. */
     readonly duration: number;
+    /** `true` when the engine found no path and the whole leg is a straight line. */
+    readonly straight: boolean;
     /**
      * Cumulative distance from the origin to the END of this leg, in METRES.
      *
@@ -78,6 +80,7 @@ export function legSummaries(route: RouteResult): LegSummary[] {
             to,
             distance: leg.distance,
             duration: leg.duration,
+            straight: route.directSections?.some((s) => s.whole && s.leg === i) ?? false,
             distanceFromStart: distance,
             durationFromStart: duration,
         });

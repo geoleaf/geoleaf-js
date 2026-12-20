@@ -58,6 +58,14 @@ export interface Waypoint {
     readonly name?: string;
 }
 
+/**
+ * The travel modes a route can be asked in. Provider-neutral names; each adapter maps them onto
+ * its engine's own vocabulary.
+ *
+ * `hike` walks like `foot`, and accepts mountain paths up to `RouteRequest.maxHikingDifficulty`.
+ */
+export type TravelProfile = "car" | "foot" | "bike" | "hike";
+
 /** What is asked of a provider. */
 export interface RouteRequest {
     /**
@@ -67,11 +75,13 @@ export interface RouteRequest {
      * that the route must visit in this order.
      */
     readonly waypoints: readonly Waypoint[];
+    /** Travel mode — see {@link TravelProfile}. */
+    readonly profile: TravelProfile;
     /**
-     * Travel profile. Provider-neutral names; the adapter maps them onto its own vocabulary
-     * (OSRM `driving`/`walking`/`cycling`, Valhalla `auto`/`pedestrian`/`bicycle`).
+     * The hardest path accepted, on the SAC scale from 0 to 6. Present in `hike` only; an engine
+     * that does not grade its paths ignores it.
      */
-    readonly profile: "car" | "foot" | "bike";
+    readonly maxHikingDifficulty?: number;
     /**
      * BCP-47 tag for the manoeuvre narrative, e.g. `"fr-FR"`.
      *
@@ -121,8 +131,30 @@ export interface RouteLeg {
     readonly distance: number;
     /** Expected time for this leg, in SECONDS. */
     readonly duration: number;
-    /** The manoeuvres of this leg, in travel order. Never empty on a routable leg. */
+    /**
+     * The manoeuvres of this leg, in travel order. Empty on a leg drawn straight because no path
+     * was found — nobody wrote an instruction for it. Their distances add up to the leg's.
+     */
     readonly steps: readonly RouteStep[];
+}
+
+/**
+ * A stretch of a route that no engine computed: a straight line, drawn because the network does
+ * not reach the stop.
+ *
+ * ⚠️ Marked as a range of the geometry and not as a flag on the leg, because the captured corpus
+ * holds both cases: a whole leg without a path, and a leg the engine computed but ended a
+ * kilometre short of the stop. A flag could say the first and not the second.
+ */
+export interface DirectSection {
+    /** Index of the leg it belongs to, into `RouteResult.legs`. */
+    readonly leg: number;
+    /** Index of its first vertex in the decoded geometry. */
+    readonly from: number;
+    /** Index of its last vertex in the decoded geometry. */
+    readonly to: number;
+    /** `true` when the whole leg is straight, `false` when only the gap to a stop is. */
+    readonly whole: boolean;
 }
 
 /** A computed route, whatever the provider that computed it. */
@@ -148,7 +180,15 @@ export interface RouteResult {
      */
     readonly geometry: string;
     /**
-     * The waypoints as the provider SNAPPED them to the network — not as they were asked.
+     * The stretches drawn straight, in travel order. Absent when the engine computed everything,
+     * and never filled by a provider: this package adds them to what a provider answered.
+     *
+     * Their length counts in `distance`; their time counts nowhere, since no engine gave one.
+     */
+    readonly directSections?: readonly DirectSection[];
+    /**
+     * The waypoints as the provider SNAPPED them to the network — not as they were asked. A stop
+     * reached by a straight line is the exception: the route really ends there.
      *
      * The difference is the whole reason this field exists: a destination clicked in the middle
      * of a block routes from the nearest road, and showing the asked-for point as if it were the
@@ -177,7 +217,7 @@ export interface RouteResult {
  * Why a route did not come back.
  *
  * 🛑 **Named, not collapsed into a single failure**, and the reason is not abstract: every one of
- * these ends up as a sentence in front of someone, and four of the five would be false if they
+ * these ends up as a sentence in front of someone, and all but one would be false if they
  * shared one. `no-route` in particular is an ORDINARY answer — two points on different islands
  * have none — and rendering it as "an error occurred" is a lie about the map.
  */
@@ -192,6 +232,11 @@ export type RouteFailure =
     | "malformed"
     /** The engine answered correctly: there is no route between these points. */
     | "no-route"
+    /**
+     * The engine does not take such a trip: longer than it allows, or outside the area it knows.
+     * It looked for no path, so this says nothing about whether one exists.
+     */
+    | "out-of-reach"
     /** The configuration was refused before anything was sent — see `resolveEndpoint`. */
     | "refused";
 
@@ -288,7 +333,10 @@ export type NavState =
      * a three-stop round that the journey is over at the first stop.
      */
     | "waypoint-reached"
-    /** The user has left the route and a recomputation has been requested. */
+    /**
+     * The user has left the line. On a computed route, a recomputation has been requested; on a
+     * circuit nothing is, and guidance gives the way back to it.
+     */
     | "rerouting"
     /** The destination has been reached. */
     | "arrived";

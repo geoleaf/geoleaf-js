@@ -1,0 +1,479 @@
+{
+  "code": "Ok",
+  "routes": [
+    {
+      "legs": [
+        {
+          "steps": [
+            {
+              "intersections": [
+                {
+                  "out": 0,
+                  "entry": [
+                    true
+                  ],
+                  "bearings": [
+                    159
+                  ],
+                  "location": [
+                    6.887395,
+                    45.960572
+                  ]
+                },
+                {
+                  "out": 0,
+                  "in": 2,
+                  "entry": [
+                    true,
+                    true,
+                    false
+                  ],
+                  "bearings": [
+                    150,
+                    195,
+                    345
+                  ],
+                  "location": [
+                    6.887427,
+                    45.960513
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "qtowGge`i@JETQRSBG",
+              "maneuver": {
+                "bearing_after": 159,
+                "bearing_before": 0,
+                "location": [
+                  6.887395,
+                  45.960572
+                ],
+                "modifier": "left",
+                "type": "depart"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 5.57,
+              "duration": 40.1,
+              "distance": 39
+            },
+            {
+              "intersections": [
+                {
+                  "out": 0,
+                  "in": 2,
+                  "entry": [
+                    true,
+                    true,
+                    false
+                  ],
+                  "bearings": [
+                    30,
+                    150,
+                    315
+                  ],
+                  "location": [
+                    6.887657,
+                    45.960276
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "wrowG{f`i@OK[Wa@_@_@c@",
+              "maneuver": {
+                "bearing_after": 28,
+                "bearing_before": 139,
+                "location": [
+                  6.887657,
+                  45.960276
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 8.22,
+              "duration": 59.1,
+              "distance": 73.9
+            },
+            {
+              "intersections": [
+                {
+                  "out": 2,
+                  "in": 1,
+                  "entry": [
+                    true,
+                    false,
+                    true
+                  ],
+                  "bearings": [
+                    45,
+                    225,
+                    345
+                  ],
+                  "location": [
+                    6.888179,
+                    45.960831
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "evowGcj`i@WLM\\[Ze@JUCc@SWS",
+              "maneuver": {
+                "bearing_after": 337,
+                "bearing_before": 36,
+                "location": [
+                  6.888179,
+                  45.960831
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 9.78,
+              "duration": 94,
+              "distance": 117.6
+            },
+            {
+              "intersections": [
+                {
+                  "out": 2,
+                  "in": 1,
+                  "entry": [
+                    true,
+                    false,
+                    true
+                  ],
+                  "bearings": [
+                    60,
+                    210,
+                    300
+                  ],
+                  "location": [
+                    6.88798,
+                    45.961755
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "_|owG{h`i@GPWv@IVCH",
+              "maneuver": {
+                "bearing_after": 302,
+                "bearing_before": 29,
+                "location": [
+                  6.88798,
+                  45.961755
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 6.99,
+              "duration": 50.4,
+              "distance": 49
+            },
+            {
+              "intersections": [
+                {
+                  "out": 3,
+                  "in": 1,
+                  "entry": [
+                    true,
+                    false,
+                    true,
+                    true
+                  ],
+                  "bearings": [
+                    60,
+                    120,
+                    255,
+                    315
+                  ],
+                  "location": [
+                    6.887443,
+                    45.961987
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "m}owGoe`i@EJILOZe@^KBa@LYDE?W@WGiAe@g@e@MISISMOMEEGKEQIQ",
+              "maneuver": {
+                "bearing_after": 307,
+                "bearing_before": 299,
+                "location": [
+                  6.887443,
+                  45.961987
+                ],
+                "modifier": "straight",
+                "type": "new name"
+              },
+              "name": "Grand Balcon Sud",
+              "mode": "walking",
+              "weight": 37.78,
+              "duration": 272.2,
+              "distance": 264.4
+            },
+            {
+              "intersections": [
+                {
+                  "out": 2,
+                  "in": 1,
+                  "entry": [
+                    true,
+                    false,
+                    true
+                  ],
+                  "bearings": [
+                    60,
+                    240,
+                    300
+                  ],
+                  "location": [
+                    6.887808,
+                    45.964036
+                  ]
+                },
+                {
+                  "out": 3,
+                  "in": 1,
+                  "entry": [
+                    true,
+                    false,
+                    true,
+                    true
+                  ],
+                  "bearings": [
+                    30,
+                    90,
+                    225,
+                    270
+                  ],
+                  "location": [
+                    6.8863,
+                    45.964096
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "gjpwGyg`i@CDADAH?F@L@^A`@A~@?XAT?b@Aj@@B?Z?^CNCX",
+              "maneuver": {
+                "bearing_after": 300,
+                "bearing_before": 52,
+                "location": [
+                  6.887808,
+                  45.964036
+                ],
+                "modifier": "left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 20.15,
+              "duration": 165.7,
+              "distance": 161.1
+            },
+            {
+              "intersections": [
+                {
+                  "out": 2,
+                  "in": 0,
+                  "entry": [
+                    false,
+                    true,
+                    true
+                  ],
+                  "bearings": [
+                    105,
+                    210,
+                    330
+                  ],
+                  "location": [
+                    6.885765,
+                    45.964134
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "yjpwGa{_i@CFEBKAc@OKKEEISKYIMQEEAC?WEc@SYW[cA_@kAKUMEUDYLq@d@]P",
+              "maneuver": {
+                "bearing_after": 333,
+                "bearing_before": 285,
+                "location": [
+                  6.885765,
+                  45.964134
+                ],
+                "modifier": "right",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 38.18,
+              "duration": 313.9,
+              "distance": 305.4
+            },
+            {
+              "intersections": [
+                {
+                  "out": 1,
+                  "in": 0,
+                  "entry": [
+                    false,
+                    true,
+                    true
+                  ],
+                  "bearings": [
+                    165,
+                    315,
+                    345
+                  ],
+                  "location": [
+                    6.886956,
+                    45.966306
+                  ]
+                },
+                {
+                  "out": 0,
+                  "in": 1,
+                  "entry": [
+                    true,
+                    false,
+                    true
+                  ],
+                  "bearings": [
+                    0,
+                    120,
+                    180
+                  ],
+                  "location": [
+                    6.885944,
+                    45.967105
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "mxpwGob`i@U`@a@p@aAz@UPOh@e@?[AM?GAKC]OQGKAS?k@C[ESG[Qg@BIB",
+              "maneuver": {
+                "bearing_after": 313,
+                "bearing_before": 337,
+                "location": [
+                  6.886956,
+                  45.966306
+                ],
+                "modifier": "slight left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 39.98,
+              "duration": 328.7,
+              "distance": 319.7
+            },
+            {
+              "intersections": [
+                {
+                  "out": 2,
+                  "in": 1,
+                  "entry": [
+                    true,
+                    false,
+                    true
+                  ],
+                  "bearings": [
+                    0,
+                    165,
+                    330
+                  ],
+                  "location": [
+                    6.886254,
+                    45.968857
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "khqwGa~_i@a@^m@b@yAdAa@RGBOGIIe@iA}@uBSs@@iAAMCAC?ST[`AGFC?_@iA]m@[WW?]TUpAYPW?ID",
+              "maneuver": {
+                "bearing_after": 326,
+                "bearing_before": 351,
+                "location": [
+                  6.886254,
+                  45.968857
+                ],
+                "modifier": "slight left",
+                "type": "turn"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 66.7,
+              "duration": 548.8,
+              "distance": 533.7
+            },
+            {
+              "intersections": [
+                {
+                  "in": 0,
+                  "entry": [
+                    true
+                  ],
+                  "bearings": [
+                    155
+                  ],
+                  "location": [
+                    6.886801,
+                    45.972115
+                  ]
+                }
+              ],
+              "driving_side": "right",
+              "geometry": "w|qwGoa`i@",
+              "maneuver": {
+                "bearing_after": 0,
+                "bearing_before": 335,
+                "location": [
+                  6.886801,
+                  45.972115
+                ],
+                "type": "arrive"
+              },
+              "name": "",
+              "mode": "walking",
+              "weight": 0,
+              "duration": 0,
+              "distance": 0
+            }
+          ],
+          "weight": 233.35,
+          "summary": "Grand Balcon Sud",
+          "duration": 1872.9,
+          "distance": 1863.8
+        }
+      ],
+      "weight_name": "routability",
+      "geometry": "qtowGge`i@JETQRSBGOK[Wa@_@_@c@WLM\\[Ze@JUCc@SWSGPWv@IVCHEJILOZe@^KBa@LYDE?W@WGiAe@g@e@MISISMOMEEGKEQIQCDADAH?F@L@^A`@A~@?XAT?b@Aj@@B?Z?^CNCXCFEBKAc@OKKEEISKYIMQEEAC?WEc@SYW[cA_@kAKUMEUDYLq@d@]PU`@a@p@aAz@UPOh@e@?[AM?GAKC]OQGKAS?k@C[ESG[Qg@BIBa@^m@b@yAdAa@RGBOGIIe@iA}@uBSs@@iAAMCAC?ST[`AGFC?_@iA]m@[WW?]TUpAYPW?ID",
+      "weight": 233.35,
+      "duration": 1872.9,
+      "distance": 1863.8
+    }
+  ],
+  "waypoints": [
+    {
+      "hint": "5s7cgDNDLoNMAAAAZQAAAM4DAAAAAAAANaWrQExb4ECOR4hCAAAAADYAAABJAAAAvQIAAAAAAAB3AAAA4xdpAHxNvQJMGGkAmE29AgoA_wkAAAAA",
+      "location": [
+        6.887395,
+        45.960572
+      ],
+      "name": "",
+      "distance": 8.712159762
+    },
+    {
+      "hint": "TD8UjJ4IWpZBAAAAAAAAAKkCAAAOGgAA88amQAAAAADPGlpCBmwFRDYAAAAAAAAAMQIAAHAVAAB3AAAAkRVpAJN6vQLgKWkASJ29AgYAXwYAAAAA",
+      "location": [
+        6.886801,
+        45.972115
+      ],
+      "name": "",
+      "distance": 1066.603741
+    }
+  ]
+}

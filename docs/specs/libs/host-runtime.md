@@ -4,14 +4,22 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 043132dc7
-date: 12 décembre 2026
+verifie_contre: 89103ff66
+date: 20 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, host-runtime 1.4.0).** `f7cc3010f` : `sewLine` remet bout à bout des morceaux en désordre, `findLine` lit une collection. `89103ff66` : `target.properties` départage deux lignes sans identifiant (§ La ligne derrière une entité cliquée). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (revue, host-runtime 1.4.0).** `bee811ca0` : un panneau ouvert à la place d'un autre rend le focus à ce qui avait ouvert ce dernier ; l'échelle et la barre d'outils gardent le dégagement du crédit au-dessus du panneau.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre — host-runtime 1.4.0.** `4b857246f` : la ligne derrière une entité cliquée (§ du même nom). `483f98b4d` : la raison d'une fermeture demandée et le mode immersif (§Le panneau du bas de l'écran). `3e29f5e56` : une assertion de type retirée, comportement inchangé. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre** — host-runtime 1.4.0. `c1ce873cd` : `createBottomPanel` et `createPanelResizeHandle`, extraits du tableau, et leur feuille (§Le panneau du bas de l'écran). `4833de117` : le panneau s'arrête sous le mouvement réduit. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — host-runtime 1.3.0. `5354098d3` : `onToolbarAction` et le type `ToolbarActionDetail` (§`onToolbarAction`), adoptés par les dix greffons à créneau et le modèle. Relu et inchangé : le reste.
 
@@ -59,7 +67,7 @@ démarrage, **une** forme partagée de ce namespace, et les utilitaires qu'ils a
 réimplémentés chacun de son côté : journalisation, notifications, libellés, accès à la carte native,
 fabrication d'éléments, **la plomberie d'interface partagée** (adoption de feuille, glissement
 souris et tactile, infobulles, ancrage de sous-menu flottant, coquille de modale, boîte de
-confirmation, piège de focus), **le socle d'accessibilité** que chaque surface partage (annonceur,
+confirmation, piège de focus, panneau du bas de l'écran), **le socle d'accessibilité** que chaque surface partage (annonceur,
 bouton occupé, liste réordonnable, panneau d'outils au clavier) et des primitives HTTP.
 
 ### Ce qu'elle ne fait pas
@@ -95,6 +103,7 @@ Exportée par `src/index.ts`. Trois familles, plus les primitives HTTP.
 | **Adresses du profil**    | `readProfilesBasePath()` · `resolveProfileDataPath(...)` · `isAbsoluteHttpUrl(...)` — la copie des greffons de la règle du core (`utils/general/profiles-base-path.ts`, non publié par le core) : base lue sans slash final, URL absolue laissée telle quelle ; tenue égale à l'original par `profile-urls.parity.test.ts`                     |
 | **Interface partagée**    | `adoptStylesheet(...)` · `wireDrag(...)` · `wireTouchDrag(...)` · `wireTooltips(...)` · `showTooltip(...)` · `hideTooltip(...)` · `refreshTooltip(...)` · `positionMenuNear(...)` + type `MenuPositionOptions` · `coveredInsets(...)` · `paddingClearOf(...)` + type `Insets`                                                                  |
 | **Surfaces modales**      | `createModalShell(...)` · `chooseDialog(...)` · `confirmDialog(...)` · `createFocusTrap(...)` + types `ModalShell`, `ModalShellOptions`, `ModalParts`, `ChooseDialogOptions`, `DialogChoice`, `ConfirmDialogOptions`                                                                                                                           |
+| **Panneau bas**           | `createBottomPanel(...)` · `createPanelResizeHandle(...)` + types `BottomPanel`, `BottomPanelOptions`, `PanelResizeHandle`, `PanelResizeOptions` (1.4.0)                                                                                                                                                                                       |
 | **Accessibilité**         | `announce(...)` · `ensureLiveRegions()` · `LIVE_REGION_IDS` · `setBusy(...)` · `holdButton(...)` · `createReorderableList(...)` · `wireFloatingPanel(...)` · `resolveRovingIndex(...)` + types `AnnounceOptions`, `Politeness`, `ReorderableList`, `ReorderableListOptions`, `ReorderableRow`, `FloatingPanel`, `FloatingPanelOptions`         |
 | **HTTP**                  | `jsonHeaders(...)` · `bearer(...)` · `fetchWithTimeout(...)` · `parseJsonBody(...)` · `isSameOrigin(...)` · `HttpFetchError` + deux types                                                                                                                                                                                                      |
 
@@ -364,6 +373,69 @@ empilés, puis deux copies du module (`vi.resetModules`) ; rouge sur le piège d
 rebâtis : field-renderer, connector, editor, measure, offline-ui, print et realtime-layer, chacun
 en patch.
 
+### Le panneau du bas de l'écran — un seul code, un seul ouvert (19/12/2026)
+
+Le tableau portait seul son panneau. `createBottomPanel(container, options)` en fait un comportement
+commun : le greffon apporte le conteneur **déjà rempli** et le place dans le `body` ; la bibliothèque
+le montre, publie sa hauteur, écarte les contrôles de la carte et tient le clavier. Ce que le panneau
+contient, ses classes et son niveau d'empilement restent au greffon — la feuille n'en donne un par
+défaut qu'en `:where`, sans spécificité.
+
+- **Un seul panneau ouvert à la fois.** Ouvrir demande au panneau tenu de se fermer, par
+  `onRequestClose` : le propriétaire joue sa propre fermeture, avec ses événements. 🛑 Le registre vit
+  sur `document`, sous `Symbol.for`, pour la raison dite au piège de focus : chaque greffon embarque
+  sa copie de ce module.
+- **`onRequestClose(reason)` dit qui demande** : `escape`, l'utilisateur ; `replaced`, un autre panneau
+  ou le mode immersif. Un greffon qui rouvre quelque chose derrière lui ne le fait pas dans le second
+  cas : il couvrirait ce qui vient de prendre la place.
+- **Il laisse l'écran au guidage.** À l'ENTRÉE en mode immersif (`gl-immersive` sur le `body`), le
+  panneau ouvert est prié de se fermer : il couvrait les commandes du guidage. Ouvert pendant le mode,
+  il reste.
+- **La hauteur publiée est la hauteur dessinée.** `--gl-bottom-panel-height`, sur le `body`, se
+  **mesure** sur le conteneur, à l'ouverture puis par un `ResizeObserver`. Le tableau publiait la
+  hauteur **demandée** : la feuille la borne, et les crédits passaient sous le panneau, poignée au
+  minimum ; une fenêtre réduite laissait l'ancienne valeur.
+- **Le crédit déplié garde son dégagement au-dessus du panneau.** La règle qui soulève le coin gauche
+  remplace celle du core : elle reprend `--gl-attrib-clearance`, sans quoi le crédit d'un téléphone, large
+  comme l'écran, couvrait l'échelle. La barre d'outils fait de même (`e2e/148-credit-above-bottom-panel.spec.js`).
+- **Le marquage est en attributs**, `data-gl-bottom-panel` sur le conteneur et
+  `data-gl-bottom-panel-open` sur le `body` : les classes du conteneur sont celles du greffon.
+- **Au clavier.** Région nommée (`label`). Le focus entre sur la **région**, pas sur son premier champ,
+  qui ouvrirait le clavier d'un téléphone ; il n'est pris que si un élément de la page l'avait — un
+  panneau ouvert au chargement ne le prend à personne. Il revient à la fermeture, s'il était dedans ;
+  quand ce panneau en a remplacé un autre qui le tenait, il revient à ce qui avait ouvert cet autre, encore à l'écran.
+  Échap demande la fermeture et s'arrête là : une pression ferme une surface, pas aussi la popup du
+  core. Un Échap déjà pris par un menu du panneau est ignoré. Fermé, le panneau est `visibility: hidden`
+  et sort de l'ordre de tabulation.
+- **La poignée** (`createPanelResizeHandle`) est un `separator` focalisable : pointeur, flèches, Page
+  haut et bas, Origine (minimum) et Fin (maximum). 🛑 Elle porte `touch-action: none` : sans cette
+  règle, le navigateur prend le glissement vertical pour un défilement et n'émet aucun `pointermove`.
+
+**Preuve.** `src/__tests__/bottom-panel.test.ts`, dont deux copies du module (`vi.resetModules`) ;
+`e2e/21-table.spec.js`, hauteur publiée, clavier et exclusion sur le bundle livré. Consommé par `table` et `elevation-profile`.
+
+### La ligne derrière une entité cliquée (20/12/2026)
+
+Un bouton de fiche dit quelle entité il concerne et où elle a été cliquée, jamais sa géométrie.
+`findLine(target)` la retrouve dans la couche tenue par la carte, sans requête : par identifiant, sinon
+la ligne la plus proche du clic parmi les entités sans identifiant qui portent les valeurs simples de
+`target.properties` (ce que le bouton envoie : départage deux circuits sur un même sentier). Elle rend l'entité et ses parties,
+**altitudes comprises** ; une couche qui mêle lignes et points sans identifiant est refusée. Une
+`GeometryCollection` qui contient une ligne est cette ligne : des jeux publics y rangent le tracé et son point de
+départ, et la refuser privait de fiche toutes les autres lignes de la couche.
+
+`sewLine` (`line-chain.ts`) garde l'ordre et le sens de la donnée s'ils font déjà une seule ligne. Sinon elle remet les
+parties bout à bout, en les retournant au besoin, chacune parcourue une fois (algorithme de Hierholzer, rencontre à
+1, 15 puis 50 m). Le premier morceau de la donnée donne le sens, et le départ sur une boucle. Un trou ou un
+embranchement rend `null` : aucun trait inventé. ⚠️ Là où le tracé se croise, l'ordre de passage est un choix du
+calcul. Motif : sur 122 circuits publics de Lannion-Trégor, un seul est écrit dans l'ordre, 99 se cousent ainsi.
+`metresBetween` mesure entre deux positions. Consommé par `routing`, qui laisse les altitudes, et `elevation-profile`.
+
+`linePartsOf(feature)` rend les morceaux d'une entité déjà en main, sans recherche : c'est ce que lit la préparation
+hors ligne des profils altimétriques.
+
+**Preuve.** `src/__tests__/line-lookup.test.ts`, `src/__tests__/line-chain.test.ts`.
+
 ### Le socle d'accessibilité — chaque motif commun, une seule fois (03/12/2026)
 
 La mise en conformité d'accessibilité a posé ici ce que huit motifs répétaient, paquet
@@ -477,8 +549,8 @@ d'écart que la vérification et l'assemblage ne voient pas au même moment.
 
 ## 🛑 Les feuilles de style `.lazy.css` — et pourquoi la forme de l'import ne suffit pas
 
-Trois seams de ce paquet apportent leur propre feuille : `tooltip`, `modal-shell`,
-`confirm-dialog`. Elles sont nommées **`*.lazy.css`** et adoptées **au moment de l'appel**, par
+Quatre seams de ce paquet apportent leur propre feuille : `tooltip`, `modal-shell`,
+`confirm-dialog`, `bottom-panel`. Elles sont nommées **`*.lazy.css`** et adoptées **au moment de l'appel**, par
 `adoptStylesheet(css, key)`. Ce n'est pas un raffinement : c'est un correctif.
 
 **Les deux feuilles de la modale sont la SEULE source de leurs règles (04/10/2026).**

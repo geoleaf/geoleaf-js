@@ -137,6 +137,7 @@
                 "widget": "action",
                 "options": {
                     "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
                     "requiresPlugin": "routing",
                     "payloadFields": ["NAME"]
                 },

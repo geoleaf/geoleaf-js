@@ -39,6 +39,8 @@ const langTemplateIt = {
     "navigation.session.stopReached": "Tappa raggiunta.",
     "navigation.notice.road":
         "Il codice della strada e le condizioni reali prevalgono sul percorso suggerito.",
+    "navigation.notice.path":
+        "Il terreno, la segnaletica e le tue capacità prevalgono sul tracciato suggerito.",
     "navigation.notice.background":
         "⚠️ La navigazione si interrompe se esci dall'applicazione o blocchi lo schermo: tieni questa pagina in primo piano.",
     "navigation.notice.dismiss": "Ho capito",
@@ -48,6 +50,7 @@ const langTemplateIt = {
     "navigation.voice.unit.kilometres": "chilometri",
     "navigation.voice.ahead": "Tra {0}, {1}",
     "navigation.maneuver.unknown": "Prosegui",
+    "navigation.position.waiting": "In attesa della tua posizione…",
     "navigation.position.unsupported":
         "Questo dispositivo non fornisce alcuna posizione: la navigazione non può seguirti.",
     "navigation.position.denied": "Posizione negata: consentila per essere guidato.",
@@ -58,10 +61,23 @@ const langTemplateIt = {
     "navigation.reroute.timeout":
         "Fuori percorso: il servizio di calcolo percorsi non ha risposto in tempo. Nuovo tentativo automatico.",
     "navigation.reroute.no-route": "Fuori percorso: nessun percorso dalla tua posizione.",
+    "navigation.reroute.out-of-reach": "Fuori percorso: troppo lontano per il servizio di calcolo.",
     "navigation.reroute.refused": "Fuori percorso: ricalcolo rifiutato dal servizio.",
     "navigation.reroute.http":
         "Fuori percorso: il servizio di calcolo percorsi ha restituito un errore.",
     "navigation.reroute.malformed": "Fuori percorso: risposta illeggibile dal servizio.",
+    "navigation.circuit.away": "Fuori dal percorso",
+    "navigation.circuit.back": "Di nuovo sul percorso",
+    "navigation.circuit.remaining": "da percorrere",
+    "navigation.circuit.travelled": "Percorsi: {0}",
+    "navigation.compass.n": "nord",
+    "navigation.compass.ne": "nord-est",
+    "navigation.compass.e": "est",
+    "navigation.compass.se": "sud-est",
+    "navigation.compass.s": "sud",
+    "navigation.compass.sw": "sud-ovest",
+    "navigation.compass.w": "ovest",
+    "navigation.compass.nw": "nord-ovest",
 } satisfies Record<string, string>;
 
 export default langTemplateIt;

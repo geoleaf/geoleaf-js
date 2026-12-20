@@ -43,6 +43,8 @@ const labels: PanelLabels = {
     moved: (n, r, c) => `${n} ${r}/${c}`,
     leg: (m) => `${Math.round(m)}m`,
     total: (m) => `total ${Math.round(m)}m`,
+    straight: (kind) => `droit:${kind}`,
+    mode: { group: "Mode", name: (mode) => `mode:${mode}` },
     failure: (reason) => `échec:${reason}`,
     // Required: the panel carries a stop-entry field, and its labels are
     // REQUIRED and not optional — an optional block would let a panel mount
@@ -72,15 +74,17 @@ const route = (distance = 1000): RouteResult =>
  * Opens a panel with spied handlers.
  *
  * @param initial Waypoints to open with.
+ * @param extra Optional handlers, added to the required ones.
  * @returns The panel and its handlers.
  */
-function open(initial: Waypoint[] = []) {
+function open(initial: Waypoint[] = [], extra: Partial<PanelHandlers> = {}) {
     const handlers: PanelHandlers = {
         onCompute: vi.fn(),
         onUseMyPosition: vi.fn(),
         onPickOnMap: vi.fn(),
         onChange: vi.fn(),
         onClose: vi.fn(),
+        ...extra,
     };
     return { panel: openItineraryPanel(labels, handlers, initial), handlers };
 }
@@ -274,5 +278,57 @@ describe("la destination ouverte depuis une fiche reste la destination", () => {
         const last = (handlers.onChange as ReturnType<typeof vi.fn>).mock
             .lastCall![0] as Waypoint[];
         expect(last.map((w) => w.name)).toEqual(["Reserva", "Départ", "Après"]);
+    });
+});
+
+describe("the travel mode selector", () => {
+    const modes = (onSelect = vi.fn()) => ({
+        modes: { offered: ["car", "hike"] as const, selected: "car" as const, onSelect },
+    });
+    const radios = () => [
+        ...panelRoot().querySelectorAll<HTMLInputElement>(".gl-routing-modes__radio"),
+    ];
+
+    it("🛑 n'existe pas quand le contrôleur ne propose rien", () => {
+        open([wp("A")]);
+        expect(panelRoot().querySelector("fieldset")).toBeNull();
+    });
+
+    it("est un groupe nommé, avec le mode courant coché", () => {
+        open([], modes());
+        expect(q("fieldset legend").textContent).toBe("Mode");
+        expect(radios().map((r) => [r.value, r.checked])).toEqual([
+            ["car", true],
+            ["hike", false],
+        ]);
+        expect(radios()[1]!.labels![0]!.textContent).toBe("mode:hike");
+    });
+
+    it("🛑 changer de mode garde les étapes et retire la route", () => {
+        const onSelect = vi.fn();
+        const { panel, handlers } = open([wp("A"), wp("B")], modes(onSelect));
+        panel.setRoute(route());
+        radios()[1]!.click();
+        expect(onSelect).toHaveBeenCalledWith("hike");
+        // The controller drops the drawn route from `onChange`: the stops are handed back as is.
+        expect(handlers.onChange).toHaveBeenCalledWith([wp("A"), wp("B")]);
+        expect(onSelect.mock.invocationCallOrder[0]!).toBeLessThan(
+            (handlers.onChange as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!
+        );
+        expect(panelRoot().querySelectorAll(".gl-routing-steps__leg")).toHaveLength(0);
+    });
+});
+
+describe("a straight line is announced beside the total", () => {
+    const section = (whole: boolean) => ({ leg: 0, from: 0, to: 1, whole });
+
+    it.each([
+        [[true], "total 1000m — droit:leg"],
+        [[false, false], "total 1000m — droit:gap"],
+        [[true, false], "total 1000m — droit:leg — droit:gap"],
+    ])("%j → %s", (wholes, expected) => {
+        const { panel } = open([wp("A"), wp("B")]);
+        panel.setRoute({ ...route(), directSections: wholes.map(section) });
+        expect(q(".gl-routing-panel__message").textContent).toBe(expected);
     });
 });

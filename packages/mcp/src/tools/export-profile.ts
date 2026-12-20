@@ -32,7 +32,6 @@ import {
     hasKeyParam,
     layerIds,
     materialize,
-    pluginsRequiredBy,
 } from "@geoleaf/profile-kit";
 
 import { isEmbedded, tryEmbed } from "../export/embed.js";
@@ -50,9 +49,11 @@ import {
     openProfile,
     type OpenedProfile,
 } from "../profile/open-profile.js";
+import { isFilledAtRunTime } from "../profile/run-time-layer.js";
 import { compiledFiles } from "../profile/save-profile.js";
 import { serialized } from "../profile/write-queue.js";
 import { defineTool, ok, refuse, type Fetcher, type Outcome } from "../tool.js";
+import { pluginModuleIds, requiredPlugins } from "./boot-checks.js";
 import { boundsSchema } from "./set-view.js";
 import { profileIdSchema } from "./validate-profile.js";
 
@@ -128,11 +129,15 @@ function publishable(address: string): boolean {
     if (LOCAL_HOST.test(host)) return false;
     return isIP(host) === 0 || !isInternalAddress(host);
 }
-/** The credit of every layer, or the layers without one. */
+/**
+ * The credit of every layer, or the layers without one. The empty layer a computed route is drawn
+ * in is neither: it has no data to credit.
+ */
 function credits(draft: ProfileDraft): Map<string, Credit> | string[] {
     const out = new Map<string, Credit>();
     const missing: string[] = [];
     for (const id of layerIds(draft)) {
+        if (isFilledAtRunTime(draft, id)) continue;
         const credit = creditOf(configOf(draft, id)["data"]);
         if (credit === null) missing.push(id);
         else out.set(id, credit);
@@ -287,9 +292,7 @@ export async function exportProfile(
         }
         const profile = compiled.profile;
         const files = compiledFiles(profile, arranged.added, opened.bytes);
-        const plugins = [
-            ...new Set(layerIds(draft).flatMap((id) => pluginsRequiredBy(configOf(draft, id)))),
-        ].sort();
+        const plugins = requiredPlugins(profile.sources, await pluginModuleIds());
         const label = String((profile.sources.get("profile.json") ?? {})["label"] ?? args.profile);
         files.set(
             "README.md",

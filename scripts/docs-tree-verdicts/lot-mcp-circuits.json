@@ -1,0 +1,68 @@
+{
+    "schemaVersion": 2,
+    "lot": "mcp-circuits",
+    "scope": [
+        "packages/mcp/src/profile/circuit-fields.ts",
+        "packages/mcp/src/profile/run-time-layer.ts",
+        "packages/mcp/src/tools/set-circuits.ts",
+        "packages/mcp/src/tools/set-itinerary.ts"
+    ],
+    "verdicts": {
+        "packages/mcp/src/profile/circuit-fields.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Champs de la fiche d'un circuit : son nom, ses faits, ses boutons",
+            "confidence": "haute",
+            "rationale": "Les boutons viennent d'une liste fermée : un identifiant mal écrit dessinerait un bouton sans effet."
+        },
+        "packages/mcp/src/profile/run-time-layer.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Couche vide où le greffon d'itinéraire dessine son calcul : la reconnaître",
+            "confidence": "haute",
+            "rationale": "Trois outils jugent une couche vide ; la réponse « remplie par la carte » tient en un seul endroit."
+        },
+        "packages/mcp/src/tools/set-circuits.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Outil `set_circuits` : boutons et modules d'une couche de circuits",
+            "confidence": "haute",
+            "rationale": "Un outil par fichier, au nom de l'outil : fait des lignes d'une couche des circuits."
+        },
+        "packages/mcp/src/tools/set-itinerary.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Outil `set_itinerary` : le module d'itinéraire et la couche de son tracé",
+            "confidence": "haute",
+            "rationale": "Un outil par fichier, au nom de l'outil : règle le module d'itinéraire et la couche de son tracé."
+        }
+    }
+}

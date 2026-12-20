@@ -61,6 +61,10 @@ function sourceJson(rec: Recommendation): ToolJson {
         url: e.url,
         ...pick("example"),
         ...pick("format"),
+        ...pick("encoding"),
+        ...pick("maxZoom"),
+        // No layer is made of them: the only tool that takes them is the one that draws a profile.
+        ...(e.format === "raster-dem" ? { use: "the dem of set_circuits" } : {}),
         ...(e.kind === "endpoint"
             ? { ...pick("licence"), ...pick("attribution") }
             : { ...pick("repo"), ...pick("auth"), ...pick("licence") }),

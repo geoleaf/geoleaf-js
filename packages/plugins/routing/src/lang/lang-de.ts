@@ -42,6 +42,15 @@ const langTemplateDe = {
     "routing.step.remove": "„{name}“ entfernen",
     "routing.steps.label": "Stationen der Route",
     "routing.step.moved": "„{name}“, Position {rank} von {count}",
+    "routing.mode.label": "Fortbewegungsart",
+    "routing.mode.car": "Auto",
+    "routing.mode.foot": "Zu Fuß",
+    "routing.mode.bike": "Fahrrad",
+    "routing.mode.hike": "Wandern",
+    "routing.leg.straight": "Luftlinie",
+    "routing.straight.leg": "Kein Weg gefunden: Die beiden Punkte wurden direkt verbunden.",
+    "routing.straight.gap":
+        "Das Wegenetz endet vor einem Wegpunkt: Die Lücke ist als gerade Linie gezeichnet.",
     "routing.origin.you": "Ihr Standort",
     "routing.error.timeout":
         "Der Routing-Dienst hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut.",
@@ -50,20 +59,24 @@ const langTemplateDe = {
     "routing.error.http": "Der Routing-Dienst hat die Anfrage abgelehnt.",
     "routing.error.malformed": "Der Dienst hat eine unlesbare Antwort geliefert.",
     "routing.error.noRoute": "Keine Route zwischen diesen Punkten.",
+    "routing.error.outOfReach":
+        "Strecke zu lang oder außerhalb des vom Dienst abgedeckten Gebiets.",
     "routing.error.refused": "Die Konfiguration des Routing-Dienstes wurde abgelehnt.",
     "routing.error.capReached": "Höchstzahl an Wegpunkten erreicht.",
-    "routing.error.farFromRoad":
-        "Ein Wegpunkt liegt weit von jeder Straße entfernt: Die Route endet an der nächstgelegenen.",
     "routing.error.noLayer":
         "Das Profil deklariert keine Ebene, auf der die Route gezeichnet werden kann.",
     "routing.error.originDenied": "Standort verweigert. Geben Sie einen Startpunkt ein.",
     "routing.error.originNoFix":
         "Standort noch unbekannt. Versuchen Sie es erneut oder geben Sie einen Startpunkt ein.",
     "routing.error.originUnavailable": "Die Ortung ist hier nicht verfügbar.",
-    "routing.origin.denied": "Standort verweigert. Geben Sie einen Startpunkt ein.",
-    "routing.origin.noFix":
-        "Standort noch unbekannt. Versuchen Sie es erneut oder geben Sie einen Startpunkt ein.",
-    "routing.origin.unavailable": "Die Ortung ist hier nicht verfügbar.",
+    "routing.action.destination": "Hingehen",
+    "routing.action.circuit": "Starten",
+    "routing.circuit.start": "Start von {0}",
+    "routing.circuit.notFound":
+        "Diese Strecke ist auf der Karte nicht auffindbar: Die Navigation kann nicht starten.",
+    "routing.circuit.inPieces":
+        "Diese Strecke besteht aus mehreren getrennten Teilen: Sie kann nicht durchgehend verfolgt werden.",
+    "routing.circuit.noGuidance": "Die Navigation ist hier nicht verfügbar.",
 } satisfies Record<string, string>;
 
 export default langTemplateDe;

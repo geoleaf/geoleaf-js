@@ -21,6 +21,7 @@
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
+import { bootPage, installSignals } from "./helpers/mount.js";
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
@@ -47,8 +48,10 @@ test("[attribution] une couche de données affiche son crédit et sa licence", a
     });
     await page.addInitScript(() => localStorage.setItem("gl-profile", "tourism"));
 
-    await page.goto("/");
-    await expect(page.locator("#geoleaf-map")).toBeVisible({ timeout: 20_000 });
+    // Up to the end of the boot: it still frames the map after the first layers are there, and would
+    // take back the jump made below.
+    await installSignals(page);
+    await bootPage(page);
     await expect.poll(() => patched, { timeout: 20_000 }).toBeGreaterThan(0);
     await expect
         .poll(

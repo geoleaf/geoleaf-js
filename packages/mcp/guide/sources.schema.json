@@ -72,6 +72,12 @@
         "endpoint": {
             "type": "object",
             "additionalProperties": false,
+            "if": { "properties": { "format": { "const": "raster-dem" } } },
+            "then": {
+                "properties": { "encoding": true, "maxZoom": true },
+                "required": ["encoding", "maxZoom"]
+            },
+            "else": { "properties": { "encoding": false, "maxZoom": false } },
             "required": [
                 "id",
                 "name",
@@ -92,7 +98,26 @@
                     "$ref": "#/definitions/https"
                 },
                 "format": {
-                    "enum": ["wfs", "ogcapi", "geojson", "pmtiles", "xyz", "wmts", "style"]
+                    "enum": [
+                        "wfs",
+                        "ogcapi",
+                        "geojson",
+                        "pmtiles",
+                        "xyz",
+                        "wmts",
+                        "style",
+                        "raster-dem"
+                    ]
+                },
+                "encoding": {
+                    "description": "How a pixel of an elevation tile writes its altitude.",
+                    "enum": ["terrarium", "mapbox"]
+                },
+                "maxZoom": {
+                    "description": "The finest zoom an elevation host serves everywhere.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24
                 },
                 "licence": { "type": "string", "minLength": 1, "maxLength": 120 },
                 "attribution": { "type": "string", "minLength": 1, "maxLength": 200 },

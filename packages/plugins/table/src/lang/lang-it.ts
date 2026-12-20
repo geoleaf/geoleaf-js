@@ -20,6 +20,8 @@ const lang_it: Record<string, string> = {
     "ui.table.exportLayer": "Livello",
     "ui.table.searchCount": "{n} / {total} righe",
     "ui.table.capped": "Livello troncato: {kept} righe mostrate su {total}.",
+    "aria.table.panel": "Tabella dei dati",
+    "aria.table.resize": "Altezza della tabella",
     "aria.table.hide": "Nascondi la tabella",
     "aria.table.show": "Mostra la tabella",
     "aria.table.layerSelect": "Livello da visualizzare nella tabella",

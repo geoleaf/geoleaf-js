@@ -1,12 +1,14 @@
 /*!
- * @geoleaf-plugins/routing — Entry point from a POI
+ * @geoleaf-plugins/routing — Entry points from a feature's card
  *
- * Listens for the profile-declared action button and turns a clicked POI into a destination.
+ * Listens for the profile-declared action buttons: one turns the clicked feature into a destination,
+ * the other follows the clicked line.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 import type { Waypoint } from "./model.js";
+import { findLine, Log, sewLine, tLabel } from "@geoleaf/host-runtime";
 import { getPluginConfig } from "./config.js";
 
 /**
@@ -38,21 +40,35 @@ import { getPluginConfig } from "./config.js";
  * NAME the label field; this module reads which one from its own configuration.
  */
 
+/**
+ * The feature a button of its card was pressed on.
+ *
+ * Declared here and not imported: the type reaches the published declarations, and
+ * `@geoleaf/host-runtime` is not on the registry.
+ */
+export interface CircuitTarget {
+    /** Layer of the feature. */
+    readonly layerId?: string;
+    /** Its identifier, `null` when the data declares none. */
+    readonly featureId?: string | number | null;
+    /** Where it was clicked. */
+    readonly lngLat?: { readonly lat: number; readonly lng: number };
+    /** What the button sends of it: tells two lines apart that share a path. */
+    readonly properties?: Record<string, unknown>;
+}
+
 /** The slice of the action event this module reads. */
-export interface ActionDetail {
+export interface ActionDetail extends CircuitTarget {
     readonly actionId: string;
     readonly properties: Record<string, unknown>;
-    readonly lngLat?: { readonly lat: number; readonly lng: number };
     readonly close?: () => void;
 }
 
-/** What the plugin answers to a click on its button. */
-export type EntryOutcome =
-    | { readonly ok: true; readonly destination: Waypoint }
-    | { readonly ok: false; readonly reason: "not-ours" | "no-position" };
-
 /** The `actionId` the profile must declare for this plugin's button. */
 const ACTION_ID = "routing.destination";
+
+/** The `actionId` of the button that follows a line. */
+const CIRCUIT_ACTION_ID = "routing.circuit";
 
 /**
  * The `actionId` a profile must declare on its `feature-info` action widget.
@@ -69,49 +85,95 @@ export function actionId(): string {
 }
 
 /**
+ * The `actionId` a profile must declare for the button that starts guidance along a line.
+ *
+ * @returns The identifier.
+ */
+export function circuitActionId(): string {
+    return CIRCUIT_ACTION_ID;
+}
+
+/** Layers already reported by {@link departureOf}: said once, not at every click. */
+const reported = new Set<string>();
+
+/**
+ * Where a clicked line starts.
+ *
+ * Going to a circuit means going to its start, not to the place the finger landed on. The start is
+ * the one guidance along the circuit begins at: the first vertex of its sewn line. A circuit that
+ * cannot be sewn still has the first vertex of its data.
+ *
+ * @param target The clicked feature.
+ * @returns The start, or `null` when the feature is not a line or cannot be found again.
+ */
+function departureOf(target: CircuitTarget): readonly [number, number] | null {
+    const found = findLine(target);
+    if (found.ok) {
+        const start = (sewLine(found.parts) ?? found.parts[0])?.[0];
+        return start ? [start[0], start[1]] : null;
+    }
+    const layerId = target.layerId ?? "";
+    if (found.reason === "not-found" && !reported.has(layerId)) {
+        reported.add(layerId);
+        Log.warn(
+            `[routing] clicked feature not found again in layer "${layerId}" — going to the clicked ` +
+                "point. Features without an `id`? Declare one."
+        );
+    }
+    return null;
+}
+
+/**
  * Turns one action event into a destination.
  *
- * ⚠️ NOT exported. It was, "so it can be tested without a document" — and that reason does not
- * survive contact with what the test should assert: the listener is the thing that has to filter,
- * close the surface and hand over in the right ORDER, and a test that calls this alone proves
- * none of it. It is exercised through `wireEntryPoint` and a dispatched event instead.
+ * ⚠️ NOT exported: the listener has to filter, close the surface and hand over in the right ORDER,
+ * and a test that called this alone would prove none of it. It is exercised through
+ * `wireEntryPoint` and a dispatched event instead.
  *
  * @param detail The event detail.
- * @returns The destination, or why this event is not one.
+ * @returns The destination, or `null` when the event carries no position.
  */
-function destinationFromAction(detail: ActionDetail): EntryOutcome {
-    if (detail?.actionId !== ACTION_ID) return { ok: false, reason: "not-ours" };
-
+function destinationFromAction(detail: ActionDetail): Waypoint | null {
     const ll = detail.lngLat;
     // No position, no destination. Answering with `[0, 0]` would route the user to the Gulf of
     // Guinea, which is a real place and therefore a route that succeeds.
-    if (!ll || typeof ll.lng !== "number" || typeof ll.lat !== "number") {
-        return { ok: false, reason: "no-position" };
-    }
+    if (typeof ll?.lng !== "number" || typeof ll.lat !== "number") return null;
 
-    const name = resolveName(detail.properties);
+    const departure = departureOf(detail);
+    const named = resolveName(detail.properties);
+    // Under the circuit's bare name, the last stop read as where the circuit leads.
+    const name =
+        named && departure
+            ? tLabel("routing.circuit.start", "{0}").replace("{0}", () => named)
+            : named;
 
     return {
-        ok: true,
-        destination: { coordinates: [ll.lng, ll.lat], ...(name ? { name } : {}) },
+        coordinates: departure ?? [ll.lng, ll.lat],
+        ...(name ? { name } : {}),
     };
 }
 
 /**
- * Subscribes to the action event.
+ * Subscribes to one button.
  *
- * @param onDestination Called with the destination when the button is this plugin's.
+ * @param action The identifier of the button.
+ * @param read What the button hands over; `null` ignores the click, its card left open.
+ * @param then Receives it.
  * @returns A function that unsubscribes.
  */
-export function wireEntryPoint(onDestination: (destination: Waypoint) => void): () => void {
+function wireAction<T>(
+    action: string,
+    read: (detail: ActionDetail) => T | null,
+    then: (value: T) => void
+): () => void {
     const listener = (e: Event): void => {
         const detail = (e as CustomEvent<ActionDetail>).detail;
-        const res = destinationFromAction(detail);
-        if (!res.ok) return;
+        const value = detail?.actionId === action ? read(detail) : null;
+        if (value === null) return;
         // Close the surface FIRST: the panel that opens next takes focus, and closing a popup
         // after something else has claimed focus returns it to nowhere.
         detail.close?.();
-        onDestination(res.destination);
+        then(value);
     };
 
     // ⚠️ A raw `document` listener and not `GeoLeaf.Events.on`: the detail carries a live DOM node
@@ -119,6 +181,26 @@ export function wireEntryPoint(onDestination: (destination: Waypoint) => void): 
     // delivered them as `{}` and `undefined` — without any error.
     document.addEventListener("geoleaf:popup:action", listener);
     return () => document.removeEventListener("geoleaf:popup:action", listener);
+}
+
+/**
+ * Subscribes to the button that follows a line.
+ *
+ * @param onCircuit Called with the feature, its card already closed.
+ * @returns A function that unsubscribes.
+ */
+export function wireCircuitEntry(onCircuit: (target: CircuitTarget) => void): () => void {
+    return wireAction(CIRCUIT_ACTION_ID, (detail) => detail, onCircuit);
+}
+
+/**
+ * Subscribes to the button that makes a feature the destination.
+ *
+ * @param onDestination Called with the destination, the card already closed.
+ * @returns A function that unsubscribes.
+ */
+export function wireEntryPoint(onDestination: (destination: Waypoint) => void): () => void {
+    return wireAction(ACTION_ID, destinationFromAction, onDestination);
 }
 
 /**

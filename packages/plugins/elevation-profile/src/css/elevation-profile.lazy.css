@@ -1,0 +1,370 @@
+/* @geoleaf-plugins/elevation-profile — the panel, the curve and the point on the map
+   Position, slide, height and handle of the panel are the shared bottom panel's
+   (`@geoleaf/host-runtime`, `bottom-panel.lazy.css`), adopted after this sheet. */
+
+.gl-elevation-profile {
+    /* From green to purple, as slopes are usually drawn: the line wears the colour, the ground a
+       pale tint of it. Darker at each step, so that the order survives without the hues. */
+    --gl-ep-slope-0: #43a047;
+    --gl-ep-slope-1: #b98600;
+    /* A yellow dark enough for a line makes a muddy tint: the ground takes a brighter one. */
+    --gl-ep-tint-1: #ffc107;
+    --gl-ep-slope-2: #d2601a;
+    --gl-ep-slope-3: #c62f3b;
+    --gl-ep-slope-4: #7b1fa2;
+    /* Over the card of the same circuit, which stays open beside it. */
+    z-index: calc(var(--gl-z-panel, 1040) + 1);
+    color: var(--gl-color-text-main);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+/* The same hues, light enough to be read on a dark surface. */
+body.gl-theme-dark .gl-elevation-profile {
+    --gl-ep-slope-0: #66bb6a;
+    --gl-ep-slope-1: #ffca28;
+    --gl-ep-tint-1: #ffca28;
+    --gl-ep-slope-2: #ff9d5c;
+    --gl-ep-slope-3: #f47c7c;
+    --gl-ep-slope-4: #c78be0;
+}
+
+.gl-ep-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    /* The handle lies over this top padding. */
+    padding: 16px 16px max(8px, env(safe-area-inset-bottom));
+    overflow: hidden auto;
+}
+
+.gl-ep-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.gl-ep-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gl-ep-close {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--gl-color-accent);
+    color: var(--gl-color-accent-contrast);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.gl-ep-close:hover {
+    background: var(--gl-color-accent-hover);
+}
+
+.gl-ep-close:focus-visible,
+.gl-ep-retry:focus-visible,
+.gl-ep-credits a:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring);
+    outline-offset: 2px;
+}
+
+.gl-ep-content {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    /* The curve takes what is left, down to its own floor; under it, the body scrolls. */
+    height: 0;
+    min-height: min-content;
+}
+
+/* ── The figures ────────────────────────────────────────────────────────── */
+
+.gl-ep-figures {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin: 0;
+}
+
+.gl-ep-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.gl-ep-figure dt {
+    color: var(--gl-color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.gl-ep-figure dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── The curve ──────────────────────────────────────────────────────────── */
+
+.gl-ep-plot {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 110px;
+}
+
+.gl-ep-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+}
+
+.gl-ep-plot [data-slope-class="0"],
+.gl-ep-key__swatch[data-slope-class="0"] {
+    --gl-ep-ink: var(--gl-ep-slope-0);
+}
+
+.gl-ep-plot [data-slope-class="1"],
+.gl-ep-key__swatch[data-slope-class="1"] {
+    --gl-ep-ink: var(--gl-ep-slope-1);
+    --gl-ep-tint: var(--gl-ep-tint-1);
+}
+
+.gl-ep-plot [data-slope-class="2"],
+.gl-ep-key__swatch[data-slope-class="2"] {
+    --gl-ep-ink: var(--gl-ep-slope-2);
+}
+
+.gl-ep-plot [data-slope-class="3"],
+.gl-ep-key__swatch[data-slope-class="3"] {
+    --gl-ep-ink: var(--gl-ep-slope-3);
+}
+
+.gl-ep-plot [data-slope-class="4"],
+.gl-ep-key__swatch[data-slope-class="4"] {
+    --gl-ep-ink: var(--gl-ep-slope-4);
+}
+
+.gl-ep-ground {
+    fill: var(--gl-ep-tint, var(--gl-ep-ink));
+    fill-opacity: 0.45;
+    /* Smoothed edges would leave a hair of surface between two stretches. */
+    shape-rendering: crispedges;
+}
+
+.gl-ep-line {
+    fill: none;
+    stroke: var(--gl-ep-ink);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.gl-ep-rule {
+    stroke: var(--gl-color-border-soft);
+}
+
+.gl-ep-base {
+    stroke: var(--gl-color-border-strong);
+}
+
+.gl-ep-tick {
+    fill: var(--gl-color-text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── The cursor ─────────────────────────────────────────────────────────── */
+
+.gl-ep-cursor {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
+    /* A finger across moves the cursor, a finger down scrolls a panel too short for its content. */
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.gl-ep-cursor:focus-visible {
+    outline: 2px solid var(--gl-color-focus-ring);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+.gl-ep-cursor__rule {
+    position: absolute;
+    top: 13px;
+    bottom: 20px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--gl-color-text-main);
+    pointer-events: none;
+}
+
+.gl-ep-cursor__dot {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    box-sizing: border-box;
+    border: 2px solid var(--gl-color-bg-surface);
+    border-radius: 50%;
+    background: var(--gl-color-text-main);
+    pointer-events: none;
+}
+
+.gl-ep-cursor__bubble {
+    position: absolute;
+    top: 0;
+    display: flex;
+    gap: 8px;
+    margin-left: 10px;
+    padding: 3px 8px;
+    border: 1px solid var(--gl-color-border-strong);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.gl-ep-cursor__bubble--before {
+    margin-left: -10px;
+    transform: translateX(-100%);
+}
+
+/* ── What the colours mean, and the credits ─────────────────────────────── */
+
+.gl-ep-footer {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 20px;
+    color: var(--gl-color-text-muted);
+    font-size: 0.75rem;
+}
+
+.gl-ep-key,
+.gl-ep-key__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+}
+
+.gl-ep-key__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gl-ep-key__item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.gl-ep-key__swatch {
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 2px solid var(--gl-ep-ink);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--gl-ep-tint, var(--gl-ep-ink)) 45%, transparent);
+}
+
+.gl-ep-credits {
+    margin: 0;
+}
+
+.gl-ep-credits a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* ── No curve ───────────────────────────────────────────────────────────── */
+
+.gl-ep-message {
+    margin: auto;
+    padding: 8px;
+    max-width: 46ch;
+    text-align: center;
+}
+
+.gl-ep-message p {
+    margin: 0;
+}
+
+.gl-ep-retry {
+    min-height: 36px;
+    margin-top: 10px;
+    padding: 0 16px;
+    border: 1px solid var(--gl-color-border-field);
+    border-radius: 6px;
+    background: var(--gl-color-bg-surface);
+    color: var(--gl-color-text-main);
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.gl-ep-retry:hover {
+    background: var(--gl-color-bg-surface-muted);
+}
+
+/* ── Around the panel ───────────────────────────────────────────────────── */
+
+/* The end of the card would stay under the panel, out of reach. */
+body:has(.gl-elevation-profile.gl-is-visible) .gl-poi-sidepanel__content {
+    padding-bottom: calc(var(--gl-bottom-panel-height, 40vh) + 16px);
+}
+
+/* Drawn by the map, over any basemap: white then dark, one of the two always stands out. */
+.gl-ep-marker {
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    background: var(--gl-color-accent);
+    box-shadow: 0 0 0 2px #0f172a;
+    pointer-events: none;
+}
+
+/* ── Little height: a phone held sideways ───────────────────────────────── */
+
+@media (max-height: 500px) {
+    /* The panel takes half of the screen; under these bars, nothing was left of the map. They come
+       back with it. */
+    body:has(.gl-elevation-profile.gl-is-visible)
+        :is(#gl-theme-primary-container, #gl-theme-secondary-container, .gl-geocoding-ctrl) {
+        visibility: hidden;
+    }
+    .gl-ep-close {
+        width: 32px;
+        height: 32px;
+    }
+    .gl-ep-content {
+        gap: 2px;
+    }
+}

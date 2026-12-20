@@ -70,6 +70,36 @@
                 "display": {
                     "surfaces": ["sidepanel"]
                 }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Y aller",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Commencer",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.circuit",
+                    "labelKey": "routing.action.circuit",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
             }
         ]
     }

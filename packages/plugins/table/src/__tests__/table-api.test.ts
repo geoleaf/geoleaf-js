@@ -591,15 +591,12 @@ describe("modules/table/table-api", () => {
             expect(document.body.style.getPropertyValue("--gl-table-panel-height")).toBe("");
         });
 
-        it("the sheet takes the published height off the toolbar's band", async () => {
+        it("the sheet lets the headers wrap", async () => {
             const { readFileSync } = await import("node:fs");
             const { resolve } = await import("node:path");
             const css = readFileSync(
                 resolve(import.meta.dirname, "../css/geoleaf-table.css"),
                 "utf8"
-            );
-            expect(css).toMatch(
-                /body\.gl-table-open \.gl-map-toolbar-wrapper\s*\{[^}]*bottom:\s*calc\(var\(--gl-table-panel-height/
             );
             // Headers wrap rather than being cut ("Magnitu", "Profond" at a phone's width).
             const th = css.slice(

@@ -42,7 +42,11 @@ const LONG_CREDIT =
 /** The surfaces that may not hide a credit. */
 const MAP_CREDIT = ".maplibregl-ctrl-attrib";
 const ROUTE_CREDIT = ".gl-routing-attribution";
-const OTHERS = [".maplibregl-ctrl-bottom-left .gl-scale-main-wrapper", ".gl-nav-controls"];
+const OTHERS = [
+    ".maplibregl-ctrl-bottom-left .gl-scale-main-wrapper",
+    ".gl-nav-controls",
+    ".gl-nav-notice",
+];
 
 /**
  * Boots, draws a basemap with `LONG_CREDIT`, and publishes the route.
@@ -87,7 +91,8 @@ async function startGuidance(page) {
 }
 
 /**
- * The pairs of surfaces that overlap, among the credits and what lives near them.
+ * The pairs of surfaces that overlap, among the credits and what lives near them — two of those
+ * included: the session's buttons cut the zoom off the scale once the notice was dismissed.
  * @param {import('@playwright/test').Page} page
  * @returns {Promise<string[]>}
  */
@@ -101,9 +106,8 @@ function overlaps(page) {
             const all = [...credits, ...others].map(box);
             /** @type {string[]} */
             const found = [];
-            credits.forEach((credit, i) => {
-                const a = all[i];
-                if (!a) return void found.push(`${credit} absent`);
+            all.forEach((a, i) => {
+                if (!a) return void (credits[i] && found.push(`${credits[i]} absent`));
                 for (const b of all.slice(i + 1)) {
                     if (!b) continue;
                     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
@@ -138,6 +142,7 @@ test.describe("① les deux crédits restent lisibles", () => {
             // Folded, the map's credit is a button: the route's keeps its own line.
             if (viewport.width > 640) return;
             await page.locator(".gl-nav-notice__dismiss").click();
+            await expect.poll(() => overlaps(page), { timeout: 10_000 }).toEqual([]);
             const wasOpen = await page.locator(`${MAP_CREDIT}.maplibregl-compact-show`).count();
             await page.locator(".maplibregl-ctrl-attrib-button").click();
             await expect(page.locator(`${MAP_CREDIT}.maplibregl-compact-show`)).toHaveCount(

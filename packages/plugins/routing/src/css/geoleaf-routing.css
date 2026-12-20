@@ -105,6 +105,37 @@
     min-height: 0;
 }
 
+/* Travel mode selector — present only when the profile offers a choice. */
+.gl-routing-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    border: 0;
+}
+.gl-routing-modes__legend {
+    width: 100%;
+    padding: 0;
+    font-weight: 600;
+}
+.gl-routing-modes__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+.gl-routing-modes__radio {
+    margin: 0;
+    accent-color: var(--gl-color-accent, #f97316);
+}
+@media (pointer: coarse) {
+    .gl-routing-modes__option {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
 .gl-routing-panel__list {
     min-height: 0;
 }
@@ -176,16 +207,8 @@
     cursor: not-allowed;
 }
 
-.gl-routing-panel__compute:focus-visible,
-.gl-routing-panel__guide:focus-visible,
-.gl-routing-panel__my-position:focus-visible,
-.gl-routing-panel__clear:focus-visible,
-.gl-routing-panel__close:focus-visible,
-.gl-routing-add__submit:focus-visible,
-.gl-routing-add__pick:focus-visible,
-.gl-routing-add__result:focus-visible,
-.gl-routing-steps__remove:focus-visible,
-.gl-routing-steps__move:focus-visible {
+/* Every button of the panel, and the travel modes: one added tomorrow has its ring too. */
+.gl-routing-panel :is(button, [type="radio"]):focus-visible {
     outline: 2px solid var(--gl-color-focus-ring, var(--gl-color-accent, #f97316));
     outline-offset: 2px;
 }

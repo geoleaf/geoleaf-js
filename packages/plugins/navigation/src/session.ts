@@ -34,6 +34,14 @@ import { createScreenWakeLock, type ScreenWakeLock } from "./platform/wake-lock.
 /** What the caller must supply for guidance to be able to re-route. */
 export interface GuidanceDeps {
     /**
+     * What the line is. `"circuit"`: a line of the map, followed as it is — off it, the interface
+     * gives the way back to its nearest point and `recompute` is never called. Absent or
+     * `"route"`: a computed route, recomputed when the user leaves it.
+     *
+     * @since 1.2.0
+     */
+    readonly kind?: "route" | "circuit";
+    /**
      * Recomputes from `from` through `remaining`.
      *
      * @param from      Where the user is now.
@@ -115,6 +123,7 @@ export function startSession(
     void wakeLock?.release();
     wakeLock = null;
     runtime = createGuidanceRuntime({
+        kind: deps.kind ?? "route",
         config: {
             arrivalRadiusMetres: cfg.arrivalRadiusMetres,
             offRouteThresholdMetres: cfg.offRouteThresholdMetres,
@@ -146,7 +155,8 @@ export function startSession(
             maxTransitionMs: cfg.cameraMaxTransitionMs,
         },
         { enabled: cfg.voiceEnabled, announceAtMetres: cfg.voiceAnnounceAtMetres },
-        stopSession
+        stopSession,
+        deps.kind
     );
 
     // ⚠️ Fire-and-forget, and never awaited: a wake lock is a comfort, never a prerequisite. It

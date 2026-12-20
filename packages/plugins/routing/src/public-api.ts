@@ -27,7 +27,7 @@ import {
 import { legSummaries, type LegSummary } from "./legs.js";
 import { publishRoute, clearRoute, routeFeatures, type PublishOutcome } from "./publish.js";
 import type { EngineSettings, RouteResult, Waypoint } from "./model.js";
-import { actionId } from "./entry-point.js";
+import { actionId, circuitActionId } from "./entry-point.js";
 import { setEngineSettings } from "./engine-settings.js";
 
 /** The object mounted on `GeoLeaf.Routing`. */
@@ -72,6 +72,16 @@ export interface RoutingPublicApi {
      * typo produces a button that renders, clicks, and does nothing — with no error anywhere.
      */
     actionId(): string;
+    /**
+     * The `actionId` a profile must declare on the action widget of a LINE layer for its button to
+     * start guidance along the line itself — no engine, no request.
+     *
+     * Declare it with `requiresPlugin: "routing"`, never `"navigation"`: guidance loads on demand,
+     * and a button waiting for it to be loaded would never show.
+     *
+     * @since 1.2.0
+     */
+    circuitActionId(): string;
 
     // ── composition ──
     /** Appends a waypoint, or refuses with the reason and the configured cap. */
@@ -120,6 +130,7 @@ export function buildPublicApi(): RoutingPublicApi {
         getProvider: (): ProviderIdentity | null => getProvider(),
         listProviders: (): string[] => registeredProviders(),
         actionId: (): string => actionId(),
+        circuitActionId: (): string => circuitActionId(),
 
         addWaypoint: (waypoints, waypoint): CompositionResult => addWaypoint(waypoints, waypoint),
         removeWaypoint: (waypoints, index): CompositionResult => removeWaypoint(waypoints, index),

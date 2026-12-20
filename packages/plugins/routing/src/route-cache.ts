@@ -75,7 +75,8 @@ export function routeKey(request: RouteRequest): string {
     // ⚠️ The order is part of the key and must be: reversing the stops is a different journey, and
     // a provider answers it differently. `roleAt` derives origin and destination from position for
     // the same reason.
-    return `${request.profile}/${request.language ?? ""}/${stops}`;
+    const mode = `${request.profile}${request.maxHikingDifficulty ?? ""}`;
+    return `${mode}/${request.language ?? ""}/${stops}`;
 }
 
 /**

@@ -12,7 +12,7 @@ import type { RouteFailure } from "../model.js";
 /**
  * ## Why the failures are NAMED and not collapsed
  *
- * A route that does not come back has at least four causes, and they call for four different
+ * A route that does not come back has several causes, and they call for different
  * things from the person in front of the screen:
  *
  * - **timeout** — the engine is slow or unreachable: retrying may work.
@@ -24,6 +24,8 @@ import type { RouteFailure } from "../model.js";
  *   the user "an error occurred" would be a lie. ⚠️ It does not always arrive as a success: an
  *   engine may answer it with an HTTP error, so an adapter can read such a body by passing
  *   `classify`.
+ * - **out-of-reach** — the trip exceeds what the engine takes on: too long, or outside its area.
+ *   It looked for no path, so nothing may be drawn in its place. Read by `classify` too.
  *
  * 🛑 **Collapsing them into `null` was the sprint-1 contract, and it was wrong** — not because it
  * loses information in the abstract, but because every one of the four ends up rendered as the

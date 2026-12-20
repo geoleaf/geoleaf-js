@@ -839,10 +839,12 @@ describe("MaplibreAdapter — Markers", () => {
             expect(opts.element.style.height).toBe("32px");
         });
 
-        it("passes iconAnchor as offset", () => {
+        // This case pinned the defect — `offset: [12, 16]` on a centred icon: the user's position
+        // stood 11 px right and below of where it was.
+        it("puts the iconAnchor point of the icon on the position", () => {
             adapter.createMarker("m6", { lat: 45, lng: -73 }, { iconAnchor: [12, 16] });
             expect(globalThis.maplibregl.Marker).toHaveBeenCalledWith(
-                expect.objectContaining({ offset: [12, 16] })
+                expect.objectContaining({ anchor: "top-left", offset: [-12, -16] })
             );
         });
     });

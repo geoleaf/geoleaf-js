@@ -159,7 +159,11 @@ function _attachListeners(el: HTMLDivElement): void {
     el.querySelector("[data-action='close']")?.addEventListener("click", closeSidePanel);
     _outsideHandler = (e: Event) => {
         const target = e.target as Node | null;
-        if (target && !el.contains(target)) closeSidePanel();
+        if (!target || el.contains(target)) return;
+        // A panel at the bottom of the screen shows something of the same entity: working in it
+        // is not leaving the entity.
+        if (target instanceof Element && target.closest("[data-gl-bottom-panel]")) return;
+        closeSidePanel();
     };
     document.addEventListener("click", _outsideHandler, true);
     _keyHandler = (e: Event) => {

@@ -1578,6 +1578,8 @@ declare global {
         Studio?: GeoLeafPluginApi<"Studio">;
         /** `@geoleaf-plugins/spatial-join` — point counts and aggregates per polygon, written on the polygons (3.27.0). */
         SpatialJoin?: GeoLeafPluginApi<"SpatialJoin">;
+        /** `@geoleaf-plugins/elevation-profile` — elevation profile of a line: altitudes, climb, slopes (3.31.0). */
+        ElevationProfile?: GeoLeafPluginApi<"ElevationProfile">;
 
         /** @internal Service Worker registration (`kernel/storage/sw-register.ts`). */
 

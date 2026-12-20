@@ -185,6 +185,11 @@ const BY_NAME = {
         project: ["src/**/*.ts"],
         ignoreDependencies: ["@geoleaf/core"],
     },
+    "@geoleaf-plugins/elevation-profile": {
+        entry: ["src/public-api.ts"],
+        project: ["src/**/*.ts"],
+        ignoreDependencies: ["@geoleaf/core"],
+    },
     "@geoleaf-plugins/studio": PLUGIN_WITH_API,
 
     // The deployable application (T2). Its files are loaded by `index.html` through

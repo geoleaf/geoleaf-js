@@ -4,7 +4,7 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 3aec7bc37
+verifie_contre: ef5f95d5a
 date: 19 décembre 2026
 ---
 
@@ -13,7 +13,11 @@ date: 19 décembre 2026
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, studio 1.1.4).** `ef5f95d5a` collatérale : `modules.routing.modes`, `maxHikingDifficulty` et `labelKey` ne sont pas dans la 1.1.3 publiée, ils arrivent avec la 1.1.4. Le code du studio est inchangé.
+
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre (studio 1.1.3).** `3aec7bc37` : l'aperçu regroupe et dessine les clusters comme le brouillon, et recrée sa couche quand ce réglage change (§L'aperçu sur la carte) ; deux messages de validation (§Valider) ; `714389d57` régénère le descripteur. Le reste n'a pas été re-mesuré.
+
+> ⚠️ **L'estampille `e9cb4b4e9` est collatérale** — studio 1.1.3. Le descripteur embarqué gagne `modules.routing.modes` et `maxHikingDifficulty`, proposées comme toute clé. Relu, inchangé.
 
 > ⚠️ **Ce que l'estampille `08ba940d3` couvre** (avec `b95ce147b`) — studio 1.1.2, non publié. La logique de profil sort dans la lib privée `@geoleaf/profile-kit` (§Chargement, §Les formulaires de paramètres, et les chemins cités par toute la fiche) ; seules les déclarations publiques partent dans le tarball. Comportement inchangé ; relu et inchangé : le reste.
 >

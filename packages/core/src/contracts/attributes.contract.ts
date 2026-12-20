@@ -331,6 +331,14 @@ export interface ActionOptions {
      * Required: an action field without it renders nothing at all.
      */
     readonly actionId: string;
+    /**
+     * i18n key of the button's text, resolved in the active language. Takes precedence over
+     * the field's `label`, which stays the text shown when no dictionary holds the key —
+     * a plugin registers its own, and it may not be installed.
+     *
+     * @since 3.30.0
+     */
+    readonly labelKey?: string;
     /** The button is NOT rendered when the named plugin is absent. */
     readonly requiresPlugin?: string;
     /** Literal confirmation text shown before the event is emitted. */

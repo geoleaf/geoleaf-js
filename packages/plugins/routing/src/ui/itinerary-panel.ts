@@ -9,7 +9,9 @@
  */
 import { isCapabilityOn, warnCapabilityMissing } from "@geoleaf/host-runtime";
 import { hidePane } from "../ui-seam.js";
-import type { RouteResult, Waypoint, RouteFailure } from "../model.js";
+import type { RouteResult, TravelProfile, Waypoint, RouteFailure } from "../model.js";
+import { makeButton } from "./make-button.js";
+import { createModePicker, type ModePickerLabels } from "./mode-picker.js";
 import { createStepList, type StepList, type StepListLabels } from "./step-list.js";
 import {
     addWaypoint,
@@ -61,7 +63,6 @@ export type PanelRefusal =
     | RouteFailure
     | "cap-reached"
     | "no-layer"
-    | "far-from-road"
     | "origin-denied"
     | "origin-no-fix"
     | "origin-unavailable";
@@ -77,6 +78,13 @@ export interface PanelLabels extends StepListLabels {
     readonly startGuidance: string;
     /** Formats the whole-route summary. */
     total(distanceMetres: number, durationSeconds: number): string;
+    /**
+     * The sentence announcing what was drawn straight: a whole `leg` no path was found for, or
+     * the `gap` between the end of the network and a stop.
+     */
+    straight(kind: "leg" | "gap"): string;
+    /** The strings of the travel mode selector. */
+    readonly mode: ModePickerLabels;
     /** The sentence for one refusal — the caller owns the wording, this module owns the timing. */
     failure(reason: PanelRefusal): string;
     /**
@@ -101,6 +109,17 @@ export interface PanelHandlers {
      * absent. No button is then created at all, which is stronger than one that is hidden.
      */
     onStartGuidance?(): void;
+
+    /**
+     * The travel modes to choose from. Its absence IS the guard, as above: a profile that offers
+     * no choice gets no selector.
+     */
+    readonly modes?: {
+        readonly offered: readonly TravelProfile[];
+        readonly selected: TravelProfile;
+        /** A mode was picked. `onChange` follows: the route drawn was for the previous one. */
+        onSelect(mode: TravelProfile): void;
+    };
 
     /** Asked to compute the itinerary currently composed. */
     onCompute(waypoints: readonly Waypoint[]): void;
@@ -216,14 +235,8 @@ function createPanelShell(title: string, closeLabel: string, onClose: () => void
     heading.id = TITLE_ID;
     heading.textContent = title;
 
-    const closeBtn = document.createElement("button");
-    closeBtn.type = "button";
-    closeBtn.className = "gl-routing-panel__close";
+    const closeBtn = makeButton("gl-routing-panel__close", "×", onClose);
     closeBtn.setAttribute("aria-label", closeLabel);
-    // Text and not an inline SVG: the icon would have to be sanitised on the way in, and a
-    // multiplication sign needs neither a sanitiser nor a sprite.
-    closeBtn.textContent = "×";
-    closeBtn.addEventListener("click", onClose);
 
     const body = document.createElement("div");
     body.className = "gl-routing-panel__body";
@@ -255,7 +268,46 @@ function appendMyPositionButton(panel: HTMLElement, label: string, onClick: () =
         warnCapabilityMissing("routing", "geolocation");
         return;
     }
-    panel.append(textButton("gl-routing-panel__my-position", label, onClick));
+    panel.append(makeButton("gl-routing-panel__my-position", label, onClick));
+}
+
+/** The region the step list scrolls in. */
+function listRegion(list: HTMLElement): HTMLElement {
+    const host = document.createElement("div");
+    host.className = "gl-routing-panel__list";
+    host.append(list);
+    return host;
+}
+
+/** The travel mode selector, when the caller offers a choice. */
+function appendModePicker(
+    panel: HTMLElement,
+    labels: ModePickerLabels,
+    modes: PanelHandlers["modes"],
+    afterSelect: () => void
+): void {
+    if (!modes) return;
+    const onSelect = (mode: TravelProfile): void => {
+        modes.onSelect(mode);
+        afterSelect();
+    };
+    panel.append(createModePicker(labels, modes.offered, modes.selected, onSelect));
+}
+
+/**
+ * The whole-route figures, followed by a sentence for each kind of straight line it holds.
+ *
+ * @param labels The strings.
+ * @param route The route.
+ * @returns The text of the message area.
+ */
+function routeSummary(labels: PanelLabels, route: RouteResult): string {
+    const sections = route.directSections ?? [];
+    return [
+        labels.total(route.distance, route.duration),
+        ...(sections.some((s) => s.whole) ? [labels.straight("leg")] : []),
+        ...(sections.some((s) => !s.whole) ? [labels.straight("gap")] : []),
+    ].join(" — ");
 }
 
 /** Whether `destination` is still the last stop — the pin follows the object, not the slot. */
@@ -292,10 +344,9 @@ export function openItineraryPanel(
     {
         const panel = shell.body;
 
-        const listHost = document.createElement("div");
-        listHost.className = "gl-routing-panel__list";
-        listHost.append(steps.element);
-        panel.append(listHost);
+        appendModePicker(panel, labels.mode, handlers.modes, () => set(waypoints));
+
+        panel.append(listRegion(steps.element));
 
         // 🛑 The field sits BELOW the list and above the actions: a stop is appended to the
         // end, so the control that appends belongs where the end is. Putting it above the
@@ -313,7 +364,7 @@ export function openItineraryPanel(
         message.setAttribute("aria-live", "polite");
         panel.append(message);
 
-        computeBtn = actionButton("gl-routing-panel__compute", labels.compute, () =>
+        computeBtn = makeButton("gl-routing-panel__compute", labels.compute, () =>
             handlers.onCompute(waypoints)
         );
         guideBtn = makeGuideButton(labels.startGuidance, handlers.onStartGuidance);
@@ -325,7 +376,7 @@ export function openItineraryPanel(
         // header copy is the one the host hides when it supplies its own chrome.
         appendMyPositionButton(panel, labels.useMyPosition, handlers.onUseMyPosition);
         panel.append(
-            textButton("gl-routing-panel__clear", labels.clear, () => {
+            makeButton("gl-routing-panel__clear", labels.clear, () => {
                 set([]);
             })
         );
@@ -364,7 +415,7 @@ export function openItineraryPanel(
         if (guideBtn) guideBtn.hidden = route === null;
 
         if (route && message) {
-            message.textContent = labels.total(route.distance, route.duration);
+            message.textContent = routeSummary(labels, route);
         }
     }
 
@@ -441,27 +492,6 @@ function createSteps(
 }
 
 /**
- * The primary action button.
- *
- * ⚠️ Distinct from {@link textButton}, which is for the secondary row: this one carries the
- * panel's main verb and is styled as such. Sharing one helper would mean a class name passed
- * in at every call site, which is how two buttons end up looking alike by accident.
- *
- * @param className Its class.
- * @param label     Its text.
- * @param onClick   What to do.
- * @returns The button.
- */
-function actionButton(className: string, label: string, onClick: () => void): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = className;
-    b.textContent = label;
-    b.addEventListener("click", onClick);
-    return b;
-}
-
-/**
  * The guidance button, when guidance is reachable at all.
  *
  * 🛑 Returns `null` rather than a disabled button when `onStart` is absent. That absence is
@@ -475,29 +505,8 @@ function actionButton(className: string, label: string, onClick: () => void): HT
  */
 function makeGuideButton(label: string, onStart?: () => void): HTMLButtonElement | null {
     if (!onStart) return null;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "gl-routing-panel__guide";
-    b.textContent = label;
+    const b = makeButton("gl-routing-panel__guide", label, onStart);
     // Hidden until a route is computed — `draw()` reveals it.
     b.hidden = true;
-    b.addEventListener("click", onStart);
-    return b;
-}
-
-/**
- * A plain text button.
- *
- * @param className Its class.
- * @param label Its text and accessible name.
- * @param onClick What to do.
- * @returns The button.
- */
-function textButton(className: string, label: string, onClick: () => void): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = className;
-    b.textContent = label;
-    b.addEventListener("click", onClick);
     return b;
 }

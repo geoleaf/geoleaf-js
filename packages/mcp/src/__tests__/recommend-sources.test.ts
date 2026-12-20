@@ -48,6 +48,29 @@ function levelOf(source: SourceEntry, day: Date) {
     return recommend(guide, { limit: 1 }, day)[0]?.current;
 }
 
+describe("elevation tiles", () => {
+    it("come with all that the dem of set_circuits asks, and say where they go", async () => {
+        const out = await recommendSourcesTool.run(
+            recommendSourcesTool.input.parse({ theme: "elevation", kind: "endpoint", limit: 25 }),
+            contextOn("/nowhere")
+        );
+        const { sources } = (
+            out as unknown as { data: { sources: Array<Record<string, unknown>> } }
+        ).data;
+        const tiles = sources.filter((s) => s["format"] === "raster-dem");
+        expect(tiles.length).toBeGreaterThan(0);
+        for (const tile of tiles) {
+            expect(tile).toMatchObject({
+                url: expect.stringMatching(/^https:.*\{z\}.*\{x\}.*\{y\}/),
+                encoding: expect.stringMatching(/^(terrarium|mapbox)$/),
+                maxZoom: expect.any(Number),
+                attribution: expect.any(String),
+                use: expect.stringContaining("set_circuits"),
+            });
+        }
+    });
+});
+
 describe("the level of a source on the day of the call", () => {
     it("keeps a recommended source recommended up to the last day of the trial's freshness", () => {
         expect(levelOf(TRIED, new Date("2027-03-15T23:00:00Z"))).toEqual({ level: "recommended" });

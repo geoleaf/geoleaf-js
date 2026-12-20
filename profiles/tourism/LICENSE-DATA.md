@@ -12,10 +12,13 @@
 | **Source**      | [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) |
 | **License**     | Open Data Commons Open Database License (ODbL) v1.0                   |
 | **URL**         | <https://opendatacommons.org/licenses/odbl/1-0/>                      |
-| **Used for**    | Road networks, place names, POI locations, base cartography           |
+| **Used for**    | Road networks, place names, POI locations, base cartography, trails   |
 | **Attribution** | © OpenStreetMap contributors                                          |
 
 Data extracted via Overpass API / QGIS and converted to GeoJSON.
+
+The `randonnees` layer is the path from El Chaltén to Laguna de los Tres, taken from OpenStreetMap
+on 2026-12-20, joined into one line and simplified to 1.5 m. It carries no altitude.
 
 ---
 
@@ -138,4 +141,4 @@ Data extracted via Overpass API / QGIS and converted to GeoJSON.
 
 ---
 
-_Last updated: 2026-02-14_
+_Last updated: 2026-12-20_

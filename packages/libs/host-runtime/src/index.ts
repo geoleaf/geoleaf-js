@@ -90,6 +90,16 @@ export {
     isExclusiveMode,
     warnNoCore,
 } from "./map-seam.js";
+// The line a card's button was pressed on, found again in its layer — routing follows it, the
+// elevation profile reads it.
+export {
+    findLine,
+    linePartsOf,
+    type LineFeature,
+    type LineLookup,
+    type LineTarget,
+} from "./line-lookup.js";
+export { metresBetween, sewLine, type LinePosition } from "./line-chain.js";
 export { registerPluginModule, type PluginModule } from "./lifecycle-seam.js";
 // The toolbar listener every plugin with a slot carried its own copy of.
 export { onToolbarAction, type ToolbarActionDetail } from "./toolbar-seam.js";
@@ -136,6 +146,18 @@ export {
     type FloatingPanelOptions,
 } from "./ui/floating-panel.js";
 export { resolveRovingIndex } from "./ui/roving.js";
+// The panel at the bottom of the screen — one open at a time, whichever plugin owns it.
+export {
+    createBottomPanel,
+    type BottomPanel,
+    type BottomPanelCloseReason,
+    type BottomPanelOptions,
+} from "./ui/bottom-panel.js";
+export {
+    createPanelResizeHandle,
+    type PanelResizeHandle,
+    type PanelResizeOptions,
+} from "./ui/bottom-panel-resize.js";
 export { confirmDialog, type ConfirmDialogOptions } from "./ui/confirm-dialog.js";
 // The N-action form of the same dialog. Two outcomes could not express "modify the
 // existing one / create anyway / neither", and folding the third onto a boolean would

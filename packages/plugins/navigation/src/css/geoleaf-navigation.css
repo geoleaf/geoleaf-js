@@ -39,6 +39,10 @@
     mask-position: center;
 }
 
+.gl-nav-banner__icon[hidden] {
+    display: none;
+}
+
 .gl-nav-banner__distance {
     font-size: 1.5rem;
     font-weight: 700;
@@ -112,17 +116,24 @@
     pointer-events: auto;
 }
 
+/* A direction alone in its cell starts the line. The words stay in lower case in the labels: the
+   same ones end a spoken sentence. */
+.gl-nav-banner--circuit .gl-nav-banner__road::first-letter {
+    text-transform: uppercase;
+}
+
 /* L'avertissement de début de session. 🛑 Il ne bloque pas la carte : `role="region"` et non
    `alertdialog`, parce qu'un piège à focus au moment où quelqu'un s'apprête à conduire est le
    pire endroit possible pour en poser un. */
 .gl-nav-notice {
     position: absolute;
     left: 50%;
-    /* Above the credits, whose height varies with the basemap (`ui/credit-clearance.ts`).
+    /* Above the credits, whose height varies with the basemap (`ui/credit-clearance.ts`), and the
+       scale that stands on them: two rows of it under 768px, when the profile shows the coordinates.
        🛑 And never lower than 8.25rem: the core shows its toasts over the bottom edge (60 to 70px
        up), over everything. Lifted by a credit of two lines, the button of this notice fell right
        under them, focusable and hidden (WCAG 2.4.11). One toast of two lines fits below. */
-    bottom: max(8.25rem, calc(1rem + var(--gl-nav-credit-clearance, 0px)));
+    bottom: max(8.25rem, calc(5.25rem + var(--gl-nav-credit-clearance, 0px)));
     transform: translateX(-50%);
     max-width: min(92%, 30rem);
     padding: 0.6rem 0.8rem;
@@ -225,18 +236,19 @@
        status line overlapped a banner whose height depends on the road name.
        🛑 And ABOVE the start-of-session notice, which sits at the bottom too and covered both
        buttons: the notice publishes its height on the map container while it is shown
-       (`ui/session-notice.ts`); without it the variable is absent and 6rem stands.
-       🛑 And above the credits: six lines of them on a phone ran past 6rem, under the buttons. */
+       (`ui/session-notice.ts`); without it the variable is absent and the first rule stands.
+       🛑 And above the credits AND the scale, which rides on them: the same height as the notice. At
+       half a line above the credits, the buttons cut the zoom off the scale. */
     .gl-nav-controls {
         top: auto;
         right: 0.75rem;
-        bottom: max(6rem, calc(var(--gl-nav-credit-clearance, 0px) + 0.5rem));
+        bottom: max(8.25rem, calc(5.25rem + var(--gl-nav-credit-clearance, 0px)));
     }
 
     :has(> .gl-nav-notice) > .gl-nav-controls {
         /* The notice's own `bottom`, its height, and a gap. */
         bottom: calc(
-            max(8.25rem, calc(1rem + var(--gl-nav-credit-clearance, 0px))) +
+            max(8.25rem, calc(5.25rem + var(--gl-nav-credit-clearance, 0px))) +
                 var(--gl-nav-notice-height, 0px) + 0.5rem
         );
     }

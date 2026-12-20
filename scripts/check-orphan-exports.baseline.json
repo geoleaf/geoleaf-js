@@ -1,6 +1,6 @@
 {
     "_comment": "Angles morts STRUCTURELS de scripts/check-orphan-exports.cjs — PAS une dette à purger. Ce qui reste ici est ce que la recherche par token ne peut pas voir : usage intra-fichier (A — l'`export` est superflu, pas le symbole), consommation structurelle (C — duck-typing : le champ est lu, le type jamais nommé), et seams de test (D — le corpus exclut __tests__ par conception). CHAQUE entrée doit porter sa classe dans CLASSES (dans le script), sans quoi CLS-01 bloque ; une classe sans entrée correspondante bloque par CLS-02. Ce qui est INTENTIONNEL et permanent va dans ALLOWLIST (dans le script), pas ici. Régénérée via `--update-baseline`. Le gate ne bloque que sur un candidat absent d'ici.",
-    "generatedCount": 270,
+    "generatedCount": 272,
     "candidates": [
         "adapters/maplibre/maplibre-event-subscriptions.ts::trackedCleanupCount",
         "adapters/maplibre/maplibre-hatch-patterns.ts::generateHatchImage",
@@ -152,6 +152,9 @@
         "packages/plugins/editor/src/types.ts::EditorPoint",
         "packages/plugins/editor/src/types.ts::EditorRenderedFeature",
         "packages/plugins/editor/src/types.ts::MenuPosition",
+        "packages/plugins/elevation-profile/src/dem-tiles.ts::planTiles",
+        "packages/plugins/elevation-profile/src/elevation-sources.ts::checkDem",
+        "packages/plugins/elevation-profile/src/entry.ts::ElevationProfileApi",
         "packages/plugins/file-import/src/entry.ts::FileImportApi",
         "packages/plugins/flatgeobuf/src/entry.ts::FlatGeobufApi",
         "packages/plugins/geocoding/src/entry.ts::GeocodingApi",
@@ -221,7 +224,6 @@
         "packages/plugins/realtime-layer/src/public-api.ts::RealtimeLayerPublicAPI",
         "packages/plugins/routing/src/composition.ts::CompositionRefusal",
         "packages/plugins/routing/src/composition.ts::DEFAULT_MAX_WAYPOINTS",
-        "packages/plugins/routing/src/config.ts::TravelProfile",
         "packages/plugins/routing/src/entry-point.ts::ActionDetail",
         "packages/plugins/routing/src/entry-point.ts::EntryOutcome",
         "packages/plugins/routing/src/entry.ts::RoutingApi",

@@ -174,6 +174,18 @@ describe("🛑 Le compteur de requêtes — sans lui, « le cache marche » est 
         expect(_requests).toHaveLength(2);
     });
 
+    it("🛑 une réponse revenue APRÈS une modification n'est pas retenue, et l'appui suivant part", async () => {
+        // The guard is on the itinerary, not on « busy »: the list edited meanwhile is another
+        // one, and its computation must not be swallowed.
+        captured?.handlers.onCompute(TRIP);
+        captured?.handlers.onChange([...TRIP].reverse());
+        captured?.handlers.onCompute([...TRIP].reverse());
+        await settle();
+        expect(_requests).toHaveLength(2);
+        // One raise each, and a single release: the late answer does not free the other's button.
+        expect(_computingStates).toEqual([true, true, false]);
+    });
+
     it("🛑 changer de LANGUE émet une requête — le narratif vient du moteur", async () => {
         // A key without the language would serve a French driver the English
         // instructions computed a minute earlier: the same line, the wrong
@@ -197,6 +209,13 @@ describe("routeKey — ce qui distingue deux demandes", () => {
     it("le MODE compte", () => {
         expect(routeKey({ waypoints: TRIP, profile: "car" } as never)).not.toBe(
             routeKey({ waypoints: TRIP, profile: "foot" } as never)
+        );
+    });
+
+    it("la difficulté des sentiers compte", () => {
+        const hike = { waypoints: TRIP, profile: "hike" } as const;
+        expect(routeKey({ ...hike, maxHikingDifficulty: 3 })).not.toBe(
+            routeKey({ ...hike, maxHikingDifficulty: 4 })
         );
     });
 

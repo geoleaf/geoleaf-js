@@ -20,6 +20,8 @@ const lang_pt: Record<string, string> = {
     "ui.table.exportLayer": "Camada",
     "ui.table.searchCount": "{n} / {total} linhas",
     "ui.table.capped": "Camada truncada: {kept} linhas exibidas de {total}.",
+    "aria.table.panel": "Tabela de dados",
+    "aria.table.resize": "Altura da tabela",
     "aria.table.hide": "Ocultar a tabela",
     "aria.table.show": "Mostrar a tabela",
     "aria.table.layerSelect": "Camada a exibir na tabela",

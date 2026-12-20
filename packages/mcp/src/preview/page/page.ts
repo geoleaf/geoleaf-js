@@ -299,8 +299,10 @@ async function boot(gl: GeoLeafHost, shown: ShownProfile, engine: unknown): Prom
                 profileBundle: { profile: shown.profile, bundle: shown.bundle },
             },
         },
-        beforeBoot: () =>
-            Promise.all(shown.needs.map((id) => gl.plugins.load(id))).then(() => undefined),
+        // One after the other, in the order given: a plugin may refuse to load before another.
+        beforeBoot: async () => {
+            for (const id of shown.needs) await gl.plugins.load(id);
+        },
     });
     try {
         await handle.ready;

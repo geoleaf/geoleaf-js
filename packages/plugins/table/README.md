@@ -77,22 +77,22 @@ You can also drive the table programmatically:
 
 ## Configuration (`modules.table.*`)
 
-| Key                  | Type         | Default                                     | Description                                                                                            |
-| -------------------- | ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `enabled`            | `boolean`    | `true`                                      | Mounts the module on `geoleaf:map:ready` when `true`.                                                  |
-| `showButton`         | `boolean`    | `true`                                      | Shows the desktop tab + mobile icon (read by the core registry).                                       |
-| `defaultVisible`     | `boolean`    | `false`                                     | Opens the panel at boot.                                                                               |
-| `pageSize`           | `number`     | —                                           | **Deprecated, inert.** No default, no read site.                                                       |
-| `maxRowsPerLayer`    | `number`     | `30000`                                     | Caps the rows kept per layer. The cut warns the user, once per layer and per session. `0` means zero.  |
-| `enableExportButton` | `boolean`    | `true`                                      | Shows the export buttons.                                                                              |
-| `exportFormats`      | `string[]`   | `["geojson", "csv", "kml", "gpx", "excel"]` | Export buttons offered, in this order (`panel.ts`).                                                    |
-| `csvSeparator`       | `"," \| ";"` | `","`                                       | Column separator of the CSV export. `";"` suits spreadsheet locales that read `,` as the decimal mark. |
-| `csvIncludeGeometry` | `boolean`    | `false`                                     | Adds a `__geometry` column to the CSV export.                                                          |
-| `virtualScrolling`   | `boolean`    | —                                           | **Deprecated, inert.** Virtualisation is decided by a row-count threshold, never by this key.          |
-| `defaultHeight`      | `string`     | `"40%"`                                     | Initial bottom-sheet height.                                                                           |
-| `minHeight`          | `string`     | `"20%"`                                     | Minimum height (resize).                                                                               |
-| `maxHeight`          | `string`     | `"60%"`                                     | Maximum height (resize).                                                                               |
-| `resizable`          | `boolean`    | `true`                                      | Allows resizing via the drag handle.                                                                   |
+| Key                  | Type         | Default                                     | Description                                                                                             |
+| -------------------- | ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `enabled`            | `boolean`    | `true`                                      | Mounts the module on `geoleaf:map:ready` when `true`.                                                   |
+| `showButton`         | `boolean`    | `true`                                      | Shows the desktop tab + mobile icon (read by the core registry).                                        |
+| `defaultVisible`     | `boolean`    | `false`                                     | Opens the panel at boot.                                                                                |
+| `pageSize`           | `number`     | —                                           | **Deprecated, inert.** No default, no read site.                                                        |
+| `maxRowsPerLayer`    | `number`     | `30000`                                     | Caps the rows kept per layer. The cut warns the user, once per layer and per session. `0` means zero.   |
+| `enableExportButton` | `boolean`    | `true`                                      | Shows the export buttons.                                                                               |
+| `exportFormats`      | `string[]`   | `["geojson", "csv", "kml", "gpx", "excel"]` | Export buttons offered, in this order (`panel.ts`).                                                     |
+| `csvSeparator`       | `"," \| ";"` | `","`                                       | Column separator of the CSV export. `";"` suits spreadsheet locales that read `,` as the decimal mark.  |
+| `csvIncludeGeometry` | `boolean`    | `false`                                     | Adds a `__geometry` column to the CSV export.                                                           |
+| `virtualScrolling`   | `boolean`    | —                                           | **Deprecated, inert.** Virtualisation is decided by a row-count threshold, never by this key.           |
+| `defaultHeight`      | `string`     | `"40%"`                                     | Initial bottom-sheet height.                                                                            |
+| `minHeight`          | `string`     | `"20%"`                                     | Minimum height (resize).                                                                                |
+| `maxHeight`          | `string`     | `"60%"`                                     | Maximum height (resize).                                                                                |
+| `resizable`          | `boolean`    | `true`                                      | Allows resizing via the drag handle, by pointer or from the keyboard (arrows, Page Up/Down, Home, End). |
 
 **Per-layer** (`layer.config.table`, stays on the layer): `enabled`, `title`, `columns` (`field`, `label`, `width`, `sortable`, `type`), `defaultSort` (`field`, `direction`), `searchFields` (the properties the search interrogates; absent or empty means every column). A `field` — of a column, of the sort, of the search — is read as a path from the feature, then under `properties` when the path finds nothing: both `"properties.name"` and `"name"` are accepted.
 
@@ -185,6 +185,14 @@ Before the extraction (`@geoleaf/core` ≤ v3), the table was part of the core: 
 | `GeoLeaf.Table` present with the core        | requires this plugin's script after `geoleaf.esm.js`  |
 
 > **The per-layer binding is kept.** The `layer.config.table.*` block (columns, sort, title) stays on each GeoJSON layer — `layer-config.schema.json` is unchanged. Only the **global** config (`tableConfig` + `ui.showTable`) moves to `modules.table`.
+
+---
+
+## Keyboard and height
+
+The panel is a named region. Opened by a button, it takes the focus and gives it back on closing; opened at boot (`defaultVisible`), it leaves the focus where it is. Escape inside the panel closes it.
+
+While the panel is open, `<body>` carries the class `gl-table-open` and the CSS variable `--gl-table-panel-height`, the height drawn in pixels. Only one panel stands at the bottom of the screen at a time: another GeoLeaf plugin opening its own closes the table, which emits `geoleaf:table:closed`.
 
 ---
 

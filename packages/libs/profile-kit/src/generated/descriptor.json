@@ -99,6 +99,7 @@
       {"key":"basemaps[].hillshade.demUrl","type":"string","widget":"url","help":"URL des tuiles raster-dem (requis type hillshade) (RI)","status":"used"},
       {"key":"basemaps[].hillshade.demEncoding","type":"string","widget":"dropdown","help":"Encodage d'élévation (RI = terrarium)","status":"used","default":"terrarium","enum":["terrarium","mapbox"]},
       {"key":"basemaps[].hillshade.demMaxZoom","type":"number","widget":"number","help":"Zoom max des tuiles DEM (RI)","status":"used","default":15},
+      {"key":"basemaps[].hillshade.demAttribution","type":"string","widget":"text","help":"Crédit des tuiles d'altitude, posé sur leur source et montré par le contrôle de crédit","status":"used"},
       {"key":"basemaps[].hillshade.exaggeration","type":"number","widget":"number","help":"Intensité du relief (RI)","status":"used"},
       {"key":"basemaps[].hillshade.illuminationDirection","type":"number","widget":"number","help":"Direction de la lumière","status":"used"},
       {"key":"basemaps[].hillshade.highlightColor","type":"string","widget":"color","help":"Couleur des hautes lumières","status":"used"},
@@ -120,6 +121,7 @@
       {"key":"basemaps[].terrain.deactivateBelowPitch","type":"number","widget":"number","help":"`activation: \"pitch\"` : inclinaison sous laquelle le relief est retiré","status":"used","min":0,"max":85},
       {"key":"basemaps[].sky","type":"object","widget":"json","help":"Ciel de ce fond : remplace `map.sky` et le ciel du style tant qu'il est actif","status":"used"},
       {"key":"basemaps[].terrain.demMaxZoom","type":"number","widget":"number","help":"Zoom maximal de la source d'altitude du relief","status":"used","default":15},
+      {"key":"basemaps[].terrain.demAttribution","type":"string","widget":"text","help":"Crédit des tuiles d'altitude, posé sur leur source et montré par le contrôle de crédit","status":"used"},
       {"key":"basemaps[].wms.crs","type":"string","widget":"text","help":"Système de coordonnées demandé au serveur WMS","status":"used","default":"EPSG:3857"},
       {"key":"basemaps[].wms.styles","type":"string","widget":"text","help":"Paramètre `STYLES` de la requête WMS","status":"used","default":""},
       {"key":"basemaps[].wms.tileSize","type":"number","widget":"number","help":"Taille de tuile demandée au serveur WMS, en pixels","status":"used","default":256}
@@ -358,6 +360,7 @@
       {"key":"attributes.fields[].options.addLabel","type":"string","widget":"text","help":"","status":"used","advanced":true},
       {"key":"attributes.fields[].options.confirm","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].options.confirmKey","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
+      {"key":"attributes.fields[].options.labelKey","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].options.payloadFields","type":"array","widget":"tags","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].options.requiresPlugin","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].options.variant","type":"string","widget":"dropdown","help":"`action` only","status":"used","enum":["primary","secondary","danger"],"advanced":true},
@@ -411,6 +414,7 @@
       {"key":"attributes.fields[].edit.options.addLabel","type":"string","widget":"text","help":"","status":"used","advanced":true},
       {"key":"attributes.fields[].edit.options.confirm","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].edit.options.confirmKey","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
+      {"key":"attributes.fields[].edit.options.labelKey","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].edit.options.payloadFields","type":"array","widget":"tags","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].edit.options.requiresPlugin","type":"string","widget":"text","help":"`action` only","status":"used","advanced":true},
       {"key":"attributes.fields[].edit.options.variant","type":"string","widget":"dropdown","help":"`action` only","status":"used","enum":["primary","secondary","danger"],"advanced":true},
@@ -600,6 +604,24 @@
       {"key":"confirmCancelOnDirty","type":"boolean","widget":"checkbox","help":"Demande confirmation si fermeture d'un formulaire modifié","status":"used","default":true},
       {"key":"defaultLayer","type":"string","widget":"text","help":"Couche pré-sélectionnée dans le menu cible (null = 1ʳᵉ compatible)","status":"used","default":null},
       {"key":"eventNamespace","type":"string","widget":"text","help":"Préfixe des événements DOM publics du plugin","status":"used","default":"editor"}
+    ]
+    },
+    "elevation-profile": {
+      "origin": "plugin",
+      "params": [
+      {"key":"enabled","type":"boolean","widget":"checkbox","help":"`false` : tout appel rend `disabled`","status":"used","default":true},
+      {"key":"dem","type":"object","widget":"json","help":"Tuiles d'altitude à lire.","status":"used","default":null},
+      {"key":"dem.url","type":"string","widget":"url","help":"Gabarit des tuiles d'altitude.","status":"used"},
+      {"key":"dem.encoding","type":"string","widget":"text","help":"Façon dont un pixel écrit l'altitude","status":"used"},
+      {"key":"dem.maxZoom","type":"number","widget":"number","help":"Zoom le plus fin demandé à l'hôte","status":"used"},
+      {"key":"dem.attribution","type":"string","widget":"text","help":"Rendu dans `profile.credits`","status":"used"},
+      {"key":"fallbackDem.url","type":"string","widget":"url","help":"Tuiles de repli, lues pour les points que les premières ne couvrent pas","status":"used","default":"https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"},
+      {"key":"fallbackDem.encoding","type":"string","widget":"text","help":"Façon dont un pixel écrit l'altitude","status":"used","default":"terrarium"},
+      {"key":"fallbackDem.maxZoom","type":"number","widget":"number","help":"Zoom le plus fin demandé à l'hôte","status":"used","default":12},
+      {"key":"fallbackDem.attribution","type":"string","widget":"text","help":"Rendu dans `profile.credits`","status":"used","default":"<a href='https://mapterhorn.com/attribution'>© Mapterhorn</a>"},
+      {"key":"slopeClasses","type":"polymorphic","widget":"json","help":"Classe de pente de chaque point, montée ou descente","status":"used","default":[5,10,15,20]},
+      {"key":"sampling.stepMetres","type":"number","widget":"number","help":"Distance entre deux points, en mètres","status":"used","default":10},
+      {"key":"sampling.maxPoints","type":"number","widget":"number","help":"Points au plus : sur une longue ligne, le pas s'allonge","status":"used","default":2000}
     ]
     },
     "feature-info": {
@@ -837,6 +859,8 @@
       {"key":"endpoint","type":"string","widget":"url","help":"Base URL du moteur.","status":"used","default":""},
       {"key":"timeoutMs","type":"number","widget":"number","help":"Délai avant abandon de la requête (`AbortController`).","status":"used","default":10000,"advanced":true},
       {"key":"profile","type":"string","widget":"text","help":"Mode de déplacement demandé au moteur.","status":"used","default":"car"},
+      {"key":"modes","type":"array","widget":"json","help":"Modes proposés dans le volet, dans cet ordre.","status":"used","default":[]},
+      {"key":"maxHikingDifficulty","type":"number","widget":"number","help":"Sentier le plus difficile accepté en `hike` (échelle SAC), transmis à Valhalla seul.","status":"used","default":3},
       {"key":"maxWaypoints","type":"number","widget":"number","help":"Plafond d'étapes.","status":"used","default":10},
       {"key":"layerId","type":"string","widget":"text","help":"Couche où la géométrie est publiée.","status":"used","default":"routing-route"},
       {"key":"labelField","type":"polymorphic","widget":"json","help":"Propriété(s) portant le libellé du POI, par ordre de préférence.","status":"used","default":"name"}

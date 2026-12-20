@@ -14,6 +14,10 @@
  * WCAG 1.4.13: Escape dismisses it without moving the pointer or the focus; the pointer can
  * move onto it (it hides a short delay after the pointer leaves the button, not while the
  * pointer is on it); leaving by the keyboard hides it at once.
+ *
+ * A finger gets none. A tap leaves no hover behind it, and a focus handed back to a button — by the
+ * panel it opened, on closing — is nobody asking what the button is: the tooltip then stayed over
+ * the map until the next tap. `:focus-visible` is the browser's answer to "is this the keyboard?".
  */
 
 import { domState } from "./mobile-toolbar-state.js";
@@ -111,9 +115,13 @@ export function attachTooltipHandlers(wrapper: HTMLElement, glMain: HTMLElement)
     }
     const btns = wrapper.querySelectorAll<HTMLElement>("[data-tooltip]");
     btns.forEach((btn) => {
-        btn.addEventListener("mouseenter", () => _showTooltip(btn, glMain));
-        btn.addEventListener("focusin", () => _showTooltip(btn, glMain));
-        btn.addEventListener("mouseleave", _hideSoon);
+        btn.addEventListener("pointerenter", (e) => {
+            if (e.pointerType !== "touch") _showTooltip(btn, glMain);
+        });
+        btn.addEventListener("focusin", () => {
+            if (btn.matches(":focus-visible")) _showTooltip(btn, glMain);
+        });
+        btn.addEventListener("pointerleave", _hideSoon);
         btn.addEventListener("focusout", _hideTooltip);
     });
 }

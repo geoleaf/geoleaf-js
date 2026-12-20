@@ -121,9 +121,8 @@ export function createProvider(config: PluginConfig = getPluginConfig()): IRoute
     // one. A provider genuinely owing no credit says so with an explicit non-empty string.
     if (typeof provider?.attribution !== "string" || provider.attribution.trim() === "") {
         Log.warn(
-            `[routing] provider "${id}" declares no attribution — refused. ` +
-                "Routing data almost always carries a licence obligation; declare it on the " +
-                "provider rather than leaving it to whoever ships the map."
+            `[routing] provider "${id}" declares no attribution — refused: routing data almost ` +
+                "always has to be credited."
         );
         return null;
     }

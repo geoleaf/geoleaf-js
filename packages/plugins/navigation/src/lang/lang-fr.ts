@@ -45,6 +45,8 @@ const langTemplateFr = {
     "navigation.session.stopReached": "Étape atteinte.",
     "navigation.notice.road":
         "Le code de la route et les conditions réelles priment sur l'itinéraire proposé.",
+    "navigation.notice.path":
+        "Le terrain, le balisage et vos capacités priment sur le tracé proposé.",
     "navigation.notice.background":
         "⚠️ Le guidage s'arrête si vous quittez l'application ou verrouillez l'écran : gardez cette page au premier plan.",
     "navigation.notice.dismiss": "J'ai compris",
@@ -59,6 +61,7 @@ const langTemplateFr = {
     // concatenation: the two swap order between languages.
     "navigation.voice.ahead": "Dans {0}, {1}",
     "navigation.maneuver.unknown": "Poursuivez",
+    "navigation.position.waiting": "En attente de votre position…",
     "navigation.position.unsupported":
         "Cet appareil ne donne pas sa position : le guidage ne peut pas vous suivre.",
     "navigation.position.denied": "Localisation refusée — autorisez-la pour être guidé.",
@@ -69,9 +72,22 @@ const langTemplateFr = {
     "navigation.reroute.timeout":
         "Hors trajet — le calcul n'a pas répondu à temps. Nouvel essai automatique.",
     "navigation.reroute.no-route": "Hors trajet — aucun itinéraire depuis votre position.",
+    "navigation.reroute.out-of-reach": "Hors trajet — trop loin pour le service de calcul.",
     "navigation.reroute.refused": "Hors trajet — recalcul refusé par le service.",
     "navigation.reroute.http": "Hors trajet — le service de calcul a renvoyé une erreur.",
     "navigation.reroute.malformed": "Hors trajet — réponse du service illisible.",
+    "navigation.circuit.away": "Hors du circuit",
+    "navigation.circuit.back": "De retour sur le circuit",
+    "navigation.circuit.remaining": "à parcourir",
+    "navigation.circuit.travelled": "Parcouru : {0}",
+    "navigation.compass.n": "nord",
+    "navigation.compass.ne": "nord-est",
+    "navigation.compass.e": "est",
+    "navigation.compass.se": "sud-est",
+    "navigation.compass.s": "sud",
+    "navigation.compass.sw": "sud-ouest",
+    "navigation.compass.w": "ouest",
+    "navigation.compass.nw": "nord-ouest",
 } satisfies Record<string, string>;
 
 export default langTemplateFr;

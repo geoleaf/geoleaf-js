@@ -25,8 +25,8 @@ diverger de sa source.
 
 | Mesure | Valeur |
 | --- | --- |
-| Couches portant un bloc `attributes` | 22 |
-| Champs déclarés | 98 |
+| Couches portant un bloc `attributes` | 23 |
+| Champs déclarés | 108 |
 | Couches **non migrées** (bloc legacy restant) | 0 |
 | Couches sans aucune déclaration de lecture | 7 |
 
@@ -112,6 +112,16 @@ chemin de rendu, et le retrait du mode `"all"` ne les touche donc pas.
 | tourism | parcours | `properties.distance_km` | Distance (km) | `string` | `text` | `· P S` | rendered | — | — |
 | tourism | parcours | `properties.difficulte` | Difficulté | `string` | `badge` | `· · S` | rendered | — | — |
 | tourism | parcours | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
+| tourism | parcours | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| tourism | parcours | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
+| tourism | randonnees | `properties.nom ★` | nom | `string` | `text` | `T P ·` | rendered | title | — |
+| tourism | randonnees | `properties.type_parcours` | Type | `string` | `badge` | `· P S` | rendered | — | — |
+| tourism | randonnees | `properties.distance_km` | Distance | `number` | `metric` | `· P S` | rendered | — | — |
+| tourism | randonnees | `properties.difficulte` | Difficulté | `string` | `badge` | `· · S` | rendered | — | — |
+| tourism | randonnees | `properties.description` | Description | `string` | `longtext` | `· · S` | rendered | — | — |
+| tourism | randonnees | `properties.nom ★` | Y aller | `string` | `action` | `· P S` | rendered | — | — |
+| tourism | randonnees | `properties.nom ★` | Profil | `string` | `action` | `· P S` | rendered | — | — |
+| tourism | randonnees | `properties.nom ★` | Commencer | `string` | `action` | `· · S` | rendered | — | — |
 | tourism | routing-route | `properties.step ★` | Étape | `string` | `text` | `T · ·` | rendered | — | — |
 | tourism | sites_de_conservation_wdpa | `properties.NAME ★` | Nom | `string` | `text` | `T P S` | rendered | title | — |
 | tourism | sites_de_conservation_wdpa | `properties.DESIG` | Désignation | `string` | `text` | `· P S` | rendered | — | — |
