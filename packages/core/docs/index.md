@@ -31,21 +31,22 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.31.1 <Badge type="tip" text="2026-12-21" />
+## Release v3.31.2 <Badge type="tip" text="2026-12-21" />
 
-A patch release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.3.0. Every default of the
+A patch release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.3.1. Every default of the
 profile is unchanged.
 
 **Highlights:**
 
-- **Fixed** — a map opened in a background tab no longer boots without its basemap and its layers:
-  it loads them when the tab is shown.
-- **Added** — through the MCP server, an AI assistant can now set what a click on a feature shows,
-  the map's title, its labels and its basemap, and every new map has a button to download it as a
-  PDF or a JPG image.
-- **Fixed** — the MCP server reads a data source written in Windows-1252, and embeds it in UTF-8.
+- **Fixed** — a map whose window gets no animation frame (covered, or left in the background) no
+  longer refuses its layers and its basemap: it finishes booting when the frames come back.
+- **Fixed** — the MCP server no longer reports a raster layer as empty.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.31.1 (2026-12-21) — a patch release of `@geoleaf/core`: a map opened in a background tab
+boots whole, and through the MCP server an AI assistant sets what a click shows, the title, the
+labels and the basemap of a map.
 
 Release v3.31.0 (2026-12-20) — a minor release of `@geoleaf/core`: hiking routes, circuits with
 "Go", "Profile" and "Start" buttons, and the first release of `@geoleaf-plugins/elevation-profile`.
