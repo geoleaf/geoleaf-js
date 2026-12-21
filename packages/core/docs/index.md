@@ -31,25 +31,24 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.31.0 <Badge type="tip" text="2026-12-20" />
+## Release v3.31.1 <Badge type="tip" text="2026-12-21" />
 
-A minor release of `@geoleaf/core`, published with the first release of
-`@geoleaf-plugins/elevation-profile` 1.0.0, `@geoleaf-plugins/routing` 1.2.0,
-`@geoleaf-plugins/navigation` 1.2.0, `@geoleaf-plugins/table` 1.2.9, `@geoleaf-plugins/studio`
-1.1.4 and `@geoleaf/mcp` 0.2.0. Every default of the profile is unchanged.
+A patch release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.3.0. Every default of the
+profile is unchanged.
 
 **Highlights:**
 
-- **Added** — hiking routes: the travel mode `hike` follows mountain paths, and a route that stops
-  short is completed with a straight line.
-- **Added** — circuits: a line of your own layers gets "Go", "Profile" and "Start" buttons on
-  its card, and is followed even without a network once prepared offline.
-- **Added** — `@geoleaf-plugins/elevation-profile`: the elevation profile of a line, at the bottom of
-  the screen, with a cursor the map follows, computed from the basemap's elevation tiles.
-- **Added** — an AI assistant can set the itinerary and the circuits of a map through the MCP server.
-- **Fixed** — the map's credit stays above a panel at the bottom of the screen.
+- **Fixed** — a map opened in a background tab no longer boots without its basemap and its layers:
+  it loads them when the tab is shown.
+- **Added** — through the MCP server, an AI assistant can now set what a click on a feature shows,
+  the map's title, its labels and its basemap, and every new map has a button to download it as a
+  PDF or a JPG image.
+- **Fixed** — the MCP server reads a data source written in Windows-1252, and embeds it in UTF-8.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.31.0 (2026-12-20) — a minor release of `@geoleaf/core`: hiking routes, circuits with
+"Go", "Profile" and "Start" buttons, and the first release of `@geoleaf-plugins/elevation-profile`.
 
 Release v3.30.0 (2026-12-19) — a minor release of `@geoleaf/core`: the look of the clusters is set in
 the profile, a plugin for Claude makes a map from a request, and during guidance the route stays

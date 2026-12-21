@@ -1,7 +1,7 @@
 {
     "name": "geoleaf",
     "displayName": "GeoLeaf",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "Make an interactive web map by describing it: Claude finds open data, writes the map, checks it and opens it in your browser.",
     "author": { "name": "Mattieu Pottier", "url": "https://geoleaf.dev" },
     "homepage": "https://www.geoleaf.dev/en/mcp.html",
