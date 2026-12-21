@@ -61,6 +61,9 @@ function register(id: string, styleOrUrl: unknown, extra: Record<string, unknown
     } as never);
 }
 
+/** One animation frame: the faked timers render one every 16 ms, and the deadline gives up in one. */
+const FRAME = 16;
+
 beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
@@ -94,7 +97,7 @@ describe("échéance du téléchargement d'un style", () => {
         expect(engine.getTerrain()).toBeNull();
         expect(getActiveKey()).toBe("remote");
 
-        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS);
+        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS + FRAME);
 
         expect(getActiveKey()).toBe("local");
         expect(engine.pendingUrl(), "le téléchargement est abandonné").toBeNull();
@@ -109,7 +112,7 @@ describe("échéance du téléchargement d'un style", () => {
 
     it("🔴 le même fond se redemande après l'échéance, et aboutit", () => {
         setBaseLayer("remote");
-        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS);
+        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS + FRAME);
         const calls = engine.setStyle.mock.calls.length;
 
         setBaseLayer("remote");
@@ -165,7 +168,7 @@ describe("échéance en onglet masqué", () => {
         setHidden(false);
         vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS - 1);
         expect(getActiveKey()).toBe("remote");
-        vi.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1 + FRAME);
         expect(getActiveKey()).toBe("local");
         expect(Log.warn).toHaveBeenCalledTimes(1);
     });

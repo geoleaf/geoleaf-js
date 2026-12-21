@@ -4675,13 +4675,13 @@ CallSignature | GeoLeaf Core API.utils/general/style-ready.StyleReadyMap.off.off
 CallSignature | GeoLeaf Core API.utils/general/style-ready.StyleReadyMap.on.on | doc:-
 CallSignature | GeoLeaf Core API.utils/general/style-ready.StyleReadyMap.on.on.listener.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.utils/general/style-ready.isStyleEditable.isStyleEditable | doc:789305d8c87d
-CallSignature | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable | doc:135c7958d939
+CallSignature | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable | doc:da323ed36715
 CallSignature | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable.onReady.__type.__type | doc:-
-CallSignature | GeoLeaf Core API.utils/general/style-ready.visibleDeadline.visibleDeadline | doc:d30ac7a3de5b
+CallSignature | GeoLeaf Core API.utils/general/style-ready.visibleDeadline.visibleDeadline | doc:3bdbe5145bf2
 CallSignature | GeoLeaf Core API.utils/general/style-ready.visibleDeadline.visibleDeadline.__type.__type | doc:-
 CallSignature | GeoLeaf Core API.utils/general/style-ready.visibleDeadline.visibleDeadline.onExpire.__type.__type | doc:-
-CallSignature | GeoLeaf Core API.utils/general/style-ready.whenStyleReady.whenStyleReady | doc:c24a9b50c3bf
+CallSignature | GeoLeaf Core API.utils/general/style-ready.whenStyleReady.whenStyleReady | doc:e06a55801c2d
 CallSignature | GeoLeaf Core API.utils/general/style-rule-field.styleRuleFieldKey.styleRuleFieldKey | doc:9866f02aff9f
 CallSignature | GeoLeaf Core API.utils/general/timer-manager.TimerManager.clearAll.clearAll | doc:-
 CallSignature | GeoLeaf Core API.utils/general/timer-manager.TimerManager.clearInterval.clearInterval | doc:-
@@ -13838,6 +13838,7 @@ Parameter | @geoleaf/mcp.preview/messages.parsePageMessage.parsePageMessage.body
 Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.declared | doc:53041be0b88f
 Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.declaresBasemap | doc:36fc5ccf0579
 Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.filled | doc:d49c83143318
+Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.images | doc:1b569d3fd408
 Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.preview | doc:568f253239a7
 Parameter | @geoleaf/mcp.preview/page-diagnosis.diagnosePage.diagnosePage.profile | doc:31e98d30624c
 Parameter | @geoleaf/mcp.preview/page-text.quoted.quoted.max | doc:d224249c6887
@@ -17346,7 +17347,7 @@ Parameter | GeoLeaf Core API.utils/general/style-ready.StyleReadyMap.on.on.type 
 Parameter | GeoLeaf Core API.utils/general/style-ready.isStyleEditable.isStyleEditable.map | doc:44ed4f54d90c
 Parameter | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable.deadlineMs | doc:99fe966024bd
 Parameter | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable.map | doc:0b8743521b7d
-Parameter | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable.onReady | doc:9c65c67f1d20
+Parameter | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable.onReady | doc:3ef9b5674256
 Parameter | GeoLeaf Core API.utils/general/style-ready.onStyleEditable.onStyleEditable.onReady.__type.__type.byDeadline | doc:-
 Parameter | GeoLeaf Core API.utils/general/style-ready.visibleDeadline.visibleDeadline.ms | doc:1a7eb89899c3
 Parameter | GeoLeaf Core API.utils/general/style-ready.visibleDeadline.visibleDeadline.onExpire | doc:bc085b970480
@@ -22814,7 +22815,7 @@ Property | GeoLeaf Core API.app/boot-modules/theme-engine.module.ThemeEngineModu
 Property | GeoLeaf Core API.app/boot-modules/theme-engine.module.ThemeEngineModule.id | doc:e2c606b3b693
 Property | GeoLeaf Core API.app/boot-modules/ui.module.UIModule.dependencies | doc:46b99d64c20f
 Property | GeoLeaf Core API.app/boot-modules/ui.module.UIModule.id | doc:e2c606b3b693
-Property | GeoLeaf Core API.app/mount.GeoLeafMount.ready | doc:a3d07ab3ce24
+Property | GeoLeaf Core API.app/mount.GeoLeafMount.ready | doc:5de4b8499dec
 Property | GeoLeaf Core API.app/mount.GeoLeafMountError.code | doc:-
 Property | GeoLeaf Core API.app/mount.GeoLeafMountError.context | doc:-
 Property | GeoLeaf Core API.app/mount.GeoLeafMountError.name | doc:7ccbc6515f60

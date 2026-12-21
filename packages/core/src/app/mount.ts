@@ -132,7 +132,8 @@ export interface GeoLeafMount {
      *
      * Settled does not mean drawn. Mounted in a hidden browser tab, the map loads its style, and
      * the layers that wait for it, only once the tab is shown — the engine loads a style in an
-     * animation frame, which a hidden tab does not get. Depending on the profile, `ready` settles
+     * animation frame, which a hidden tab does not get; nor, at times, does a window covered or
+     * left behind, whose map finishes once its frames resume. Depending on the profile, `ready` settles
      * before that or waits for it.
      *
      * A rejection nobody awaits is not reported as unhandled.

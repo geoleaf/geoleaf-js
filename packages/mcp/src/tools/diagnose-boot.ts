@@ -21,12 +21,12 @@
 
 import { z } from "zod";
 
-import { CORE_DIR, compileProfile, layerIds, writeOut } from "@geoleaf/profile-kit";
+import { CORE_DIR, compileProfile, layerIds, sourceKindOf, writeOut } from "@geoleaf/profile-kit";
 
 import { RootError, rootRefusal } from "../profile-root.js";
 import { cardFindings } from "../profile/attribute-fields.js";
 import { MAX_FINDINGS, findingJson } from "../profile/findings.js";
-import { compileDeps, openProfile } from "../profile/open-profile.js";
+import { compileDeps, layerConfig, openProfile } from "../profile/open-profile.js";
 import { isFilledAtRunTime } from "../profile/run-time-layer.js";
 import { diagnosePage } from "../preview/page-diagnosis.js";
 import { defineTool, ok, type Outcome, type ToolContext, type ToolJson } from "../tool.js";
@@ -109,7 +109,8 @@ export async function diagnoseBoot(
             id,
             layers,
             layers.filter((layer) => isFilledAtRunTime(opened.draft, layer)),
-            declaresBasemap(files)
+            declaresBasemap(files),
+            layers.filter((layer) => sourceKindOf(layerConfig(opened.draft, layer)) === "raster")
         );
         return ok(
             {

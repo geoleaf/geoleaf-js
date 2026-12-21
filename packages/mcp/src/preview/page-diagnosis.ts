@@ -45,13 +45,18 @@ function quotedLayers(layers: ResultOf<"diagnose">["layers"]): ResultOf<"diagnos
     return layers.map((l) => ({ ...l, id: quoted(l.id, MAX_PAGE_KEY) }));
 }
 
-/** A finding about one layer of the running map; `filled` are empty until a route is computed. */
+/**
+ * A finding about one layer of the running map; `filled` are empty until a route is computed, and
+ * `images` draw tiles, never features: none of the count's findings applies to them.
+ */
 function layerFindings(
     layers: ResultOf<"diagnose">["layers"],
-    filled: readonly string[]
+    filled: readonly string[],
+    images: readonly string[] = []
 ): ToolJson[] {
     const out: ToolJson[] = [];
     for (const layer of layers) {
+        if (images.includes(layer.id)) continue;
         if (layer.features === 0) {
             if (filled.includes(layer.id)) continue;
             out.push({
@@ -119,6 +124,21 @@ function basemapJson(basemap: ResultOf<"diagnose">["basemap"]): ToolJson {
     };
 }
 
+/** One layer as the model reads it; an image layer without its count, always 0. */
+function layerJson(
+    layer: ResultOf<"diagnose">["layers"][number],
+    images: readonly string[] = []
+): ToolJson {
+    // Shown, an image layer's count of 0 reads as a layer that failed.
+    if (images.includes(layer.id)) return { id: layer.id, image: true, visible: layer.visible };
+    return {
+        id: layer.id,
+        features: layer.features,
+        ...(layer.inView !== undefined ? { inView: layer.inView } : {}),
+        visible: layer.visible,
+    };
+}
+
 /** The page's state as the model reads it, and the capture. */
 export interface PageDiagnosis {
     readonly page: ToolJson;
@@ -133,6 +153,8 @@ export interface PageDiagnosis {
  * @param declared - The layers the profile declares, each expected on the map once it loads.
  * @param filled - Those that stay empty until the user computes a route: not a fault.
  * @param declaresBasemap - Whether the profile declares a basemap, expected drawn once booted.
+ * @param images - The layers drawn as image tiles (a raster source): they hold no feature, so
+ *   their count is left out and no finding is drawn from it.
  * @returns The page's state and a capture; a state without capture when the page does not show
  *   this profile, is not open, does not answer, or is in a hidden tab — with a fresh opening URL
  *   when no page is attached, the page that did not answer in time included.
@@ -142,7 +164,8 @@ export async function diagnosePage(
     profile: string,
     declared: readonly string[],
     filled: readonly string[] = [],
-    declaresBasemap = false
+    declaresBasemap = false,
+    images?: readonly string[]
 ): Promise<PageDiagnosis> {
     const shown = preview.shown;
     if (shown?.id !== profile) {
@@ -172,17 +195,12 @@ export async function diagnosePage(
                       },
                   }
                 : {}),
-            layers: layers.map((l) => ({
-                id: l.id,
-                features: l.features,
-                ...(l.inView !== undefined ? { inView: l.inView } : {}),
-                visible: l.visible,
-            })),
+            layers: layers.map((l) => layerJson(l, images)),
             // A hidden tab is frozen mid-boot: what it lacks says nothing about the profile.
             findings: state.hidden
                 ? [TAB_HIDDEN]
                 : [
-                      ...layerFindings(layers, filled),
+                      ...layerFindings(layers, filled, images),
                       ...(state.state === "failed" ? [] : missingFindings(layers, declared)),
                       ...basemapFindings(state, declaresBasemap),
                   ],

@@ -15,6 +15,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.31.2] - 2026-12-21
+
+### Fixed
+
+- **A map whose window gets no animation frame boots whole once it does** (core 3.31.2). A browser
+  window covered or left in the background may get no frame while its page says it is visible:
+  the map's style, which loads in a frame, could not load, the 10 s wait on it ran out all the
+  same, and its layers, a raster layer and a raster basemap were refused for good (« Style is not
+  done loading », « Failed to load layer », « Cannot apply basemap »). The wait now gives up in a
+  frame only, and reads the style again when it does: a map without frames finishes booting when
+  they come back. Seen in the preview of `@geoleaf/mcp`, opened behind the AI client.
+- **`diagnose_boot` no longer calls a raster layer empty** (`@geoleaf/mcp` 0.3.1, which depends on
+  core 3.31.2). A layer of image tiles holds no feature: its count of 0 read as a layer that
+  failed. It is now reported as `image: true`, without a count, and no finding is drawn from it.
+
+---
+
 ## [3.31.1] - 2026-12-21
 
 ### Added

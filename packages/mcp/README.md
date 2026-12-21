@@ -279,7 +279,9 @@ service asked without the view's bounds that served another area — are pointed
 declared basemap whose style draws nothing, and a preview left in a hidden browser tab: a browser
 gives a hidden tab no animation frame, so its map cannot load its style until the tab is shown.
 The answer then asks you to show the tab, and takes no capture of a map that draws nothing. The
-errors met include those the map logged without raising, such as a layer it refused.
+errors met include those the map logged without raising, such as a layer it refused. A layer of
+image tiles (`rasterTiles`) holds no feature: it is reported as `image: true`, without a count,
+and never as empty.
 
 What the page says in words — a boot failure, the errors it met, a join key without a row — quotes
 the profile's sources, which anyone may have written. It is cleaned of control and invisible

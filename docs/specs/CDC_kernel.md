@@ -3,14 +3,16 @@ type: spec-kernel
 title: kernel — @geoleaf/core
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 058d3cec1
-date: 20 décembre 2026
+verifie_contre: 4472580b6
+date: 21 décembre 2026
 ---
 
 # kernel — le substrat que tout le reste suppose
 
 **Type :** kernel · **Code :** `packages/core/src/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
 
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (fenêtre sans image, core 3.31.2).** `4472580b6` : le délai de l'attente du style et de l'échéance d'une bascule n'expire que dans une image d'animation, et l'attente relit le style à l'expiration (§Une activation qui attend le style). Relu et inchangé : le reste.
+>
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (onglet masqué, core 3.31.1).** `c7029af74`, et `058d3cec1` qui corrige la phrase sur `ready` : l'attente du style et l'échéance d'une bascule de fond ne comptent que le temps de page visible (`visibleDeadline`) ; une carte montée dans un onglet masqué charge son style et ses couches une fois affichée ; `ready` peut se résoudre avant (§Une activation qui attend le style, §Une bascule dont le style n'arrive pas, paragraphe du chargeur). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, core 3.31.0).** `f7cc3010f` : le point de position est posé sur la position, le crédit est re-mesuré quand un volet latéral s'ouvre, l'infobulle d'un bouton ne paraît plus au doigt. `ed4613303` : la graisse de la mention, qui relève de la fiche `branding`. Relu et inchangé : le reste.
@@ -346,7 +348,12 @@ part quand même, avec un avertissement. Depuis la 3.31.1, ce délai ne compte q
 (`visibleDeadline`, même module) : le moteur charge un style donné en document dans une
 `requestAnimationFrame`, qu'un onglet masqué ne reçoit pas. Le style ne pouvait donc pas charger,
 le délai expirait quand même, et les couches posées ensuite étaient refusées (« Style is not done
-loading ») sans reprise. Masqué, le compte s'arrête ; affiché, il repart entier. Deux règles depuis la 3.16.2. Le réveil n'applique
+loading ») sans reprise. Masqué, le compte s'arrête ; affiché, il repart entier. Depuis la 3.31.2,
+le délai n'expire que **dans une image** : une fenêtre recouverte ou laissée derrière peut ne
+recevoir aucune image en se disant visible, et le délai abandonnait alors un style qui ne pouvait
+pas charger — couches, couche raster et fond raster refusés pour de bon. L'image que le moteur a
+demandée avant passe d'abord, et `onStyleEditable` relit le style à l'expiration : chargé dans
+cette image, ce n'est pas un abandon. Sans image, rien n'est forcé. Deux règles depuis la 3.16.2. Le réveil n'applique
 rien DANS l'émission du moteur : MapLibre émet un `sourcedata` depuis sa propre mise à jour de
 style, au milieu d'une boucle sur ses gestionnaires de tuiles, et un style remplacé là la faisait
 lever ; l'activation part en microtâche, son ticket relu. Et le dernier appel l'emporte, y compris

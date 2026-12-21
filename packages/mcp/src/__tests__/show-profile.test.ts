@@ -330,6 +330,40 @@ describe("diagnose_boot on the page", () => {
         expect(early.image).toBeDefined();
     });
 
+    it("reads a raster layer as an image: no count shown, no empty finding", async () => {
+        await addSites();
+        const added = await addLayerTo(root, {
+            profile: "kourou",
+            layer: "ortho",
+            label: "Ortho",
+            licence: "Licence Ouverte 2.0",
+            attribution: "© IGN",
+            source: { kind: "rasterTiles", url: "https://tiles.test/{z}/{x}/{y}.jpg" },
+        });
+        expect(added.ok, JSON.stringify(added)).toBe(true);
+        await openPage((m) =>
+            m["type"] === "diagnose"
+                ? diagnosis([
+                      { id: "sites", features: 12, visible: true },
+                      // The core counts no feature on an image layer.
+                      { id: "ortho", features: 0, visible: true },
+                  ])
+                : m["type"] === "capture"
+                  ? { image: PIXEL, width: 1, height: 1, settled: true }
+                  : undefined
+        );
+        await showProfile(ctx(), "kourou");
+        const out = await diagnoseBoot(ctx(), "kourou", undefined);
+        expect(out, JSON.stringify(out)).toMatchObject({
+            ok: true,
+            data: { page: { layers: [{ id: "sites" }, { id: "ortho", image: true }] } },
+        });
+        if (!out.ok) throw new Error(JSON.stringify(out));
+        const page = (out.data as { page: { layers: object[]; findings: object[] } }).page;
+        expect(page.layers[1]).not.toHaveProperty("features");
+        expect(page.findings).not.toContainEqual(expect.objectContaining({ layer: "ortho" }));
+    });
+
     it("names a layer none of whose features lies in the view, and not a hidden one", async () => {
         await addSites();
         await openPage((m) =>

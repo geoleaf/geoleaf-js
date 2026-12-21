@@ -21,6 +21,8 @@ import {
 const STYLE_READY_EVENTS = ["styledata", "sourcedata", "idle"] as const;
 /** The wait's deadline — the contract, pinned here by value. */
 const STYLE_READY_DEADLINE_MS = 10_000;
+/** One animation frame: the faked timers render one every 16 ms, and the deadline gives up in one. */
+const FRAME = 16;
 
 function fakeMap(loaded: boolean) {
     const listeners = new Map<string, Set<() => void>>();
@@ -119,7 +121,7 @@ describe("whenStyleReady — past a tile that never answers", () => {
         void whenStyleReady(map).then(() => (done = true));
         await vi.advanceTimersByTimeAsync(STYLE_READY_DEADLINE_MS - 1);
         expect(done, "résolu avant le délai").toBe(false);
-        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(1 + FRAME);
         expect(done).toBe(true);
         expect(map.listening()).toBe(0);
     });
@@ -197,7 +199,7 @@ describe("the deadline counts while the page is visible only", () => {
         setHidden(false);
         vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS - 1);
         expect(onReady).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1 + FRAME);
         expect(onReady.mock.calls).toEqual([[true]]);
         expect(map.listening()).toBe(0);
     });
@@ -232,5 +234,92 @@ describe("the deadline counts while the page is visible only", () => {
         expect(onExpire).toHaveBeenCalledTimes(1);
         expect(removed).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
         removed.mockRestore();
+    });
+});
+
+/**
+ * Holds the page's animation frames while it says it is visible — a window covered or left in the
+ * background: the engine loads its style in a frame, so none can load. `release()` gives them.
+ */
+function holdFrames(): { release: () => void; held: () => number } {
+    const queued = new Map<number, FrameRequestCallback>();
+    let next = 1;
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+        queued.set(next, cb);
+        return next++;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => queued.delete(id));
+    return {
+        release: () => {
+            const due = [...queued.values()];
+            queued.clear();
+            due.forEach((cb) => cb(0));
+        },
+        held: () => queued.size,
+    };
+}
+
+describe("the deadline gives up only in a frame", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+    });
+
+    // 🛑 Measured in Chromium (MCP preview, 21/12/2026): frames held, the page still saying it is
+    // visible, the deadline ran out, the layers' `addSource` and the raster basemap were refused
+    // ("Style is not done loading") — for good, even once the window came back to the front.
+    test("🔴 sans image, le délai écoulé n'abandonne pas : il attend la prochaine image", () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const frames = holdFrames();
+        const map = engineMap(false, false);
+        const onReady = vi.fn();
+        onStyleEditable(map, onReady);
+        vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS * 6);
+        expect(onReady, "abandonné sans qu'une seule image soit venue").not.toHaveBeenCalled();
+        frames.release();
+        expect(onReady.mock.calls).toEqual([[true]]);
+        expect(map.listening()).toBe(0);
+    });
+
+    test("le style chargé dans l'image rendue l'emporte sur le délai", () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const frames = holdFrames();
+        const map = engineMap(false, false);
+        const onReady = vi.fn();
+        onStyleEditable(map, onReady);
+        vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS);
+        // The engine's own frame, queued first, loads the style before the deadline's frame.
+        map.style._loaded = true;
+        map.emit("styledata");
+        frames.release();
+        expect(onReady.mock.calls).toEqual([[false]]);
+        expect(frames.held()).toBe(0);
+    });
+
+    // Seen in Chromium: the engine's frame loads the style, its events come after the deadline's
+    // own frame, and the caller warned "still loading" on a style that took its source.
+    test("le style chargé dans cette image sans événement encore : pas un abandon", () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const frames = holdFrames();
+        const map = engineMap(false, false);
+        const onReady = vi.fn();
+        onStyleEditable(map, onReady);
+        vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS);
+        map.style._loaded = true;
+        frames.release();
+        expect(onReady.mock.calls).toEqual([[false]]);
+        expect(map.listening()).toBe(0);
+    });
+
+    test("annulée pendant l'attente de l'image : ni rappel ni image restante", () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const frames = holdFrames();
+        const onExpire = vi.fn();
+        const cancel = visibleDeadline(1_000, onExpire);
+        vi.advanceTimersByTime(1_000);
+        cancel();
+        expect(frames.held()).toBe(0);
+        frames.release();
+        expect(onExpire).not.toHaveBeenCalled();
     });
 });

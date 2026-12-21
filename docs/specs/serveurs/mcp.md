@@ -4,7 +4,7 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6f85e002b
+verifie_contre: aa37bbf80
 date: 21 décembre 2026
 ---
 
@@ -13,6 +13,8 @@ date: 21 décembre 2026
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
 
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (mcp 0.3.1, couche raster).** `aa37bbf80` : `diagnose_boot` rend une couche raster `image: true`, sans compte ni constat `empty` (§Aperçu). Relu et inchangé : le reste.
+>
 > ⚠️ **Ce que l'estampille du 21/12/2026 couvre (mcp 0.3.0, encodage).** `6f85e002b` : lecture d'une source en Windows-1252 quand ses octets ne sont pas de l'UTF-8, copie embarquée et fichier préparé réencodés en UTF-8 (§Outils et ressources, « Encodage des sources » ; §Ce qui ne se devine pas). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.3.0, sobriété).** `077cff017` : instructions du serveur et réponses de rechargement qui réduisent le nombre de tours (§Outils et ressources, « Sobriété en tours »). Relu et inchangé : le reste.
@@ -196,7 +198,9 @@ consignes.
   masquée par la page). La page dit aussi si son onglet est masqué et quel fond elle tient :
   constats `tab-hidden` (seul constat rendu, aucune capture demandée — un onglet masqué ne
   dessine aucune image, et la capture attendrait le délai du canal puis délierait la page) et
-  `no-basemap` (un fond déclaré dont le style ne dessine rien).
+  `no-basemap` (un fond déclaré dont le style ne dessine rien). Une couche de tuiles image
+  (`rasterTiles`) ne porte aucune entité : elle est rendue `image: true`, sans compte, et aucun
+  constat n'en est tiré — son 0 se lisait comme un échec (0.3.1).
 - Safari n'est pas visé.
 
 ## Guide des sources

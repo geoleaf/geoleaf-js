@@ -483,7 +483,7 @@ describe("basemaps/registry (MapLibre native)", () => {
             setBaseLayer("vec");
             expect(map.setStyle).not.toHaveBeenCalled();
 
-            await vi.advanceTimersByTimeAsync(10_000);
+            await vi.advanceTimersByTimeAsync(10_000 + 16);
             expect(map.setStyle, "rien n'a remplacé le style bloqué").toHaveBeenCalled();
             expect(Log.warn).toHaveBeenCalledWith(
                 expect.stringContaining("activating anyway"),
