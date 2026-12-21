@@ -20,6 +20,7 @@ import {
 } from "@geoleaf/profile-kit";
 
 import type { ToolJson } from "../tool.js";
+import { ONE_RELOAD } from "./follow-reload.js";
 import { PageUnavailable, type Preview } from "./preview.js";
 
 /**
@@ -48,7 +49,10 @@ export async function followStyle(
     });
     if (!preview.connected) return { state: "not-open" };
     if (!flat) {
-        return { state: "reload-needed", next: "call show_profile to redraw this computed style" };
+        return {
+            state: "reload-needed",
+            next: `call show_profile to redraw it: a computed style and labels are drawn at boot${ONE_RELOAD}`,
+        };
     }
     const file = compiled.sources.get(layerStylePath(layer, DEFAULT_STYLE_ID)) ?? {};
     try {
@@ -61,7 +65,7 @@ export async function followStyle(
             ? { state: "restyled" }
             : {
                   state: "reload-needed",
-                  next: "call show_profile: the page could not restyle the layer",
+                  next: `call show_profile: the page could not restyle the layer${ONE_RELOAD}`,
               };
     } catch (err) {
         if (err instanceof PageUnavailable) return { state: "no-answer", reason: err.code };

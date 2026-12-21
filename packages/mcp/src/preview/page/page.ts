@@ -39,6 +39,9 @@ interface GeoLeafHost {
         setWorkerUrl(url: string): void;
     };
     readonly Core: { getMap(): { getNativeMap?(): NativeMap | undefined } | null };
+    /** The core's log record, secrets redacted: what it refused without raising. */
+    readonly Log?: { getEntries?(): ReadonlyArray<{ level?: unknown; message?: unknown }> };
+    readonly Baselayers?: { getActiveKey?(): string | null };
 }
 
 declare global {
@@ -55,6 +58,7 @@ interface NativeMap {
     loaded(): boolean;
     triggerRepaint(): void;
     getBounds(): { getWest(): number; getSouth(): number; getEast(): number; getNorth(): number };
+    getStyle(): { layers?: unknown[] } | undefined;
 }
 
 /** The longest a capture waits for the basemap's tiles: the channel answers within 15 s. */
@@ -157,10 +161,68 @@ function banner(text: string | null, tone: "info" | "error" = "info"): void {
 /** The page's folder under its data key, once known: kept out of what the page reports. */
 let dataBase: string | null = null;
 
-function noteError(text: string): void {
+/** An error as the page reports it: the data key masked, cut. */
+function masked(text: string): string {
     // An error may quote an address under the data key; the model never needs the key.
     const shown = dataBase === null ? text : text.split(dataBase).join("/s/…");
-    if (state.errors.length < MAX_ERRORS) state.errors.push(shown.slice(0, MAX_ERROR_TEXT));
+    return shown.slice(0, MAX_ERROR_TEXT);
+}
+
+function noteError(text: string): void {
+    if (state.errors.length < MAX_ERRORS) state.errors.push(masked(text));
+}
+
+/**
+ * The errors the core logged without raising — a layer the engine refused, a basemap that failed —
+ * which no event carries. Its record is already redacted; the data key is masked here as well.
+ */
+function loggedErrors(gl: GeoLeafHost): string[] {
+    return logEntries(gl)
+        .filter((e) => e.level === "error" && typeof e.message === "string")
+        .map((e) => masked(e.message as string));
+}
+
+/** The core's log record, or nothing when it cannot be read. */
+function logEntries(gl: GeoLeafHost): ReadonlyArray<{ level?: unknown; message?: unknown }> {
+    try {
+        return gl.Log?.getEntries?.() ?? [];
+    } catch {
+        return [];
+    }
+}
+
+/** Every error met, the page's first, without repeats, at most `MAX_ERRORS`. */
+function allErrors(gl: GeoLeafHost): string[] {
+    return [...new Set([...state.errors, ...loggedErrors(gl)])].slice(0, MAX_ERRORS);
+}
+
+/**
+ * The basemap the map holds: its key, and how many layers its style draws — none, with a key, is a
+ * style that never loaded. `null` where it cannot be read.
+ */
+function basemapOf(gl: GeoLeafHost): { active: string | null; styleLayers: number | null } {
+    return { active: activeBasemap(gl), styleLayers: styleLayerCount(gl) };
+}
+
+/** The active basemap's key, or `null`. */
+function activeBasemap(gl: GeoLeafHost): string | null {
+    try {
+        const key = gl.Baselayers?.getActiveKey?.();
+        return typeof key === "string" ? key.slice(0, 200) : null;
+    } catch {
+        return null;
+    }
+}
+
+/** How many layers the map's style holds, or `null` when it cannot be read. */
+function styleLayerCount(gl: GeoLeafHost): number | null {
+    try {
+        const layers = engineOf(gl)?.getStyle()?.layers;
+        return Array.isArray(layers) ? layers.length : null;
+    } catch {
+        // The engine throws while a style document is still loading.
+        return null;
+    }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -397,7 +459,10 @@ function diagnose(gl: GeoLeafHost): Record<string, unknown> {
             ...inViewOf(gl, id),
         })),
         joins: [...state.joins.values()].slice(0, 500),
-        errors: state.errors,
+        errors: allErrors(gl),
+        // A hidden tab gets no animation frame: its style cannot load until it is shown.
+        hidden: document.hidden === true,
+        basemap: basemapOf(gl),
     };
 }
 

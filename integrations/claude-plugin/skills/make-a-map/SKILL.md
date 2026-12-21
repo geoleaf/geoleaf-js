@@ -16,6 +16,24 @@ change, and refuse one that would break the map.
 If the tools are missing, the server did not start. The usual cause is Node.js: tell the user it
 needs version 22 or later (https://nodejs.org), then to restart Claude.
 
+## Few round trips
+
+Each turn sends the whole conversation to the model again: a map made in ten turns costs far less
+than one made in thirty, in time and in energy.
+
+- **Group the calls that do not depend on each other in one turn**: several `inspect_source`, or
+  `set_style`, `set_fields` and `set_view` once the layers are added. The server applies the writes
+  to one profile one after the other. A call that needs another's answer waits for the next turn:
+  `add_layer` before styling it, `set_itinerary` before `set_circuits`.
+- **If the tools are loaded on demand, load all the `geoleaf` tools the map needs in one search.**
+- **Do not check what was just checked.** Each writing tool validates the whole profile before
+  writing, and refuses a change that would break it. `validate_profile` is for a profile written
+  elsewhere, or to understand a refusal.
+- **Inspect a source once**, and prepare a dataset in one `prepare_data` call: it takes up to twelve
+  steps.
+- **Call `show_profile` after a group of changes, not after each**: it redraws the preview with
+  every change made since.
+
 ## Steps
 
 1. **Agree on the map.** Ask one question only if the subject or the area is unknown. Otherwise
@@ -45,15 +63,27 @@ needs version 22 or later (https://nodejs.org), then to restart Claude.
    geometry, by a code and never by a name; then `set_view` on the area.
 5. **Style it** with `set_style`, after reading the resource `geoleaf://rules`. A rate is a
    choropleth; a count is a proportional symbol. Above ten categories the colours repeat, and two
-   neighbours can look the same: use one colour with a clear outline instead.
-6. **Check it** with `validate_profile`. Fix the cause of an error; do not remove the key it names.
-   For walks and hikes, `set_itinerary` adds the route search (travel mode `hike` follows mountain
+   neighbours can look the same: use one colour with a clear outline instead. For points or
+   places a reader looks for by name, add `label` with the property that names them.
+6. **Make a click show something** with `set_fields`, for every layer `add_layer` reminds you of:
+   the property that names a feature as `title`, then the few facts worth reading, with their
+   labels and units, in the map's language. Not needed for a layer of circuits: `set_circuits`
+   writes its card. Name the map with `set_map`, in the map's language. Choose a basemap with
+   `set_basemap` only when the default ones do not suit, from a keyless source
+   `recommend_sources` lists, with its credit.
+7. **For walks and hikes**, `set_itinerary` adds the route search (travel mode `hike` follows mountain
    paths); then `set_circuits` turns the lines of a layer into circuits, with their buttons and an
    elevation profile. Call `set_itinerary` first: the circuits' "Go" and "Start" need it.
-7. **Show it** with `show_profile`, and give the user the link: it opens one browser tab, on this
+8. **Show it** with `show_profile`, and give the user the link: it opens one browser tab, on this
    computer. If a source is heavy or slow, say that the layer takes a moment to appear.
-8. **Look at it** with `diagnose_boot` once the user has opened the link. If a layer is empty or a
-   capture looks wrong, fix it and show it again before saying the map is ready.
+9. **Look at it** with `diagnose_boot` once the user has opened the link. When a tool refuses a
+   change, fix its cause; do not remove the key it names. If a layer is empty or a
+   capture looks wrong, fix it and show it again before saying the map is ready. If it says the
+   tab is hidden, ask the user to show the map's tab, then look again: a hidden tab draws nothing.
+
+The map has a button that downloads it as a PDF or an image: tell the user. The PDF is a picture of
+the map, which a screen reader cannot read: the list of features and their cards are the
+accessible way. Never say the map is accessible or conformant.
 
 Run `export_profile` only when the user wants to publish or share the map. It writes a folder and
 publishes nothing.

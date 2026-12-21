@@ -17,6 +17,7 @@
  */
 
 import { Log } from "../../utils/log/index.js";
+import { visibleDeadline } from "../../utils/general/style-ready.js";
 import { dispatchGeoLeafEvent } from "../events/event-bus.js";
 import {
     _core,
@@ -66,9 +67,10 @@ import type {
 const EMPTY_STYLE = { version: 8 as const, sources: {}, layers: [] as never[] };
 
 /**
- * How long a switch that replaces the style waits for it before giving up, in milliseconds.
- * The engine sets no deadline on the download of a style document: one that never answers left
- * the switch pending for good (see `_applyViaStyleChange`).
+ * How long a switch that replaces the style waits for it before giving up, in milliseconds of
+ * visible page. The engine sets no deadline on the download of a style document: one that never
+ * answers left the switch pending for good (see `_applyViaStyleChange`). A hidden tab does not
+ * count: the engine loads a style given as JSON in an animation frame, which such a tab never gets.
  */
 const STYLE_CHANGE_DEADLINE_MS = 15_000;
 
@@ -280,10 +282,10 @@ export function _applyViaStyleChange(
     // objects (e.g. EMPTY_STYLE) MapLibre may fire `style.load` synchronously
     // during setStyle(), so the handler must already be in place.
     // Armed once `setStyle` has returned without landing; cleared by the landing.
-    const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
+    const deadline: { cancel?: () => void } = {};
     function onStyleLoad(): void {
         finished = true;
-        clearTimeout(deadline.timer);
+        deadline.cancel?.();
         // Guard against superseded style changes (rapid basemap switching)
         if (_styleGeneration !== generation) return;
 
@@ -339,13 +341,14 @@ export function _applyViaStyleChange(
     // 🛑 The engine sets no deadline on the download of a style document. One that never
     // answered left the switch pending for good: the map kept the previous basemap, the active
     // key named the new one, no `geoleaf:basemap:change` came, and asking for that basemap again
-    // was a no-op — it was "already active". Past the deadline the switch is given up.
+    // was a no-op — it was "already active". Past the deadline the switch is given up — a
+    // deadline that counts while the page is visible only, see `STYLE_CHANGE_DEADLINE_MS`.
     if (finished) return;
-    deadline.timer = setTimeout(() => {
+    deadline.cancel = visibleDeadline(STYLE_CHANGE_DEADLINE_MS, () => {
         if (finished || _styleGeneration !== generation) return;
         nativeMap.off("style.load", onStyleLoad);
         _abandonStyleChange(nativeMap, key, previousKey, previousType, previousDefinition);
-    }, STYLE_CHANGE_DEADLINE_MS);
+    });
 }
 
 /**

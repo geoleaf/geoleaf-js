@@ -4,14 +4,22 @@ title: mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 server_id: mcp
 package: "@geoleaf/mcp"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 750284e57
-date: 20 décembre 2026
+verifie_contre: 6f85e002b
+date: 21 décembre 2026
 ---
 
 # mcp — le serveur MCP de GeoLeaf, qui écrit, valide et montre un profil
 
 **Type :** serveur Node **publié** · **Paquet :** `@geoleaf/mcp` · **Commande :** `geoleaf-mcp` ·
 **Code :** `packages/mcp/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (mcp 0.3.0, encodage).** `6f85e002b` : lecture d'une source en Windows-1252 quand ses octets ne sont pas de l'UTF-8, copie embarquée et fichier préparé réencodés en UTF-8 (§Outils et ressources, « Encodage des sources » ; §Ce qui ne se devine pas). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.3.0, sobriété).** `077cff017` : instructions du serveur et réponses de rechargement qui réduisent le nombre de tours (§Outils et ressources, « Sobriété en tours »). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.3.0, cartes).** De `f964dfd73` à `8be4cfc81`, `1985920e3` (README du paquet), `e5300eb49` (TSDoc) `906f28db9` (types des tests, surface d'API) et `92a0de1e8` (commentaire) : `set_fields`, rappel `no-fields` et `no-title`, module `print` des profils neufs et `set_map`, étiquettes de `set_style`, `set_basemap`, accessibilité du contenu, corrections de la relecture adverse (§Outils et ressources, §Modèle de menace). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (mcp 0.3.0, diagnostic).** `a192c544e` : la page relaie les erreurs que le core journalise sans lever, dit si son onglet est masqué et quel fond elle tient ; constats `tab-hidden` et `no-basemap` (§Aperçu). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, mcp 0.2.0).** `f7cc3010f` : le README d'un export sans couche de données. `89103ff66` : faits nommés, quatre dans la popup, nom du circuit envoyé. `750284e57` : `uncoloured` et le texte des boutons dans les réponses. Relu et inchangé : le reste.
 
@@ -91,12 +99,50 @@ d'une **liste fermée** (`packages/mcp/src/profile/circuit-fields.ts`) : un iden
 c'est ce qui départage deux circuits superposés. Chaque fait porte son nom (« 450 m » seul ne dit pas de quoi), et la
 popup n'en montre que quatre : au-delà, les boutons passaient sous le pli, sans rien pour le signaler.
 
+Quatre outils écrivent ce qu'un lecteur de la carte voit d'elle sans rien cliquer de plus :
+`set_fields` (la fiche d'une entité), l'option `label` de `set_style` (les étiquettes), `set_map` (le
+titre et le bouton d'export), `set_basemap` (le fond). La fiche de `set_fields` et celle de
+`set_circuits` s'écrivent par un socle commun (`packages/mcp/src/profile/attribute-fields.ts`) :
+chacun garde ce que l'autre a posé, et un champ éditable n'est jamais retiré en silence. Un nom de
+propriété y est **nu** pour une étiquette (le moteur lit `["get", nom]`) et préfixé de `properties.`
+pour un champ de fiche ; les deux sont contrôlés contre la donnée embarquée par la même fonction, et
+la donnée liée est écrite sans contrôle, avec une note. Une couche dont un clic n'affiche rien, ou
+dont les entités n'ont pas de nom, est rappelée par `add_layer`, `validate_profile` et
+`diagnose_boot` (`no-fields`, `no-title`) : c'est un rappel, jamais des champs par défaut.
+
+Un profil **neuf** reçoit le module `print` (`EXPORT_MODULE` de
+`packages/mcp/src/profile/open-profile.ts`) : le bouton qui télécharge la carte en PDF ou en JPG.
+Un profil existant n'est pas touché ; `set_map` l'ôte ou l'ajoute. Le PDF est une image : la fiche
+d'accessibilité du core le déclare (RGAA 13.3), et le README d'un export le répète.
+
+Le core n'affiche ses fonds intégrés que **tant qu'un profil n'en déclare aucun** : le premier fond
+que `set_basemap` déclare les remplace, et la réponse le dit.
+
 L'aperçu charge les greffons **un par un**, dans l'ordre de `requiredPlugins`
 (`packages/mcp/src/tools/boot-checks.ts`) : `navigation` refuse de se charger avant `routing`, et la
 carte entière ne démarrait pas. Le README d'un export donne le même ordre.
 
 `prepare_data` ne transforme une donnée que par des **étapes typées d'une liste fermée**
 (`packages/mcp/src/data/steps.ts`) : jamais de code fourni par le client.
+
+**Encodage des sources.** Le GeoJSON est en UTF-8 par définition, mais des portails servent encore
+des fichiers en Windows-1252 sans le déclarer (Lannion-Trégor sur datarmor, mesuré le 21/12/2026).
+`readSourceText` (`packages/mcp/src/data/source-text.ts`) lit une source en UTF-8 quand ses octets en
+sont, en Windows-1252 sinon, et rend le texte réencodé en UTF-8 : `inspect_source`, `prepare_data`,
+l'embarqué de `export_profile` et la couverture d'une jointure passent tous par lui. La réponse le dit
+(`encoding`), et la copie embarquée est en UTF-8, donc la carte lit juste les accents. Une couche
+restée liée lit les octets de la source : la carte y affiche des caractères de remplacement, d'où la
+consigne d'embarquer.
+
+**Sobriété en tours.** Chaque tour renvoie toute la conversation au modèle : mesuré le 20/12/2026 sur
+huit sessions de recette, environ 50 000 tokens relus par tour, dont la liste des outils pour près
+d'un cinquième, quand les réponses des outils ne pèsent qu'environ 2 000 tokens par session. Le levier
+est donc le nombre de tours. Les instructions du serveur (`SERVER_INSTRUCTIONS`, `packages/mcp/src/server.ts`) disent de grouper
+dans un même tour les appels indépendants (les écritures d'un profil passent l'une après l'autre par
+`serialized`), de ne pas rappeler `validate_profile` après un outil d'écriture, qui valide déjà tout le
+profil, et de n'appeler `show_profile` qu'une fois après un groupe de changements. Chaque réponse qui
+demande un rechargement de l'aperçu le redit (`ONE_RELOAD`). Le skill `make-a-map` porte les mêmes
+consignes.
 
 ## Modules
 
@@ -145,7 +191,12 @@ carte entière ne démarrait pas. Le README d'un export donne le même ordre.
   de la page rendu au client est **cité** (`pageText`, `pageErrors`), nettoyé et borné, jamais sous
   une clé que le modèle lirait comme la parole du serveur.
 - `diagnose_boot` lit la carte en marche : entités par couche, rapport de jointure, erreurs, et une
-  capture prise une fois les tuiles arrivées.
+  capture prise une fois les tuiles arrivées. Les erreurs comprennent celles que le core journalise
+  sans lever (`GeoLeaf.Log.getEntries()`, niveau `error`, déjà expurgé par le core, clé de session
+  masquée par la page). La page dit aussi si son onglet est masqué et quel fond elle tient :
+  constats `tab-hidden` (seul constat rendu, aucune capture demandée — un onglet masqué ne
+  dessine aucune image, et la capture attendrait le délai du canal puis délierait la page) et
+  `no-basemap` (un fond déclaré dont le style ne dessine rien).
 - Safari n'est pas visé.
 
 ## Guide des sources
@@ -173,20 +224,31 @@ page d'aperçu, le profil produit, le secret du canal, la confiance de l'utilisa
 l'IA lui montre. Chaque parade a un test **vu rouge** ; les tests ne citent pas de numéro de
 menace, ils se nomment par ce qu'ils refusent.
 
-| Menace                                                                               | Parade                                                                                                                                                                                                                                          | Tests                                                                                     |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Injection de consignes par un texte tiers (source, colonne, nom de fichier, page)    | Un texte tiers n'entre jamais dans une phrase du serveur : il va dans un champ de donnée, nettoyé (contrôles, invisibles, bidi) et borné ; réponse d'outil plafonnée (`MAX_RESULT_BYTES`) ; exception inattendue rendue en refus fixe           | `injection.guard.test.ts`                                                                 |
-| Écriture ou lecture hors de la racine (traversée, lien symbolique ou physique, FIFO) | Chemins construits depuis l'arbre du profil ; fichier jugé sur ce qui est ouvert ; écriture dans un temporaire renommé ; aucune suppression récursive ; noms de périphériques Windows refusés                                                   | `write-outside.guard.test.ts`, `root-files.guard.test.ts`, `root-integrity.guard.test.ts` |
-| Commande ou code exécuté par le serveur                                              | Aucun outil n'exécute de commande ; ni `eval` ni `new Function` ; validateurs précompilés au build                                                                                                                                              | `no-command.guard.test.ts`                                                                |
-| Profil invalide qui atteint la carte                                                 | Toute écriture et tout envoi à la page passent par la validation complète                                                                                                                                                                       | `write-tools.test.ts`, `show-profile.test.ts`                                             |
-| Page étrangère ou autre programme du poste qui pilote le serveur ou l'aperçu         | Liaison à `127.0.0.1`, `Host` vérifié, `Origin` refusé, secret en en-tête, jeton sur HTTP ; refus avant lecture du corps                                                                                                                        | `preview-attacks.test.ts`, `local-http.test.ts`                                           |
-| Fuite du secret du canal ou du jeton                                                 | Jamais dans un cookie, une adresse, un journal, un profil, un export ni une réponse d'outil                                                                                                                                                     | `token-leak.guard.test.ts`                                                                |
-| Le serveur comme relais vers le réseau de l'utilisateur, ou comme sonde              | `https:` seul, ports 443 et 8443, sans identifiants ; adresse vérifiée après résolution et à chaque redirection (privée, bouclage, lien local, IPv4 portée par IPv6) ; proxy d'environnement ignoré ; budgets par hôte ; erreur réseau uniforme | `guarded-fetch.test.ts`, `guarded-fetch-proxy.test.ts`                                    |
-| Donnée redistribuée hors de sa licence, clé publiée                                  | Licence lue par mots entiers ; embarqué refusé sans licence ouverte ; adresse à clé refusée à l'export et masquée dans toute réponse                                                                                                            | `write-paths.test.ts`, `write-tools.test.ts`                                              |
-| Déni de service par une donnée tierce (bombe de décompression, JSON géant, ReDoS)    | Décompression et téléchargement plafonnés ; table et JSON mesurés avant analyse (`MAX_ROWS`, `MAX_CELLS`, `MAX_DEPTH` de `packages/mcp/src/data/data-table.ts`) ; une écriture à la fois par dossier                                            | `parsers.fuzz.test.ts`, `prepare-data.test.ts`                                            |
-| Chaîne d'approvisionnement                                                           | `npm run audit:ci` ; licences tierces dérivées des source maps (`THIRD_PARTY_LICENSES.txt`) ; liste fermée des fichiers servis                                                                                                                  | `preview-assets.test.ts`                                                                  |
+| Menace                                                                               | Parade                                                                                                                                                                                                                                                                                                                                                                                  | Tests                                                                                         |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Injection de consignes par un texte tiers (source, colonne, nom de fichier, page)    | Un texte tiers n'entre jamais dans une phrase du serveur : il va dans un champ de donnée, nettoyé (contrôles, invisibles, bidi) et borné ; réponse d'outil plafonnée (`MAX_RESULT_BYTES`) ; exception inattendue rendue en refus fixe. Vaut pour les noms de propriétés que rendent `add_layer`, `set_fields` et `set_style`, et pour les erreurs que la page relaie du journal du core | `injection.guard.test.ts`, `preview-attacks.test.ts`                                          |
+| Nom de propriété employé comme chemin ou comme clé                                   | Schéma d'entrée : ni point, ni `__proto__`, `constructor`, `prototype`, ni caractère de contrôle ou invisible ; aucun pointeur JSON bâti d'un nom tiers                                                                                                                                                                                                                                 | `set-fields.test.ts`, `set-style-label.test.ts`                                               |
+| Texte du profil exécuté dans la page (libellé, titre, valeur, lien, crédit)          | Rendu en texte par le core ; un lien `javascript:` ne devient pas un lien ; crédit d'un fond en texte seul, balise refusée au schéma ; libellés et titres sans caractère de contrôle                                                                                                                                                                                                    | `scripts/probe-mcp-preview.mjs` (popup, panneau, feuille d'impression), `set-basemap.test.ts` |
+| Fond de carte qui lit le poste du visiteur ou publie une clé                         | Adresse contrôlée à l'écriture, jamais lue : `https:` seul, ni nom local (point final compris) ni nom sans domaine ni IP interne, aucun gabarit dans l'hôte hors `{s}.` en tête (`127.0.0.{z}` vaut 127.0.0.1 une fois rempli), ni identifiant ni clé dans la requête ; refus qui rend l'adresse sans identifiant ni clé (`shownAddress`)                                               | `set-basemap.test.ts`                                                                         |
+| Écriture ou lecture hors de la racine (traversée, lien symbolique ou physique, FIFO) | Chemins construits depuis l'arbre du profil ; fichier jugé sur ce qui est ouvert ; écriture dans un temporaire renommé ; aucune suppression récursive ; noms de périphériques Windows refusés. Les deux gardes échouent si un outil qui écrit n'est pas dans leur liste                                                                                                                 | `write-outside.guard.test.ts`, `root-files.guard.test.ts`, `root-integrity.guard.test.ts`     |
+| Commande ou code exécuté par le serveur                                              | Aucun outil n'exécute de commande ; ni `eval` ni `new Function` ; validateurs précompilés au build                                                                                                                                                                                                                                                                                      | `no-command.guard.test.ts`                                                                    |
+| Profil invalide qui atteint la carte                                                 | Toute écriture et tout envoi à la page passent par la validation complète                                                                                                                                                                                                                                                                                                               | `write-tools.test.ts`, `show-profile.test.ts`                                                 |
+| Page étrangère ou autre programme du poste qui pilote le serveur ou l'aperçu         | Liaison à `127.0.0.1`, `Host` vérifié, `Origin` refusé, secret en en-tête, jeton sur HTTP ; refus avant lecture du corps                                                                                                                                                                                                                                                                | `preview-attacks.test.ts`, `local-http.test.ts`                                               |
+| Fuite du secret du canal ou du jeton                                                 | Jamais dans un cookie, une adresse, un journal, un profil, un export ni une réponse d'outil                                                                                                                                                                                                                                                                                             | `token-leak.guard.test.ts`                                                                    |
+| Le serveur comme relais vers le réseau de l'utilisateur, ou comme sonde              | `https:` seul, ports 443 et 8443, sans identifiants ; adresse vérifiée après résolution et à chaque redirection (privée, bouclage, lien local, IPv4 portée par IPv6) ; proxy d'environnement ignoré ; budgets par hôte ; erreur réseau uniforme                                                                                                                                         | `guarded-fetch.test.ts`, `guarded-fetch-proxy.test.ts`                                        |
+| Donnée redistribuée hors de sa licence, clé publiée                                  | Licence lue par mots entiers ; embarqué refusé sans licence ouverte ; adresse à clé refusée à l'export et masquée dans toute réponse                                                                                                                                                                                                                                                    | `write-paths.test.ts`, `write-tools.test.ts`                                                  |
+| Déni de service par une donnée tierce (bombe de décompression, JSON géant, ReDoS)    | Décompression et téléchargement plafonnés ; table et JSON mesurés avant analyse (`MAX_ROWS`, `MAX_CELLS`, `MAX_DEPTH` de `packages/mcp/src/data/data-table.ts`) ; une écriture à la fois par dossier                                                                                                                                                                                    | `parsers.fuzz.test.ts`, `prepare-data.test.ts`                                                |
+| Chaîne d'approvisionnement                                                           | `npm run audit:ci` ; licences tierces dérivées des source maps (`THIRD_PARTY_LICENSES.txt`) ; liste fermée des fichiers servis                                                                                                                                                                                                                                                          | `preview-assets.test.ts`                                                                      |
 
 Les tests sont sous `packages/mcp/src/__tests__/`.
+
+**Limites connues.** Une clé portée dans le **chemin** d'une adresse ne se voit pas. L'export juge
+les noms de clé par la liste du kit (`hasKeyParam` de `@geoleaf/profile-kit`) ; `set_basemap`
+refuse en plus `app_code`, `app_id`, `client_id`, `subscription_key` et `access_key`. Un style
+MapLibre nomme ses propres tuiles, que le serveur ne lit pas : la réponse le dit.
+
+**Relecture adverse du 20/12/2026** (mcp 0.3.0) : faite par un agent sans les conclusions de
+l'auteur ; les constats confirmés sont corrigés, chacun avec son test vu rouge (`8be4cfc81`).
 
 **Hors du modèle, assumé.** Le serveur ne protège pas l'utilisateur contre son propre client d'IA
 ni contre les autres serveurs qu'il branche ; il ne juge pas l'exactitude d'une donnée, seulement sa
@@ -204,6 +266,9 @@ la fermer : **la racine ne doit être écrite par personne d'autre pendant que l
 - **Un nom lu dans un fichier est une donnée tierce**, même dans la racine de l'utilisateur : un
   champ `plugin`, un nom de fichier ou un `_comment` d'un profil sur disque n'entre jamais dans une
   phrase du serveur.
+- **Toute source qui n'est pas en UTF-8 est lue en Windows-1252**, qui donne un caractère à chaque
+  octet : un fichier dans un troisième encodage (cyrillique, japonais) sort faux sans erreur. C'est
+  pourquoi la réponse nomme toujours l'encodage lu.
 - **macOS n'a pas été éprouvé.** Les trois clients de la v1 (Claude Code, Claude Desktop, un modèle
   local par Goose) l'ont été sous Linux, Desktop sous Windows avec le serveur lancé dans WSL. Sous
   Windows sans WSL, l'installation, l'écriture d'un profil et le serveur d'aperçu ont été éprouvés en

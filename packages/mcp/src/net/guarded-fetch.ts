@@ -96,8 +96,11 @@ const CREDENTIALS = /^([a-z][a-z\d+.-]*:[/\\]{2})[^/?#\\]*@/i;
 /**
  * An address as a refusal hands it back: masked, bounded, its credentials removed — as the URL
  * parser reads them, `https:user:pw@host` included, or up to the `@` of an address it refuses.
+ *
+ * @param url - The address, as the client or a profile gave it.
+ * @returns The address to hand back, under a data key.
  */
-function shown(url: string): string {
+export function shownAddress(url: string): string {
     try {
         const parsed = new URL(url);
         if (parsed.username === "" && parsed.password === "") return safeUrl(url);
@@ -173,7 +176,7 @@ function unresolved(hostname: string): FetchRefused {
     return new FetchRefused(
         "dns",
         "the host name does not resolve to a public address",
-        shown(hostname)
+        shownAddress(hostname)
     );
 }
 
@@ -219,11 +222,11 @@ export function publicOnlyLookup(
  */
 export function checkPublicAddress(url: string): URL {
     const verdict = checkUrl(url, "https");
-    if (!verdict.ok) throw new FetchRefused("address", "refused address", shown(url));
+    if (!verdict.ok) throw new FetchRefused("address", "refused address", shownAddress(url));
     const parsed = new URL(url);
     const host = parsed.hostname.replace(/^\[|\]$/g, "");
     if (isIP(host) !== 0 && isInternalAddress(host)) {
-        throw new FetchRefused("private-address", "the address is internal", shown(url));
+        throw new FetchRefused("private-address", "the address is internal", shownAddress(url));
     }
     return parsed;
 }
@@ -301,7 +304,7 @@ function budget(now: () => number): (keys: readonly string[], label: string) => 
             throw new FetchRefused(
                 "rate",
                 `more than ${HOST_BUDGET} requests to one host within a minute; wait before reading it again`,
-                shown(label)
+                shownAddress(label)
             );
         }
         keys.forEach((key, i) => recent.set(key, [...(kept[i] ?? []), t]));
@@ -349,7 +352,11 @@ function slots(size: number): <T>(signal: AbortSignal, run: () => Promise<T>) =>
 /** Refuses a port other than 443 and {@link ALT_PORT}; an `https:` URL writes 443 as no port. */
 function checkPort(url: URL): void {
     if (url.port !== "" && url.port !== ALT_PORT) {
-        throw new FetchRefused("port", `only ports 443 and ${ALT_PORT} are read`, shown(url.href));
+        throw new FetchRefused(
+            "port",
+            `only ports 443 and ${ALT_PORT} are read`,
+            shownAddress(url.href)
+        );
     }
 }
 
@@ -361,7 +368,7 @@ function redirectTarget(location: string, from: string): string {
         throw new FetchRefused(
             "redirect",
             "the address redirects to an unreadable address",
-            shown(from)
+            shownAddress(from)
         );
     }
 }
@@ -432,7 +439,7 @@ export function refusalOf(err: unknown, url: URL): FetchRefused {
     return new FetchRefused(
         "network",
         "the address could not be read over HTTPS (refused, unreachable, too slow, or its certificate was not accepted)",
-        shown(url.href)
+        shownAddress(url.href)
     );
 }
 

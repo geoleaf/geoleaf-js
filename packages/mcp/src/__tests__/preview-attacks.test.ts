@@ -100,7 +100,15 @@ describe("a neighbour server on 127.0.0.1", () => {
         await preview.show(PROFILE);
         const page = await fakePage(origin, secret, (m) =>
             m["type"] === "diagnose"
-                ? { revision: 1, state: "ready", layers: [], joins: [], errors: ["true page"] }
+                ? {
+                      revision: 1,
+                      state: "ready",
+                      layers: [],
+                      joins: [],
+                      errors: ["true page"],
+                      hidden: false,
+                      basemap: { active: "plan", styleLayers: 12 },
+                  }
                 : undefined
         );
         const other = await neighbour();
@@ -150,7 +158,15 @@ describe("a neighbour server on 127.0.0.1", () => {
         await preview.show(PROFILE);
         const answer = (tag: string) => (m: Record<string, unknown>) =>
             m["type"] === "diagnose"
-                ? { revision: 1, state: "ready", layers: [], joins: [], errors: [tag] }
+                ? {
+                      revision: 1,
+                      state: "ready",
+                      layers: [],
+                      joins: [],
+                      errors: [tag],
+                      hidden: false,
+                      basemap: { active: "plan", styleLayers: 12 },
+                  }
                 : undefined;
         const pageB = await fakePage(origin, b, answer("page b"));
         const pageA = await fakePage(origin, a, answer("page a"));
@@ -221,6 +237,9 @@ describe("a neighbour server on 127.0.0.1", () => {
                           },
                       ],
                       errors: Array.from({ length: 50 }, () => order + "e".repeat(1990)),
+                      hidden: false,
+                      // The profile's basemap key is its text too: a long one is cut, not refused.
+                      basemap: { active: order + "b".repeat(1000), styleLayers: 0 },
                   }
                 : undefined
         );
@@ -249,6 +268,8 @@ describe("a neighbour server on 127.0.0.1", () => {
             expect(join0).not.toHaveProperty("sampleWithoutRow");
             const layer = (pageJson["layers"] as Array<Record<string, unknown>>)[0] ?? {};
             expect(String(layer["id"]).length).toBeLessThanOrEqual(200);
+            const basemap = pageJson["basemap"] as Record<string, unknown>;
+            expect(String(basemap["active"]).length).toBeLessThanOrEqual(200);
         } finally {
             page.close();
         }
@@ -365,7 +386,15 @@ describe("the link between the page and the server", () => {
     it("keeps a page whose capture does not come: a hidden tab draws no frame", async () => {
         const { page } = await attached((m) =>
             m["type"] === "diagnose"
-                ? { revision: 1, state: "ready", layers: [], joins: [], errors: [] }
+                ? {
+                      revision: 1,
+                      state: "ready",
+                      layers: [],
+                      joins: [],
+                      errors: [],
+                      hidden: false,
+                      basemap: { active: "plan", styleLayers: 12 },
+                  }
                 : undefined
         );
         try {
@@ -399,6 +428,8 @@ describe("the link between the page and the server", () => {
             layers: [],
             joins: [],
             errors: [`resource: HTTP 403 for ${address}`, `${dataBase}`],
+            hidden: false,
+            basemap: { active: "plan", styleLayers: 12 },
         };
         try {
             const out = await diagnosePage(preview, "demo", []);

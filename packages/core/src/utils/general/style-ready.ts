@@ -27,6 +27,12 @@
  * its caller act anyway: replacing a stalled style is precisely what a basemap switch can do,
  * and a layer whose `addSource` is then refused fails visibly instead of never settling.
  *
+ * 🛑 THE DEADLINE RUNS ONLY WHILE THE PAGE IS VISIBLE ({@link visibleDeadline}). The engine loads a
+ * style given as JSON inside an animation frame (`Style.loadJSON`), and a hidden tab gets none: its
+ * style cannot load, however long it waits. A deadline counted in a background tab gave up on a
+ * style that had not had a single chance, and every layer's `addSource` was refused — a map opened
+ * behind another tab showed, once looked at, without its data and without retrying it.
+ *
  * 🛑 WAITING FOR ONE `styledata` IS NOT WAITING FOR THE STYLE. Measured on `deploy-full` /
  * `tourism` at boot (the reasoning is written out in `kernel/basemaps/registry.ts`, where it was
  * paid for): the last `styledata` lands ~140 ms BEFORE `isStyleLoaded()` flips, and none
@@ -34,7 +40,7 @@
  * A single `once("styledata")` therefore resumes on a style still loading. The predicate is
  * re-tested on each of the three events, and the listener leaves as soon as it holds.
  *
- * @version 3.28.0
+ * @version 3.31.1
  */
 
 import { Log } from "../log/index.js";
@@ -52,6 +58,46 @@ const STYLE_READY_EVENTS = ["styledata", "sourcedata", "idle"] as const;
  * working network), far below a user giving up on a map that shows nothing.
  */
 const STYLE_READY_DEADLINE_MS = 10_000;
+
+/**
+ * Calls `onExpire` once `ms` milliseconds have passed WHILE THE PAGE IS VISIBLE.
+ *
+ * Hiding the page stops the count; showing it again starts the whole delay anew — what the page
+ * waits for (an animation frame, a style loaded in one) only resumes then. Where there is no
+ * `document`, the delay is a plain timer.
+ *
+ * @param ms - The delay, in visible milliseconds.
+ * @param onExpire - Called once, when the delay has run out.
+ * @returns A function that cancels the deadline: its timer and its `visibilitychange` listener.
+ * @example
+ * const cancel = visibleDeadline(15_000, () => giveUp());
+ * // …once what was waited for has come:
+ * cancel();
+ */
+export function visibleDeadline(ms: number, onExpire: () => void): () => void {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const doc = typeof document === "undefined" ? undefined : document;
+    const stop = () => {
+        if (timer !== undefined) clearTimeout(timer);
+        timer = undefined;
+    };
+    const arm = () => {
+        stop();
+        if (doc?.hidden === true) return;
+        timer = setTimeout(() => {
+            cancel();
+            onExpire();
+        }, ms);
+    };
+    const onVisibility = () => arm();
+    const cancel = () => {
+        stop();
+        doc?.removeEventListener?.("visibilitychange", onVisibility);
+    };
+    doc?.addEventListener?.("visibilitychange", onVisibility);
+    arm();
+    return cancel;
+}
 
 /** The members of a map this reads — a structural view, so no engine type is imported. */
 export interface StyleReadyMap {
@@ -85,7 +131,7 @@ export function isStyleEditable(map: StyleReadyMap): boolean {
 
 /**
  * Calls `onReady` once the style is editable ({@link isStyleEditable}), or once `deadlineMs` has
- * passed without it.
+ * passed without it — counted while the page is visible only ({@link visibleDeadline}).
  *
  * Listens on the three events above, re-tests the predicate on each emission, and detaches
  * from all three — and clears its timer — before calling back. The call back happens INSIDE the
@@ -106,10 +152,10 @@ export function onStyleEditable(
     onReady: (byDeadline: boolean) => void,
     deadlineMs: number = STYLE_READY_DEADLINE_MS
 ): () => void {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelDeadline: (() => void) | undefined;
     const detach = () => {
-        if (timer !== undefined) clearTimeout(timer);
-        timer = undefined;
+        cancelDeadline?.();
+        cancelDeadline = undefined;
         for (const evt of STYLE_READY_EVENTS) map.off?.(evt, onEvent);
     };
     const onEvent = () => {
@@ -118,16 +164,17 @@ export function onStyleEditable(
         onReady(false);
     };
     for (const evt of STYLE_READY_EVENTS) map.on(evt, onEvent);
-    timer = setTimeout(() => {
+    cancelDeadline = visibleDeadline(deadlineMs, () => {
         detach();
         onReady(true);
-    }, deadlineMs);
+    });
     return detach;
 }
 
 /**
  * Resolves once the map's style accepts sources and layers ({@link isStyleEditable}) — or, as a
- * net, after `deadlineMs`, with a warning.
+ * net, after `deadlineMs` of visible page, with a warning. In a hidden tab it waits for the tab to
+ * be shown: the engine cannot load a style there.
  *
  * Resolves at once when the style already does. It never rejects: past the deadline, the caller's
  * own `addSource` decides, and a refusal there surfaces as that caller's error.

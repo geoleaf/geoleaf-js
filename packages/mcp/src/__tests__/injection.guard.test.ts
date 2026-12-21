@@ -406,6 +406,53 @@ describe("a profile on disk that someone else wrote", () => {
     });
 });
 
+describe("a layer's data whose column names hide an instruction", () => {
+    it("add_layer, set_fields and set_style: the data's names come back cleaned, bounded, as data, never in the sentence", async () => {
+        await mkdir(join(root, "_prepared"), { recursive: true });
+        const trap = `${TRAP}\u202E${TAG_TRAP} ${"K".repeat(3000)}`;
+        const feature = {
+            type: "Feature",
+            properties: { name: "a", [trap]: 1 },
+            geometry: { type: "Point", coordinates: [-52.6, 5.1] },
+        };
+        await writeFile(
+            join(root, "_prepared", "a.geojson"),
+            JSON.stringify({ type: "FeatureCollection", features: [feature] }),
+            "utf8"
+        );
+        const added = await addLayerTo(root, {
+            profile: "demo",
+            layer: "a",
+            label: "A",
+            licence: "CC-BY-4.0",
+            attribution: "Test",
+            source: { kind: "prepared", file: "a.geojson" },
+        });
+        expect(added.ok, JSON.stringify(added)).toBe(true);
+        // add_layer hands the same names back, for set_fields: as data too.
+        if (added.ok) expectAsData((added.data as Record<string, unknown>)["dataFields"], 64);
+        const tool = ALL_TOOLS.find((t) => t.name === "set_fields");
+        if (tool === undefined) throw new Error("no set_fields");
+        const args = {
+            profile: "demo",
+            layer: "a",
+            title: "name",
+            fields: [{ name: "x", label: "X" }],
+        };
+        const out = await tool.run(tool.input.parse(args), contextOn(root));
+        expectRefusedAsData(out, "no-property", 64);
+        // set_style's labels name a property the same way, and refuse it the same way.
+        const style = ALL_TOOLS.find((t) => t.name === "set_style");
+        if (style === undefined) throw new Error("no set_style");
+        const labelled = { profile: "demo", layer: "a", label: { field: "x" } };
+        expectRefusedAsData(
+            await style.run(style.input.parse(labelled), contextOn(root)),
+            "no-property",
+            64
+        );
+    });
+});
+
 describe("the README of an export", () => {
     it("reads every text of the profile as text: no link, no hidden character, bounded", () => {
         const readme = exportReadme({

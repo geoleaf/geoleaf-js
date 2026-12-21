@@ -20,16 +20,15 @@ import {
     type JsonObject,
     type ProfileDraft,
     addModule,
-    layerAssets,
     layerConfigPath,
     moduleFilePath,
-    readSummary,
     setValue,
     sourceKindOf,
 } from "@geoleaf/profile-kit";
 
 import { FetchRefused, addressOf, checkPublicAddress } from "../net/guarded-fetch.js";
 import { RootError, rootRefusal } from "../profile-root.js";
+import { embeddedSummary, fieldNameSchema } from "../profile/attribute-fields.js";
 import { type CircuitAction, buttonLabels, circuitAttributes } from "../profile/circuit-fields.js";
 import { layerConfig, openProfile } from "../profile/open-profile.js";
 import { moduleConfig } from "../profile/run-time-layer.js";
@@ -41,7 +40,7 @@ import { identifierSchema, profileIdSchema } from "./validate-profile.js";
 /** The sources whose features the map keeps whole. */
 const READABLE_SOURCES = new Set(["file", "httpsFile", "dataUrl", "ogcApi"]);
 
-const property = z.string().min(1).max(128);
+const property = fieldNameSchema;
 
 const inputSchema = z.object({
     profile: profileIdSchema,
@@ -111,13 +110,6 @@ function layerRefusal(draft: ProfileDraft, args: CircuitsArgs): Outcome | null {
     return unknown === undefined
         ? null
         : refuse("no-property", `no feature has the property "${unknown}"`);
-}
-
-/** What is known of a layer's embedded data; `null` when it is linked, hence not read here. */
-function embeddedSummary(draft: ProfileDraft, layer: string) {
-    if (sourceKindOf(layerConfig(draft, layer)) !== "file") return null;
-    const read = layerAssets(draft, layer).map((asset) => readSummary(asset.summary));
-    return read.find((summary) => summary !== null) ?? null;
 }
 
 /** Why elevation tiles would be refused by the plugin, or `null`. Throws on a refused address. */

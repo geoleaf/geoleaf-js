@@ -1,0 +1,113 @@
+{
+    "schemaVersion": 2,
+    "lot": "mcp-cartes",
+    "scope": [
+        "packages/mcp/src/data/source-text.ts",
+        "packages/mcp/src/preview/follow-reload.ts",
+        "packages/mcp/src/profile/attribute-fields.ts",
+        "packages/mcp/src/profile/label-block.ts",
+        "packages/mcp/src/tools/set-basemap.ts",
+        "packages/mcp/src/tools/set-fields.ts",
+        "packages/mcp/src/tools/set-map.ts"
+    ],
+    "verdicts": {
+        "packages/mcp/src/data/source-text.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Texte d'une source de données : UTF-8, sinon Windows-1252 relu et réencodé en UTF-8",
+            "confidence": "haute",
+            "rationale": "Inspection, préparation, export et couverture des jointures lisent les mêmes octets : un seul décodage, sinon un outil refuse ce qu'un autre abîme."
+        },
+        "packages/mcp/src/preview/follow-reload.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Profil écrit tenu pour le prochain démarrage de l'aperçu, et consigne de le recharger",
+            "confidence": "haute",
+            "rationale": "Trois outils écrivent ce que la carte ne lit qu'au démarrage (vue, fiches, titre) : la consigne tient en un seul endroit."
+        },
+        "packages/mcp/src/profile/attribute-fields.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Champs de la fiche d'une entité : noms contrôlés, titre, faits, boutons et champs éditables gardés",
+            "confidence": "haute",
+            "rationale": "Partagé par `set_fields` et `set_circuits`, chacun gardant ce que l'autre a écrit ; un nom pointé, de prototype ou à caractère de contrôle est refusé ici."
+        },
+        "packages/mcp/src/profile/label-block.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Bloc label d'un style : étiquettes d'une propriété, halo par défaut, contraste WCAG",
+            "confidence": "haute",
+            "rationale": "Partagé par `set_fields` et `set_circuits`, chacun gardant ce que l'autre a écrit ; un nom pointé, de prototype ou à caractère de contrôle est refusé ici."
+        },
+        "packages/mcp/src/tools/set-basemap.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Outil set_basemap : fond de carte déclaré, crédit obligatoire, adresse publique sans clé",
+            "confidence": "haute",
+            "rationale": "Un outil par fichier, au nom de l'outil : sans champs déclarés, un clic n'affiche rien."
+        },
+        "packages/mcp/src/tools/set-fields.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Outil `set_fields` : ce qu'un clic sur une entité affiche",
+            "confidence": "haute",
+            "rationale": "Un outil par fichier, au nom de l'outil : sans champs déclarés, un clic n'affiche rien."
+        },
+        "packages/mcp/src/tools/set-map.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Outil set_map : titre de la carte et bouton d'export PDF et image",
+            "confidence": "haute",
+            "rationale": "Un outil par fichier, au nom de l'outil : sans champs déclarés, un clic n'affiche rien."
+        }
+    }
+}

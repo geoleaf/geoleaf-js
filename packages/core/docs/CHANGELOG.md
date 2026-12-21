@@ -15,6 +15,60 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.31.1] - 2026-12-21
+
+### Added
+
+- **An AI assistant can make a map that answers a click, names itself, labels its features and
+  chooses its basemap** (`@geoleaf/mcp` 0.3.0).
+    - `set_fields` writes what a click on a feature shows: its title, also its name in the list of
+      features, and the facts, each with a label, a unit, a widget and where it shows. Names are
+      checked against the data; the buttons `set_circuits` wrote are kept.
+    - `set_style` takes `label`: a property written on the map, with a halo by default, and a
+      warning when text and halo are under 4.5:1.
+    - `set_map` names the map, title printed on the PDF, and takes away or adds the export button.
+      Every new map gets that button, which downloads it as a PDF or a JPG image.
+    - `set_basemap` declares a tile template, a MapLibre style, a PMTiles archive, a WMS or a WMTS
+      service, with its credit. The address must be public `https:`, without a key. The first
+      basemap declared replaces the map's own.
+    - `add_layer`, `validate_profile` and `diagnose_boot` name a layer whose features show nothing
+      on a click (`no-fields`) or have no name (`no-title`).
+    - The cartographic rules and an export's README gain an accessibility section. Neither claims
+      the map conforms.
+    - Fewer turns per map: each turn sends the whole conversation to the model again. The
+      server's instructions say to group the calls that do not depend on each other, not to call
+      `validate_profile` after a writing tool (it already validates the whole profile), and to call
+      `show_profile` once after a group of changes; an answer that needs the preview reloaded says
+      so too.
+
+### Fixed
+
+- **A map opened in a background tab no longer boots without its basemap and its layers**
+  (core 3.31.1). The engine loads a style given as a document in an animation frame, and a hidden
+  tab gets none: the style could not load until the tab was shown. The 10-second wait on the
+  style ran out anyway, and the layers added past it were refused ("Style is not done loading"),
+  with nothing to retry them. The wait on the style, and the deadline on a basemap switch, now
+  count only while the page is visible, and start over in full once it is shown. A map opened
+  hidden loads its style and its layers when it is looked at; `ready` may settle before that, or
+  wait for it, depending on the profile.
+- **The MCP server's diagnosis no longer misses a missing basemap or a hidden tab**
+  (`@geoleaf/mcp` 0.3.0). On the preview map, `diagnose_boot` now reports the errors the core
+  logged without raising (a layer the engine refused), whether the preview's tab is hidden, and
+  the basemap the map holds, with two findings: `tab-hidden` (ask the user to show the tab; no
+  capture is asked of a tab that draws nothing) and `no-basemap` (a declared basemap whose style
+  draws nothing). `show_profile` no longer leaves a boot that waits for a hidden tab to read as a
+  failure.
+- **The MCP server reads a data source written in Windows-1252** (`@geoleaf/mcp` 0.3.0). GeoJSON
+  is UTF-8, but some open data portals serve files in Windows-1252 without saying so.
+  `inspect_source` and `export_profile` refused them as "not a feature collection", while
+  `prepare_data` read them with every accent turned into a replacement character. A source whose
+  bytes are not UTF-8 is now read as Windows-1252 by all of them; the answer says so
+  (`encoding: "windows-1252"`), and the copy an export embeds, or the file `prepare_data` writes,
+  is UTF-8, so the map shows the accents right. A layer left linked still reads the source's own
+  bytes: the answer asks to embed it.
+
+---
+
 ## `@geoleaf-plugins/elevation-profile` 1.0.1 - 2026-12-20
 
 ### Changed

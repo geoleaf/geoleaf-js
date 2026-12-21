@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import { MAX_FILE_BYTES } from "@geoleaf/profile-kit";
 
+import { readSourceText, type SourceEncoding } from "../data/source-text.js";
 import { FetchRefused, addressOf } from "../net/guarded-fetch.js";
 import { MAX_PATH, boundedJson, boundedText, sniffFormat } from "../net/sniff.js";
 import { PREPARED_DIR, RootError, preparedName, rootRefusal, writeUnder } from "../profile-root.js";
@@ -58,6 +59,10 @@ const MAX_UNZIPPED_BYTES = MAX_FILE_BYTES;
 /** Entry names listed when an archive holds several candidates. */
 const MAX_ENTRIES_LISTED = 20;
 
+/** What the model is told of a dataset read as Windows-1252: the file written is UTF-8. */
+const PREPARED_LEGACY_NOTE =
+    "the source is not UTF-8: read as Windows-1252 and written in UTF-8, check in sample that accented names read right";
+
 const inputSchema = z.object({
     url: z
         .string()
@@ -94,10 +99,13 @@ function gunzipped(bytes: Uint8Array): Uint8Array {
 }
 
 /** The text of a dataset: a gzip opened, a zip opened, the entry named or the only one readable. */
-function textOf(bytes: Uint8Array, entry: string | undefined): { text: string; name: string } {
+function textOf(
+    bytes: Uint8Array,
+    entry: string | undefined
+): { text: string; name: string; encoding: SourceEncoding } {
     const format = sniffFormat(bytes);
-    if (format === "gzip") return { text: new TextDecoder().decode(gunzipped(bytes)), name: "" };
-    if (format !== "zip") return { text: new TextDecoder().decode(bytes), name: "" };
+    if (format === "gzip") return { ...readSourceText(gunzipped(bytes)), name: "" };
+    if (format !== "zip") return { ...readSourceText(bytes), name: "" };
     let total = 0;
     const files = unzipSync(bytes, {
         filter: (file) => {
@@ -128,7 +136,7 @@ function textOf(bytes: Uint8Array, entry: string | undefined): { text: string; n
         );
     }
     const name = names[0] ?? "";
-    return { text: new TextDecoder().decode(files[name]), name };
+    return { ...readSourceText(files[name] ?? new Uint8Array()), name };
 }
 
 async function readTable(
@@ -136,7 +144,7 @@ async function readTable(
     fetch: Fetcher,
     entry?: string,
     delimiter?: string
-): Promise<Table> {
+): Promise<{ table: Table; encoding: SourceEncoding }> {
     const reply = await fetch({ url, maxBytes: MAX_DOWNLOAD_BYTES });
     if (reply.status !== 200)
         throw new PrepareError("http-status", `the address answered ${reply.status}`);
@@ -146,10 +154,10 @@ async function readTable(
             `the file is over ${MAX_DOWNLOAD_BYTES / 1024 / 1024} MB: link it as a layer with add_layer, or find a smaller extract (a region, a year)`
         );
     }
-    const { text, name } = textOf(reply.body, entry);
+    const { text, name, encoding } = textOf(reply.body, entry);
     const trimmed = text.trimStart();
     const json = trimmed.startsWith("{") || trimmed.startsWith("[") || /\.(geo)?json$/i.test(name);
-    return json ? readGeoJson(text) : readCsv(text, delimiter);
+    return { table: json ? readGeoJson(text) : readCsv(text, delimiter), encoding };
 }
 
 async function applyStep(
@@ -174,7 +182,7 @@ async function applyStep(
             return pairPoints(table, step.column);
         case "join": {
             const other = await readTable(step.url, fetch, undefined, step.delimiter);
-            return join(table, other, step.on, step.columns);
+            return join(table, other.table, step.on, step.columns);
         }
     }
 }
@@ -194,7 +202,8 @@ export async function prepareData(
 ): Promise<Outcome> {
     try {
         const output = preparedName(args.output);
-        let table = await readTable(args.url, fetch, args.entry, args.delimiter);
+        const read = await readTable(args.url, fetch, args.entry, args.delimiter);
+        let table = read.table;
         const reports: Array<Record<string, string | number>> = [];
         for (const step of args.steps) {
             const done = await applyStep(table, step, fetch);
@@ -209,6 +218,9 @@ export async function prepareData(
             columns: boundedJson(table.columns),
             sample: boundedJson(table.rows.slice(0, 3).map((r) => Object.fromEntries(r.cells))),
             steps: reports,
+            ...(read.encoding === "utf-8"
+                ? {}
+                : { encoding: read.encoding, encodingNote: PREPARED_LEGACY_NOTE }),
         });
     } catch (err) {
         if (err instanceof RootError) return rootRefusal(err);

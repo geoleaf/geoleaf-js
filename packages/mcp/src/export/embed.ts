@@ -24,6 +24,7 @@ import {
     sourceKindOf,
 } from "@geoleaf/profile-kit";
 
+import { readSourceText } from "../data/source-text.js";
 import { assetOf, layerConfig } from "../profile/open-profile.js";
 import { FetchRefused, type FetchReply, addressOf } from "../net/guarded-fetch.js";
 import type { Fetcher } from "../tool.js";
@@ -32,6 +33,10 @@ import { allowsEmbedding } from "./licences.js";
 /** A layer file larger than this stays linked. */
 const EMBED_BYTES = 5 * 1024 * 1024;
 
+/** Why an embedded copy may differ from its source's bytes. */
+const EMBEDDED_LEGACY_NOTE =
+    "its source is not UTF-8: read as Windows-1252 and copied in UTF-8, check that accented names read right";
+
 /** The outcome of trying to embed one layer. */
 type EmbedOutcome =
     | {
@@ -39,6 +44,8 @@ type EmbedOutcome =
           readonly draft: ProfileDraft;
           readonly asset: DataAsset;
           readonly bytes: Uint8Array;
+          /** Set when the source was not UTF-8: the copy is its text re-encoded in UTF-8. */
+          readonly note?: string;
       }
     | { readonly kind: "linked"; readonly note: string };
 
@@ -103,10 +110,18 @@ export async function tryEmbed(
     if (reply.truncated) return { kind: "linked", note: "larger than 5 MB" };
     if (reply.status !== 200)
         return { kind: "linked", note: `its source answered ${reply.status}` };
-    if (readCollection(reply.body) === null)
+    // The map reads its data as UTF-8: a source written otherwise is copied re-encoded.
+    const read = readSourceText(reply.body);
+    if (readCollection(read.bytes) === null)
         return { kind: "linked", note: "not a feature collection" };
     const file = `${layer}.geojson`;
-    const asset = assetOf(`${layerDataDir(layer)}/${file}`, reply.body);
+    const asset = assetOf(`${layerDataDir(layer)}/${file}`, read.bytes);
     const next = declareSource(layer, { kind: "file", file }, asset).apply(draft);
-    return { kind: "embedded", draft: next, asset, bytes: reply.body };
+    return {
+        kind: "embedded",
+        draft: next,
+        asset,
+        bytes: read.bytes,
+        ...(read.encoding === "utf-8" ? {} : { note: EMBEDDED_LEGACY_NOTE }),
+    };
 }

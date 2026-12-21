@@ -71,6 +71,53 @@ describe("inspect_source", () => {
         });
     });
 
+    it("reads a GeoJSON written in Windows-1252, and says so", async () => {
+        const geojson = Buffer.from(
+            JSON.stringify({
+                type: "FeatureCollection",
+                features: [
+                    {
+                        type: "Feature",
+                        geometry: { type: "Point", coordinates: [-3.4, 48.7] },
+                        properties: { nom: "Pont Roux \u00e0 Keranvot (n\u00b029)" },
+                    },
+                ],
+            }),
+            "latin1"
+        );
+        const out = await inspectSource(
+            URL_,
+            fakeFetcher({
+                [URL_]: {
+                    body: Uint8Array.from(geojson),
+                    headers: { "content-length": String(geojson.length) },
+                },
+            })
+        );
+        expect(out).toMatchObject({
+            ok: true,
+            data: {
+                format: "geojson",
+                content: {
+                    count: 1,
+                    fields: [{ name: "nom", values: ["Pont Roux à Keranvot (n°29)"] }],
+                    encoding: "windows-1252",
+                    encodingNote: expect.stringMatching(/^the source is not UTF-8.*UTF-8 copy$/),
+                },
+            },
+        });
+    });
+
+    it("reads the header of a CSV written in Windows-1252, and says so", async () => {
+        const csv = Buffer.from("nom;d\u00e9partement\nA;C\u00f4tes-d'Armor\n", "latin1");
+        const out = await inspectSource(
+            URL_,
+            fakeFetcher({ [URL_]: { body: Uint8Array.from(csv) } })
+        );
+        expect(JSON.stringify(out)).toContain("département");
+        expect(out).toMatchObject({ ok: true, data: { content: { encoding: "windows-1252" } } });
+    });
+
     it("counts the fields the answer leaves out, never cutting the list in silence", async () => {
         const properties = Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`f${i}`, i]));
         const geojson = JSON.stringify({

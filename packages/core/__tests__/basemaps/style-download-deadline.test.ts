@@ -145,3 +145,41 @@ describe("échéance du téléchargement d'un style", () => {
         expect(Log.warn).not.toHaveBeenCalled();
     });
 });
+
+/** Makes the page hidden or visible, and tells it as a browser does. */
+function setHidden(hidden: boolean): void {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+}
+
+describe("échéance en onglet masqué", () => {
+    afterEach(() => setHidden(false));
+
+    it("🔴 une bascule faite onglet masqué n'est pas abandonnée : son délai court une fois l'onglet affiché", () => {
+        setHidden(true);
+        setBaseLayer("remote");
+        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS * 4);
+        expect(getActiveKey(), "abandonnée dans un onglet masqué").toBe("remote");
+        expect(engine.pendingUrl()).toBe(REMOTE_URL);
+
+        setHidden(false);
+        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS - 1);
+        expect(getActiveKey()).toBe("remote");
+        vi.advanceTimersByTime(1);
+        expect(getActiveKey()).toBe("local");
+        expect(Log.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it("un style arrivé au retour de l'onglet n'est pas défait", () => {
+        setHidden(true);
+        setBaseLayer("remote");
+        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS * 2);
+        setHidden(false);
+        engine.deliver(style("remote"));
+        vi.advanceTimersByTime(STYLE_CHANGE_DEADLINE_MS * 2);
+
+        expect(getActiveKey()).toBe("remote");
+        expect(changes).toEqual(["local", "remote"]);
+        expect(Log.warn).not.toHaveBeenCalled();
+    });
+});

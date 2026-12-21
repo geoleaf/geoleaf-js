@@ -143,7 +143,7 @@ describe("set_circuits", () => {
         const [folder] = await readdir(join(root, "_export"));
         const readme = await readFile(join(root, "_export", folder ?? "", "README.md"), "utf8");
         // The guidance last: it refuses to load before the plugin whose route it follows.
-        expect(readme).toContain("- elevation-profile\n- routing\n- navigation\n");
+        expect(readme).toContain("- elevation-profile\n- print\n- routing\n- navigation\n");
     });
 
     it("called again, replaces the buttons and keeps the fields already there", async () => {
@@ -208,9 +208,10 @@ describe("set_circuits", () => {
     ])("refuses %s, and leaves the profile as it was", async (code, args) => {
         await addTrails();
         const before = await json(CONFIG);
+        const modules = await readdir(join(root, "kourou/config/plugins"));
         expect(await run(args)).toMatchObject({ ok: false, code });
         expect(await json(CONFIG)).toEqual(before);
-        expect(await readdir(join(root, "kourou/config"))).not.toContain("plugins");
+        expect(await readdir(join(root, "kourou/config/plugins"))).toEqual(modules);
     });
 
     it("refuses points", async () => {

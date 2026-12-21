@@ -20,6 +20,7 @@
 import { z } from "zod";
 
 import {
+    type ProfileDraft,
     type SourceDecl,
     addLayer,
     checkNewLayerId,
@@ -36,11 +37,12 @@ import {
     addressOf as refusedAddress,
 } from "../net/guarded-fetch.js";
 import { PREPARED_DIR, RootError, preparedName, readUnder, rootRefusal } from "../profile-root.js";
+import { dataFieldNames, knownFields } from "../profile/attribute-fields.js";
 import { assetOf, openOrCreate } from "../profile/open-profile.js";
 import { saveProfile } from "../profile/save-profile.js";
 import { withVisibility } from "../profile/visibility.js";
 import { identifierSchema, profileIdSchema } from "./validate-profile.js";
-import { defineTool, ok, refuse, type Fetcher, type Outcome } from "../tool.js";
+import { defineTool, ok, refuse, type Fetcher, type Outcome, type ToolJson } from "../tool.js";
 import { heavyNote } from "./boot-checks.js";
 import { totalSize } from "./inspect-source.js";
 import { serialized } from "../profile/write-queue.js";
@@ -210,6 +212,7 @@ export async function addLayerTo(
             written: saved.written,
             warnings: saved.warnings,
             ...(heavy !== null ? { source: heavy } : {}),
+            ...(decl.kind === "raster" ? {} : cardReminder(draft, args.layer)),
         });
     } catch (err) {
         if (err instanceof FetchRefused) return refuse(err.code, err.message, refusedAddress(err));
@@ -218,12 +221,31 @@ export async function addLayerTo(
     }
 }
 
+/**
+ * The reminder that a click on the new layer's features shows nothing yet, with the names its
+ * data holds — third-party text, cut and cleaned, under a data key.
+ */
+function cardReminder(draft: ProfileDraft, layer: string): { readonly [key: string]: ToolJson } {
+    const known = knownFields(draft, layer);
+    return {
+        fields:
+            known === null
+                ? "a click on its features shows nothing yet: call set_fields with a title and the facts to show — inspect_source lists the properties of linked data"
+                : "a click on its features shows nothing yet: call set_fields with a title and the facts to show, chosen from dataFields",
+        ...(known === null
+            ? {}
+            : {
+                  dataFields: dataFieldNames(known),
+              }),
+    };
+}
+
 /** The `add_layer` tool: a layer, linked or embedded, with its licence and attribution. */
 export const addLayerTool = defineTool({
     name: "add_layer",
     title: "Add a layer",
     description:
-        "Adds a layer to a profile of the server's folder (the profile is created at its first layer). The source is a public https address (GeoJSON, a GeoJSON service, FlatGeobuf, vector tiles or PMTiles with the inner layer name from inspect_source, raster tiles) or a .geojson file prepare_data wrote. Licence and attribution are required. A layer of that name already there is refused: remove_layer first. A linked GeoJSON too heavy for a browser is named in the answer. The profile is validated before anything is written: a refusal lists the errors.",
+        "Adds a layer to a profile of the server's folder (the profile is created at its first layer). The source is a public https address (GeoJSON, a GeoJSON service, FlatGeobuf, vector tiles or PMTiles with the inner layer name from inspect_source, raster tiles) or a .geojson file prepare_data wrote. Licence and attribution are required. The answer lists the properties of embedded data (dataFields), for set_fields: without it a click on the layer shows nothing. A layer of that name already there is refused: remove_layer first. A linked GeoJSON too heavy for a browser is named in the answer. The profile is validated before anything is written: a refusal lists the errors.",
     input: inputSchema,
     readOnly: false,
     openWorld: true,

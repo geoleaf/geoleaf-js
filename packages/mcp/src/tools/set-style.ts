@@ -32,16 +32,32 @@ import {
     type JsonObject,
     type ProfileDraft,
     isJsonObject,
+    materialize,
     readSummary,
 } from "@geoleaf/profile-kit";
 
 import { RootError, rootRefusal } from "../profile-root.js";
+import { unknownNames } from "../profile/attribute-fields.js";
+import {
+    type LabelArg,
+    labelCommands,
+    labelSchema,
+    labelWarnings,
+} from "../profile/label-block.js";
 import { openProfile } from "../profile/open-profile.js";
 import { saveProfile } from "../profile/save-profile.js";
 import { withVisibility } from "../profile/visibility.js";
 import { followStyle } from "../preview/follow-style.js";
 import { identifierSchema, profileIdSchema } from "./validate-profile.js";
-import { defineTool, jsonObjectOf, ok, refuse, type Outcome, type ToolContext } from "../tool.js";
+import {
+    defineTool,
+    jsonObjectOf,
+    ok,
+    refuse,
+    type Outcome,
+    type ToolContext,
+    type ToolJson,
+} from "../tool.js";
 import { serialized } from "../profile/write-queue.js";
 
 /**
@@ -116,7 +132,8 @@ const modeSchema = z.discriminatedUnion("mode", [
 const inputSchema = z.object({
     profile: profileIdSchema,
     layer: identifierSchema,
-    style: modeSchema,
+    style: modeSchema.optional().describe("The mode; the style is left as it is when absent."),
+    label: labelSchema.optional(),
     legend: z.string().min(1).max(120).optional().describe("The legend title, unit included."),
     visible: z
         .boolean()
@@ -125,6 +142,7 @@ const inputSchema = z.object({
 });
 
 type StyleArg = z.infer<typeof modeSchema>;
+type StyleArgs = z.infer<typeof inputSchema>;
 
 /** A field of the layer's embedded data, as the summary tells it; `null` when it says nothing. */
 function summaryOf(draft: ProfileDraft, layer: string, name: string) {
@@ -139,8 +157,9 @@ function summaryOf(draft: ProfileDraft, layer: string, name: string) {
  * The values of the data the client gave no colour to: the map draws them in the layer's default
  * one, which nobody asked for, and the legend does not name.
  */
-function uncoloured(draft: ProfileDraft, layer: string, style: StyleArg): JsonObject {
-    if (style.mode !== "categorized" || style.values === undefined) return {};
+function uncoloured(draft: ProfileDraft, layer: string, style?: StyleArg): JsonObject {
+    if (style === undefined || style.mode !== "categorized" || style.values === undefined)
+        return {};
     const given = new Set<unknown>(style.values);
     const left = (summaryOf(draft, layer, style.field)?.values ?? []).filter((v) => !given.has(v));
     return left.length > 0 ? { uncoloured: left } : {};
@@ -202,6 +221,37 @@ function commandsFor(
     }
 }
 
+/** The commands of the arguments, or the refusal that stops them; nothing is written then. */
+function styleCommands(draft: ProfileDraft, path: string, args: StyleArgs): Command[] | Outcome {
+    const commands =
+        args.style === undefined ? [] : commandsFor(draft, args.layer, path, args.style);
+    if (typeof commands === "string")
+        return refuse(commands.includes("colour") ? "colors-short" : "no-values", commands);
+    if (args.label !== undefined && args.label !== false) {
+        const unknown = unknownNames(draft, args.layer, [args.label.field]);
+        if (unknown !== null) return unknown;
+    }
+    if (args.label !== undefined) {
+        const file = draft.files.get(path);
+        const current = file === undefined ? undefined : materialize(file, () => undefined);
+        commands.push(...labelCommands(path, current?.["label"], args.label));
+    }
+    if (args.legend !== undefined) commands.push(setValue(path, "/legend", { label: args.legend }));
+    return commands;
+}
+
+/** What may make the labels hard to read, under a key of its own; nothing when none. */
+function readability(label: LabelArg | undefined): { readonly [key: string]: ToolJson } {
+    const found = label === undefined ? [] : labelWarnings(label);
+    return found.length > 0 ? { readability: found } : {};
+}
+
+/** Whether the page can be restyled in place: a flat style, and labels left as they were. */
+function inPlace(style: StyleArg | undefined, label: LabelArg | undefined): boolean {
+    if (label !== undefined) return false;
+    return style === undefined || style.mode === "simple" || style.mode === "categorized";
+}
+
 /**
  * Writes the default style of a layer.
  *
@@ -214,11 +264,14 @@ function commandsFor(
  *   shows the profile, what the page did; a refusal
  *   naming its cause, and then nothing is written.
  */
-export async function setStyle(
-    ctx: ToolContext,
-    args: z.infer<typeof inputSchema>
-): Promise<Outcome> {
+export async function setStyle(ctx: ToolContext, args: StyleArgs): Promise<Outcome> {
     const root = ctx.root;
+    if (
+        Object.values({ ...args, profile: undefined, layer: undefined }).every(
+            (v) => v === undefined
+        )
+    )
+        return refuse("nothing-asked", "give a style, a label, a legend or visible");
     try {
         const opened = await openProfile(root, args.profile);
         const path = layerStylePath(args.layer, DEFAULT_STYLE_ID);
@@ -228,11 +281,8 @@ export async function setStyle(
                 `the layer "${args.layer}" has no default style; add_layer first`
             );
         }
-        const commands = commandsFor(opened.draft, args.layer, path, args.style);
-        if (typeof commands === "string")
-            return refuse(commands.includes("colour") ? "colors-short" : "no-values", commands);
-        if (args.legend !== undefined)
-            commands.push(setValue(path, "/legend", { label: args.legend }));
+        const commands = styleCommands(opened.draft, path, args);
+        if (!Array.isArray(commands)) return commands;
         let draft = commands.reduce((d, c) => c.apply(d), opened.draft);
         if (args.visible !== undefined) {
             const shown = withVisibility(draft, args.layer, args.visible);
@@ -249,13 +299,15 @@ export async function setStyle(
                 saved.validation
             );
         }
-        const flat = args.style.mode === "simple" || args.style.mode === "categorized";
+        const flat = inPlace(args.style, args.label);
         const preview = await followStyle(ctx.preview, saved.compiled, args.layer, flat);
         return ok({
             profile: args.profile,
             layer: args.layer,
-            mode: args.style.mode,
+            ...(args.style !== undefined ? { mode: args.style.mode } : {}),
+            ...(args.label !== undefined ? { label: args.label !== false } : {}),
             warnings: saved.warnings,
+            ...readability(args.label),
             ...uncoloured(opened.draft, args.layer, args.style),
             ...(preview !== undefined ? { preview } : {}),
         });
@@ -270,7 +322,7 @@ export const setStyleTool = defineTool({
     name: "set_style",
     title: "Style a layer",
     description:
-        "Writes the default style of a layer: simple (one fill and stroke), categorized (a colour per value of a field, yours or a palette; uncoloured in the answer lists the values you left out), graduated (classes of a numeric field, for a rate), or proportional (circles sized by a count, one per feature, a polygon's inside it). Read the cartographic rules resource to choose. visible sets whether the layer shows when the map opens. Validated before anything is written.",
+        "Writes the default style of a layer: simple (one fill and stroke), categorized (a colour per value of a field, yours or a palette; uncoloured in the answer lists the values you left out), graduated (classes of a numeric field, for a rate), or proportional (circles sized by a count, one per feature, a polygon's inside it). Read the cartographic rules resource to choose. label writes text on the map from one property (a bare name), with a halo by default; label-contrast or label-no-halo under readability says when it may not be read. visible sets whether the layer shows when the map opens. Validated before anything is written.",
     input: inputSchema,
     readOnly: false,
     openWorld: false,

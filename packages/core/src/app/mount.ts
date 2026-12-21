@@ -130,6 +130,11 @@ export interface GeoLeafMount {
      * excepted), is aborted, or when the application is unmounted before it was ready. A boot
      * held on the attention screen (« Continue ») stays pending until the user continues.
      *
+     * Settled does not mean drawn. Mounted in a hidden browser tab, the map loads its style, and
+     * the layers that wait for it, only once the tab is shown — the engine loads a style in an
+     * animation frame, which a hidden tab does not get. Depending on the profile, `ready` settles
+     * before that or waits for it.
+     *
      * A rejection nobody awaits is not reported as unhandled.
      */
     readonly ready: Promise<void>;

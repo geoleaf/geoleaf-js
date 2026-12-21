@@ -19,6 +19,9 @@ import { prepareDataTool } from "./prepare-data.js";
 import { recommendSourcesTool } from "./recommend-sources.js";
 import { removeLayerTool } from "./remove-layer.js";
 import { setCircuitsTool } from "./set-circuits.js";
+import { setFieldsTool } from "./set-fields.js";
+import { setBasemapTool } from "./set-basemap.js";
+import { setMapTool } from "./set-map.js";
 import { setItineraryTool } from "./set-itinerary.js";
 import { setStyleTool } from "./set-style.js";
 import { setViewTool } from "./set-view.js";
@@ -35,7 +38,10 @@ export const ALL_TOOLS: readonly ToolDef[] = [
     addJoinTool,
     removeLayerTool,
     setStyleTool,
+    setFieldsTool,
     setViewTool,
+    setMapTool,
+    setBasemapTool,
     setItineraryTool,
     setCircuitsTool,
     validateProfileTool,

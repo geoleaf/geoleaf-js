@@ -98,8 +98,24 @@ const CASES: ReadonlyArray<[string, Record<string, unknown>, string[][]]> = [
         [["profile"], ["layer"]],
     ],
     ["set_view", { profile: "kourou" }, [["profile"]]],
+    ["set_map", { profile: "kourou", title: "Kourou" }, [["profile"]]],
+    [
+        "set_basemap",
+        {
+            profile: "kourou",
+            source: { kind: "xyz", url: "https://tiles.example.org/{z}/{x}/{y}.png" },
+            label: "Plan",
+            attribution: "© Example",
+        },
+        [["profile"]],
+    ],
     ["set_itinerary", { profile: "kourou" }, [["profile"]]],
     ["set_circuits", { profile: "kourou", layer: "a", title: "name" }, [["profile"], ["layer"]]],
+    [
+        "set_fields",
+        { profile: "kourou", layer: "a", title: "name" },
+        [["profile"], ["layer"], ["title"]],
+    ],
     ["remove_layer", { profile: "kourou", layer: "a" }, [["profile"], ["layer"]]],
     ["export_profile", { profile: "kourou" }, [["profile"]]],
     [
@@ -108,6 +124,13 @@ const CASES: ReadonlyArray<[string, Record<string, unknown>, string[][]]> = [
         [["output"]],
     ],
 ];
+
+describe("the tools this guard runs", () => {
+    it("🔴 are every tool that writes: one added and left out would pass unseen", () => {
+        const writing = ALL_TOOLS.filter((t) => !t.readOnly).map((t) => t.name);
+        expect(CASES.map(([name]) => name).sort()).toEqual(writing.sort());
+    });
+});
 
 describe("a path in a tool's argument", () => {
     it.each(CASES)(

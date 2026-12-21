@@ -120,10 +120,17 @@ La Réunion". A client usually goes through:
 
 1. `recommend_sources` — where the data lives, with its licence and attribution;
 2. `inspect_source`, then `prepare_data` when the data needs columns kept, a ratio or a join;
-3. `add_layer`, `set_style` and `set_view` — the profile, written under your root — and, for
-   hikes or tours, `set_itinerary` then `set_circuits`;
+3. `add_layer`, `set_fields`, `set_style` and `set_view` — the profile, written under your
+   root — then `set_map` for its title and `set_basemap` for its basemap; for hikes or tours,
+   `set_itinerary` then `set_circuits`;
 4. `show_profile` — a link to the preview map, then `diagnose_boot` to read back what it draws;
 5. `export_profile` — the folder to upload, with a README that credits every layer.
+
+Each turn sends the whole conversation to the model again, so the server tells the client how to
+need fewer: calls that do not depend on each other go in one turn (the writes to one profile are
+applied one after the other), `validate_profile` is not repeated after a writing tool, which
+already validates the whole profile, and `show_profile` comes once after a group of changes. A map
+made in a few turns costs less time and less energy.
 
 Connect the data servers the sources guide lists alongside, so the client can search as well as
 write.
@@ -138,23 +145,26 @@ write.
 
 ## Tools
 
-| Tool                | What it does                                                                                                                                                                                                                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `recommend_sources` | Where to find data, before searching: sources by theme and extent, recommended (tried by us, dated) first, then official, then listed — a direct endpoint with the licence and attribution `add_layer` needs, an MCP server with its address.                                                                             |
-| `describe_params`   | Lists the files and modules of a profile, then the parameters of one of them: type, default, whether the application reads it.                                                                                                                                                                                            |
-| `inspect_source`    | Reads the first bytes of a public `https:` address: format, size, CORS, the internal layer names of a PMTiles archive, the columns of a CSV, a GeoJSON summary.                                                                                                                                                           |
-| `prepare_data`      | Downloads a public CSV, GeoJSON or zip and transforms it by typed steps — keep or rename columns, derive a ratio or a sum, aggregate by a key, place points from two columns, a `[lon, lat]` column or a WKT POINT column, join a table — into `_prepared/`.                                                              |
-| `add_layer`         | Adds a layer to a profile, creating the profile at its first layer: linked to an address, or embedded from `_prepared/`. A licence and an attribution are required; `visible: false` keeps it off when the map opens.                                                                                                     |
-| `add_join`          | Joins a table to a layer by a code, and reports how many features found their row. The table's licence and attribution are required and joined to the layer's credit.                                                                                                                                                     |
-| `remove_layer`      | Removes a layer: its files and its entries in the layer list and the themes — to add it again under the same name. The files of `_prepared/` are left in place.                                                                                                                                                           |
-| `set_style`         | Styles a layer: one symbol, categories read from the data (in colours given or a palette), graduated classes, or proportional symbols, with its legend label; `visible` sets whether it shows when the map opens. An open preview of the profile is repainted at once.                                                    |
-| `set_view`          | Sets the area the map opens on: the bounds given, or the extent of the embedded data. A new profile opens on the whole world; `show_profile` reminds you until a view is set.                                                                                                                                             |
-| `set_itinerary`     | Lets the user of the map compute a route, by car, on foot, by bike or hiking: writes the routing module, its engine and modes, and the empty layer the route is drawn in. Creates the profile if there is none; called again, keeps the settings not given.                                                               |
-| `set_circuits`      | Makes the lines of a layer circuits: their card shows the details given (the first four in the popup, all of them in the side panel) and buttons to go to the start, to open the elevation profile and to be guided along the line. Needs the lines as GeoJSON, and `set_itinerary` first for the first and last buttons. |
-| `validate_profile`  | Validates one profile of the root against the schemas of this GeoLeaf version: errors and warnings, each with its file and JSON pointer; a layer without licence and attribution is a warning.                                                                                                                            |
-| `export_profile`    | Writes a profile ready to upload into `_export/<profile>/`: small linked data copied in when its licence allows, a README with every layer's credit, and an offline option.                                                                                                                                               |
-| `show_profile`      | Shows a profile on the preview map: an open preview reloads on it and reports its boot; otherwise the answer holds the address for you to open. An invalid profile never reaches the map.                                                                                                                                 |
-| `diagnose_boot`     | What would stop a profile from booting: schema, plugins it needs, each source's status and CORS, and, given an instance page, its content policy and the type of its modules. With the preview open: features per layer, joins, errors, and a capture of the map.                                                         |
+| Tool                | What it does                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recommend_sources` | Where to find data, before searching: sources by theme and extent, recommended (tried by us, dated) first, then official, then listed — a direct endpoint with the licence and attribution `add_layer` needs, an MCP server with its address.                                                                                                                                 |
+| `describe_params`   | Lists the files and modules of a profile, then the parameters of one of them: type, default, whether the application reads it.                                                                                                                                                                                                                                                |
+| `inspect_source`    | Reads the first bytes of a public `https:` address: format, size, CORS, the internal layer names of a PMTiles archive, the columns of a CSV, a GeoJSON summary.                                                                                                                                                                                                               |
+| `prepare_data`      | Downloads a public CSV, GeoJSON or zip and transforms it by typed steps — keep or rename columns, derive a ratio or a sum, aggregate by a key, place points from two columns, a `[lon, lat]` column or a WKT POINT column, join a table — into `_prepared/`.                                                                                                                  |
+| `add_layer`         | Adds a layer to a profile, creating the profile at its first layer, with its export button: linked to an address, or embedded from `_prepared/`. A licence and an attribution are required; `visible: false` keeps it off when the map opens. The answer lists the properties of embedded data, for `set_fields`.                                                             |
+| `set_fields`        | What a click on a feature shows: its title (also its name in the list of features) and the facts, each with a label, a unit, a widget and where it shows (tooltip, popup, side panel). The names are checked against the data; buttons `set_circuits` wrote are kept.                                                                                                         |
+| `add_join`          | Joins a table to a layer by a code, and reports how many features found their row. The table's licence and attribution are required and joined to the layer's credit.                                                                                                                                                                                                         |
+| `remove_layer`      | Removes a layer: its files and its entries in the layer list and the themes — to add it again under the same name. The files of `_prepared/` are left in place.                                                                                                                                                                                                               |
+| `set_style`         | Styles a layer: one symbol, categories read from the data (in colours given or a palette), graduated classes, or proportional symbols, with its legend label; `visible` sets whether it shows when the map opens; `label` writes a property on the map, with a halo, and warns under 4.5:1. An open preview is repainted at once, or reloaded for labels and computed styles. |
+| `set_map`           | Names the map (its title, also printed on the PDF) and takes away or adds the button that downloads it as a PDF or a JPG image.                                                                                                                                                                                                                                               |
+| `set_basemap`       | Declares a basemap — tile template, MapLibre style, PMTiles archive, WMS or WMTS — with its label and its credit; the first one declared replaces the map's own. The address must be public `https:` without a key.                                                                                                                                                           |
+| `set_view`          | Sets the area the map opens on: the bounds given, or the extent of the embedded data. A new profile opens on the whole world; `show_profile` reminds you until a view is set.                                                                                                                                                                                                 |
+| `set_itinerary`     | Lets the user of the map compute a route, by car, on foot, by bike or hiking: writes the routing module, its engine and modes, and the empty layer the route is drawn in. Creates the profile if there is none; called again, keeps the settings not given.                                                                                                                   |
+| `set_circuits`      | Makes the lines of a layer circuits: their card shows the details given (the first four in the popup, all of them in the side panel) and buttons to go to the start, to open the elevation profile and to be guided along the line. Needs the lines as GeoJSON, and `set_itinerary` first for the first and last buttons.                                                     |
+| `validate_profile`  | Validates one profile of the root against the schemas of this GeoLeaf version: errors and warnings, each with its file and JSON pointer; a layer without licence and attribution, and a layer whose features show nothing on a click or have no name, are warnings.                                                                                                           |
+| `export_profile`    | Writes a profile ready to upload into `_export/<profile>/`: small linked data copied in when its licence allows, a README with every layer's credit, and an offline option.                                                                                                                                                                                                   |
+| `show_profile`      | Shows a profile on the preview map: an open preview reloads on it and reports its boot; otherwise the answer holds the address for you to open. An invalid profile never reaches the map.                                                                                                                                                                                     |
+| `diagnose_boot`     | What would stop a profile from booting: schema, plugins it needs, each source's status and CORS, and, given an instance page, its content policy and the type of its modules. With the preview open: features per layer, joins, errors, and a capture of the map.                                                                                                             |
 
 Every tool that writes a profile compiles all of it first and writes nothing when it would be
 invalid: the refusal says why. `prepare_data` takes steps from a closed list; it never runs code a
@@ -165,6 +175,12 @@ key, and a copy that the layer's licence does not allow. A licence it does not k
 unspecified one included — keeps the layer linked, and the answer and the README say so.
 Its README marks a layer whose address the sources guide does not know: found on the web or
 elsewhere, to check before publishing.
+
+The map you publish is a page under the accessibility rules of its publisher (RGAA, WCAG), and
+its content is yours: the cartographic rules resource says what the tools take care of and what
+stays to check, and the export's README says it again. The PDF and the image the export button
+makes are pictures of the map, which no screen reader reads; the list of features and their cards
+carry the information. No tool claims a map conforms.
 
 `set_itinerary` uses the public demonstration server of the engine unless `endpoint` names
 another: it is meant for trials and light use, and the public OSRM server computes car routes only.
@@ -259,7 +275,11 @@ page does not hold is refused, with its name.
 and a capture of the map, returned as an image, taken once its tiles have arrived (or after
 8 seconds, which the answer then says). A layer that draws nothing without an error, a count
 that looks like a service's page size, and a layer none of whose features lies in the view — a
-service asked without the view's bounds that served another area — are pointed out.
+service asked without the view's bounds that served another area — are pointed out. So are a
+declared basemap whose style draws nothing, and a preview left in a hidden browser tab: a browser
+gives a hidden tab no animation frame, so its map cannot load its style until the tab is shown.
+The answer then asks you to show the tab, and takes no capture of a map that draws nothing. The
+errors met include those the map logged without raising, such as a layer it refused.
 
 What the page says in words — a boot failure, the errors it met, a join key without a row — quotes
 the profile's sources, which anyone may have written. It is cleaned of control and invisible

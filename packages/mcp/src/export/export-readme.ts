@@ -29,7 +29,7 @@ export interface ReadmeLayer {
     readonly attribution: string;
     /** `embedded`: copied into the profile; `linked`: read from its source at each visit. */
     readonly mode: "embedded" | "linked";
-    /** Why a layer stayed linked, when embedding was asked for. */
+    /** Why a layer stayed linked when embedding was asked for, or how its embedded copy was read. */
     readonly note?: string;
     /** True when the layer reads an address the sources guide does not know: found elsewhere. */
     readonly outsideGuide?: boolean;
@@ -90,6 +90,27 @@ function layerLines(layer: ReadmeLayer): string[] {
 }
 
 /**
+ * What the one who publishes the map answers for. GeoLeaf states what its own interface meets in
+ * its accessibility statement; this says what the profile holds, and claims no conformance.
+ */
+function accessibilityLines(prints: boolean): string[] {
+    return [
+        "## Accessibility",
+        "",
+        "Who publishes this map answers for its accessibility (RGAA, WCAG). GeoLeaf states what its own interface meets, and what it does not, in its accessibility statement (`packages/core/docs/ACCESSIBILITY.md` in GeoLeaf's repository). What this profile holds is yours:",
+        "",
+        "- The names of the layers, of the fields and of the features are read aloud as they are written.",
+        "- No information by colour alone; text on the map keeps a contrast of 4.5:1 with its halo.",
+        ...(prints
+            ? [
+                  "- The PDF and the image the export button makes are pictures of the map, which no screen reader reads (RGAA 13.3): the list of features and their cards carry the same information.",
+              ]
+            : []),
+        "",
+    ];
+}
+
+/**
  * Writes the README.
  *
  * @param facts - The export.
@@ -134,6 +155,7 @@ export function exportReadme(facts: ReadmeFacts): string {
         ),
         "```",
         "",
+        ...accessibilityLines(facts.plugins.includes("print")),
         ...(facts.offline
             ? [
                   "## Offline",

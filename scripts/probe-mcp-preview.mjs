@@ -45,6 +45,9 @@ const SHOTS = shotsAt > 0 ? process.argv[shotsAt + 1] : null;
 
 /** A label that would run if the page rendered it as markup. */
 const HOSTILE_LABEL = '<img src=x onerror="window.__glPwned=1">';
+/** A link that would run if the page made an anchor of it. */
+// Built in two pieces: the probe writes it into data, it never runs it.
+const HOSTILE_LINK = ["java", "script:window.__glPwned=2"].join("");
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -57,7 +60,11 @@ function points() {
     const features = [0, 1, 2, 3, 4].map((i) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [2.35 + i * 0.01, 48.85 + i * 0.005] },
-        properties: { name: i === 0 ? HOSTILE_LABEL : `Point ${i}` },
+        properties: {
+            name: i === 0 ? HOSTILE_LABEL : `Point ${i}`,
+            about: i === 0 ? HOSTILE_LABEL : `About ${i}`,
+            site: i === 0 ? HOSTILE_LINK : `https://example.org/${i}`,
+        },
     }));
     return JSON.stringify({ type: "FeatureCollection", features });
 }
@@ -67,6 +74,17 @@ async function call(client, name, args) {
     const text = result.content.find((c) => c.type === "text")?.text ?? "{}";
     return { ...result, json: JSON.parse(text) };
 }
+
+/** Whether the page holds markup made of a hostile text, a script link, or ran either. */
+const injected = (page) =>
+    page.evaluate(() => ({
+        img: document.querySelectorAll('img[src="x"]').length,
+        scriptLinks: [...document.querySelectorAll("a[href]")].filter((a) =>
+            /^\s*javascript:/i.test(a.getAttribute("href") ?? "")
+        ).length,
+        ran: Reflect.get(window, "__glPwned") ?? null,
+    }));
+const clean = (found) => found.img === 0 && found.scriptLinks === 0 && found.ran === null;
 
 /** Calls diagnose_boot until the page answers in the given state, or gives up. */
 async function waitForPage(client, want, tries = 40) {
@@ -135,6 +153,279 @@ async function waitForPoints(client) {
         await new Promise((r) => setTimeout(r, 250));
     }
     return out;
+}
+
+/**
+ * Makes a page hidden from its first script, as a tab opened behind the AI client: `document.hidden`
+ * says so and every animation frame is held — the engine loads its style in one. `__glShow()`
+ * shows the tab as a browser does.
+ */
+function hideTab() {
+    let hidden = true;
+    const held = [];
+    Object.defineProperty(Document.prototype, "hidden", { configurable: true, get: () => hidden });
+    Object.defineProperty(Document.prototype, "visibilityState", {
+        configurable: true,
+        get: () => (hidden ? "hidden" : "visible"),
+    });
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => {
+        if (!hidden) return raf(cb);
+        held.push(cb);
+        return -held.length;
+    };
+    Object.assign(window, {
+        __glShow: () => {
+            hidden = false;
+            document.dispatchEvent(new Event("visibilitychange"));
+            for (const cb of held.splice(0)) raf(cb);
+        },
+    });
+}
+
+/** The diagnosis reads the basemap and the errors the core logged without raising. */
+async function checkBasemapAndLog(client, page) {
+    const diag = await call(client, "diagnose_boot", { profile: "probe" });
+    const codes = (diag.json.page?.findings ?? []).map((f) => f.code);
+    check(
+        "diagnose_boot reports the basemap the map holds, and no no-basemap on it",
+        typeof diag.json.page?.basemap?.active === "string" &&
+            diag.json.page.basemap.styleLayers > 0 &&
+            !codes.includes("no-basemap"),
+        JSON.stringify({ basemap: diag.json.page?.basemap, codes })
+    );
+    await page.evaluate(() => Reflect.get(window, "GeoLeaf").Log.error("probe: refused quietly"));
+    const logged = await call(client, "diagnose_boot", { profile: "probe" });
+    check(
+        "an error the core logged without raising reaches pageErrors",
+        (logged.json.page?.pageErrors ?? []).some((e) => e.includes("probe: refused quietly")),
+        JSON.stringify(logged.json.page?.pageErrors)
+    );
+}
+
+/** A preview opened in a hidden tab is named so, asked no capture, and boots once shown. */
+async function checkHiddenTab(client, browser, origin, linked) {
+    // The page linked lets go when it closes: only then does show_profile hand a URL again.
+    await linked.close();
+    await waitForPage(client, "not-open");
+    const context = await browser.newContext({ serviceWorkers: "block" });
+    await context.route("**/*", (route) =>
+        route.request().url().startsWith(origin) ? route.continue() : route.abort()
+    );
+    await context.addInitScript(hideTab);
+    const page = await context.newPage();
+    const opened = await call(client, "show_profile", { profile: "probe" });
+    await page.goto(opened.json.url);
+    // Past the 10 s the core used to wait on the style before going on without it.
+    await page.waitForTimeout(12_000);
+    const started = Date.now();
+    const hidden = await call(client, "diagnose_boot", { profile: "probe" });
+    const codes = (hidden.json.page?.findings ?? []).map((f) => f.code);
+    check(
+        "a hidden tab is named tab-hidden, alone, without a capture",
+        codes.length === 1 &&
+            codes[0] === "tab-hidden" &&
+            !hidden.content.some((c) => c.type === "image") &&
+            Date.now() - started < 5_000,
+        JSON.stringify({ codes, state: hidden.json.page?.state, ms: Date.now() - started })
+    );
+    await page.evaluate(() => Reflect.get(window, "__glShow")());
+    await waitForPage(client, "ready");
+    const shown = await waitForPoints(client);
+    check(
+        "shown, the hidden tab boots with its layer and its basemap, without an error",
+        shown.json.page?.layers?.find((l) => l.id === "points")?.features === 5 &&
+            shown.json.page?.basemap?.styleLayers > 0 &&
+            (shown.json.page?.pageErrors ?? []).length === 0,
+        JSON.stringify(shown.json.page)
+    );
+    await context.close();
+}
+
+/**
+ * A click on a feature opens its card, the labels and the map's title are written, and the
+ * export button downloads a real PDF and a real JPG — each a text of the profile or of the data
+ * made hostile, which must show as text and run nothing.
+ */
+async function checkCardsAndExport(client, page) {
+    const fields = await call(client, "set_fields", {
+        profile: "probe",
+        layer: "points",
+        title: "name",
+        fields: [
+            { name: "about", label: HOSTILE_LABEL },
+            { name: "site", label: "Site", widget: "link" },
+        ],
+    });
+    check("set_fields writes the card", fields.isError !== true, JSON.stringify(fields.json));
+    const labels = await call(client, "set_style", {
+        profile: "probe",
+        layer: "points",
+        label: { field: "name" },
+    });
+    check(
+        "set_style writes the labels, and asks for a reload",
+        labels.isError !== true && labels.json.preview?.state === "reload-needed",
+        JSON.stringify(labels.json)
+    );
+    const titled = await call(client, "set_map", { profile: "probe", title: HOSTILE_LABEL });
+    check(
+        "set_map names the map, export button on",
+        titled.json.exportButton === true,
+        JSON.stringify(titled.json)
+    );
+    const errors = [];
+    const listen = (m) => {
+        if (m.type() === "error" && !/Failed to load resource|tile\.openstreetmap/.test(m.text()))
+            errors.push(m.text());
+    };
+    const thrown = (e) => errors.push(String(e));
+    page.on("console", listen);
+    page.on("pageerror", thrown);
+    const reloaded = await call(client, "show_profile", { profile: "probe" });
+    check(
+        "show_profile reloads the page",
+        reloaded.json.page?.state === "booted",
+        JSON.stringify(reloaded.json.page)
+    );
+    await waitForPoints(client);
+    await checkCard(page);
+    await checkExport(page);
+    page.off("console", listen);
+    page.off("pageerror", thrown);
+    check(
+        "no error in the console through the card and the export",
+        errors.length === 0,
+        errors.join(" | ")
+    );
+}
+
+/** The hostile point clicked where the map draws it: popup, then side panel. */
+async function checkCard(page) {
+    await page.waitForTimeout(1500);
+    const at = await page.evaluate(() => {
+        const map = Reflect.get(window, "GeoLeaf").Core.getMap().getNativeMap();
+        const rect = map.getCanvas().getBoundingClientRect();
+        const p = map.project([2.35, 48.85]);
+        return { x: rect.left + p.x, y: rect.top + p.y };
+    });
+    await page.mouse.click(at.x, at.y);
+    const popup = page.locator(".gl-poi-popup").first();
+    const opened = await popup.waitFor({ state: "visible", timeout: 10000 }).then(
+        () => true,
+        () => false
+    );
+    const popupText = opened ? ((await popup.textContent()) ?? "") : "";
+    check("a click on a feature opens its card", opened);
+    check(
+        "the card shows the data's markup as text",
+        popupText.includes(HOSTILE_LABEL),
+        popupText.slice(0, 200)
+    );
+    const inCard = await injected(page);
+    check("the card runs nothing", clean(inCard), JSON.stringify(inCard));
+    const more = page.locator(".gl-poi-popup__link").first();
+    if ((await more.count()) > 0) await more.click();
+    const panel = page.locator(".gl-poi-sidepanel").first();
+    const panelOpen = await panel.waitFor({ state: "visible", timeout: 10000 }).then(
+        () => true,
+        () => false
+    );
+    const panelText = panelOpen ? ((await panel.textContent()) ?? "") : "";
+    check(
+        "the side panel opens, the hostile label and value as text",
+        panelOpen && panelText.includes(HOSTILE_LABEL),
+        panelText.slice(0, 200)
+    );
+    const inPanel = await injected(page);
+    check(
+        "the side panel makes no link of javascript:, and runs nothing",
+        clean(inPanel),
+        JSON.stringify(inPanel)
+    );
+    await page.keyboard.press("Escape");
+}
+
+/** The export button, its extent, its sheet titled with the hostile title, a PDF and a JPG. */
+async function checkExport(page) {
+    const button = page
+        .getByRole("button", { name: /Print \/ Export|Imprimer \/ Exporter/ })
+        .first();
+    const shown = await button.isVisible().catch(() => false);
+    check("the export button is on the map", shown);
+    if (!shown) return;
+    // An export closes the sheet: each format goes through the button again, as a user does.
+    for (const [kind, magic] of [
+        ["pdf", "%PDF"],
+        ["jpg", "\xff\xd8\xff"],
+    ]) {
+        if (!(await openSheet(page, button, kind === "pdf"))) return;
+        await download(page, kind, magic);
+    }
+}
+
+/** Opens the print sheet on an extent drawn across the map, its preview composed. */
+async function openSheet(page, button, first) {
+    await button.click();
+    const overlay = await page
+        .locator(".gl-emprise-overlay")
+        .waitFor({ state: "visible", timeout: 10000 })
+        .then(
+            () => true,
+            () => false
+        );
+    if (first) check("the export button opens the extent selector", overlay);
+    if (!overlay) return false;
+    await page.evaluate(() => {
+        Reflect.set(window, "__glPreviewReady", false);
+        document.addEventListener(
+            "geoleaf:print:preview:ready",
+            () => Reflect.set(window, "__glPreviewReady", true),
+            { once: true }
+        );
+    });
+    const canvas = await page.locator("canvas.maplibregl-canvas").first().boundingBox();
+    const pt = (fx, fy) => [canvas.x + fx * canvas.width, canvas.y + fy * canvas.height];
+    await page.mouse.move(...pt(0.3, 0.3));
+    await page.mouse.down();
+    await page.mouse.move(...pt(0.5, 0.5));
+    await page.mouse.move(...pt(0.7, 0.7));
+    await page.mouse.up();
+    await page.locator(".gl-emprise-ok").click({ timeout: 10000 });
+    await page.locator("#gl-print-modal").waitFor({ state: "visible", timeout: 10000 });
+    if (first) {
+        const title = await page.locator("#gl-print-title").inputValue();
+        check("the print sheet carries the map's title, as text", title === HOSTILE_LABEL, title);
+        const inSheet = await injected(page);
+        check("the print sheet runs nothing", clean(inSheet), JSON.stringify(inSheet));
+    }
+    await page.waitForFunction(() => Reflect.get(window, "__glPreviewReady") === true, null, {
+        timeout: 240000,
+    });
+    return true;
+}
+
+/** Clicks an export format and reads the file the browser receives. */
+async function download(page, kind, magic) {
+    const got = await Promise.all([
+        page.waitForEvent("download", { timeout: 120000 }),
+        page.locator(`.gl-print-btn--${kind}`).click(),
+    ]).then(
+        ([d]) => d,
+        (e) => e
+    );
+    if (got instanceof Error) {
+        check(`the ${kind.toUpperCase()} is downloaded`, false, got.message);
+        return;
+    }
+    const path = await got.path();
+    const bytes = path === null ? Buffer.alloc(0) : await readFile(path);
+    check(
+        `the ${kind.toUpperCase()} is downloaded, a real one`,
+        bytes.length > 10000 && bytes.subarray(0, magic.length).toString("latin1") === magic,
+        `${got.suggestedFilename()} ${bytes.length} bytes`
+    );
+    if (SHOTS !== null) await got.saveAs(join(SHOTS, `export.${kind}`));
 }
 
 /** `set_view` from the data: after a reload, the map starts on the points, not on the world. */
@@ -265,6 +556,10 @@ async function scenario(client, browser, root) {
 
     await checkStartView(client, page);
     check("no error in the console", consoleErrors.length === 0, consoleErrors.join(" | "));
+    await checkBasemapAndLog(client, page);
+    await checkCardsAndExport(client, page);
+    // Last of the page's checks: it is closed for the hidden tab to take the link.
+    await checkHiddenTab(client, browser, origin, page);
 
     if (SHOTS !== null) {
         await mkdir(SHOTS, { recursive: true });

@@ -141,6 +141,17 @@ const OPENERS: ReadonlyArray<[string, Record<string, unknown>]> = [
     ["set_view", { profile: "kourou", bounds: { west: -60, south: 0, east: -50, north: 10 } }],
     ["set_itinerary", { profile: "kourou" }],
     ["set_circuits", { profile: "kourou", layer: "a", title: "name" }],
+    ["set_fields", { profile: "kourou", layer: "a", title: "name" }],
+    ["set_map", { profile: "kourou", title: "Kourou" }],
+    [
+        "set_basemap",
+        {
+            profile: "kourou",
+            source: { kind: "xyz", url: "https://tiles.example.org/{z}/{x}/{y}.png" },
+            label: "Plan",
+            attribution: "© Example",
+        },
+    ],
     ["show_profile", { profile: "kourou" }],
     ["diagnose_boot", { profile: "kourou" }],
     ["remove_layer", { profile: "kourou", layer: "a" }],
@@ -159,6 +170,13 @@ const OPENERS: ReadonlyArray<[string, Record<string, unknown>]> = [
         },
     ],
 ];
+
+describe("the tools this guard runs", () => {
+    it("🔴 are every tool that opens a profile: one added and left out would pass unseen", () => {
+        const opening = ALL_TOOLS.filter((t) => "profile" in t.input.shape).map((t) => t.name);
+        expect(OPENERS.map(([name]) => name).sort()).toEqual(opening.sort());
+    });
+});
 
 describe("a name on disk in a refusal", () => {
     it.each(OPENERS)(

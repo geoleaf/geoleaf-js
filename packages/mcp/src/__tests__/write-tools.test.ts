@@ -90,6 +90,8 @@ describe("add_layer", () => {
                         layer: "sites",
                         note: expect.not.stringContaining("sites"),
                     },
+                    // No card yet: named too, apart from the credit.
+                    { code: "no-fields", layer: "sites" },
                 ],
             },
         });
@@ -368,7 +370,11 @@ describe("export_profile", () => {
         );
         expect(config.offline).toMatchObject({ enabled: true, maxFeatures: 2 });
         // The offline engine and the button that opens its window are opt-in: both switched on.
-        expect(profile.Files.modules).toEqual({ offline: "config/plugins/offline.json" });
+        // The export button every new profile has, and the offline engine.
+        expect(profile.Files.modules).toEqual({
+            offline: "config/plugins/offline.json",
+            print: "config/plugins/print.json",
+        });
         const module = JSON.parse(
             await readFile(join(root, "_export/kourou/config/plugins/offline.json"), "utf8")
         );
@@ -395,7 +401,7 @@ describe("export_profile", () => {
         const profile = JSON.parse(
             await readFile(join(root, "_export/kourou/profile.json"), "utf8")
         );
-        expect(profile.Files.modules).toBeUndefined();
+        expect(profile.Files.modules).toEqual({ print: "config/plugins/print.json" });
         await expect(
             readFile(join(root, "_export/kourou/config/plugins/offline.json"), "utf8")
         ).rejects.toThrow();
@@ -438,6 +444,34 @@ describe("export_profile", () => {
         );
         expect(config.data).not.toHaveProperty("dataUrl");
         expect(config.offline).toMatchObject({ enabled: true, maxFeatures: 2 });
+    });
+
+    it("embeds a GeoJSON written in Windows-1252 as UTF-8, and says how it was read", async () => {
+        await addLayerTo(root, {
+            profile: "kourou",
+            layer: "rando",
+            label: "Randonnées",
+            ...CREDIT,
+            source: { kind: "geojson", url: "https://data.test/rando.geojson" },
+        });
+        const latin = Buffer.from(POINTS.replace('"a"', '"Pont Roux \u00e0 Keranvot"'), "latin1");
+        const fetch = fakeFetcher({
+            "https://data.test/rando.geojson": { body: Uint8Array.from(latin) },
+        });
+        const out = await exportProfile(root, { profile: "kourou", embed: "auto" }, fetch);
+        expect(out, JSON.stringify(out)).toMatchObject({
+            ok: true,
+            data: {
+                layers: [
+                    { id: "rando", mode: "embedded", note: expect.stringMatching(/not UTF-8/) },
+                ],
+            },
+        });
+        const copied = await readFile(join(root, "_export/kourou/layers/rando/data/rando.geojson"));
+        // The copy is UTF-8: the map reads the accent, not a replacement character.
+        expect(new TextDecoder("utf-8", { fatal: true }).decode(copied)).toContain(
+            "Pont Roux à Keranvot"
+        );
     });
 
     it("warns of a licence it does not know as open, in its answer and in the README", async () => {

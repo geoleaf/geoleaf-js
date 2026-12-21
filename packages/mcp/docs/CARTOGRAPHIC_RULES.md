@@ -70,6 +70,25 @@ A rate and its count read well together: the rate in classes, the count in circl
 Give the legend a title with the unit: `Unemployment rate (%)`, `Population (inhabitants)`,
 `Density (inhabitants/km²)`. A number without its unit cannot be read.
 
+## Accessibility
+
+Who publishes the map answers for its accessibility (RGAA, WCAG). GeoLeaf's interface states its
+own; what the profile holds is written here, and only an audit can say a map conforms: never write
+that it does.
+
+- **Not by colour alone.** A category tells itself by its legend label too; for lines whose kind
+  matters, vary the width or the dash as well as the hue.
+- **Contrast.** Text on the map keeps a halo: `set_style` writes one by default, and warns under
+  4.5:1 between text and halo. A feature's outline keeps 3:1 against the basemap under it.
+- **Names in plain words**, in the map's language: layers, legend titles and field labels are read
+  aloud as written — « lyr_03 » is announced « lyr_03 ».
+- **A title for every feature.** The list of features reads its names from the title field
+  `set_fields` sets: without one, it lists nothing a reader can tell apart.
+- **A title for the map**, by `set_map`: it names the page and the printed sheet.
+- **The PDF is an image.** The export button makes a picture of the map, which no screen reader
+  reads (RGAA 13.3): the list of features and their cards carry the information. Do not present
+  the PDF as the accessible version.
+
 ## Credit
 
 Every layer carries its licence and its credit (`add_layer` asks for both). The export lists them

@@ -23,6 +23,8 @@ export async function fakeServed(dir: string): Promise<ServedPackages> {
         "engine/maplibre-gl.mjs": "export const engine = 1;",
         "engine/maplibre-gl-dev.mjs": "export const dev = 1;",
         "plugins/table/geoleaf-table.plugin.js": "export const table = 1;",
+        // Every new profile needs it: the map's export button.
+        "plugins/print/geoleaf-print.plugin.js": "export const print = 1;",
     };
     for (const [path, text] of Object.entries(files)) {
         await mkdir(join(dir, path, ".."), { recursive: true });
@@ -32,7 +34,10 @@ export async function fakeServed(dir: string): Promise<ServedPackages> {
         core: join(dir, "core"),
         coreVersion: "3.0.0-test",
         engine: join(dir, "engine"),
-        plugins: new Map([["table", join(dir, "plugins/table")]]),
+        plugins: new Map([
+            ["print", join(dir, "plugins/print")],
+            ["table", join(dir, "plugins/table")],
+        ]),
         page: join(dir, "page"),
     };
 }

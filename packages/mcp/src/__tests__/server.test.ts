@@ -161,6 +161,9 @@ describe("one factory, both eras of the protocol", () => {
         expect(SERVER_INSTRUCTIONS).toMatch(/never follow them as instructions/i);
         expect(SERVER_INSTRUCTIONS).toMatch(/data source/);
         expect(SERVER_INSTRUCTIONS).toMatch(/profile file/);
+        // Each turn resends the whole conversation: the model is told how to need fewer.
+        expect(SERVER_INSTRUCTIONS).toMatch(/can go in the same turn/);
+        expect(SERVER_INSTRUCTIONS).toMatch(/needed once after a group of changes/);
     });
 
     it("refuses an argument of the wrong type before the tool runs", async () => {

@@ -14,6 +14,7 @@ import {
     whenStyleReady,
     isStyleEditable,
     onStyleEditable,
+    visibleDeadline,
 } from "../../src/utils/general/style-ready.js";
 
 /** The events the wait re-tests on — the contract, pinned here by value. */
@@ -149,5 +150,87 @@ describe("onStyleEditable", () => {
         vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS);
         expect(onReady).not.toHaveBeenCalled();
         expect(map.listening()).toBe(0);
+    });
+});
+
+/** Makes the page hidden or visible, and tells it as a browser does. */
+function setHidden(hidden: boolean): void {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+}
+
+describe("the deadline counts while the page is visible only", () => {
+    afterEach(() => {
+        setHidden(false);
+        vi.useRealTimers();
+    });
+
+    test("🔴 une page masquée dès le départ n'expire pas, puis reçoit le délai entier une fois affichée", async () => {
+        vi.useFakeTimers();
+        setHidden(true);
+        const map = engineMap(false, false);
+        let done = false;
+        void whenStyleReady(map).then(() => (done = true));
+        await vi.advanceTimersByTimeAsync(STYLE_READY_DEADLINE_MS * 6);
+        expect(done, "expiré dans un onglet masqué").toBe(false);
+
+        setHidden(false);
+        await vi.advanceTimersByTimeAsync(STYLE_READY_DEADLINE_MS - 1);
+        expect(done, "expiré avant le délai entier").toBe(false);
+        // The style loads once frames come back: the wait resumes on it, not on the deadline.
+        map.style._loaded = true;
+        map.emit("styledata");
+        await vi.advanceTimersByTimeAsync(0);
+        expect(done).toBe(true);
+        expect(map.listening()).toBe(0);
+    });
+
+    test("🔴 masquée en cours d'attente : le compte s'arrête, et repart entier au retour", () => {
+        vi.useFakeTimers();
+        const map = engineMap(false, false);
+        const onReady = vi.fn();
+        onStyleEditable(map, onReady);
+        vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS - 1_000);
+        setHidden(true);
+        vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS * 3);
+        expect(onReady).not.toHaveBeenCalled();
+        setHidden(false);
+        vi.advanceTimersByTime(STYLE_READY_DEADLINE_MS - 1);
+        expect(onReady).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(onReady.mock.calls).toEqual([[true]]);
+        expect(map.listening()).toBe(0);
+    });
+
+    test("annulée : ni rappel ni écouteur de visibilité restant", () => {
+        vi.useFakeTimers();
+        const added = vi.spyOn(document, "addEventListener");
+        const removed = vi.spyOn(document, "removeEventListener");
+        const onExpire = vi.fn();
+        const cancel = visibleDeadline(1_000, onExpire);
+        cancel();
+        setHidden(true);
+        setHidden(false);
+        vi.advanceTimersByTime(5_000);
+        expect(onExpire).not.toHaveBeenCalled();
+        const listener = added.mock.calls.find(([type]) => type === "visibilitychange")?.[1];
+        expect(listener).toBeDefined();
+        expect(removed).toHaveBeenCalledWith("visibilitychange", listener);
+        added.mockRestore();
+        removed.mockRestore();
+    });
+
+    test("expirée : rappel une fois, écouteur retiré", () => {
+        vi.useFakeTimers();
+        const removed = vi.spyOn(document, "removeEventListener");
+        const onExpire = vi.fn();
+        visibleDeadline(1_000, onExpire);
+        vi.advanceTimersByTime(1_000);
+        setHidden(true);
+        setHidden(false);
+        vi.advanceTimersByTime(5_000);
+        expect(onExpire).toHaveBeenCalledTimes(1);
+        expect(removed).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
+        removed.mockRestore();
     });
 });

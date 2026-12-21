@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { readCollection, summarize } from "@geoleaf/profile-kit";
 
+import { LEGACY_ENCODING_NOTE, readSourceText } from "../data/source-text.js";
 import { FetchRefused, type FetchReply, type Fetcher, addressOf } from "../net/guarded-fetch.js";
 import {
     MAX_ITEMS,
@@ -100,6 +101,10 @@ async function pmtilesContent(url: string, head: Uint8Array, fetch: Fetcher): Pr
     };
 }
 
+function isToolObject(value: ToolJson): value is { readonly [key: string]: ToolJson } {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 async function geojsonContent(url: string, size: number | null, fetch: Fetcher): Promise<ToolJson> {
     if (size !== null && size > GEOJSON_SUMMARY_BYTES) {
         return {
@@ -107,7 +112,8 @@ async function geojsonContent(url: string, size: number | null, fetch: Fetcher):
         };
     }
     const whole = await fetch({ url, maxBytes: GEOJSON_SUMMARY_BYTES });
-    const collection = whole.truncated ? null : readCollection(whole.body);
+    const read = whole.truncated ? null : readSourceText(whole.body);
+    const collection = read === null ? null : readCollection(read.bytes);
     if (collection === null) return { note: "not a readable FeatureCollection" };
     // The answer keeps `MAX_ITEMS` fields: the ones it drops are counted with those the summary
     // already left out, so the model knows the list is not whole.
@@ -115,7 +121,10 @@ async function geojsonContent(url: string, size: number | null, fetch: Fetcher):
     const fields = Array.isArray(summary["fields"]) ? summary["fields"].length : 0;
     const omitted = typeof summary["fieldsOmitted"] === "number" ? summary["fieldsOmitted"] : 0;
     const cut = Math.max(0, fields - MAX_ITEMS);
-    return boundedJson({ ...summary, fieldsOmitted: omitted + cut });
+    const bounded = boundedJson({ ...summary, fieldsOmitted: omitted + cut });
+    // The note is the server's own sentence: added after the bound, which is for the source's text.
+    if (read?.encoding !== "windows-1252" || !isToolObject(bounded)) return bounded;
+    return { ...bounded, encoding: read.encoding, encodingNote: LEGACY_ENCODING_NOTE };
 }
 
 async function contentOf(
@@ -130,8 +139,12 @@ async function contentOf(
         case "geojson":
             return geojsonContent(url, totalSize(head), fetch);
         case "csv": {
-            const sample = sampleCsv(new TextDecoder("utf-8").decode(head.body));
-            return sample === null ? { note: "no header row" } : sample;
+            const read = readSourceText(head.body, true);
+            const sample = sampleCsv(read.text);
+            if (sample === null) return { note: "no header row" };
+            return read.encoding === "utf-8"
+                ? sample
+                : { ...sample, encoding: read.encoding, encodingNote: LEGACY_ENCODING_NOTE };
         }
         case "zip":
         case "gzip":

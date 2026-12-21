@@ -9,7 +9,9 @@
  * layer holds, the errors it met, and a capture — so that the model sees its map. A layer that
  * draws nothing without an error is the typical failure, and it is named; so is a count that
  * looks like a service's page size, a round number a server stops at, and a layer the profile
- * declares that is not on the map: the boot ends before a service's data arrives.
+ * declares that is not on the map: the boot ends before a service's data arrives. So are a hidden
+ * tab — the engine loads a style in an animation frame, which a hidden tab never gets, so its map
+ * waits for the user to show it — and a declared basemap whose style draws nothing.
  *
  * Every word the page reports is a third party's text, cleaned and cut (`page-text.ts`), under a
  * key that reads as a quotation: `pageText`, `pageErrors`, `quotedSampleWithoutRow`. The model
@@ -90,6 +92,33 @@ function missingFindings(
         }));
 }
 
+/** What the model is told while the page's tab is hidden. */
+const TAB_HIDDEN: ToolJson = {
+    code: "tab-hidden",
+    detail: "the preview is in a hidden browser tab: its map cannot load until the tab is shown — ask the user to show the preview tab, then call diagnose_boot again; nothing in the profile is at fault",
+};
+
+/** A declared basemap that the running map does not draw, or nothing. */
+function basemapFindings(state: ResultOf<"diagnose">, declaresBasemap: boolean): ToolJson[] {
+    if (!declaresBasemap || state.state !== "ready") return [];
+    const { active, styleLayers } = state.basemap;
+    if (active !== null && styleLayers !== 0) return [];
+    return [
+        {
+            code: "no-basemap",
+            detail: "the profile declares a basemap but the map draws none: its style did not load — check its address and attribution, read pageErrors, or choose another basemap",
+        },
+    ];
+}
+
+/** The basemap the page reports, its key quoted: the profile's text. */
+function basemapJson(basemap: ResultOf<"diagnose">["basemap"]): ToolJson {
+    return {
+        active: basemap.active === null ? null : quoted(basemap.active, MAX_PAGE_KEY),
+        styleLayers: basemap.styleLayers,
+    };
+}
+
 /** The page's state as the model reads it, and the capture. */
 export interface PageDiagnosis {
     readonly page: ToolJson;
@@ -103,15 +132,17 @@ export interface PageDiagnosis {
  * @param profile - The profile diagnosed.
  * @param declared - The layers the profile declares, each expected on the map once it loads.
  * @param filled - Those that stay empty until the user computes a route: not a fault.
+ * @param declaresBasemap - Whether the profile declares a basemap, expected drawn once booted.
  * @returns The page's state and a capture; a state without capture when the page does not show
- *   this profile, is not open, or does not answer — with a fresh opening URL when no page is
- *   attached, the page that did not answer in time included.
+ *   this profile, is not open, does not answer, or is in a hidden tab — with a fresh opening URL
+ *   when no page is attached, the page that did not answer in time included.
  */
 export async function diagnosePage(
     preview: Preview,
     profile: string,
     declared: readonly string[],
-    filled: readonly string[] = []
+    filled: readonly string[] = [],
+    declaresBasemap = false
 ): Promise<PageDiagnosis> {
     const shown = preview.shown;
     if (shown?.id !== profile) {
@@ -147,10 +178,15 @@ export async function diagnosePage(
                 ...(l.inView !== undefined ? { inView: l.inView } : {}),
                 visible: l.visible,
             })),
-            findings: [
-                ...layerFindings(layers, filled),
-                ...(state.state === "failed" ? [] : missingFindings(layers, declared)),
-            ],
+            // A hidden tab is frozen mid-boot: what it lacks says nothing about the profile.
+            findings: state.hidden
+                ? [TAB_HIDDEN]
+                : [
+                      ...layerFindings(layers, filled),
+                      ...(state.state === "failed" ? [] : missingFindings(layers, declared)),
+                      ...basemapFindings(state, declaresBasemap),
+                  ],
+            basemap: basemapJson(state.basemap),
             joins: state.joins.map((j): ToolJson => ({
                 layerId: quoted(j.layerId, MAX_PAGE_KEY),
                 status: j.status,
@@ -165,6 +201,8 @@ export async function diagnosePage(
                 : {}),
             ...(quotesText ? { aboutPageText: PAGE_TEXT_NOTE } : {}),
         };
+        // A hidden tab draws no frame: a capture would wait out the channel and detach the page.
+        if (state.hidden) return { page: { ...page, capture: "not taken: the tab is hidden" } };
         const shot = await capture(preview);
         if (shot === null) return { page };
         const note = shot.settled

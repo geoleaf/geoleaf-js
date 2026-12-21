@@ -106,6 +106,12 @@ export const RESULT_SCHEMAS = {
         layers: list(layerSchema, 500),
         joins: list(joinSchema, 500),
         errors: list(text(2000), 50),
+        // The tab is hidden: the map's style cannot load until the user shows it.
+        hidden: z.boolean(),
+        basemap: z.strictObject({
+            active: text(200).nullable(),
+            styleLayers: z.number().int().nonnegative().max(100_000).nullable(),
+        }),
     }),
     capture: z.strictObject({
         image: z

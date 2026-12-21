@@ -16,6 +16,7 @@
 import { layerAssets, type JsonObject } from "@geoleaf/profile-kit";
 
 import { FetchRefused } from "../net/guarded-fetch.js";
+import { readSourceText } from "./source-text.js";
 import { safeText } from "../net/sniff.js";
 import { layerConfig, type OpenedProfile } from "../profile/open-profile.js";
 import type { Fetcher, ToolJson } from "../tool.js";
@@ -77,7 +78,7 @@ async function readFeatureKeys(
     for (const asset of layerAssets(opened.draft, layer)) {
         const bytes = opened.bytes.get(asset.path);
         if (bytes !== undefined && /\.(geo)?json$/.test(asset.path)) {
-            return keysOf(readGeoJson(new TextDecoder().decode(bytes)), property);
+            return keysOf(readGeoJson(readSourceText(bytes).text), property);
         }
     }
     const data = (layerConfig(opened.draft, layer)["data"] ?? {}) as JsonObject;
@@ -86,7 +87,7 @@ async function readFeatureKeys(
     if (url === null || !/^https:/.test(url)) return null;
     const reply = await fetch({ url, maxBytes: COVERAGE_BYTES });
     if (reply.status !== 200 || reply.truncated) return null;
-    return keysOf(readGeoJson(new TextDecoder().decode(reply.body)), property);
+    return keysOf(readGeoJson(readSourceText(reply.body).text), property);
 }
 
 /**
@@ -111,12 +112,11 @@ async function readTableKeys(
     column: string,
     fetch: Fetcher
 ): Promise<Set<string> | null> {
-    if (source instanceof Uint8Array)
-        return keysOf(readCsv(new TextDecoder().decode(source)), column);
+    if (source instanceof Uint8Array) return keysOf(readCsv(readSourceText(source).text), column);
     if (source.format !== "csv") return null;
     const reply = await fetch({ url: source.url, maxBytes: COVERAGE_BYTES });
     if (reply.status !== 200 || reply.truncated) return null;
-    const text = new TextDecoder().decode(reply.body);
+    const text = readSourceText(reply.body).text;
     return keysOf(
         source.delimiter === null ? readCsv(text) : readCsv(text, source.delimiter),
         column

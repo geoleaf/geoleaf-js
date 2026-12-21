@@ -43,6 +43,27 @@ describe("prepare_data", () => {
         expect(text.split(/\r?\n/).filter(Boolean)).toEqual(["code,pop", "01,1500", "02,250"]);
     });
 
+    it("reads a table written in Windows-1252, writes it in UTF-8, and says so", async () => {
+        const latin = Buffer.from(
+            "nom;vocation\nPont Roux \u00e0 Keranvot;P\u00e9destre\n",
+            "latin1"
+        );
+        const out = await prepareData(
+            root,
+            { url: URL_CSV, steps: [], output: "rando.csv" },
+            fakeFetcher({ [URL_CSV]: { body: Uint8Array.from(latin) } })
+        );
+        expect(out, JSON.stringify(out)).toMatchObject({
+            ok: true,
+            data: {
+                sample: [{ nom: "Pont Roux à Keranvot", vocation: "Pédestre" }],
+                encoding: "windows-1252",
+            },
+        });
+        const text = await readFile(join(root, "_prepared", "rando.csv"), "utf8");
+        expect(text).toContain("Pont Roux à Keranvot,Pédestre");
+    });
+
     it("turns latitude and longitude columns into points", async () => {
         const out = await prepareData(
             root,

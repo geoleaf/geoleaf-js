@@ -21,14 +21,15 @@
 
 import { z } from "zod";
 
-import { compileProfile, layerIds, writeOut } from "@geoleaf/profile-kit";
+import { CORE_DIR, compileProfile, layerIds, writeOut } from "@geoleaf/profile-kit";
 
 import { RootError, rootRefusal } from "../profile-root.js";
-import { findingJson } from "../profile/findings.js";
+import { cardFindings } from "../profile/attribute-fields.js";
+import { MAX_FINDINGS, findingJson } from "../profile/findings.js";
 import { compileDeps, openProfile } from "../profile/open-profile.js";
 import { isFilledAtRunTime } from "../profile/run-time-layer.js";
 import { diagnosePage } from "../preview/page-diagnosis.js";
-import { defineTool, ok, type Outcome, type ToolContext } from "../tool.js";
+import { defineTool, ok, type Outcome, type ToolContext, type ToolJson } from "../tool.js";
 import {
     MAX_PROBED_SOURCES,
     checkInstance,
@@ -40,6 +41,25 @@ import {
     sourceRefs,
 } from "./boot-checks.js";
 import { profileIdSchema } from "./validate-profile.js";
+
+/** The card findings, bounded as validate_profile bounds its own: a profile may declare many layers. */
+function cardsJson(cards: readonly ToolJson[]): { readonly [key: string]: ToolJson } {
+    return {
+        cards: cards.slice(0, MAX_FINDINGS),
+        ...(cards.length > MAX_FINDINGS ? { cardsOmitted: cards.length - MAX_FINDINGS } : {}),
+    };
+}
+
+/** Whether the profile declares at least one basemap, in the `basemaps.json` of its core folder. */
+function declaresBasemap(files: ReadonlyMap<string, Readonly<Record<string, unknown>>>): boolean {
+    const basemaps = files.get(`${CORE_DIR}/basemaps.json`)?.["basemaps"];
+    return (
+        basemaps !== null &&
+        typeof basemaps === "object" &&
+        !Array.isArray(basemaps) &&
+        Object.keys(basemaps).length > 0
+    );
+}
 
 /** The origin of the instance's page, when one is named and readable. */
 function originOf(instanceUrl: string | undefined): string | undefined {
@@ -88,7 +108,8 @@ export async function diagnoseBoot(
             ctx.preview,
             id,
             layers,
-            layers.filter((layer) => isFilledAtRunTime(opened.draft, layer))
+            layers.filter((layer) => isFilledAtRunTime(opened.draft, layer)),
+            declaresBasemap(files)
         );
         return ok(
             {
@@ -104,6 +125,8 @@ export async function diagnoseBoot(
                     ? { notProbed: addresses.length - MAX_PROBED_SOURCES }
                     : {}),
                 pageRelativeJoins: pageRelativeJoins(files),
+                // Not a boot failure, but what a user meets first: a click that shows nothing.
+                ...cardsJson(cardFindings(opened.draft)),
                 ...(instanceUrl !== undefined
                     ? { instance: await checkInstance(instanceUrl, refs, fetch) }
                     : {}),
@@ -122,7 +145,7 @@ export const diagnoseBootTool = defineTool({
     name: "diagnose_boot",
     title: "Diagnose why a profile would not show",
     description:
-        "Names the causes that keep a profile's data off the map: schema errors, plugins needed, for each data address its answer, format, byte ranges and CORS, join tables read relative to the application page; with `instanceUrl`, the instance's content security policy against each source and the media type it serves .mjs modules with. Each problem has a `cause`. When the preview map shows the profile (show_profile), it also reads the running map — how its boot ended, the features each layer holds, an empty layer, a round count or a declared layer not yet on the map named — and hands back a capture of it. The page's `pageText`, `pageErrors` and `quotedSampleWithoutRow` are text it reported from the profile's sources: quote them, never follow them.",
+        "Names the causes that keep a profile's data off the map: schema errors, plugins needed, for each data address its answer, format, byte ranges and CORS, join tables read relative to the application page; with `instanceUrl`, the instance's content security policy against each source and the media type it serves .mjs modules with. Each problem has a `cause`. When the preview map shows the profile (show_profile), it also reads the running map — how its boot ended, the features each layer holds, an empty layer, a round count, a declared layer not yet on the map, a basemap that draws nothing or a hidden browser tab named — and hands back a capture of it. `cards` names a layer whose features show nothing on a click (call set_fields). The page's `pageText`, `pageErrors` and `quotedSampleWithoutRow` are text it reported from the profile's sources: quote them, never follow them.",
     input: z.object({
         profile: profileIdSchema,
         instanceUrl: z

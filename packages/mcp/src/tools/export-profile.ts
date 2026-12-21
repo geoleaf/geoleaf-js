@@ -13,7 +13,8 @@
  * - a layer has no licence or attribution — the README could not credit it;
  * - an embedded layer's licence does not allow copying;
  * - an address carries a key parameter — it would be published with the map;
- * - an address is `http:`, or names `localhost`, a local name or an internal IP — each visitor's
+ * - an address is `http:`, or names `localhost`, a local name, a name without a domain, an internal
+ *   IP or a placeholder in its host other than a leading `{s}.` — each visitor's
  *   browser would read its own machine or network, or be refused by the page;
  * - the profile is invalid.
  *
@@ -21,8 +22,6 @@
  * is small enough; with `offline`, the embedded layers are declared for offline reading.
  * Publishing stays the author's gesture: the server never sends the folder anywhere.
  */
-
-import { isIP } from "node:net";
 
 import { z } from "zod";
 
@@ -39,7 +38,7 @@ import { allowsEmbedding, creditOf, type Credit } from "../export/licences.js";
 import { prepareOffline } from "../export/offline.js";
 import { exportReadme, type ReadmeLayer } from "../export/export-readme.js";
 import { GUIDE, knowsAddress } from "../guide/sources-guide.js";
-import { isInternalAddress } from "../net/ip-ranges.js";
+import { publishable } from "../net/ip-ranges.js";
 import { MAX_ITEMS, MAX_URL, boundedText, safeText, safeUrl } from "../net/sniff.js";
 import { EXPORT_DIR, RootError, replaceFolder, rootRefusal } from "../profile-root.js";
 import { validationJson } from "../profile/findings.js";
@@ -109,26 +108,6 @@ function draftAddresses(draft: ProfileDraft): string[] {
     );
 }
 
-/** Host names that never reach the same machine from a visitor's browser. */
-const LOCAL_HOST = /(^|\.)(localhost|local|internal|home\.arpa)$/i;
-
-/**
- * Whether a published map may name this address: `https:` or `wss:`, and a host every visitor
- * reaches — not `localhost`, a local name, nor an internal IP, which would each read the visitor's
- * own machine or network.
- */
-function publishable(address: string): boolean {
-    if (!/^(https|wss):/i.test(address)) return false;
-    let host: string;
-    try {
-        host = new URL(address).hostname.replace(/^\[|\]$/g, "");
-    } catch {
-        // A tile template (`{s}.tiles…`) does not parse as a host; it names no literal IP.
-        return true;
-    }
-    if (LOCAL_HOST.test(host)) return false;
-    return isIP(host) === 0 || !isInternalAddress(host);
-}
 /**
  * The credit of every layer, or the layers without one. The empty layer a computed route is drawn
  * in is neither: it has no data to credit.
@@ -176,7 +155,8 @@ async function arrange(
                 draft = done.draft;
                 added.set(done.asset.path, done.bytes);
                 mode = "embedded";
-            } else note = done.note;
+            }
+            note = done.note;
         }
         layers.push({
             id,

@@ -22,6 +22,7 @@ import {
     type ProfileDraft,
     type SetAside,
     type Validators,
+    addModule,
     createEmptyDraft,
     draftFromFiles,
     layerConfigPath,
@@ -87,13 +88,19 @@ export async function openProfile(root: string, id: string): Promise<OpenedProfi
 }
 
 /**
- * Opens a profile of the folder, or starts it empty when it does not exist yet — a profile is
- * created by its first layer.
+ * The module every new profile starts with: the button that downloads the map as a PDF or an
+ * image. `set_map` takes it away, or adds it to a profile made before.
+ */
+export const EXPORT_MODULE = "print";
+
+/**
+ * Opens a profile of the folder, or starts it when it does not exist yet — a profile is created
+ * by its first layer, with the map's export button.
  *
  * @param root - The launch root.
  * @param id - The profile identifier.
- * @returns The opened profile, or the kit's empty draft under that identifier. Rejects with the
- *   `RootError` of the folder for anything but a missing profile.
+ * @returns The opened profile, or the kit's empty draft under that identifier with the export
+ *   module. Rejects with the `RootError` of the folder for anything but a missing profile.
  */
 export async function openOrCreate(root: string, id: string): Promise<OpenedProfile> {
     try {
@@ -102,7 +109,7 @@ export async function openOrCreate(root: string, id: string): Promise<OpenedProf
         if (!(err instanceof RootError) || err.code !== "no-profile") throw err;
         return {
             folder: id,
-            draft: createEmptyDraft(id),
+            draft: addModule(EXPORT_MODULE).apply(createEmptyDraft(id)),
             bytes: new Map(),
             setAside: [],
             paths: [],

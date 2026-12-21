@@ -25,13 +25,13 @@ import {
     startOn,
     switchOff,
     type Command,
-    type CompiledProfile,
     type Extent,
 } from "@geoleaf/profile-kit";
 
 import { RootError, rootRefusal } from "../profile-root.js";
 import { openProfile } from "../profile/open-profile.js";
 import { saveProfile } from "../profile/save-profile.js";
+import { followReload } from "../preview/follow-reload.js";
 import { defineTool, ok, refuse, type Outcome, type ToolContext, type ToolJson } from "../tool.js";
 import { profileIdSchema } from "./validate-profile.js";
 import { serialized } from "../profile/write-queue.js";
@@ -82,7 +82,6 @@ function union(extents: readonly Extent[]): Extent {
     ];
 }
 
-/** What the preview must do once the view is written, or nothing when it shows another profile. */
 /** A number, or an array of them at any depth: the only shape a view key takes. */
 function numeric(value: unknown): value is ToolJson {
     return Array.isArray(value)
@@ -104,23 +103,6 @@ function viewOf(map: unknown): ToolJson {
             return numeric(value) ? [[key, value]] : [];
         })
     );
-}
-
-function followView(ctx: ToolContext, compiled: CompiledProfile): ToolJson | undefined {
-    const shown = ctx.preview.shown;
-    if (shown?.id !== compiled.id) return undefined;
-    // A view changes no plugin the profile needs.
-    ctx.preview.update({
-        id: compiled.id,
-        profile: compiled.sources.get(PROFILE_FILE) ?? {},
-        bundle: JSON.parse(compiled.bundleText) as Record<string, unknown>,
-        needs: shown.needs,
-    });
-    if (!ctx.preview.connected) return { state: "not-open" };
-    return {
-        state: "reload-needed",
-        next: "call show_profile: the map starts on this view at its next boot",
-    };
 }
 
 /**
@@ -161,7 +143,12 @@ export async function setView(
             );
         }
         const map = viewOf(saved.compiled.sources.get(PROFILE_FILE)?.["map"]);
-        const preview = followView(ctx, saved.compiled);
+        // A view changes no plugin the profile needs.
+        const preview = followReload(
+            ctx,
+            saved.compiled,
+            "call show_profile: the map starts on this view at its next boot"
+        );
         return ok({
             profile: args.profile,
             map,

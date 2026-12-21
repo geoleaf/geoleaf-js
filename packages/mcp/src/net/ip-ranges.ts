@@ -131,3 +131,38 @@ export function isInternalAddress(address: string): boolean {
     if (!inRange(bytes, GLOBAL_V6)) return true;
     return INTERNAL_V6.some((range) => inRange(bytes, range));
 }
+
+/** Host names that never reach the same machine from a visitor's browser. */
+const LOCAL_HOST = /(^|\.)(localhost|local|internal|home\.arpa)$/i;
+
+/**
+ * Whether a published map may name this address: `https:` or `wss:`, and a host every visitor
+ * reaches — not `localhost` (with or without a final dot), a local name, a name without a domain,
+ * nor an internal IP, which would each read the visitor's own machine or network. A tile template
+ * may start its host with `{s}.`; any other placeholder in the host is refused, since the map fills
+ * it with a number (`127.0.0.{z}`).
+ *
+ * @param address - An address a profile names.
+ * @returns `true` for a public `https:` or `wss:` host; `false` otherwise, and for an address that
+ *   does not parse.
+ */
+export function publishable(address: string): boolean {
+    if (!/^(https|wss):/i.test(address)) return false;
+    let parsed: string;
+    try {
+        parsed = new URL(address).hostname;
+    } catch {
+        return false;
+    }
+    // `localhost.` is `localhost` to a resolver. `{s}` as the first label is the one placeholder
+    // filled from a list the profile declares; any other one in the host becomes what the map
+    // puts there — `127.0.0.{z}` is `127.0.0.1` at zoom 1.
+    const host = parsed
+        .replace(/^\[|\]$/g, "")
+        .replace(/\.$/, "")
+        .replace(/^\{s\}\./, "");
+    if (/[{}]/.test(host) || LOCAL_HOST.test(host)) return false;
+    if (isIP(host) !== 0) return !isInternalAddress(host);
+    // A name without a domain is resolved on the visitor's own network.
+    return host.includes(".");
+}
