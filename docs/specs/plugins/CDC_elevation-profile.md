@@ -4,14 +4,18 @@ title: elevation-profile — le profil altimétrique d'une ligne
 plugin_id: elevation-profile
 package: "@geoleaf-plugins/elevation-profile"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 89103ff66
+verifie_contre: fcc73bada
 date: 20 décembre 2026
 ---
 
 # elevation-profile — le profil altimétrique d'une ligne
 
-**Type :** plugin, pas encore publié · **Paquet :** `@geoleaf-plugins/elevation-profile` ·
+**Type :** plugin, publié sur npm · **Paquet :** `@geoleaf-plugins/elevation-profile` ·
 **Code :** `packages/plugins/elevation-profile/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 20/12/2026 couvre (elevation-profile 1.0.1).** `fcc73bada` : version et forme de
+> l'adresse du dépôt (`git+https://`) seulement ; le code ne change pas. La 1.0.1 est la première publiée par le
+> workflow, avec provenance.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, elevation-profile 1.0.0).** `f7cc3010f` et `89103ff66` : le code ne change pas, seul le README — la ligne recousue et le rôle de `payloadFields` viennent de `host-runtime`. Relu et inchangé : le reste.
 

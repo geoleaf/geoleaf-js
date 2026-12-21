@@ -15,6 +15,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## `@geoleaf-plugins/elevation-profile` 1.0.1 - 2026-12-20
+
+### Changed
+
+- **`@geoleaf-plugins/elevation-profile` 1.0.1 is published with a signed provenance**, like the other
+  packages: 1.0.0 was published by hand. Its code is unchanged; the repository address of its
+  manifest takes the form npm expects (`git+https://`).
+
+---
+
 ## [3.31.0] - 2026-12-20
 
 ### Added
