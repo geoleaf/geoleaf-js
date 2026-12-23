@@ -31,18 +31,26 @@ features:
       details: "@geoleaf/core and the @geoleaf-plugins/* packages are all MIT licensed."
 ---
 
-## Release v3.31.2 <Badge type="tip" text="2026-12-21" />
+## Release v3.32.0 <Badge type="tip" text="2026-12-23" />
 
-A patch release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.3.1. Every default of the
-profile is unchanged.
+A minor release of `@geoleaf/core`, published with `@geoleaf/mcp` 0.4.0 and eighteen plugins.
 
 **Highlights:**
 
-- **Fixed** — a map whose window gets no animation frame (covered, or left in the background) no
-  longer refuses its layers and its basemap: it finishes booting when the frames come back.
-- **Fixed** — the MCP server no longer reports a raster layer as empty.
+- **Added** — five demonstration profiles (`reunion`, `guyane`, `metropole`, `europe`, `monde`)
+  replace the former showcase, each crossing open public data and listing its sources and licences.
+- **Added** — proportional circles can follow the zoom (`radiusByZoom`), a profile can stay
+  deployed out of the switcher's list (`listed`, `listOrder`), and a layer added by code carries a name.
+- **Added** — the MCP server finds, filters, pivots and links the data a map asks for.
+- **Security** — a file or a data host can no longer hold the page or exhaust its memory, a
+  profile from a third party can no longer insert active content, and on a device several people
+  use, what one person leaves no longer stays for the next.
 
 See the [changelog](CHANGELOG) for the complete list.
+
+Release v3.31.2 (2026-12-21) — a patch release of `@geoleaf/core`: a map whose window gets no
+animation frame finishes booting when the frames come back, and the MCP server no longer reports a
+raster layer as empty.
 
 Release v3.31.1 (2026-12-21) — a patch release of `@geoleaf/core`: a map opened in a background tab
 boots whole, and through the MCP server an AI assistant sets what a click shows, the title, the
