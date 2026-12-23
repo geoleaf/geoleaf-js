@@ -20,7 +20,7 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const registry = require("./lib/packages.cjs");
-const { MANIFEST, digestOf } = require("./lib/publish-target.cjs");
+const { MANIFEST, digestOf, packedEntry } = require("./lib/publish-target.cjs");
 
 function main() {
     const target = process.argv[2];
@@ -46,10 +46,7 @@ function main() {
             ],
             { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
         );
-        /** @type {{ filename: string, version: string }[]} */
-        const packed = JSON.parse(out);
-        const entry = packed[0];
-        if (!entry) throw new Error(`pack-publishable: npm n'a rien rendu pour ${pkg.name}`);
+        const entry = packedEntry(out, pkg.name);
         const file = path.basename(entry.filename);
         manifest[pkg.name] = {
             file,

@@ -79,4 +79,31 @@ function publishTarget(name, version, env = process.env) {
     return [tarballFor(dir, name, version)];
 }
 
-module.exports = { MANIFEST, digestOf, tarballFor, publishTarget };
+/**
+ * The entry `npm pack --json` printed for one package.
+ *
+ * npm up to 11 prints an ARRAY of entries; npm 12 prints an OBJECT keyed by package name. The
+ * build job packs with the npm pinned for publication, a developer with the repository's: both
+ * shapes are read, and anything else is refused by name rather than read as "nothing packed".
+ *
+ * @param {string} out - What `npm pack --json` printed.
+ * @param {string} name - The package that was packed.
+ * @returns {{ filename: string, version: string }} Its entry.
+ * @throws {Error} When the output names no tarball for `name`.
+ */
+function packedEntry(out, name) {
+    /** @type {unknown} */
+    const parsed = JSON.parse(out);
+    const entry = Array.isArray(parsed)
+        ? parsed.find((e) => e?.name === name)
+        : /** @type {Record<string, unknown> | null} */ (parsed)?.[name];
+    const { filename, version } = /** @type {{ filename?: unknown, version?: unknown }} */ (
+        entry ?? {}
+    );
+    if (typeof filename !== "string" || typeof version !== "string") {
+        throw new Error(`pack-publishable: npm n'a rien rendu pour ${name}`);
+    }
+    return { filename, version };
+}
+
+module.exports = { MANIFEST, digestOf, tarballFor, publishTarget, packedEntry };

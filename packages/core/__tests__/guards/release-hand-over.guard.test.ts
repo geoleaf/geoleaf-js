@@ -25,6 +25,7 @@ const requireCjs = createRequire(import.meta.url);
 interface PublishTarget {
     digestOf(file: string): string;
     publishTarget(name: string, version: string, env?: Record<string, string>): string[];
+    packedEntry(out: string, name: string): { filename: string; version: string };
 }
 interface Finding {
     rule: string;
@@ -105,6 +106,25 @@ describe("publish-target — what `npm publish` is pointed at", () => {
         expect(() => target.publishTarget("@x/pkg", "1.0.0", env(missing))).toThrow(/absent/);
         const escaped = tarballs("@x/pkg", { ...goodEntry("bytes"), file: "../pkg-1.0.0.tgz" });
         expect(() => target.publishTarget("@x/pkg", "1.0.0", env(escaped))).toThrow(/refusé/);
+    });
+});
+
+describe("packedEntry — what `npm pack --json` printed, whichever npm printed it", () => {
+    const entry = { name: "@x/pkg", version: "1.2.3", filename: "x-pkg-1.2.3.tgz" };
+    const read = { filename: "x-pkg-1.2.3.tgz", version: "1.2.3" };
+
+    it("reads the array npm prints up to 11", () => {
+        expect(target.packedEntry(JSON.stringify([entry]), "@x/pkg")).toEqual(read);
+    });
+
+    it("🛑 reads the object keyed by name that npm 12 prints", () => {
+        expect(target.packedEntry(JSON.stringify({ "@x/pkg": entry }), "@x/pkg")).toEqual(read);
+    });
+
+    it("🛑 refuses an output that names no tarball for the package", () => {
+        expect(() => target.packedEntry("[]", "@x/pkg")).toThrow(/@x\/pkg/);
+        expect(() => target.packedEntry(JSON.stringify({ "@x/other": entry }), "@x/pkg")).toThrow();
+        expect(() => target.packedEntry(JSON.stringify([{ name: "@x/pkg" }]), "@x/pkg")).toThrow();
     });
 });
 
