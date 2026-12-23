@@ -16,6 +16,10 @@
  *   WFP-03  `contents: write` again — the job that pushes must not install or build
  *           either, for the reason of WFP-01: it would lend its right to push to every
  *           install script and build plugin it runs.
+ *   WFP-04  a workflow-level or job-level `env:` never reads the `runner` context. That
+ *           context only exists once a job runs on its runner, so GitHub refuses the WHOLE
+ *           file: no trigger starts it any more, and a publication workflow is then found
+ *           broken on the day it is needed. Step-level `env:` and `with:` may read it.
  *   WFP-00  the corpus is not empty and every workflow was read down to its steps: a
  *           gate that parsed nothing would be green for the wrong reason.
  *
@@ -67,6 +71,7 @@ const PINNED_NPM = /^npm install -g --ignore-scripts "npm@(\$\{[A-Z_]+\}|\d+\.\d
  * @typedef {object} Job
  * @property {unknown} [permissions] - The job's own grant, when it declares one.
  * @property {string} [if] - The job's condition.
+ * @property {unknown} [env] - The job's own `env:` block.
  * @property {Step[]} [steps] - The steps of the job.
  */
 
@@ -179,6 +184,26 @@ function judgeJob(file, id, job, workflowPermissions) {
 }
 
 /**
+ * Judges an `env:` block evaluated before any runner exists against WFP-04.
+ *
+ * @param {string} file - The workflow file name.
+ * @param {string} where - The job identifier, or `—` for the workflow's own block.
+ * @param {unknown} env - The `env:` value.
+ * @returns {Finding[]} One finding per variable reading the `runner` context.
+ */
+function judgeEarlyEnv(file, where, env) {
+    if (!env || typeof env !== "object") return [];
+    return Object.entries(env)
+        .filter(([, value]) => /\$\{\{[^}]*\brunner\./.test(String(value)))
+        .map(([name]) => ({
+            rule: "WFP-04",
+            file,
+            job: where,
+            detail: `\`env.${name}\` lit le contexte \`runner\`, absent à ce niveau : GitHub refuse le fichier entier`,
+        }));
+}
+
+/**
  * Reads every workflow of a directory and judges its jobs.
  *
  * @param {string} dir - The workflows directory.
@@ -196,10 +221,12 @@ function judgeDirectory(dir) {
         /** @type {Record<string, Job>} */
         const declared = doc.jobs ?? {};
         const before = steps;
+        findings.push(...judgeEarlyEnv(file, "—", doc.env));
         for (const [id, job] of Object.entries(declared)) {
             jobs += 1;
             steps += (job.steps ?? []).length;
             findings.push(...judgeJob(file, id, job, doc.permissions));
+            findings.push(...judgeEarlyEnv(file, id, job.env));
         }
         if (steps === before) {
             findings.push({ rule: "WFP-00", file, job: "—", detail: "aucune étape lue" });
@@ -219,14 +246,16 @@ function main() {
     if (findings.length > 0) {
         console.error(
             `\nWORKFLOW-PERMISSIONS : ${findings.length} écart(s). Un job qui peut publier ou ` +
-                "pousser n'installe rien, ne bâtit rien, et ne tourne que sur son dépôt."
+                "pousser n'installe rien, ne bâtit rien, et ne tourne que sur son dépôt ; " +
+                "un `env:` de workflow ou de job ne lit pas le contexte `runner`."
         );
         process.exit(1);
     }
     console.info(
         `✅ [WORKFLOW-PERMISSIONS] ${files} workflow(s), ${jobs} job(s), ${steps} étape(s) lus — ` +
             "aucun job ne détient `id-token: write` ou `contents: write` en installant ou " +
-            "en bâtissant, ni `contents: write` sans garde de dépôt."
+            "en bâtissant, ni `contents: write` sans garde de dépôt ; aucun `env:` de " +
+            "workflow ou de job ne lit le contexte `runner`."
     );
 }
 

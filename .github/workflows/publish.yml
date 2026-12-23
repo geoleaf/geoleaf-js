@@ -285,7 +285,10 @@ jobs:
             DRY: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
             # Les scripts de publication publient les tarballs de ce répertoire, pas l'espace
             # de travail — qui n'est ici ni installé ni bâti.
-            GEOLEAF_TARBALLS: ${{ runner.temp }}/tarballs
+            # 🛑 `github.workspace`, et non le répertoire temporaire du runner : le contexte
+            # `runner` n'existe pas dans un `env:` de job, et GitHub refusait alors le fichier
+            # ENTIER — plus aucun déclencheur ne le lançait. Gardé par WFP-04.
+            GEOLEAF_TARBALLS: ${{ github.workspace }}/.npm-tarballs
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -316,7 +319,7 @@ jobs:
               uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   name: npm-tarballs
-                  path: ${{ runner.temp }}/tarballs
+                  path: ${{ env.GEOLEAF_TARBALLS }}
 
             # ── Publication, dans l'ordre imposé par le graphe de dépendances ──
             #

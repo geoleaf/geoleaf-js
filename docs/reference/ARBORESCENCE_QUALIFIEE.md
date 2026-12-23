@@ -30,7 +30,7 @@ awk -F'|' '$5 ~ /déplacer/ {print $1, $6}' ARBORESCENCE_QUALIFIEE.md
 | Packages | 27 |
 | Répertoires | 239 |
 | Fichiers | **1725** — 1435 `.ts` · 70 `.css` · 220 `scripts/` |
-| Lignes de code | 358 718 |
+| Lignes de code | 358 747 |
 | Artefacts qualifiés | **1964 / 1964** (100.0 %) |
 
 | Verdict | Artefacts |
@@ -3320,7 +3320,7 @@ Outillage du dépôt : 62 exécutables à la racine et 8 modules partagés sous 
 ├── verify-repo-hygiene.cjs             | 1758 |  ok |  ok | justifié  | Gate d'hygiène : scripts jetables, .cjs non déclarés hors scripts/,…
 ├── verify-seam-drift.cjs               |  464 |  ok |  ok | justifié  | Gate des copies délibérées de part et d'autre de la frontière…
 ├── verify-test-load-mode.cjs           |  356 |  ok |  ok | justifié  | Gate du mode de chargement des tests : la baseline des require() de…
-└── verify-workflow-permissions.cjs     |  236 |  ok |  ok | justifié  | Gate des droits des jobs de workflow : ni installation ni build sous le…
+└── verify-workflow-permissions.cjs     |  265 |  ok |  ok | justifié  | Gate des droits des jobs de workflow : ni installation ni build sous le…
 ```
 
 ### scripts/lib/

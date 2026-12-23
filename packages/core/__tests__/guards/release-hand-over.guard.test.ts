@@ -183,6 +183,17 @@ describe("verify-workflow-permissions — a right is tied to what the job runs",
         expect(rules(workflows({ "empty.yml": "jobs: {}\n" }))).toEqual(["WFP-00 empty.yml —"]);
         expect(rules(workflows({}))[0]).toMatch(/^WFP-00 /);
     });
+
+    it("🛑 WFP-04 — a job or workflow env never reads the runner context, a step may", () => {
+        const step =
+            "    steps:\n      - run: echo\n        env:\n          T: ${{ runner.temp }}\n";
+        const dir = workflows({
+            "job.yml": "jobs:\n  a:\n    env:\n      T: ${{ runner.temp }}/x\n" + step,
+            "top.yml": "env:\n  T: ${{ runner.os }}\njobs:\n  a:\n" + step,
+            "ok.yml": "jobs:\n  a:\n    env:\n      T: ${{ github.workspace }}/x\n" + step,
+        });
+        expect(rules(dir).sort()).toEqual(["WFP-04 job.yml a", "WFP-04 top.yml —"]);
+    });
 });
 
 describe("port-safety — the public port copies files, never what a link points at", () => {
