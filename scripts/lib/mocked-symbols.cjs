@@ -134,7 +134,7 @@ function deadMockedSymbols(src, presentEnSource) {
  * A file's `Capitalized: { … }` blocks — a literal declaring a namespace's SHAPE.
  *
  * 🛑 **This second stage exists because the first was blind to a case the registry
- * NAMES.** `Baselayers.setBaselayer` is doubled in `api/api.test.js`, absent from every
+ * NAMES.** `Baselayers.setBaselayer` is doubled in `api/api.test.ts`, absent from every
  * source, and yet **never kept by stage 1**: it is mounted without ever being asserted,
  * so it fails the "treated as a member" condition. An instrument blind to a known
  * instance of its own class is the defect best stated as *the instrument carries the

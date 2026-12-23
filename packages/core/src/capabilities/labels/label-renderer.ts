@@ -13,6 +13,7 @@
 
 import { Log } from "../../utils/log/index.js";
 import { Core } from "../../api/geoleaf.core.js";
+import { getBaseLayers } from "../../kernel/basemaps/index.js";
 import type {
     LabelConfigLike,
     LabelsMapHandle,
@@ -31,33 +32,62 @@ interface LabelRendererApi {
         labelConfig: LabelConfigLike,
         style: LabelStyleLike,
         tooltipsMap: Map<string, RemovableTooltip>
-    ): void;
+    ): boolean;
+}
+
+/** Prefix of every engine layer the map adapter creates for a GeoLeaf layer. */
+const GEOLEAF_LAYER_PREFIX = "gl-";
+
+/**
+ * Whether a basemap is to come: one is registered. A map nobody gives a basemap to must not
+ * wait for one — its labels would never be drawn; they take the fallback stack at once.
+ */
+function _expectsBasemap(): boolean {
+    try {
+        return Object.keys(getBaseLayers()).length > 0;
+    } catch (_e) {
+        return false;
+    }
 }
 
 /**
- * Reads the first usable `text-font` array from the map's loaded style.
- * This avoids 404s caused by CSS font names (e.g. "Lucida Sans") not existing
- * as PBF glyphs on the tile server, or by MapLibre's built-in spec default
- * ("Open Sans Regular, Arial Unicode MS Regular") which OpenFreeMap doesn't serve.
+ * The font stack a label layer asks for, read from the map's loaded style — or `null` while
+ * that style holds no basemap to read it from.
+ *
+ * MapLibre fetches each font name from the style's `glyphs` server, and a name that server
+ * does not serve is a 404 per glyph range. A CSS font name ("Lucida Sans") is not one, nor is
+ * the engine's own default ("Open Sans Regular, Arial Unicode MS Regular"): only what the
+ * basemap's symbol layers name is known to be served. So the first plain `text-font` array of
+ * the style is taken.
+ *
+ * 🛑 A style holding nothing but GeoLeaf's own layers has no basemap YET: the map is born on an
+ * empty style, and the data layers of a profile load before its basemap. A label created then
+ * could only name a font nobody chose, and that font was asked to the basemap's glyph server
+ * the moment its style arrived. `null` tells the caller to wait for the basemap — when one is
+ * registered; on a map without any, the fallback stack is used at once.
+ *
+ * A basemap that draws no text (a raster one) names no font and has no glyph server: the label
+ * is drawn with the fallback stack, which the engine then renders locally.
  */
-function _resolveMapFontStack(nativeMap: LabelsNativeMap): string[] {
+function _resolveMapFontStack(nativeMap: LabelsNativeMap): string[] | null {
+    let hasBasemap = false;
     try {
-        const mapStyle = nativeMap.getStyle?.();
-        if (mapStyle?.layers) {
-            for (const layer of mapStyle.layers) {
-                if (layer.type !== "symbol") continue;
-                const fonts = layer.layout?.["text-font"];
-                // Accept a plain string array (not a MapLibre expression)
-                if (Array.isArray(fonts) && fonts.length > 0 && typeof fonts[0] === "string") {
-                    return fonts as string[];
-                }
+        for (const layer of nativeMap.getStyle?.()?.layers ?? []) {
+            const id = typeof layer.id === "string" ? layer.id : "";
+            if (id.startsWith(GEOLEAF_LAYER_PREFIX)) continue;
+            hasBasemap = true;
+            if (layer.type !== "symbol") continue;
+            const fonts = layer.layout?.["text-font"];
+            // Accept a plain string array (not a MapLibre expression)
+            if (Array.isArray(fonts) && fonts.length > 0 && typeof fonts[0] === "string") {
+                return fonts as string[];
             }
         }
     } catch (_e) {
-        // Ignore — fall through to safe default
+        // A style that cannot be read says nothing: draw with the fallback, as before.
+        return ["Noto Sans Regular"];
     }
-    // Safe fallback: Noto Sans is served by most self-hosted and cloud tile providers
-    return ["Noto Sans Regular"];
+    return hasBasemap || !_expectsBasemap() ? ["Noto Sans Regular"] : null;
 }
 
 /** The registry lookup {@link _vectorSourceLayer} needs — structural, as the adapter's is. */
@@ -85,38 +115,46 @@ const _LabelRenderer: LabelRendererApi = {
      * On a vector-tile layer the symbol layer names the source-layer the adapter registered for
      * it — the one its fill and line sub-layers draw. MapLibre refuses a layer on a `vector`
      * source without one, and reports it as an `error` event on the map rather than a throw.
+     *
+     * The font is the basemap's (`_resolveMapFontStack`). While the map's style holds no
+     * basemap, no layer is created and nothing is stored in `tooltipsMap`.
+     *
+     * @returns `false` when the layer waits for a basemap to read its font from — the caller
+     *   tries again once the style changed; `true` in every other case, created or not.
      */
     createSymbolLayerForMapLibre(
         layerId: string,
         labelConfig: LabelConfigLike,
         style: LabelStyleLike,
         tooltipsMap: Map<string, RemovableTooltip>
-    ): void {
+    ): boolean {
         if (!labelConfig.labelId) {
             if (Log) Log.warn("[LabelRenderer] No labelId for MapLibre symbol layer", layerId);
-            return;
+            return true;
         }
         const mapAdapter: LabelsMapHandle | null =
             Core && Core.getMap ? (Core.getMap() as LabelsMapHandle | null) : null;
         if (!mapAdapter || typeof mapAdapter.getNativeMap !== "function") {
             if (Log) Log.warn("[LabelRenderer] MapLibre adapter unavailable for labels", layerId);
-            return;
+            return true;
         }
         const nativeMap = mapAdapter.getNativeMap();
         const registry = mapAdapter.getLayerRegistry?.();
         const sourceId: string = registry?.getSourceId?.(layerId) ?? `gl-src-${layerId}`;
         if (!nativeMap.getSource(sourceId)) {
             if (Log) Log.warn("[LabelRenderer] MapLibre source not found:", sourceId);
-            return;
+            return true;
         }
-        const labelLayerId = `gl-${layerId}-label-text`;
+        const labelLayerId = `${GEOLEAF_LAYER_PREFIX}${layerId}-label-text`;
         if (nativeMap.getLayer(labelLayerId)) {
             nativeMap.removeLayer(labelLayerId);
         }
-        // Resolve the font stack from the map's loaded style to avoid 404s.
-        // CSS font names (e.g. "Lucida Sans") are not PBF glyphs — use whatever the
-        // base style actually serves. Fall back to common OpenFreeMap/MapTiler names.
+        // The font is read from the basemap's style; without a basemap there is none to read.
         const textFont = _resolveMapFontStack(nativeMap);
+        if (!textFont) {
+            if (Log) Log.debug("[LabelRenderer] No basemap yet, label layer deferred:", layerId);
+            return false;
+        }
         const sourceLayer = _vectorSourceLayer(registry, layerId);
         nativeMap.addLayer({
             id: labelLayerId,
@@ -143,6 +181,7 @@ const _LabelRenderer: LabelRendererApi = {
             Log.debug(
                 `[LabelRenderer] MapLibre symbol layer created for ${layerId} (field: ${labelConfig.labelId})`
             );
+        return true;
     },
 };
 

@@ -235,9 +235,11 @@ describe("resolvePageDimensions", () => {
 
 describe("calcZoom", () => {
     it("is the inverse of the ground-resolution formula at the equator", () => {
-        // metersPerPixel = 25000 × 0.0254 / 300 ≈ 2.1167 ⇒ zoom = log2(156543.04 / 2.1167)
-        const expected = Math.log2(156543.04 / ((25_000 * 0.0254) / 300));
-        expect(calcZoom(25_000, 0, 300)).toBeCloseTo(expected, 10);
+        // metersPerPixel = 25000 × 0.0254 / 300 ≈ 2.1167 ⇒ zoom = log2(78271.517 / 2.1167).
+        // 78271.517 m/px is MapLibre's zoom 0 (512-px tiles): with the 256-px figure the sheet
+        // came out at twice the scale it stated.
+        const expected = Math.log2(78271.51696 / ((25_000 * 0.0254) / 300));
+        expect(calcZoom(25_000, 0, 300)).toBeCloseTo(expected, 8);
     });
 
     it("halving the scale denominator gains exactly one zoom level", () => {

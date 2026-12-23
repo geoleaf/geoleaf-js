@@ -15,6 +15,7 @@
  */
 
 import type { IRealtimeSource } from "./i-realtime-source.js";
+import { describeAddress, log } from "../log.js";
 
 /**
  * Consumes a `text/event-stream` endpoint through the browser's native `EventSource`.
@@ -40,9 +41,9 @@ export class SseSource implements IRealtimeSource {
     start(): boolean {
         if (this._es) return true;
         if (typeof EventSource === "undefined") {
-            console.error(
+            log.error(
                 `[realtime-layer][sse] EventSource is not available in this environment. ` +
-                    `Cannot open SSE connection to ${this._url}.`
+                    `Cannot open SSE connection to ${describeAddress(this._url)}.`
             );
             return false;
         }
@@ -54,8 +55,8 @@ export class SseSource implements IRealtimeSource {
         };
 
         es.onerror = () => {
-            console.warn(
-                `[realtime-layer][sse] Connection error for ${this._url}. ` +
+            log.warn(
+                `[realtime-layer][sse] Connection error for ${describeAddress(this._url)}. ` +
                     `EventSource will attempt to reconnect automatically.`
             );
         };

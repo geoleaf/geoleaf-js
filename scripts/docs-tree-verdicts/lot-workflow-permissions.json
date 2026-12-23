@@ -1,0 +1,68 @@
+{
+    "schemaVersion": 2,
+    "lot": "workflow-permissions",
+    "scope": [
+        "scripts/lib/port-safety.cjs",
+        "scripts/lib/publish-target.cjs",
+        "scripts/pack-publishable.cjs",
+        "scripts/verify-workflow-permissions.cjs"
+    ],
+    "verdicts": {
+        "scripts/lib/port-safety.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Deux refus du portage public qui jugent le lot : lien symbolique, secret dans le commit à pousser",
+            "confidence": "haute",
+            "rationale": "Appelé par le script de portage avant la copie et avant la poussée. Sorti dans `lib/` parce que le script de portage s'exécute à son chargement et ne peut pas être chargé par un test ; jugé par une garde du core."
+        },
+        "scripts/lib/publish-target.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Cible de `npm publish` : l'espace de travail, ou un tarball empaqueté ailleurs et couvert par son index",
+            "confidence": "haute",
+            "rationale": "Partagé par les deux scripts de publication et par l'empaqueteur, d'où sa place sous `lib/`. Refuse un tarball d'une autre version ou d'autres octets ; jugé par une garde du core."
+        },
+        "scripts/pack-publishable.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Empaquette chaque paquet public dans un répertoire, avec l'index de ce qui a été empaqueté (fichier, version, empreinte)",
+            "confidence": "haute",
+            "rationale": "Appelé par le job de build du workflow de publication : c'est le passage de relais qui permet au job de publication de ne rien installer. Nommé comme l'action qu'il fait, à côté des deux scripts de publication."
+        },
+        "scripts/verify-workflow-permissions.cjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Gate des droits des jobs de workflow : ni installation ni build sous le droit de publier ou de pousser, garde de dépôt exigée pour pousser",
+            "confidence": "haute",
+            "rationale": "Câblée à `ci:local`. Rien d'autre ne juge ce qu'un job peut exécuter avec son jeton : la parité des workflows compare leur couverture. Vue rouge sur les deux workflows d'avant leur séparation, et jugée sur des cas fabriqués par une garde du core."
+        }
+    }
+}

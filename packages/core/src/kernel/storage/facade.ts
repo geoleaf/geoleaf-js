@@ -32,6 +32,12 @@
 
 import { Log } from "../../utils/log/index.js";
 import { StorageContract } from "../shared/storage-contract.js";
+import { ForgetDeviceContract, type ForgetStep } from "../shared/forget-device-seam.js";
+import {
+    forgetDevice,
+    type ForgetDeviceOptions,
+    type ForgetDeviceReport,
+} from "./forget-device.js";
 import { mayEditLayer } from "../shared/edition-permissions.js";
 import { isOfflineEngineExpected } from "../api/offline-engine-expected.js";
 import type {
@@ -179,6 +185,8 @@ interface StoragePushReport {
     readonly haltedBy: string | null;
     /** Captures walked past for want of a session their layer requires — see the drain. */
     readonly heldForSession: number;
+    /** Captures walked past because another session made them — see the drain. */
+    readonly heldForOwner: number;
     readonly pushed: number;
     readonly failed: number;
     readonly alreadyPresent: number;
@@ -716,6 +724,7 @@ const Storage = {
                 deferred: 0,
                 haltedBy: null,
                 heldForSession: 0,
+                heldForOwner: 0,
                 pushed: 0,
                 failed: 0,
                 alreadyPresent: 0,
@@ -1052,6 +1061,64 @@ const Storage = {
             return null;
         }
         return build();
+    },
+
+    /**
+     * "Forget this device" — erases what GeoLeaf keeps on it, for a device handed to someone
+     * else.
+     *
+     * Erased: what each plugin registered a step for ({@link Storage.registerForgetStep}), every
+     * store of the offline database (entities, write queue, conflicts, local images, metadata,
+     * preferences), the service worker's caches (tiles, profile resources, responses kept at run
+     * time), the core's own `localStorage` and `sessionStorage` keys (theme, profile, palette,
+     * language, dismissed install prompts), and the log's record.
+     *
+     * Kept: the cache of the application shell and the worker's registration, so the page still
+     * opens off-network; whatever the host page stored itself; the data of a plugin that
+     * registered no step. The write session is ended only by whoever holds the token and
+     * registered a step for it — a host that hands its own token over signs out by its own
+     * means.
+     *
+     * 🛑 **It refuses while captures wait.** A queued capture no server has exists nowhere else:
+     * by default nothing is erased and the answer is `forgotten: false`, with their count in
+     * `unsent` (`null` when the queue cannot be read). `discardUnsent: true` erases them too.
+     *
+     * Works without the offline engine. A part that fails does not stop the others — `failed`
+     * names it — and the call never throws. The database is emptied, not deleted, so this page
+     * keeps working; views already drawn still show what they loaded, so reload before handing
+     * the device over. Since 3.32.0.
+     *
+     * @param options - `discardUnsent` to erase captures that were never sent.
+     * @returns What was erased, what failed, and the unsent captures found.
+     * @example
+     * const report = await GeoLeaf?.Storage?.forgetDevice?.();
+     * if (report && !report.forgotten) {
+     *     console.warn(`${report.unsent ?? "unknown"} capture(s) not sent yet — nothing erased`);
+     * }
+     */
+    async forgetDevice(options: ForgetDeviceOptions = {}): Promise<ForgetDeviceReport> {
+        return forgetDevice(options);
+    },
+
+    /**
+     * Registers what a plugin erases of its own when the device is forgotten; `null` removes
+     * the step.
+     *
+     * The core erases what the core wrote. An identifier, a drawing or a database a plugin
+     * keeps is that plugin's to erase: it says how, here, at its own evaluation.
+     * {@link Storage.forgetDevice} runs every step before erasing its own part, reports each as
+     * `plugin:<id>`, and a step that throws is reported in `failed` without stopping the rest.
+     * A step is not run when the call refuses.
+     *
+     * @param id - Stable identifier of the step, e.g. the plugin's id.
+     * @param step - Erases the plugin's data, synchronously or with a promise; `null` unregisters.
+     * @example
+     * GeoLeaf?.Storage?.registerForgetStep?.("my-plugin", () => {
+     *     localStorage.removeItem("my-plugin.draft");
+     * });
+     */
+    registerForgetStep(id: string, step: ForgetStep | null): void {
+        ForgetDeviceContract.register(id, step);
     },
 
     /**

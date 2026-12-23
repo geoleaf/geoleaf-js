@@ -4,14 +4,20 @@ title: profile-kit — la boîte à outils de profils, partagée par leurs édit
 lib_id: profile-kit
 package: "@geoleaf/profile-kit"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: c59ceddb2
-date: 20 décembre 2026
+verifie_contre: 3eac37c7b
+date: 22 décembre 2026
 ---
 
 # profile-kit — la boîte à outils de profils, partagée par leurs éditeurs
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/profile-kit` ·
 **Code :** `packages/libs/profile-kit/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (descripteur).** `3eac37c7b` collatérale : le descripteur embarqué décrit `colorMap` d'une couche `plugin: "cog"` ; aucune commande ne change.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (descripteur).** `8040e31c1` collatérale : le descripteur embarqué décrit `proportional.radiusByZoom` d'un style ; aucune commande ne change.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (descripteur).** `96b18f4c9` collatérale : le descripteur embarqué décrit `listed` et `listOrder` de `profile.json`, et redit que le sélecteur ne dessine pas `icon` ; aucune commande ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (descripteur).** `c59ceddb2` collatérale : le descripteur embarqué décrit les sous-clés de `modules.elevation-profile.dem` ; aucune commande ne change.
 

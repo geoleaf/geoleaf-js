@@ -124,7 +124,7 @@ beforeEach(async () => {
     });
     serveSources();
     // `close()` and not `_db = null` — the facade caches its sub-modules against the
-    // connection that created them (`push-engine.test.js`).
+    // connection that created them (`push-engine.test.ts`).
     IndexedDB.close();
     IndexedDB._dbName = DB_NAME;
     await IndexedDB.init();

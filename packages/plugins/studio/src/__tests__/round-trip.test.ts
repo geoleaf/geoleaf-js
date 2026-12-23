@@ -95,7 +95,7 @@ const readJson = (abs: string): JsonObject =>
 
 // `_reference` is left out: a documentation profile, never deployed, whose id the studio refuses
 // (a leading `_` is kept for the studio's own tabs).
-describe.each(["tourism", "statistiques", "reunion-eclairage"])("the round trip of %s", (id) => {
+describe.each(["tourism", "monde", "reunion"])("the round trip of %s", (id) => {
     let trip: Awaited<ReturnType<typeof roundTrip>>;
 
     it("opens every file, setting none aside", async () => {

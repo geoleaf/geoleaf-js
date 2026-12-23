@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "layer-stored-data",
+    "scope": ["packages/plugins/offline-ui/src/cache/layer-selector/layer-stored-data.ts"],
+    "verdicts": {
+        "packages/plugins/offline-ui/src/cache/layer-selector/layer-stored-data.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Quel fichier porte les entités d'une couche, et si une couche lue par emprise peut être préparée hors ligne",
+            "rationale": "Le badge de cache et la case d'une ligne du sélecteur se jugent sur la donnée stockée, pas sur la configuration : la règle est pure, lue par le rendu de la ligne et par son rafraîchissement, et tenue égale à celle de l'énumérateur du core par un test de parité. Sous le sélecteur de couches, son seul lecteur."
+        }
+    }
+}

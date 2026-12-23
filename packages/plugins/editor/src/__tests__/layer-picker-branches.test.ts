@@ -29,6 +29,7 @@ const _host = vi.hoisted(
     () =>
         ({}) as {
             Layers?: { getFeatureById?(layerId: string, id: string | number): unknown };
+            UI?: { notify?: { error?(message: string): void } };
         }
 );
 
@@ -97,6 +98,7 @@ function feat(over: Record<string, unknown> = {}) {
 beforeEach(() => {
     clearSelection();
     delete _host.Layers;
+    delete _host.UI;
 });
 afterEach(() => destroyLayerPicker());
 
@@ -172,17 +174,39 @@ describe("_handleClick — le chemin nominal", () => {
         ).toEqual([2.352, 48.857]);
     });
 
-    // 🛑 THIS TEST USED TO LOCK THE DEFECT. It read "une feature sans id donne un featureId
-    // vide (`hit.id != null` faux)" and passed a fixture carrying NEITHER `id` NOR
-    // `properties.id` — so it stayed green whichever of the two the picker read, and it was
-    // the only coverage of that branch. Requalified: what must hold is that a feature with no
-    // identity AT ALL yields "", and it now has the counter-example below to mean something.
-    it("une feature sans AUCUNE identité donne un featureId vide", () => {
+    // 🛑 REQUALIFIED TWICE. It first read "une feature sans id donne un featureId vide" on a
+    // fixture carrying neither `id` nor `properties.id`, and stayed green whichever of the two
+    // the picker read. It then held that such a feature was LOADED with an empty identity —
+    // which is the silent edit: dragged, reshaped, deselected, and nothing written. What must
+    // hold is that it is refused at the click, in words, and that nothing is loaded.
+    it("une feature sans AUCUNE identité est refusée au clic, et dite", () => {
+        const error = vi.fn();
+        _host.UI = { notify: { error } };
         const a = adapter();
+        const onHostFeatureSelected = vi.fn();
         const map = mapCapture([feat({ id: undefined })]);
+        initLayerPicker(a, map as never, { onHostFeatureSelected });
+        map.click();
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(error).toHaveBeenCalledWith(expect.stringMatching(/noFeatureId|identif|Kennung/i));
+        expect(a.addFeature).not.toHaveBeenCalled();
+        expect(a.selectFeature).not.toHaveBeenCalled();
+        expect(onHostFeatureSelected).not.toHaveBeenCalled();
+        expect(getSelection()).toBeNull();
+    });
+
+    // Witness of the refusal above: the same click on the same layer, with an identity, loads
+    // the feature and says nothing.
+    it("et la même feature AVEC une identité est chargée sans un mot", () => {
+        const error = vi.fn();
+        _host.UI = { notify: { error } };
+        const a = adapter();
+        const map = mapCapture([feat()]);
         initLayerPicker(a, map as never);
         map.click();
-        expect(getSelection()?.featureId).toBe("");
+        expect(error).not.toHaveBeenCalled();
+        expect(a.addFeature).toHaveBeenCalledTimes(1);
+        expect(getSelection()?.featureId).toBe("f1");
     });
 
     // The whole point of the fix: while the core set `promoteId` on POINT sources only
@@ -324,7 +348,8 @@ describe("_handleClick — la géométrie chargée dans Terra Draw", () => {
         initLayerPicker(a, map as never);
         map.click();
         expect(_host.Layers.getFeatureById).not.toHaveBeenCalled();
-        expect(geomOf(a).coordinates).toEqual(TILE.coordinates);
+        // …and nothing is loaded at all: the click is refused before any geometry is chosen.
+        expect(a.addFeature).not.toHaveBeenCalled();
     });
 
     it("arrondit AUSSI la géométrie source — Terra Draw refuse une précision excessive", () => {

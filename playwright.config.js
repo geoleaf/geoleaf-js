@@ -83,7 +83,9 @@ const WEBKIT_PROJECTS = [
 export default defineConfig({
     // Deploy variants only (e2e/)
     testDir: ".",
-    testMatch: ["e2e/**/*.spec.js"],
+    // Two entries and not a brace pattern: `check-js-test-debt.cjs` reads these globs to
+    // prove that every spec on disk is collected.
+    testMatch: ["e2e/**/*.spec.js", "e2e/**/*.spec.ts"],
     // Never scan Claude Code worktree copies (.claude/worktrees/*) — they carry
     // their own node_modules and duplicate every spec, which crashes the loader
     // ("Requiring @playwright/test second time").
@@ -212,7 +214,7 @@ export default defineConfig({
             // soon as the key is declared here, and the worktree copies return
             // with the double-load crash the comment above describes. It is
             // COPIED, not a redundancy.
-            testIgnore: ["**/.claude/**", "e2e/**/*.touch.spec.js"],
+            testIgnore: ["**/.claude/**", "e2e/**/*.touch.spec.js", "e2e/**/*.touch.spec.ts"],
         },
         {
             // Two mobile defects the synthetic mouse cannot see, by construction
@@ -233,7 +235,7 @@ export default defineConfig({
             // `e2e/` through a NON-RECURSIVE `readdirSync`: an `e2e/touch/` would
             // escape the gate IN SILENCE.
             name: "chromium-touch",
-            testMatch: ["e2e/**/*.touch.spec.js"],
+            testMatch: ["e2e/**/*.touch.spec.js", "e2e/**/*.touch.spec.ts"],
             testIgnore: ["**/.claude/**"],
             use: {
                 ...devices["Desktop Chrome"],

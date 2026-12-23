@@ -12,6 +12,7 @@
  * - replace every console.log/console.warn/... across the project
  * - provide a configurable verbosity level via JSON config
  * - ensure each message has a normalized prefix [GeoLeaf.X]
+ * - redact secrets when a line is written, on the console as in the record (`redact.ts`)
  * - feed the log's record (`log-record.ts`) — what support reads without developer tools,
  *   through `getEntries()` and `exportDiagnostic()`
  */
@@ -19,6 +20,7 @@
 /* eslint-disable no-console */ // This module IS the logger — console calls are intentional
 
 import { getLogEntries, recordLogEntry, type LogEntry } from "./log-record.js";
+import { redactLogArgs, redactSecrets } from "./redact.js";
 
 /**
  * The level names {@link LogImplInterface.setLevel} recognises, case-insensitively.
@@ -104,7 +106,7 @@ const isRepetitiveMessage = (message: string): boolean => {
 // always-shown, when the site is a `Log.warn` and nothing there is consulted.
 //
 // Practical rule: on `warn`/`error` the wording is free; on `debug`/`info` it is behaviour.
-// Pinned by `__tests__/log/level-predicate-wiring.test.js`.
+// Pinned by `__tests__/log/level-predicate-wiring.test.ts`.
 const isCriticalMessage = (message: string): boolean => {
     const criticalPatterns = [
         /ERROR/,
@@ -135,7 +137,7 @@ const handleGroupedMessage = (message: string, _args: unknown[]): boolean => {
         return true; // show the first occurrence
     } else if (count === 3 && !isCriticalMessage(message)) {
         console.info(
-            `${formatPrefix("INFO")} [Grouped] Repeated message - continuation hidden: ${message.substring(0, 60)}...`
+            `${formatPrefix("INFO")} [Grouped] Repeated message - continuation hidden: ${redactSecrets(message).substring(0, 60)}...`
         );
         return false;
     } else if (count > 3) {
@@ -155,6 +157,10 @@ const handleGroupedMessage = (message: string, _args: unknown[]): boolean => {
  *
  * What reaches the console is also recorded — and warnings and errors always are, whatever the
  * level: {@link LogImplInterface.getEntries} reads that record back.
+ *
+ * Secrets are redacted when a line is written, on both sides: a string and an `Error` reach the
+ * console redacted, the record holds redacted text only. ⚠️ An object passed as a value reaches
+ * the console as it is — only the record formats and redacts it.
  */
 export interface LogImplInterface {
     /**
@@ -244,7 +250,8 @@ export interface LogImplInterface {
     /**
      * Logs at DEBUG — internal detail, off by default (the default threshold is INFO).
      *
-     * @param args - Values forwarded to the console, prefixed with the module tag.
+     * @param args - Values forwarded to the console, prefixed with the level tag; strings and
+     *   errors are redacted first.
      *
      * @example
      * ```js
@@ -256,7 +263,8 @@ export interface LogImplInterface {
     /**
      * Logs at INFO — normal lifecycle events. Subject to repetition damping.
      *
-     * @param args - Values forwarded to the console, prefixed with the module tag.
+     * @param args - Values forwarded to the console, prefixed with the level tag; strings and
+     *   errors are redacted first.
      *
      * @example
      * ```js
@@ -268,7 +276,8 @@ export interface LogImplInterface {
     /**
      * Logs at WARN — a degraded path was taken, but the operation continued.
      *
-     * @param args - Values forwarded to the console, prefixed with the module tag.
+     * @param args - Values forwarded to the console, prefixed with the level tag; strings and
+     *   errors are redacted first.
      *
      * @example
      * ```js
@@ -280,7 +289,8 @@ export interface LogImplInterface {
     /**
      * Logs at ERROR — the highest level, never damped by quiet mode.
      *
-     * @param args - Values forwarded to the console, prefixed with the module tag.
+     * @param args - Values forwarded to the console, prefixed with the level tag; strings and
+     *   errors are redacted first.
      *
      * @example
      * ```js
@@ -290,7 +300,8 @@ export interface LogImplInterface {
     error(...args: unknown[]): void;
 
     /**
-     * The recent entries of the log's record, oldest first — at most 500, secrets redacted.
+     * The recent entries of the log's record, oldest first — at most 500, secrets redacted when
+     * each was recorded.
      *
      * Warnings and errors are recorded whatever the level; `info` and `debug` when they reach the
      * console. The boot logger feeds the same record, and so do uncaught errors and unhandled
@@ -345,7 +356,10 @@ const _LogImpl: LogImplInterface = {
                 quietMode = true;
                 break;
             default:
-                console.warn(`${formatPrefix("WARN")} Unknown log level:`, level);
+                console.warn(
+                    `${formatPrefix("WARN")} Unknown log level:`,
+                    ...redactLogArgs([level])
+                );
         }
     },
 
@@ -373,7 +387,7 @@ const _LogImpl: LogImplInterface = {
             console.group(`${formatPrefix("INFO")} Grouped log summary`);
             for (const [message, count] of groupedMessageCounts) {
                 if (count > 3) {
-                    console.info(`• ${count}x: ${message.substring(0, 60)}...`);
+                    console.info(`• ${count}x: ${redactSecrets(message).substring(0, 60)}...`);
                 }
             }
             console.groupEnd();
@@ -404,7 +418,7 @@ const _LogImpl: LogImplInterface = {
             if (quietMode && isRepetitiveMessage(message)) {
                 if (!handleGroupedMessage(message, args)) return;
             }
-            console.debug(formatPrefix("DEBUG"), ...args);
+            console.debug(formatPrefix("DEBUG"), ...redactLogArgs(args));
             recordLogEntry("debug", "log", args);
         }
     },
@@ -417,7 +431,7 @@ const _LogImpl: LogImplInterface = {
             if (quietMode) {
                 // Always surface the critical messages
                 if (isCriticalMessage(message)) {
-                    console.info(formatPrefix("INFO"), ...args);
+                    console.info(formatPrefix("INFO"), ...redactLogArgs(args));
                     recordLogEntry("info", "log", args);
                     return;
                 }
@@ -428,7 +442,7 @@ const _LogImpl: LogImplInterface = {
                 }
             }
 
-            console.info(formatPrefix("INFO"), ...args);
+            console.info(formatPrefix("INFO"), ...redactLogArgs(args));
             recordLogEntry("info", "log", args);
         }
     },
@@ -438,14 +452,14 @@ const _LogImpl: LogImplInterface = {
     warn(...args: unknown[]): void {
         recordLogEntry("warn", "log", args);
         if (currentLevel <= LEVELS.WARN) {
-            console.warn(formatPrefix("WARN"), ...args);
+            console.warn(formatPrefix("WARN"), ...redactLogArgs(args));
         }
     },
 
     error(...args: unknown[]): void {
         recordLogEntry("error", "log", args);
         if (currentLevel <= LEVELS.ERROR) {
-            console.error(formatPrefix("ERROR"), ...args);
+            console.error(formatPrefix("ERROR"), ...redactLogArgs(args));
         }
     },
 };

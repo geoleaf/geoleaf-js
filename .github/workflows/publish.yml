@@ -48,13 +48,20 @@ on:
                 type: boolean
                 default: false
 
+# 🛑 AUCUN droit d'écriture ici : les permissions se déclarent PAR JOB. Un droit posé à ce
+# niveau est hérité par tous les jobs, donc par ceux qui installent les dépendances et
+# bâtissent — et `id-token: write` est le droit d'obtenir le jeton que npm accepte pour publier
+# avec provenance. Jusqu'au 22/12/2026 il était posé ici : un script d'installation ou un
+# greffon de build d'une dépendance compromise pouvait publier tous les paquets du dépôt sous
+# une attestation valide. Gardé par `scripts/verify-workflow-permissions.cjs` (WFP-01).
 permissions:
-    # ⚠️ LA ligne qui rend l'OIDC possible. Sans elle, npm refuse et le run meurt sur un EOTP
-    # que personne ne pourra satisfaire depuis un runner.
-    id-token: write
     contents: read
-    # Lecture de l'historique des runs — le job `verify` demande si CE SHA porte un `ci.yml` vert.
-    actions: read
+
+# Une seule publication à la fois, et jamais interrompue : annuler un run au milieu de la
+# vague laisserait le registre à moitié publié.
+concurrency:
+    group: publish-npm
+    cancel-in-progress: false
 
 jobs:
     # ── verify — tout ce qui peut encore être repris ────────────────────────────────
@@ -65,6 +72,11 @@ jobs:
     # rarement, contre un tarball faux qui, lui, ne se reprend jamais.
     verify:
         runs-on: ubuntu-latest
+        timeout-minutes: 60
+        permissions:
+            contents: read
+            # Lecture de l'historique des runs — ce job demande si CE SHA porte un `ci.yml` vert.
+            actions: read
         steps:
             # Les `uses:` sont épinglés par SHA, jamais par étiquette — une étiquette est
             # mutable, un SHA ne l'est pas. Mêmes SHA que `ci.yml`, délibérément : deux
@@ -72,7 +84,7 @@ jobs:
             # sans que rien ne le dise.
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-            - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: ".nvmrc"
                   registry-url: "https://registry.npmjs.org"
@@ -161,19 +173,21 @@ jobs:
             - name: release:check — les gates devant un acte irréversible
               run: npm run release:check
 
-    # ── publish — à partir d'ici, rien ne se reprend ────────────────────────────────
-    publish:
+    # ── build — bâtit et empaquette, SANS le droit de publier ────────────────────────
+    #
+    # 🛑 Ce job installe les dépendances et bâtit : il n'a donc PAS `id-token: write`. Il
+    # dépose les tarballs et leur index (`manifest.json` : fichier, version, empreinte) en
+    # artefact ; le job `publish` publie ces octets-là et rien d'autre.
+    build:
         needs: verify
         runs-on: ubuntu-latest
-        env:
-            # Répétition à blanc : `publish-one.cjs` et `publish-plugins.cjs` acceptent tous
-            # deux `--dry-run`. Vide sur un tag, donc la publication réelle reste le
-            # comportement par défaut et le mode sec un choix explicite.
-            DRY: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+        timeout-minutes: 60
+        permissions:
+            contents: read
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-            - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: ".nvmrc"
                   registry-url: "https://registry.npmjs.org"
@@ -232,6 +246,78 @@ jobs:
             - name: Les déclarations livrées sont atteignables (PUB-TYPES)
               run: node scripts/verify-published-types.cjs
 
+            # Un tarball par paquet public, et l'index qui en répond. `--ignore-scripts` y est
+            # porteur pour la même raison que dans `publish-one.cjs` : le `prepack` du core
+            # déferait l'étape des stubs.
+            - name: Empaqueter les paquets publiables
+              run: node scripts/pack-publishable.cjs "$RUNNER_TEMP/tarballs"
+
+            - name: Déposer les tarballs
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: npm-tarballs
+                  path: ${{ runner.temp }}/tarballs
+                  if-no-files-found: error
+                  retention-days: 7
+
+    # ── publish — à partir d'ici, rien ne se reprend ────────────────────────────────
+    #
+    # 🛑 LE SEUL job qui détient `id-token: write`, et il n'exécute NI `npm ci` NI build :
+    # il récupère les tarballs du job `build` et les publie. `publish-one.cjs` et
+    # `publish-plugins.cjs` refusent un tarball que l'index ne couvre pas — autre version,
+    # octets différents, fichier absent (`scripts/lib/publish-target.cjs`).
+    #
+    # L'environnement `npm` est restreint à `main` et aux tags `v*`, et demande une
+    # approbation : c'est lui que nomme la fiche d'éditeur de confiance de chaque paquet sur
+    # npmjs. Un jeton OIDC émis hors de cet environnement est refusé par le registre.
+    publish:
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        environment: npm
+        permissions:
+            id-token: write
+            contents: read
+        env:
+            # Répétition à blanc : `publish-one.cjs` et `publish-plugins.cjs` acceptent tous
+            # deux `--dry-run`. Vide sur un tag, donc la publication réelle reste le
+            # comportement par défaut et le mode sec un choix explicite.
+            DRY: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+            # Les scripts de publication publient les tarballs de ce répertoire, pas l'espace
+            # de travail — qui n'est ici ni installé ni bâti.
+            GEOLEAF_TARBALLS: ${{ runner.temp }}/tarballs
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            # Pas de `cache: npm` : ce job n'installe rien, il n'a aucun cache à restaurer.
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: ".nvmrc"
+                  registry-url: "https://registry.npmjs.org"
+
+            # 🔗 Même épinglage que dans `verify` — le motif y est écrit une fois. C'est la
+            # SEULE installation de ce job, à version exacte et sans script d'installation :
+            # la forme précise que `verify-workflow-permissions.cjs` admet sous `id-token`.
+            - name: npm épinglé pour la publication (npm 12 — trusted publishing)
+              env:
+                  NPM_PUBLISH_VERSION: "12.0.2"
+              run: |
+                  set -euo pipefail
+                  npm install -g --ignore-scripts "npm@${NPM_PUBLISH_VERSION}"
+                  ver=$(npm --version)
+                  major=${ver%%.*}
+                  if [ "$major" -lt 12 ]; then
+                      echo "::error::npm $ver — majeur < 12. Le trusted publishing ne s'active pas."
+                      exit 1
+                  fi
+                  echo "npm $ver"
+
+            - name: Récupérer les tarballs
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: npm-tarballs
+                  path: ${{ runner.temp }}/tarballs
+
             # ── Publication, dans l'ordre imposé par le graphe de dépendances ──
             #
             # Le core d'abord : les plugins le déclarent en `^3.0.0`, donc sans lui leurs
@@ -258,8 +344,10 @@ jobs:
             # REJOUABLE : un paquet déjà au registre est sauté en le disant, et son décompte
             # final sépare publiés et sautés — sans quoi « n/n » se lirait comme n publications
             # là où il pourrait n'y en avoir eu que trois.
+            # `node` et non `npm run` : sans `node_modules`, rien ne doit dépendre d'un script
+            # de `package.json` qui en supposerait un.
             - name: Les plugins publiables
-              run: npm run publish:plugins -- $DRY
+              run: node scripts/publish-plugins.cjs $DRY
 
             # Le serveur MCP en DERNIER : il déclare le core et les greffons qu'il sert en
             # dépendances, donc sans eux son installation échoue. `publish:plugins` tente toute la

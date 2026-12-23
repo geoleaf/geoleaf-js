@@ -86,7 +86,7 @@ type _Studio = typeof import("@geoleaf-plugins/studio");
 // an integrator who wants to hold it in a variable. `Same<…>` holds that export to what the
 // registry carries — a name that resolved to another type would be a second, drifting API.
 //
-// ⚠️ The list is the one `plugin-namespace-declared.guard.test.js` derives from the plugins'
+// ⚠️ The list is the one `plugin-namespace-declared.guard.test.ts` derives from the plugins'
 // entries, and that guard reads this file: a namespace mounted and missing here is red there.
 type _Namespace = NonNullable<typeof GeoLeaf>;
 type Typed<K extends string> = unknown extends GeoLeafPluginApi<K> ? never : true;

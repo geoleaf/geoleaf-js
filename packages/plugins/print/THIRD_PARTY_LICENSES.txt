@@ -11,7 +11,7 @@ by scripts/gen-third-party-licenses.cjs — do not edit.
   - core-js 3.49.0 (MIT)
   - dompurify 3.5.1 ((MPL-2.0 OR Apache-2.0))
   - fast-png 6.4.0 (MIT)
-  - fflate 0.8.3 (MIT)
+  - fflate 0.8.4 (MIT)
   - html2canvas 1.4.1 (MIT)
   - iobuffer 5.4.0 (MIT)
   - jspdf 4.2.1 (MIT)
@@ -717,7 +717,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-fflate 0.8.3 — MIT
+fflate 0.8.4 — MIT
 ==============================================================================
 
 MIT License

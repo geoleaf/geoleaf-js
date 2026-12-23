@@ -1,0 +1,62 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 8,
+        "fillColor": "#15803d",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Campings et aires de camping-car (DATAtourisme)"
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Camping"
+            },
+            "label": "Camping",
+            "style": {
+                "fillColor": "#15803d"
+            },
+            "legend": {
+                "label": "Camping",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Aire de camping-car"
+            },
+            "label": "Aire de camping-car",
+            "style": {
+                "fillColor": "#65a30d"
+            },
+            "legend": {
+                "label": "Aire de camping-car",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "type",
+                "operator": "==",
+                "value": "Parc résidentiel de loisirs"
+            },
+            "label": "Parc résidentiel de loisirs",
+            "style": {
+                "fillColor": "#0f766e"
+            },
+            "legend": {
+                "label": "Parc résidentiel de loisirs",
+                "order": 3
+            }
+        }
+    ]
+}

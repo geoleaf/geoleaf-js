@@ -1,0 +1,38 @@
+{
+    "id": "car_jaune_lignes",
+    "label": "Car Jaune — tracés des lignes",
+    "zIndex": 40,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "car-jaune-traces.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Région Réunion — Car Jaune, via transport.data.gouv.fr"
+    },
+    "attributes": {
+        "titleField": "properties.shape_id",
+        "fields": [
+            {
+                "field": "properties.shape_id",
+                "label": "Identifiant du tracé",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            }
+        ]
+    }
+}

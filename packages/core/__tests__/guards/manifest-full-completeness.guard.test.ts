@@ -52,7 +52,7 @@ const { FULL } = await import("../../src/presets/manifest.full.ts");
 
 // Static glob: the modules are enumerated at transform, so a vanishing
 // capability directory cannot be silently skipped by a failing dynamic
-// import. Same pattern as `doc-capability-config.guard.test.js`.
+// import. Same pattern as `doc-capability-config.guard.test.ts`.
 const INSTALL_MODULES = import.meta.glob("../../src/capabilities/*/install.ts");
 
 /** `../../src/capabilities/<nom>/install.ts` → `<nom>`. */

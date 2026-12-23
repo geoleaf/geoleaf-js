@@ -22,8 +22,11 @@
  * ## What it asserts, and what it does NOT
  *
  * It asserts that **the harvest is lossless**: every directory
- * `build-deploy.cjs` considers a profile yields a valid entry, and that entry
- * survives the RUNTIME filter.
+ * `build-deploy.cjs` considers a profile yields a valid entry — or is hidden
+ * ON PURPOSE by `listed: false` — and that entry survives the RUNTIME filter.
+ * It also asserts that **the active profile is listed** (PH-05): a hidden
+ * active profile boots, but the selector can neither show it nor bring the
+ * user back to it; and that the list follows `listOrder`, then the id (PH-06).
  *
  * ⚠️ It **does not require two profiles**. Shipping a second profile is a
  * product decision about what the public repo embeds — it belongs to Mattieu,
@@ -72,8 +75,8 @@ const PROFILES = join(ROOT, "profiles");
 /** A `data.availableProfiles` entry, as the harvest produces it. */
 type ProfileEntry = { id: string; displayLabel: string; icon?: string };
 
-/** `harvestFrom`'s output — the three lists the guard confronts. */
-type Harvest = { dirs: string[]; entries: ProfileEntry[]; lost: string[] };
+/** `harvestFrom`'s output — the four lists the guard confronts. */
+type Harvest = { dirs: string[]; entries: ProfileEntry[]; hidden: string[]; lost: string[] };
 
 /**
  * Typed view of the singleton for the only member this file touches.
@@ -89,7 +92,7 @@ type ConfigWithGet = { get?: (path: string, def?: unknown) => unknown };
  * `Config.get` stub — assigned, never spied: `get` is grafted onto the
  * singleton at boot (`config-accessors.ts`), it does not exist on the bare
  * import and `vi.spyOn` would throw. Idiom taken from
- * `profile-switcher-capability.test.js`.
+ * `profile-switcher-capability.test.ts`.
  */
 const _config = Config as unknown as ConfigWithGet;
 const _originalGet = _config.get;
@@ -117,32 +120,55 @@ afterEach(() => {
  * @returns The directories seen, the entries produced, and those lost at the `catch`.
  */
 function harvestFrom(dir: string): Harvest {
-    if (!existsSync(dir)) return { dirs: [], entries: [], lost: [] };
+    if (!existsSync(dir)) return { dirs: [], entries: [], hidden: [], lost: [] };
     const dirs = readdirSync(dir, { withFileTypes: true })
         .filter((e) => e.isDirectory() && e.name !== "schemas" && !e.name.startsWith("_"))
         .map((e) => e.name);
 
     const entries: ProfileEntry[] = [];
+    const hidden: string[] = [];
     const lost: string[] = [];
+    const listOrders = new Map<string, number>();
     for (const id of dirs) {
         try {
             const meta = JSON.parse(readFileSync(join(dir, id, "profile.json"), "utf8")) as {
                 displayLabel?: string;
                 label?: string;
                 icon?: string;
+                listed?: boolean;
+                listOrder?: number;
             };
+            if (meta.listed === false) {
+                hidden.push(id);
+                continue;
+            }
             entries.push({
                 id,
                 displayLabel: meta.displayLabel || meta.label || id,
                 ...(meta.icon ? { icon: meta.icon } : {}),
             });
+            if (Number.isInteger(meta.listOrder)) listOrders.set(id, meta.listOrder as number);
         } catch {
             // Exactly `build-deploy.cjs`'s `catch`: it does not fail the
             // build, it warns and goes on. THAT silence is what the guard turns red.
             lost.push(id);
         }
     }
-    return { dirs, entries, lost };
+    // Exactly `build-deploy.cjs`'s `orderSwitcherProfiles`: `listOrder` first, ascending, then
+    // the id in byte order — the order `readdirSync` gave before `listOrder` existed.
+    const rank = (id: string): number => listOrders.get(id) ?? Number.POSITIVE_INFINITY;
+    const byId = (a: ProfileEntry, b: ProfileEntry): number =>
+        a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    entries.sort((a, b) => rank(a.id) - rank(b.id) || byId(a, b));
+    return { dirs, entries, hidden, lost };
+}
+
+/** `data.activeProfile` of the root config the deploy ships, or `undefined`. */
+function activeProfileOf(dir: string): string | undefined {
+    const cfg = JSON.parse(readFileSync(join(dir, "geoleaf.config.json"), "utf8")) as {
+        data?: { activeProfile?: string };
+    };
+    return cfg.data?.activeProfile;
 }
 
 describe("la récolte de profils ne perd rien en silence", () => {
@@ -155,8 +181,8 @@ describe("la récolte de profils ne perd rien en silence", () => {
         ).not.toHaveLength(0);
     });
 
-    it("PH-02 — tout profil récoltable rend une entrée : rien n'est perdu au `catch`", () => {
-        const { dirs, entries, lost } = harvestFrom(PROFILES);
+    it("PH-02 — tout profil récoltable rend une entrée ou est masqué : rien n'est perdu au `catch`", () => {
+        const { dirs, entries, hidden, lost } = harvestFrom(PROFILES);
         expect(
             lost,
             "ces répertoires sont vus par `build-deploy.cjs` comme des profils mais leur " +
@@ -164,7 +190,8 @@ describe("la récolte de profils ne perd rien en silence", () => {
                 "`data.availableProfiles` avec un simple `log.warn`, donc l'utilisateur ne peut " +
                 "plus les atteindre et RIEN ne le dit"
         ).toEqual([]);
-        expect(entries).toHaveLength(dirs.length);
+        // `listed: false` is a choice written in the profile, not a loss: it is counted apart.
+        expect(entries.length + hidden.length).toBe(dirs.length);
     });
 
     it("PH-02b — chaque entrée porte la forme que le sélecteur sait rendre", () => {
@@ -188,6 +215,20 @@ describe("la récolte de profils ne perd rien en silence", () => {
         expect(visible.map((e) => e.id)).toEqual(entries.map((e) => e.id));
     });
 
+    it("PH-05 — le profil actif de la démo est listé", () => {
+        // A hidden active profile still boots, but the selector cannot show it, nor bring the
+        // user back to it once another profile is chosen. `build-deploy.cjs` says so in a
+        // `log.err` that nothing fails on; this is the gate.
+        const active = activeProfileOf(PROFILES);
+        expect(active, "`data.activeProfile` absent de profiles/geoleaf.config.json").toBeTruthy();
+        const { entries, hidden } = harvestFrom(PROFILES);
+        expect(
+            entries.map((e) => e.id),
+            `le profil actif « ${active} » n'est pas dans la liste du sélecteur` +
+                (hidden.includes(active as string) ? " : il porte `listed: false`" : "")
+        ).toContain(active);
+    });
+
     it("PH-04 — TÉMOIN INVERSE : sur une récolte dégradée, la garde REFUSE", () => {
         // ⚠️ Without this witness, PH-02 and PH-03 would be indistinguishable
         // from hollow assertions: a guard never seen red guards nothing, and
@@ -200,16 +241,24 @@ describe("la récolte de profils ne perd rien en silence", () => {
         mkdirSync(join(tmp, "casse"));
         writeFileSync(join(tmp, "casse", "profile.json"), "{ pas du JSON");
         mkdirSync(join(tmp, "sans-json"));
+        // A hidden profile is neither an entry nor a loss.
+        mkdirSync(join(tmp, "banc"));
+        writeFileSync(join(tmp, "banc", "profile.json"), '{"displayLabel":"Banc","listed":false}');
         // The two exclusions must stay exclusions, not become losses.
         mkdirSync(join(tmp, "schemas"));
         mkdirSync(join(tmp, "_reference"));
 
-        const { dirs, entries, lost } = harvestFrom(tmp);
-        expect(dirs.sort()).toEqual(["bon", "casse", "sans-json"]);
+        const { dirs, entries, hidden, lost } = harvestFrom(tmp);
+        expect(dirs.sort()).toEqual(["banc", "bon", "casse", "sans-json"]);
         expect(lost.sort()).toEqual(["casse", "sans-json"]);
+        expect(hidden).toEqual(["banc"]);
         expect(entries.map((e) => e.id)).toEqual(["bon"]);
         // …and that is indeed what PH-02 would refuse on the real repo.
-        expect(entries).not.toHaveLength(dirs.length);
+        expect(entries.length + hidden.length).not.toBe(dirs.length);
+
+        // PH-05's refusal: an active profile that is hidden is not in the list.
+        writeFileSync(join(tmp, "geoleaf.config.json"), '{"data":{"activeProfile":"banc"}}');
+        expect(entries.map((e) => e.id)).not.toContain(activeProfileOf(tmp));
 
         // Second mechanism, independent of the first: the runtime filter
         // discards entries the harvest could produce if its shape drifted. PH-03 would see it.
@@ -217,5 +266,27 @@ describe("la récolte de profils ne perd rien en silence", () => {
             data: { availableProfiles: [{ id: "bon" }, { id: "" }, { id: 42 }, null] },
         });
         expect(getAvailableProfiles().map((e) => e.id)).toEqual(["bon"]);
+    });
+    it("PH-06 — la liste suit `listOrder`, puis l'identifiant", () => {
+        // On a synthetic tree: the demo's profiles may declare no `listOrder` at all, and an
+        // order asserted on them alone would hold by chance.
+        const tmp = mkdtempSync(join(tmpdir(), "gl-ph06-"));
+        const write = (id: string, meta: object): void => {
+            mkdirSync(join(tmp, id));
+            writeFileSync(join(tmp, id, "profile.json"), JSON.stringify(meta));
+        };
+        write("zeta", { listOrder: 1 });
+        write("alpha", {});
+        write("monde", { listOrder: 3 });
+        write("europe", { listOrder: 3 });
+        write("beta", {});
+        write("cache", { listed: false, listOrder: 2 });
+        expect(harvestFrom(tmp).entries.map((e) => e.id)).toEqual([
+            "zeta",
+            "europe",
+            "monde",
+            "alpha",
+            "beta",
+        ]);
     });
 });

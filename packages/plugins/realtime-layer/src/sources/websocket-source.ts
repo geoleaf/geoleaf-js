@@ -14,6 +14,7 @@
  */
 
 import type { IRealtimeSource } from "./i-realtime-source.js";
+import { log } from "../log.js";
 
 interface GeoLeafWs {
     subscribe(channel: string, handler: (data: unknown) => void): () => void;
@@ -44,7 +45,7 @@ export class WebSocketSource implements IRealtimeSource {
     start(): boolean {
         const ws = _g.GeoLeaf?.Ws;
         if (!ws || typeof ws.subscribe !== "function") {
-            console.error(
+            log.error(
                 `[realtime-layer][websocket] @geoleaf-plugins/websocket is not loaded or not ` +
                     `initialised. Cannot subscribe to channel "${this._channel}". ` +
                     `Ensure the WebSocket plugin is loaded and GeoLeaf.Ws.init() has been called ` +

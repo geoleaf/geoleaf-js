@@ -1,0 +1,130 @@
+{
+    "id": "hydrometrie",
+    "label": "Hauteurs d'eau des fleuves (en direct)",
+    "geometry": "point",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Hauteur d'eau",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "stations-hydro-973.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Hub'Eau — hydrométrie temps réel (Vigicrues, DGTM Guyane)",
+        "_comment_realtime": "Les 18 relevés les plus récents de l'emprise, relus chaque minute et fusionnés sur les stations par `code_station` : la station garde son nom, le relevé apporte la hauteur et son heure. Une station muette garde l'instantané embarqué.",
+        "realtime": {
+            "enabled": true,
+            "source": "polling",
+            "url": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?bbox=-54.65,2.1,-51.5,5.85&grandeur_hydro=H&sort=desc&size=12&format=geojson&fields=code_station,date_obs,resultat_obs,libelle_statut",
+            "intervalMs": 60000,
+            "decoder": "json",
+            "updateMode": "merge",
+            "idField": "code_station",
+            "fallbackUrl": "layers/hydrometrie/data/stations-hydro-973.geojson"
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Station",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.resultat_obs",
+                "label": "Hauteur d'eau",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " mm"
+                },
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.date_obs",
+                "label": "Relevé du (heure universelle)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.libelle_statut",
+                "label": "Statut de la mesure",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code_station",
+                "label": "Code de la station",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Station",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.resultat_obs",
+                "label": "Hauteur d'eau (mm)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.date_obs",
+                "label": "Relevé",
+                "sortable": true,
+                "width": "30%",
+                "type": "date"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    },
+    "zIndex": 88
+}

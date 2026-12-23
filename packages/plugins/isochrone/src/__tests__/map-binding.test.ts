@@ -109,11 +109,45 @@ describe("drawZone and its style", () => {
             fillOpacity: 0.4,
             zIndex: 50.01,
             visible: false,
+            label: "isochrone.list.zone",
         });
         expect(map.layers[0]?.data).toEqual({
             type: "FeatureCollection",
-            features: [{ type: "Feature", properties: { minutes: 10 }, geometry: AREA }],
+            features: [
+                {
+                    type: "Feature",
+                    properties: { minutes: 10, name: "isochrone.list.row" },
+                    geometry: AREA,
+                },
+            ],
         });
+    });
+
+    it("names the zone's entity as its row in the window — a list of the map's entities reads it", () => {
+        const labels: Record<string, string> = {
+            "isochrone.list.row": "{minutes} min · {mode}",
+            "isochrone.mode.bike": "Vélo",
+        };
+        host.GeoLeaf = { I18n: { getLabel: (key: string) => labels[key] } };
+        const map = createFakeMap();
+        drawZone(map, zone("a", { minutes: 15, mode: "bike" }), AREA, 50.01);
+        const data = map.layers[0]?.data as {
+            features: Array<{ properties: Record<string, unknown> }>;
+        };
+        expect(data.features[0]?.properties["name"]).toBe("15 min · Vélo");
+    });
+
+    // The layer was added without a name: a list of the map's layers titled the zone with its
+    // technical identifier. Seen red on the binding that passed no `label`.
+    it("names the zone's LAYER by its duration, in the active language", () => {
+        host.GeoLeaf = {
+            I18n: {
+                getLabel: (key: string) => ({ "isochrone.list.zone": "Zone à {minutes} min" })[key],
+            },
+        };
+        const map = createFakeMap();
+        drawZone(map, zone("__gl_isochrone_1", { minutes: 10 }), AREA, 50.01);
+        expect(map.layers[0]?.options["label"]).toBe("Zone à 10 min");
     });
 
     it("restyles with the whole style, never a part of it", () => {

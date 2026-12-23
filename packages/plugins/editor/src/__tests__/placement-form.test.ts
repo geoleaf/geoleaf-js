@@ -249,6 +249,41 @@ describe("startPoiCapture", () => {
         );
     });
 
+    // "Modify the existing one" on an entity that carries neither `id` nor `properties.id`
+    // fell through every branch: nothing opened, nothing was said, and the pin stayed.
+    it("« modifier l'existant » sur une entité sans identifiant le dit, retire l'épingle et rend la main", () => {
+        const settled = vi.fn();
+        startPoiCapture(null, settled);
+        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
+        cb({
+            latlng: { lat: 5, lng: 6 },
+            snapped: { latlng: { lat: 5, lng: 6 }, layerId: "campings" },
+            intent: "edit",
+        });
+        expect(_notify).toHaveBeenCalledWith("error", "editor.error.noFeatureId");
+        expect(_notify).toHaveBeenCalledTimes(1);
+        expect(_clearMarker).toHaveBeenCalledTimes(1);
+        expect(_editExisting).not.toHaveBeenCalled();
+        expect(opened).toHaveLength(0);
+        expect(settled).toHaveBeenCalledTimes(1);
+    });
+
+    // The pin planted on the existing entity stayed over the selected copy: dragging it
+    // replayed the callback as a creation, and opened a creation form on that entity.
+    it("« modifier l'existant » retire l'épingle : l'entité sélectionnée n'en porte pas", async () => {
+        const settled = vi.fn();
+        startPoiCapture(null, settled);
+        const cb = _activate.mock.calls[0]![1] as (r: unknown) => void;
+        cb({
+            latlng: { lat: 5, lng: 6 },
+            snapped: { latlng: { lat: 5, lng: 6 }, layerId: "candelabres", id: "c-7" },
+            intent: "edit",
+        });
+        await vi.waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
+        expect(_clearMarker).toHaveBeenCalledTimes(1);
+        expect(_notify).not.toHaveBeenCalled();
+    });
+
     it("« abandon » n'ouvre rien et rend la main", () => {
         const settled = vi.fn();
         startPoiCapture(null, settled);

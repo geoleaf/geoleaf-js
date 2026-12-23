@@ -12,7 +12,7 @@
  *
  * 🛑 **And the preflight got this point wrong**: it announced that eight of
  * these ten tests were "covered elsewhere, by `api.test.js` and
- * `api-extended.test.js`". **False** — those two files also loaded
+ * `api-extended.test.ts`". **False** — those two files also loaded
  * `geoleaf-api.js` (via `api/geoleaf.api.js`), never the `globals/` chain.
  * The three files thus exercised the SAME implementation, the one being
  * deleted, and the surviving implementation had **no behaviour test**. The

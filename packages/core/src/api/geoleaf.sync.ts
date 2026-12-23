@@ -8,7 +8,8 @@
 /**
  * @description In-core public façade `GeoLeaf.Sync` (S14 Phase B) — thin delegate to the
  * {@link SyncHandlerContract} registry seam, and to two neighbours: the pre-drain steps
- * (`drain-hooks-seam.ts`) and the write session reader (`session-reader-seam.ts`).
+ * (`drain-hooks-seam.ts`), the write session reader (`session-reader-seam.ts`) and the list of
+ * write origins (`write-origins-seam.ts`).
  *
  * Data plugins that own an offline sync flow register their handler here at their own
  * `entry.ts` (e.g. editor: `GeoLeaf.Sync.registerHandler("poi", EditorSyncHandler)`); the
@@ -25,11 +26,12 @@
 import { SyncHandlerContract, type SyncHandler } from "../kernel/shared/sync-handler-seam.js";
 import { DrainHooksContract, type BeforeDrainStep } from "../kernel/shared/drain-hooks-seam.js";
 import { SessionReaderContract, type SessionReader } from "../kernel/shared/session-reader-seam.js";
+import { WriteOriginsContract } from "../kernel/shared/write-origins-seam.js";
 import { ensureGeoLeaf } from "../utils/general/geoleaf-global.js";
 
 /**
  * Public façade — mounted on `GeoLeaf.Sync`; all state lives in the seams it delegates to
- * (`SyncHandlerContract`, `DrainHooksContract`, `SessionReaderContract`).
+ * (`SyncHandlerContract`, `DrainHooksContract`, `SessionReaderContract`, `WriteOriginsContract`).
  */
 export const Sync = {
     /** Register (or replace) an offline sync handler under a stable id (e.g. `"poi"`). */
@@ -81,6 +83,28 @@ export const Sync = {
      */
     registerSessionReader(reader: SessionReader | null): void {
         SessionReaderContract.register(reader);
+    },
+    /**
+     * Lists the origins this page may send its captures to; `null` removes the list.
+     *
+     * A layer's write address comes from the profile, which is data. The host is the one that
+     * knows which servers its page writes to, and says it here, in code: a profile cannot set
+     * or widen this list.
+     *
+     * Without a list (the default) every origin a profile names is written to, and the first
+     * write that leaves the page's own origin is said once in the log. With a list — even an
+     * empty one — a layer whose write address is on an origin outside it is not writable: its
+     * captures are kept and set aside, never sent. The page's own origin is always accepted.
+     *
+     * The list is replaced as a whole. Each entry is reduced to its origin; one that is not an
+     * absolute `http(s)` address is dropped with a warning.
+     *
+     * @param origins - The origins written to, e.g. `["https://api.example.org"]`, or `null`.
+     * @example
+     * GeoLeaf?.Sync?.setWriteOrigins?.(["https://api.example.org"]);
+     */
+    setWriteOrigins(origins: readonly string[] | null): void {
+        WriteOriginsContract.set(origins);
     },
     // BREAKING (3.1.0, 25/08/2026, pre-adoption window of VERSIONING_POLICY.md): the
     // plural accessor `getHandlers()` was removed from this façade and from the seam. It was

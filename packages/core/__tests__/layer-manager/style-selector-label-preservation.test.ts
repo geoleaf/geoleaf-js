@@ -34,7 +34,7 @@ const registered: Entry = {
     id: "candelabres",
     config: {
         id: "candelabres",
-        _profileId: "reunion-eclairage",
+        _profileId: "reunion",
         _layerDirectory: "layers/candelabres",
         styles: {
             directory: "styles",

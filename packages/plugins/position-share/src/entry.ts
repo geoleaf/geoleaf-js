@@ -10,6 +10,7 @@ import "./css/geoleaf-position-share.css";
 
 import { buildPublicApi } from "./public-api.js";
 import { destroyLifecycle, initLifecycle } from "./lifecycle.js";
+import { forgetSharedPosition } from "./emitter.js";
 
 // `getGeoLeaf()` replaces the
 // `const _g = globalThis as any` accessor that the 13 plugins each re-declared their own
@@ -54,8 +55,8 @@ declare global {
 // 2 — Mount the GeoLeaf.PositionShare namespace.
 //
 // The assignment must read `.<Namespace> = buildPublicApi()` LITERALLY. Two guards match
-// that shape by regex — `doc-plugin-manifest.guard.test.js` and
-// `plugin-namespace-declared.guard.test.js` — and neither recognises the
+// that shape by regex — `doc-plugin-manifest.guard.test.ts` and
+// `plugin-namespace-declared.guard.test.ts` — and neither recognises the
 // `const _api = buildPublicApi(); _host.X = _api;` form the scaffold emitted here. Keeping
 // the façade in a local avoids one `as` at the listener below, but it costs the plugin BOTH
 // guards, which is the worse trade: the listener re-reads through a narrow assertion instead,
@@ -74,6 +75,14 @@ getGeoLeaf()?.plugins?.register?.("position-share", {
     healthCheck: () => typeof getGeoLeaf()?.PositionShare === "object",
 });
 
+// This plugin's part of "forget this device": the host's `GeoLeaf.Storage.forgetDevice()` runs it. The
+// façade is read through a narrow shape — the host library types `Storage` loosely — and a core
+// that predates the member simply registers nothing.
+(
+    getGeoLeaf()?.Storage as
+        { registerForgetStep?: (id: string, step: (() => void) | null) => void } | undefined
+)?.registerForgetStep?.("position-share", forgetSharedPosition);
+
 // 4 — Extension surface. `registerTransport` travels as a VALUE, the shapes as types: a
 // consumer writing its own transport needs both, and omitting the type re-exports would hand
 // them a `TS2305` that nothing on this side would ever show.
@@ -81,6 +90,7 @@ export { registerTransport } from "./transports/registry.js";
 export type { PositionTransportFactory } from "./transports/registry.js";
 export type { IPositionTransport, PositionPayload } from "./transports/contract.js";
 export type { EmitterState, EmitterStatus, StopReason } from "./emitter-status.js";
+export type { HostSettings } from "./host-settings.js";
 
 // Toolbar icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.
 const _ICON =

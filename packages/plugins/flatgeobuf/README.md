@@ -133,19 +133,27 @@ the current view, which no GeoJSON can do.
 
 ---
 
-## What a FlatGeobuf layer is not
+## Two kinds of FlatGeobuf layer
 
-A layer drawn by this plugin is a **drawing, not a data layer**. It reaches the map through the
-adapter and is not entered in the core's layer store, so nothing that reads that store sees it:
+**A layer a profile declares** (`"plugin": "flatgeobuf"`) is a layer like any other. The plugin
+reads the file and hands its features to the core, which loads them as a layer of its own: it
+takes its style from the `styles` block of its configuration, is listed in the layer manager, the
+legend and the table, answers `GeoLeaf.Layers.hasLayer(id)` and `getFeatureCount(id)`, and a theme
+shows or hides it. This needs `@geoleaf/core` 3.32.0 or later.
+
+The store holds what was read, not the file: with `limit` or `bbox`, the table and the search see
+the loaded features only.
+
+**A layer drawn through the API below** (`loadAsLayer`, `loadBboxAsLayer`, `loadLayerFromConfig`),
+and a declared layer with both `bbox` and `autoRefresh`, is a **drawing, not a data layer**. It
+reaches the map through the adapter and is not entered in the core's layer store, so nothing that
+reads that store sees it:
 
 - `GeoLeaf.Layers.hasLayer(id)` answers `false`, `getFeatureCount(id)` answers `0`, and the layer
   is absent from `listLayerIds()`;
 - it is not listed in the layer manager panel, and cannot be switched off from the interface;
-- the table, the filter and the legend ignore it;
+- the table, the filter and the legend ignore it, and no theme hides it;
 - a refresh on map move emits no `geoleaf:layer:updated`.
-
-This holds for a layer declared in a profile as well as for one loaded through the API below. Use
-a GeoJSON source when the layer must be filtered, tabulated or edited.
 
 Removing such a layer is done on the adapter that drew it —
 `GeoLeaf.Core.getMap().removeLayer(id)`. A layer loaded with `autoRefresh` stops refreshing
@@ -241,6 +249,7 @@ interface FgbBbox {
 
 interface FgbLoadOptions {
     maxFeatures?: number; // Default: 100 000
+    maxBytes?: number; // Default: 52 428 800 (50 MB) — bytes read, whole file or ranges together
     signal?: AbortSignal;
     onHeader?: (meta: Record<string, unknown>) => void;
 }

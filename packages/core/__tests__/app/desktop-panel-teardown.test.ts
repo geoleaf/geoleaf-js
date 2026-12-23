@@ -3,7 +3,7 @@
  *
  * 🛑 This file exists because a test calling `destroyDesktopPanel()`
  * DIRECTLY comes out green and proves nothing: that is already what
- * `desktop-panel-branches.test.js` does, and the function did its job
+ * `desktop-panel-branches.test.ts` does, and the function did its job
  * correctly. The defect was not in the function, it was that **nobody
  * called it** — none of `kernel/shared/lifecycle.ts`'s registrants.
  *

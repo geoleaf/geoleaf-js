@@ -6,7 +6,7 @@
  * `GeoLeaf.Filter.applyFilter()` — and the panel then showed a slider that did not say so.
  *
  * A descriptor declares it: `bounds: "both"`. One slider stays the default, and its DOM is
- * pinned byte for byte by `panel-dom-golden.test.js`.
+ * pinned byte for byte by `panel-dom-golden.test.ts`.
  *
  * Cases marked 🛑 are TARGETS, seen red before the key was read; plain titles are guards
  * against over-reach — the single slider must not move.

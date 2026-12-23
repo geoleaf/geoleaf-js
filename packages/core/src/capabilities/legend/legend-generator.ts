@@ -65,7 +65,7 @@ function _findSubcategoryIcon(
     // (its job is to NAME a parent). On a table where two categories declare the same
     // sub-category key and only the second has an icon they answer differently — which
     // is what makes channel 2 of `_applyPointIcon` load-bearing. Pinned by "(c) the two
-    // cross-category scans are NOT interchangeable" in legend-generator-branches.test.js.
+    // cross-category scans are NOT interchangeable" in legend-generator-branches.test.ts.
     for (const categoryKey in categories) {
         const subcategories = categories[categoryKey]?.subcategories;
         if (!subcategories) continue;
@@ -553,7 +553,11 @@ function generateLegendFromStyle(
     // Proportional symbols get their own section, beside the fill's — lines draw none.
     const proportional = styleData.proportional as ResolvedProportional | undefined;
     if (typeof proportional?.maxValue === "number" && geometryType !== "line") {
-        const section = proportionalLegendSection(proportional);
+        const section = proportionalLegendSection(
+            proportional,
+            undefined,
+            styleData.legendProportionalLabel
+        );
         if (section) legendData.sections.push(section);
     }
 

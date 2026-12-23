@@ -353,13 +353,15 @@ function _accessOf(session: PairSession, now: number) {
  * @param session - The pair the server issued.
  * @param options - How the session renews — its declared lifetime is read here.
  * @param renews - The record it renews; left out by a sign-in, which starts a session of its own.
+ * @param subject - Who signed in, as a digest — a sign-in's only: a renewal keeps its record's.
  * @returns The access token, or `null` when another session took the place of the one renewed.
  */
 async function _store(
     baseUrl: string,
     session: PairSession,
     options: Pick<PairOptions, "lifetimeMs">,
-    renews?: PairRecord
+    renews?: PairRecord,
+    subject?: string
 ): Promise<string | null> {
     const now = Date.now();
     // The server's lifetime first; the host's declaration only when it says nothing.
@@ -369,12 +371,14 @@ async function _store(
             : session.refreshExpiresIn * 1000;
     const access = _accessOf(session, now);
     const sid = renews?.sessionId ?? _newSessionId();
+    const who = renews ? renews.subject : subject;
     const stored = await TokenStore.savePair(
         baseUrl,
         {
             refreshToken: session.refreshToken,
             sessionId: sid,
             ...(lifetimeMs !== undefined && { refreshExpiresAt: now + lifetimeMs }),
+            ...(who !== undefined && { subject: who }),
         },
         access,
         renews?.refreshToken
@@ -395,14 +399,16 @@ async function _store(
  * @param baseUrl - The API the session authenticates against.
  * @param session - The pair the server issued.
  * @param options - How the session renews — its declared lifetime is read here.
+ * @param subject - Who signed in, as a digest (`session-subject.ts`); left out when not known.
  */
 function establishPair(
     baseUrl: string,
     session: PairSession,
-    options: Pick<PairOptions, "lifetimeMs"> = {}
+    options: Pick<PairOptions, "lifetimeMs"> = {},
+    subject?: string
 ): Promise<void> {
     return _withDeviceLock(baseUrl, async () => {
-        await _store(baseUrl, session, options);
+        await _store(baseUrl, session, options, undefined, subject);
     });
 }
 

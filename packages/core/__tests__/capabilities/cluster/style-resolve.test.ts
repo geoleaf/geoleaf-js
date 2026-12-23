@@ -176,7 +176,7 @@ describe("the slot a layer created without the loader reads", () => {
 });
 
 describe("the demo profiles", () => {
-    it.each(["tourism", "reunion-eclairage"])("%s declares the soft style, all valid", (id) => {
+    it.each(["tourism", "reunion"])("%s declares the soft style, all valid", (id) => {
         const file = resolve(
             import.meta.dirname,
             `../../../../../profiles/${id}/config/plugins/cluster.json`

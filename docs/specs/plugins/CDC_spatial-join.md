@@ -4,14 +4,18 @@ title: spatial-join — les points d'une couche comptés et agrégés par polygo
 plugin_id: spatial-join
 package: "@geoleaf-plugins/spatial-join"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: be248219c
-date: 18 décembre 2026
+verifie_contre: 31071be50
+date: 22 décembre 2026
 ---
 
 # spatial-join — les points d'une couche comptés et agrégés par polygone d'une autre
 
 **Type :** plugin, publié à sa première version · **Paquet :** `@geoleaf-plugins/spatial-join` ·
 **Code :** `packages/plugins/spatial-join/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — spatial-join 1.0.2. `31071be50` ne touche du sujet qu'un commentaire de `src/entry.ts` : la citation de la garde des manifestes, passée de `.js` à `.ts`. La version est celle de l'estampille précédente, sans publication entre les deux. Le code ne change pas.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — spatial-join 1.0.2. `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`, dans `src/entry.ts`, d'où la version. Le code ne change pas.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -60,7 +64,7 @@ classes d'un style garderaient les bornes calculées avant la jointure.
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                          |
 | ------------ | ------------------------------- |
@@ -224,7 +228,7 @@ avertissement de console et en rapport `refused`, avec son motif.
 
 ## Démonstration
 
-Le profil `tourism` déclare une jointure (`config/plugins/spatial-join.json`) : les hébergements
+Le profil `tourism` déclare une jointure (`profiles/tourism/config/plugins/spatial-join.json`) : les hébergements
 comptés par département, dans `nb_hebergements`. Le style `hebergements` de la couche
 `departements` les classe par quantiles, et le thème « Hébergements par département » l'affiche
 avec les points.

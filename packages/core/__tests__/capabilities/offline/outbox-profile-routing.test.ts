@@ -14,7 +14,7 @@
  * active profile's entries; the others wait, untouched. An entry written before the field
  * existed carries none, and keeps the former behaviour.
  *
- * Runs against `fake-indexeddb` with a controlled `fetch`, as `push-engine.test.js` does:
+ * Runs against `fake-indexeddb` with a controlled `fetch`, as `push-engine.test.ts` does:
  * what is asserted is the request really sent and the state really persisted.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

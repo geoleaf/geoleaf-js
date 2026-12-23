@@ -46,6 +46,7 @@ import { defineTool, ok, refuse, type Fetcher, type Outcome, type ToolJson } fro
 import { heavyNote } from "./boot-checks.js";
 import { totalSize } from "./inspect-source.js";
 import { serialized } from "../profile/write-queue.js";
+import { flatGeobufColumns } from "../data/write-fgb.js";
 
 const urlField = z.string().max(2048);
 
@@ -75,7 +76,7 @@ const sourceSchema = z.discriminatedUnion("kind", [
     }),
     z.object({
         kind: z.literal("prepared"),
-        file: z.string().describe("A .geojson file prepare_data wrote in _prepared/."),
+        file: z.string().describe("A .geojson or .fgb file prepare_data wrote in _prepared/."),
     }),
 ]);
 
@@ -174,18 +175,24 @@ export async function addLayerTo(
         const added = new Map<string, Uint8Array>();
         let decl = linkedDecl(args.source, args.attribution);
         let asset;
+        let fgbFields: string[] | null = null;
         if (decl === null && args.source.kind === "prepared") {
             const name = preparedName(args.source.file);
-            if (!name.endsWith(".geojson")) {
+            if (name.endsWith(".csv")) {
                 return refuse(
                     "not-geojson",
-                    "a layer embeds a .geojson file; a .csv is a join table"
+                    "a layer embeds a .geojson or .fgb file; a .csv is a join table"
                 );
             }
             const bytes = await readUnder(root, [PREPARED_DIR, name]);
             asset = assetOf(`${layerDataDir(args.layer)}/${name}`, bytes);
             added.set(asset.path, bytes);
-            decl = { kind: "file", file: name };
+            if (name.endsWith(".fgb")) {
+                fgbFields = await flatGeobufColumns(bytes);
+                if (fgbFields === null)
+                    return refuse("unreadable", "the .fgb file is not FlatGeobuf");
+                decl = { kind: "flatgeobuf", file: name };
+            } else decl = { kind: "file", file: name };
         }
         if (decl === null) return refuse("invalid-source", "no source");
         const themes = args.themes ?? themeIds(opened.draft);
@@ -208,11 +215,11 @@ export async function addLayerTo(
         return ok({
             profile: args.profile,
             layer: args.layer,
-            embedded: decl.kind === "file",
+            embedded: asset !== undefined,
             written: saved.written,
             warnings: saved.warnings,
             ...(heavy !== null ? { source: heavy } : {}),
-            ...(decl.kind === "raster" ? {} : cardReminder(draft, args.layer)),
+            ...(decl.kind === "raster" ? {} : cardReminder(draft, args.layer, fgbFields)),
         });
     } catch (err) {
         if (err instanceof FetchRefused) return refuse(err.code, err.message, refusedAddress(err));
@@ -225,8 +232,17 @@ export async function addLayerTo(
  * The reminder that a click on the new layer's features shows nothing yet, with the names its
  * data holds — third-party text, cut and cleaned, under a data key.
  */
-function cardReminder(draft: ProfileDraft, layer: string): { readonly [key: string]: ToolJson } {
-    const known = knownFields(draft, layer);
+function cardReminder(
+    draft: ProfileDraft,
+    layer: string,
+    fgbFields: readonly string[] | null = null
+): { readonly [key: string]: ToolJson } {
+    // An embedded FlatGeobuf is not summarized by the kit: its header names its columns.
+    const known =
+        knownFields(draft, layer) ??
+        (fgbFields === null
+            ? null
+            : new Map(fgbFields.map((f): [string, string] => [f, "unknown"])));
     return {
         fields:
             known === null
@@ -245,7 +261,7 @@ export const addLayerTool = defineTool({
     name: "add_layer",
     title: "Add a layer",
     description:
-        "Adds a layer to a profile of the server's folder (the profile is created at its first layer). The source is a public https address (GeoJSON, a GeoJSON service, FlatGeobuf, vector tiles or PMTiles with the inner layer name from inspect_source, raster tiles) or a .geojson file prepare_data wrote. Licence and attribution are required. The answer lists the properties of embedded data (dataFields), for set_fields: without it a click on the layer shows nothing. A layer of that name already there is refused: remove_layer first. A linked GeoJSON too heavy for a browser is named in the answer. The profile is validated before anything is written: a refusal lists the errors.",
+        "Adds a layer to a profile of the server's folder (the profile is created at its first layer). The source is a public https address (GeoJSON, a GeoJSON service, FlatGeobuf, vector tiles or PMTiles with the inner layer name from inspect_source, raster tiles) or a .geojson or .fgb file prepare_data wrote. Licence and attribution are required. The answer lists the properties of embedded data (dataFields), for set_fields: without it a click on the layer shows nothing. A layer of that name already there is refused: remove_layer first. A linked GeoJSON too heavy for a browser is named in the answer. The profile is validated before anything is written: a refusal lists the errors.",
     input: inputSchema,
     readOnly: false,
     openWorld: true,

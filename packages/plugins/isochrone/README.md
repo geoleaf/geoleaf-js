@@ -70,21 +70,21 @@ the profile ranked `zIndex` or lower, and below every layer ranked higher.
 
 ## Public API (`GeoLeaf.Isochrone`)
 
-| Member                                    | Description                                                                                                                                                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getConfig()`                             | The merged and validated `modules.isochrone` configuration.                                                                                                                                                                     |
-| `configure(overrides)`                    | Gives the engine's address and the query parameters every request must carry: `{ endpoint?, query? }`. Replaces the previous settings whole; `null` clears them. Returns `false`, and applies nothing, when a value is refused. |
-| `registerProvider(id, factory)`           | Registers a routing engine. The same id registered twice replaces the first.                                                                                                                                                    |
-| `getProvider()`                           | The id of the engine the next computation would use and the credit its data owes, or `null` when none resolves.                                                                                                                 |
-| `open(anchor?)`                           | Opens the window, beside `anchor` when one is given, and closes the other floating tools'. Returns `false` when `enabled` is `false`, `true` otherwise.                                                                         |
-| `close()`                                 | Closes the window and leaves the picking of a point. The zones stay on the map. Does nothing when it is not open.                                                                                                               |
-| `compute({ origin, mode?, minutes? })`    | Computes the zones reachable from `origin` (`[lon, lat]`) and draws them on top of the stack; mode and durations default to the profile's. Resolves to `{ ok: true, ids }` — top first — or `{ ok: false, reason }`.            |
-| `getLayers()`                             | A snapshot of the stack, top first: id, origin, mode, minutes, colour, opacity, visibility, credit.                                                                                                                             |
-| `setLayerStyle(id, { color?, opacity? })` | Changes a zone's colour (`#rrggbb`) or the opacity of its fill (0 to 1). Returns `false` for an unknown id or a refused value.                                                                                                  |
-| `setLayerVisible(id, visible)`            | Hides or shows a zone; a hidden zone keeps its place. Returns `false` for an unknown id.                                                                                                                                        |
-| `moveLayer(id, toIndex)`                  | Moves a zone to a row of the stack, `0` being the top — on the map too, without asking the engine again. Returns `false` for an unknown id or a row outside the stack.                                                          |
-| `removeLayer(id)`                         | Removes a zone. Returns `false` for an unknown id.                                                                                                                                                                              |
-| `clear()`                                 | Removes every zone.                                                                                                                                                                                                             |
+| Member                                    | Description                                                                                                                                                                                                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getConfig()`                             | The merged and validated `modules.isochrone` configuration.                                                                                                                                                                                                     |
+| `configure(overrides)`                    | Gives the engine's address and the query parameters every request must carry: `{ endpoint?, query? }` — a `query` requires `endpoint`. Replaces the previous settings whole; `null` clears them. Returns `false`, and applies nothing, when a value is refused. |
+| `registerProvider(id, factory)`           | Registers a routing engine. The same id registered twice replaces the first.                                                                                                                                                                                    |
+| `getProvider()`                           | The id of the engine the next computation would use and the credit its data owes, or `null` when none resolves.                                                                                                                                                 |
+| `open(anchor?)`                           | Opens the window, beside `anchor` when one is given, and closes the other floating tools'. Returns `false` when `enabled` is `false`, `true` otherwise.                                                                                                         |
+| `close()`                                 | Closes the window and leaves the picking of a point. The zones stay on the map. Does nothing when it is not open.                                                                                                                                               |
+| `compute({ origin, mode?, minutes? })`    | Computes the zones reachable from `origin` (`[lon, lat]`) and draws them on top of the stack; mode and durations default to the profile's. Resolves to `{ ok: true, ids }` — top first — or `{ ok: false, reason }`.                                            |
+| `getLayers()`                             | A snapshot of the stack, top first: id, origin, mode, minutes, colour, opacity, visibility, credit.                                                                                                                                                             |
+| `setLayerStyle(id, { color?, opacity? })` | Changes a zone's colour (`#rrggbb`) or the opacity of its fill (0 to 1). Returns `false` for an unknown id or a refused value.                                                                                                                                  |
+| `setLayerVisible(id, visible)`            | Hides or shows a zone; a hidden zone keeps its place. Returns `false` for an unknown id.                                                                                                                                                                        |
+| `moveLayer(id, toIndex)`                  | Moves a zone to a row of the stack, `0` being the top — on the map too, without asking the engine again. Returns `false` for an unknown id or a row outside the stack.                                                                                          |
+| `removeLayer(id)`                         | Removes a zone. Returns `false` for an unknown id.                                                                                                                                                                                                              |
+| `clear()`                                 | Removes every zone.                                                                                                                                                                                                                                             |
 
 ### The stack of zones
 
@@ -144,7 +144,9 @@ GeoLeaf.Isochrone.configure({
 ```
 
 `configure()` validates everything or applies nothing. It refuses a parameter that is not a
-string and a parameter named `json`, which carries the question. A refusal is logged with the
+string and a parameter named `json`, which carries the question. It also refuses a `query` given
+without an `endpoint`: a key goes to the address given with it and to no other — never to the
+engine a profile names, nor to the public one. A refusal is logged with the
 name of the field, never with its value. The settings survive an unmount of the application;
 they do not survive a reload.
 

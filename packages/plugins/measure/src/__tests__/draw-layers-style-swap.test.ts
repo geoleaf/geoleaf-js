@@ -123,3 +123,64 @@ describe("étiquettes des mesures — face à l'écran", () => {
         expect(spec?.layout?.["text-rotation-alignment"]).toBe("map");
     });
 });
+
+describe("measure — la police des étiquettes est celle que sert le fond", () => {
+    /** The `text-font` the label layer was created with. */
+    function labelFont(map: ReturnType<typeof makeMockMaplibreMap>): unknown {
+        const calls = (map.addLayer as ReturnType<typeof vi.fn>).mock.calls as Array<
+            [{ id: string; layout?: Record<string, unknown> }]
+        >;
+        return calls.find(([spec]) => spec.id === "gl-measure-labels-layer")?.[0].layout?.[
+            "text-font"
+        ];
+    }
+
+    it("🔴 la couche d'étiquettes demande la pile du premier calque de texte du style", () => {
+        const map = makeMockMaplibreMap();
+        map.getStyle = () => ({
+            layers: [
+                { type: "line" },
+                { type: "symbol", layout: { "text-font": ["step", ["zoom"], "a", 4, "b"] } },
+                { type: "symbol", layout: { "text-font": ["Source Sans Pro Regular"] } },
+            ],
+        });
+
+        initLayers(map);
+
+        expect(labelFont(map)).toEqual(["Source Sans Pro Regular"]);
+        releaseLayers();
+    });
+
+    it("un style sans texte, ou illisible : une pile est fixée quand même, jamais celle du moteur", () => {
+        const bare = makeMockMaplibreMap();
+        bare.getStyle = () => ({ layers: [{ type: "raster" }] });
+        initLayers(bare);
+        expect(labelFont(bare)).toEqual(["Noto Sans Regular"]);
+        releaseLayers();
+
+        const broken = makeMockMaplibreMap();
+        broken.getStyle = () => {
+            throw new Error("Style is not done loading");
+        };
+        initLayers(broken);
+        expect(labelFont(broken)).toEqual(["Noto Sans Regular"]);
+        releaseLayers();
+    });
+
+    it("🔴 au changement de fond, la police est relue dans le style entrant — plus après le démontage", () => {
+        const map = makeMockMaplibreMap();
+        map.getStyle = () => ({ layers: [{ type: "symbol", layout: { "text-font": ["A"] } }] });
+        initLayers(map);
+
+        map.getStyle = () => ({ layers: [{ type: "symbol", layout: { "text-font": ["B"] } }] });
+        document.dispatchEvent(new CustomEvent("geoleaf:basemap:change", { detail: { key: "x" } }));
+        expect(map.setLayoutProperty).toHaveBeenCalledWith("gl-measure-labels-layer", "text-font", [
+            "B",
+        ]);
+
+        releaseLayers();
+        (map.setLayoutProperty as ReturnType<typeof vi.fn>).mockClear();
+        document.dispatchEvent(new CustomEvent("geoleaf:basemap:change", { detail: { key: "y" } }));
+        expect(map.setLayoutProperty).not.toHaveBeenCalled();
+    });
+});

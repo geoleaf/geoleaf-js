@@ -187,8 +187,11 @@ describe("CoreAttributionControl — règles d'affichage", () => {
         expect(el.classList.contains("maplibregl-compact-show")).toBe(true);
     });
 
-    /** A compact credit 84 px high once expanded, 24 px folded, on a map `height` px high. */
-    function tallCredit(height: number) {
+    /**
+     * A compact credit `credit` px high once expanded (84 px, four lines, unless said), 24 px
+     * folded, on a map `height` px high.
+     */
+    function tallCredit(height: number, credit = 84) {
         const map = fakeMap({
             layers: [{ id: "1", source: "a" }],
             sources: { a: "© A" },
@@ -197,13 +200,13 @@ describe("CoreAttributionControl — règles d'affichage", () => {
         });
         const { el } = mount(map);
         Object.defineProperty(el, "offsetHeight", {
-            get: () => (el.classList.contains("maplibregl-compact-show") ? 84 : 24),
+            get: () => (el.classList.contains("maplibregl-compact-show") ? credit : 24),
         });
         map.fire("resize");
         return { map, el, expanded: () => el.classList.contains("maplibregl-compact-show") };
     }
 
-    it("🔴 plus d'un quart de la hauteur de la carte : il démarre replié, et son bouton l'ouvre", () => {
+    it("🔴 trop haut pour la carte : il démarre replié, et son bouton l'ouvre", () => {
         const { map, el, expanded } = tallCredit(256);
         expect(el.classList.contains("maplibregl-compact")).toBe(true);
         expect(expanded()).toBe(false);
@@ -214,16 +217,25 @@ describe("CoreAttributionControl — règles d'affichage", () => {
         expect(expanded()).toBe(true);
     });
 
-    it("sur une carte assez haute il reste déplié, et se redéplie quand la carte grandit", () => {
-        expect(tallCredit(844).expanded()).toBe(true);
-        const { map, expanded } = tallCredit(256);
+    it("🔴 sur un téléphone, quatre lignes de crédit démarrent repliées, dépliables au toucher", () => {
+        // Up to a quarter of a phone's screen stood under the credits of a map of many layers.
+        const { el, expanded } = tallCredit(844);
+        expect(expanded()).toBe(false);
+        (el.querySelector("summary") as HTMLElement).click();
+        expect(expanded()).toBe(true);
+    });
+
+    it("trois lignes y restent dépliées, et un crédit replié se redéplie quand la carte grandit", () => {
+        expect(tallCredit(844, 64).expanded()).toBe(true);
+        const { map, expanded } = tallCredit(256, 64);
+        expect(expanded()).toBe(false);
         map.opts.height = 844;
         map.fire("resize");
         expect(expanded()).toBe(true);
     });
 
     it("replié par un glissé, il ne se redéplie pas à un redimensionnement", () => {
-        const { map, expanded } = tallCredit(844);
+        const { map, expanded } = tallCredit(844, 64);
         map.fire("drag");
         map.fire("resize");
         expect(expanded()).toBe(false);

@@ -40,8 +40,9 @@ function makeOrderedMap() {
             order.splice(order.indexOf(id), 1);
         }),
         getSource: vi.fn((id: string) => sources.get(id)),
+        // The live source is the engine's own object, never the spec it was given.
         addSource: vi.fn((id: string, spec: Record<string, unknown>) => {
-            sources.set(id, spec);
+            sources.set(id, { ...spec });
         }),
         removeSource: vi.fn((id: string) => sources.delete(id)),
         setPaintProperty: vi.fn((id: string, prop: string, value: unknown) => {
@@ -154,6 +155,30 @@ describe("buildRasterLayer — the source", () => {
             url: "https://i.example.test/p.png",
             coordinates: corners,
         });
+    });
+
+    // The style specification has no `attribution` for an `image` source: the engine refuses
+    // the whole source over the unknown key, and a credited image layer drew nothing at all.
+    it("🔴 credits an image on its live source, never in the spec the engine validates", () => {
+        const { map, build } = setup();
+        build("plan", {
+            zIndex: 1,
+            opacity: 1,
+            source: "image",
+            url: "https://i.example.test/p.png",
+            coordinates: [
+                [0, 1],
+                [1, 1],
+                [1, 0],
+                [0, 0],
+            ],
+            attribution: "© <b>Survey</b>",
+        });
+        const given = map.addSource.mock.calls[0]?.[1] as Record<string, unknown>;
+        expect(given).not.toHaveProperty("attribution");
+        const style = { version: 8, sources: { s: given }, layers: [] };
+        expect(validateStyleMin(style as never).map((e) => e.message)).toEqual([]);
+        expect(map.sources.get("gl-src-plan")?.["attribution"]).toBe("© <b>Survey</b>");
     });
 
     it("replaces what a previous load of the same layer left", () => {

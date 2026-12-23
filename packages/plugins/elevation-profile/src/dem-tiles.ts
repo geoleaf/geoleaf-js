@@ -10,6 +10,7 @@
 import {
     decodeDem,
     heightAt,
+    MAX_TILE_SIZE,
     tileKey,
     tilePoint,
     type DemEncoding,
@@ -17,6 +18,7 @@ import {
     type Pixels,
 } from "./dem-decode.js";
 import type { ElevationFailure, ElevationOutcome, Position } from "./elevation-outcome.js";
+import { announcedImageSize } from "./tile-image-size.js";
 
 /** Elevation tiles, checked and ready to be asked. */
 export interface DemTiles {
@@ -45,6 +47,15 @@ const DEEPEST_ZOOM = 13;
 
 /** Tiles kept decoded, the least recently read leaving first. A 512 px one holds 1 MB. */
 const CACHE_TILES = 32;
+
+/**
+ * Most bytes one tile may weigh. Ten times the heaviest measured: a host that sends more is not
+ * serving an elevation tile.
+ */
+const MAX_TILE_BYTES = 2 * 1024 * 1024;
+
+/** Bytes of an image read to learn the size it announces. */
+const SIZE_PROBE_BYTES = 64 * 1024;
 
 /** Time one tile is given, body included, in milliseconds. */
 const TILE_TIMEOUT_MS = 10_000;
@@ -100,11 +111,21 @@ export function planTiles(
 /**
  * Reads the pixels of an image.
  *
+ * The size the image announces is read first, from its bytes: an image that announces more than
+ * the widest tile accepted, or whose format does not say, is never handed to the decoder.
+ *
  * 🛑 The two `"none"` options are what keeps the altitudes true: a colour-managed or premultiplied
  * pixel looks the same and reads tens of metres off. And never an `<img>`: without CORS its canvas
  * refuses to be read, with no word of why.
+ *
+ * @throws {Error} When the image announces no size, or one no tile has.
  */
 async function readPixels(blob: Blob): Promise<Pixels> {
+    const head = new Uint8Array(await blob.slice(0, SIZE_PROBE_BYTES).arrayBuffer());
+    const announced = announcedImageSize(head);
+    if (!announced || Math.max(announced.width, announced.height) > MAX_TILE_SIZE) {
+        throw new Error("not an elevation tile");
+    }
     const bitmap = await createImageBitmap(blob, {
         colorSpaceConversion: "none",
         premultiplyAlpha: "none",
@@ -118,6 +139,35 @@ async function readPixels(blob: Blob): Promise<Pixels> {
     } finally {
         bitmap.close();
     }
+}
+
+/**
+ * The body of a response as a blob, `null` once it has carried more than a tile weighs: the rest
+ * is then let go of, unread.
+ */
+async function readTileBody(response: Response): Promise<Blob | null> {
+    if (Number(response.headers.get("content-length") ?? 0) > MAX_TILE_BYTES) {
+        void response.body?.cancel().catch(() => undefined);
+        return null;
+    }
+    if (!response.body) {
+        const blob = await response.blob();
+        return blob.size > MAX_TILE_BYTES ? null : blob;
+    }
+    const reader = response.body.getReader();
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    let carried = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        carried += value.byteLength;
+        if (carried > MAX_TILE_BYTES) {
+            void reader.cancel().catch(() => undefined);
+            return null;
+        }
+        parts.push(new Uint8Array(value));
+    }
+    return new Blob(parts, { type: response.headers.get("content-type") ?? "" });
 }
 
 /** A tile asked: its altitudes, `null` when the host has none there, or a failure. */
@@ -262,7 +312,11 @@ async function fetchTile(
     const timer = setTimeout(abort, timeoutMs);
     try {
         const response = await fetch(url, { signal: request.signal, credentials: "omit" });
-        if (response.ok) return { ok: true, blob: await response.blob() };
+        if (response.ok) {
+            // A body heavier than any tile is a host gone wrong, not a hole in its coverage.
+            const blob = await readTileBody(response);
+            return blob ? { ok: true, blob } : { ok: false, reason: "network" };
+        }
         // A refusal for this address is how a host says « no tile here »; being busy is not.
         const absent = response.status >= 400 && response.status < 500 && response.status !== 429;
         return absent ? { ok: true, blob: null } : { ok: false, reason: "network" };

@@ -76,6 +76,8 @@ function stopMeasure(): void;
 ### `clearAll()`
 
 Removes all measure features, annotation overlays, drawing layers and the `localStorage` entry.
+The host's `GeoLeaf.Storage.forgetDevice()` (core 3.32.0) erases the same, through the step this
+plugin registers (1.0.19) — the saved measures even when the tool was never opened on the page.
 
 ```typescript
 function clearAll(): void;

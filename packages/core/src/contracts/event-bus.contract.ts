@@ -460,6 +460,12 @@ interface GeoLeafOutboxDrainedDetail {
      * count to say a sign-in is required.
      */
     heldForSession: number;
+    /**
+     * Captures walked past because another session made them: their layer declares
+     * `write.auth: "bearer"` and the session reader names a different subject than the one
+     * they were stamped with. Nothing was sent for them; they leave under their own session.
+     */
+    heldForOwner: number;
 }
 
 /**

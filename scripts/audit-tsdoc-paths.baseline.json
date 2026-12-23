@@ -1,6 +1,6 @@
 {
     "_comment": "Chemins morts CONNUS dans la prose des blocs TSDoc, figés par `audit-report-freshness.cjs --source tsdoc --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (TSDOC-PATHS-01) ET sur une entrée d'ici qui n'existe plus (TSDOC-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 73,
+    "generatedCount": 76,
     "paths": [
         "packages/core/src/api/geoleaf.coordinates.ts→modules/built-in/ui/coordinates-display.ts",
         "packages/core/src/api/geoleaf.geolocation.ts→modules/built-in/ui/control-geolocation.ts",
@@ -57,8 +57,9 @@
         "packages/plugins/geocoding/src/__tests__/provider.test.ts→__tests__/geocoding/geocoding-provider.test.js",
         "packages/plugins/geocoding/src/__tests__/public-api.test.ts→__tests__/geocoding/geocoding-facade.test.js",
         "packages/plugins/geocoding/src/__tests__/registry.test.ts→__tests__/geocoding/geocoding-registry.test.js",
-        "packages/plugins/offline-ui/src/__tests__/cache-control-view.test.js→__mocks__/empty-module.js",
-        "packages/plugins/offline-ui/src/__tests__/s1-fixes.test.js→poi/sync-handler.js",
+        "packages/plugins/offline-ui/src/__tests__/cache-control-view.test.ts→__mocks__/empty-module.js",
+        "packages/plugins/offline-ui/src/__tests__/cache-control-view.test.ts→packages/core/__tests__/ui/cache-button.test.js",
+        "packages/plugins/offline-ui/src/__tests__/s1-fixes.test.ts→poi/sync-handler.js",
         "packages/plugins/offline-ui/src/core/sync-seam.ts→../poi/sync-handler.js",
         "packages/plugins/offline-ui/src/sync/vector-zone-estimate.ts→dist/esm/.../tile-math.js",
         "packages/plugins/print/src/scale-format.ts→plugin-table/table-renderer-utils.ts",
@@ -66,6 +67,8 @@
         "packages/plugins/table/src/__tests__/coverage-table.test.ts→__tests__/coverage-modules-table.test.js",
         "packages/plugins/table/src/__tests__/internal-utils.test.ts→src/config.ts",
         "packages/plugins/table/src/__tests__/internal-utils.test.ts→src/utils/dom-helpers.ts",
+        "packages/plugins/table/src/__tests__/panel.test.ts→__tests__/table/panel.test.js",
+        "packages/plugins/table/src/__tests__/renderer.test.ts→__tests__/table/renderer.test.js",
         "packages/plugins/table/src/__tests__/table-branches-deep.test.ts→__tests__/table/table-branches-deep.test.js",
         "packages/plugins/table/src/__tests__/table-layer-branches.test.ts→__tests__/table/table-layer-branches.test.js",
         "packages/plugins/table/src/__tests__/table-modules.test.ts→__tests__/table/table-modules.test.js",

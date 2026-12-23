@@ -1,0 +1,172 @@
+{
+    "id": "lynx",
+    "label": "Lynx boréal — observations (GBIF)",
+    "zIndex": 88,
+    "geometry": "point",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Observations",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "_comment": "Local extract in the very shape the GBIF occurrence API answers (`results[]`), read through `mapping` + `itemsPath`. Personal fields (recordedBy, identifiedBy, rightsHolder, media) are not in the file.",
+        "file": "lynx-gbif.json",
+        "licence": "CC BY 4.0 et CC0 1.0, par enregistrement",
+        "attribution": "GBIF.org — occurrences de Lynx lynx, extraction du 22/12/2026",
+        "mapping": "gbif",
+        "itemsPath": "results"
+    },
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 7
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.country",
+                "label": "Pays",
+                "sortable": true,
+                "width": "18%"
+            },
+            {
+                "field": "properties.stateProvince",
+                "label": "Région",
+                "sortable": true,
+                "width": "22%"
+            },
+            {
+                "field": "properties.eventDate",
+                "label": "Date",
+                "sortable": true,
+                "width": "15%",
+                "type": "date"
+            },
+            {
+                "field": "properties.datasetName",
+                "label": "Jeu de données",
+                "sortable": true,
+                "width": "35%"
+            },
+            {
+                "field": "properties.license",
+                "label": "Licence",
+                "sortable": true,
+                "width": "10%"
+            }
+        ],
+        "searchFields": ["properties.country", "properties.datasetName"],
+        "defaultSort": {
+            "field": "properties.eventDate",
+            "order": "desc"
+        }
+    },
+    "attributes": {
+        "titleField": "properties.vernacularName",
+        "fields": [
+            {
+                "field": "properties.vernacularName",
+                "label": "Espèce",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.scientificName",
+                "label": "Nom scientifique",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.country",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.stateProvince",
+                "label": "Région",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.eventDate",
+                "label": "Date",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.basisOfRecord",
+                "label": "Type d'enregistrement",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.datasetName",
+                "label": "Jeu de données",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.license",
+                "label": "Licence",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    }
+}

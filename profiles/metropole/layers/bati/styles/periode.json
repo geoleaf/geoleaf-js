@@ -1,0 +1,98 @@
+{
+    "id": "periode",
+    "style": {
+        "fillColor": "#bdbdbd",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "weight": 0.3,
+        "fillExtrusionColor": "#bdbdbd",
+        "fillExtrusionOpacity": 0.9,
+        "fillExtrusionHeight": "hauteur",
+        "fillExtrusionBase": 0
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "periode",
+                "operator": "==",
+                "value": "avant 1915"
+            },
+            "label": "Avant 1915",
+            "style": {
+                "fillColor": "#3f007d",
+                "fillExtrusionColor": "#3f007d"
+            },
+            "legend": {
+                "label": "Avant 1915",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "periode",
+                "operator": "==",
+                "value": "1915-1945"
+            },
+            "label": "1915-1945",
+            "style": {
+                "fillColor": "#6a51a3",
+                "fillExtrusionColor": "#6a51a3"
+            },
+            "legend": {
+                "label": "1915-1945",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "periode",
+                "operator": "==",
+                "value": "1946-1974"
+            },
+            "label": "1946-1974",
+            "style": {
+                "fillColor": "#9e9ac8",
+                "fillExtrusionColor": "#9e9ac8"
+            },
+            "legend": {
+                "label": "1946-1974",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "periode",
+                "operator": "==",
+                "value": "1975-2000"
+            },
+            "label": "1975-2000",
+            "style": {
+                "fillColor": "#fdae6b",
+                "fillExtrusionColor": "#fdae6b"
+            },
+            "legend": {
+                "label": "1975-2000",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "periode",
+                "operator": "==",
+                "value": "après 2000"
+            },
+            "label": "Après 2000",
+            "style": {
+                "fillColor": "#e6550d",
+                "fillExtrusionColor": "#e6550d"
+            },
+            "legend": {
+                "label": "Après 2000",
+                "order": 5
+            }
+        }
+    ],
+    "legend": {
+        "label": "Période de construction (gris : inconnue)"
+    }
+}

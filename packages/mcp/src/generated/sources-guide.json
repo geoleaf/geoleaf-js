@@ -14,7 +14,13 @@
     "weather",
     "routing",
     "gis_tools",
-    "other"
+    "other",
+    "transport",
+    "energy",
+    "environment",
+    "tourism",
+    "buildings",
+    "risks"
   ],
   "extents": [
     "france",
@@ -30,6 +36,271 @@
   },
   "entries": [
     {
+      "id": "agence-ore",
+      "name": "Agence ORE, consommation d'électricité et de gaz par commune",
+      "url": "https://opendata.agenceore.fr/data-fair/api/v1/datasets/consommation-annuelle-d-electricite-et-gaz-par-commune/lines",
+      "example": "https://opendata.agenceore.fr/data-fair/api/v1/datasets/consommation-annuelle-d-electricite-et-gaz-par-commune/lines?size=100&qs=code_departement:974&format=csv",
+      "format": "csv",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "Agence ORE",
+      "themes": [
+        "energy",
+        "statistics"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "électricité",
+        "gaz",
+        "consommation",
+        "énergie",
+        "electricity"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "atmo-france-indice",
+      "name": "Atmo France, indice ATMO de qualité de l'air (WFS)",
+      "url": "https://data.atmo-france.org/geoserver/ind/ows",
+      "example": "https://data.atmo-france.org/geoserver/ind/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=ind:ind_atmo_2021&outputFormat=application/json&srsName=EPSG:4326&count=5",
+      "format": "wfs",
+      "licence": "ODbL",
+      "attribution": "Atmo France",
+      "themes": [
+        "environment",
+        "risks"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "air",
+        "qualité de l'air",
+        "pollution",
+        "atmo",
+        "air quality",
+        "indice"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "world-bank-api",
+      "name": "Banque mondiale — indicateurs par pays (API JSON)",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/EG.ELC.ACCS.ZS?format=json&mrv=1&per_page=400",
+      "format": "json",
+      "licence": "CC BY 4.0",
+      "attribution": "Banque mondiale — World Development Indicators",
+      "themes": [
+        "statistics",
+        "energy"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "banque mondiale",
+        "world bank",
+        "wdi",
+        "indicateurs",
+        "développement",
+        "accès à l'électricité",
+        "pays"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "effis-burnt-areas",
+      "name": "Copernicus EMS — EFFIS, surfaces brûlées de la saison (WFS)",
+      "url": "https://maps.effis.emergency.copernicus.eu/effis",
+      "example": "https://maps.effis.emergency.copernicus.eu/effis?service=WFS&version=2.0.0&request=GetFeature&typeName=ms:modis.ba.poly.season&outputFormat=geojson&count=10",
+      "format": "geojson",
+      "licence": "CC BY 4.0",
+      "attribution": "Copernicus EMS — EFFIS",
+      "themes": [
+        "environment",
+        "risks"
+      ],
+      "extent": "europe",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "feux",
+        "incendies",
+        "feux de forêt",
+        "wildfires",
+        "fires",
+        "surfaces brûlées",
+        "burnt areas",
+        "natura 2000"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "datatourisme-regions",
+      "name": "DATAtourisme, lieux et hébergements touristiques (CSV par région)",
+      "url": "https://www.data.gouv.fr/api/1/datasets/r/2b52bb1f-8676-43f2-b883-f673e7015ed9",
+      "format": "csv",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "DATAtourisme (ADN Tourisme)",
+      "themes": [
+        "tourism"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "tourisme",
+        "tourism",
+        "hébergements",
+        "hôtels",
+        "campings",
+        "gîtes",
+        "restaurants",
+        "musées",
+        "points d'intérêt"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "edf-sei-opendata",
+      "name": "EDF SEI, production et installations (outre-mer)",
+      "url": "https://opendata.edf.fr/data-fair/api/v1/datasets/",
+      "example": "https://opendata.edf.fr/data-fair/api/v1/datasets/2ne0caym1gcwtbpsdtb3u511/lines?size=100&format=csv",
+      "format": "csv",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "EDF SEI",
+      "themes": [
+        "energy"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "électricité",
+        "production",
+        "temps réel",
+        "installations",
+        "photovoltaïque",
+        "énergies renouvelables"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "ember-electricity",
+      "name": "Ember — électricité annuelle par pays et filière (CSV)",
+      "url": "https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_yearly_global.csv",
+      "format": "csv",
+      "licence": "CC BY 4.0",
+      "attribution": "Ember — Yearly Electricity Data",
+      "themes": [
+        "energy",
+        "statistics"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-22",
+      "keywords": [
+        "électricité",
+        "electricity",
+        "renouvelables",
+        "renewables",
+        "énergie",
+        "energy",
+        "solaire",
+        "éolien"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "eurostat-api",
+      "name": "Eurostat, API de diffusion (JSON-stat)",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/",
+      "example": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nrg_ind_ren?format=JSON&lang=fr&nrg_bal=REN&unit=PC&sinceTimePeriod=2020",
+      "format": "json",
+      "licence": "CC BY 4.0",
+      "attribution": "Eurostat",
+      "themes": [
+        "statistics",
+        "energy",
+        "transport",
+        "tourism"
+      ],
+      "extent": "europe",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "eurostat",
+        "europe",
+        "pays",
+        "countries",
+        "statistiques",
+        "énergie",
+        "renouvelables",
+        "pib",
+        "gdp",
+        "chômage",
+        "unemployment",
+        "espérance de vie",
+        "degrés-jours",
+        "nuitées",
+        "passagers",
+        "aéroports"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "gbif-occurrences",
+      "name": "GBIF, observations d'espèces",
+      "url": "https://api.gbif.org/v1/occurrence/search",
+      "example": "https://api.gbif.org/v1/occurrence/search?country=GF&hasCoordinate=true&taxonKey=9789983&license=CC0_1_0&license=CC_BY_4_0&limit=300",
+      "format": "json",
+      "licence": "CC0 1.0 ou CC BY 4.0 selon le jeu de données (filtrer par license, écarter CC BY-NC)",
+      "attribution": "GBIF.org, et les jeux de données cités",
+      "themes": [
+        "environment"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-22",
+      "keywords": [
+        "biodiversité",
+        "biodiversity",
+        "espèces",
+        "species",
+        "faune",
+        "flore",
+        "observations",
+        "occurrences",
+        "tortues marines",
+        "oiseaux"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
       "id": "geoplateforme-wfs",
       "name": "Géoplateforme WFS (IGN)",
       "url": "https://data.geopf.fr/wfs/ows",
@@ -41,11 +312,124 @@
         "boundaries",
         "cadastre_planning",
         "elevation",
-        "open_data"
+        "open_data",
+        "buildings",
+        "environment",
+        "transport"
       ],
       "extent": "france",
       "official": true,
       "tried": "2026-12-15",
+      "keywords": [
+        "bd topo",
+        "bâtiment",
+        "bâtiments",
+        "buildings",
+        "hauteur",
+        "communes",
+        "limites administratives",
+        "cadastre",
+        "parcelles",
+        "espaces protégés",
+        "parcs naturels",
+        "réserves",
+        "protected areas",
+        "routes",
+        "roads",
+        "admin express",
+        "randonnée",
+        "itinéraires",
+        "sentiers",
+        "hiking trails",
+        "gîtes",
+        "refuges",
+        "campings",
+        "sites touristiques"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "georisques-gaspar",
+      "name": "Géorisques, arrêtés de catastrophe naturelle (API)",
+      "url": "https://georisques.gouv.fr/api/v1/gaspar/catnat",
+      "example": "https://georisques.gouv.fr/api/v1/gaspar/catnat?code_insee=97411&page_size=100",
+      "format": "json",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "Géorisques — base GASPAR",
+      "themes": [
+        "risks"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "catastrophe naturelle",
+        "catnat",
+        "arrêtés",
+        "inondations",
+        "risques naturels",
+        "gaspar"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "ibtracs",
+      "name": "IBTrACS, trajectoires des cyclones (NOAA)",
+      "url": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/",
+      "example": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv",
+      "format": "csv",
+      "licence": "Domaine public (NOAA)",
+      "attribution": "NOAA NCEI — IBTrACS v04r01",
+      "themes": [
+        "risks",
+        "weather"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "cyclones",
+        "ouragans",
+        "typhons",
+        "tempêtes",
+        "hurricanes",
+        "tracks"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "insee-melodi",
+      "name": "Insee, API Melodi (sans clé)",
+      "url": "https://api.insee.fr/melodi/data/",
+      "example": "https://api.insee.fr/melodi/data/DS_FILOSOFI_CC?GEO=COM-97411&FILOSOFI_MEASURE=PR_MD60",
+      "format": "json",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "Insee",
+      "themes": [
+        "statistics"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "pauvreté",
+        "revenus",
+        "niveau de vie",
+        "filosofi",
+        "population",
+        "recensement",
+        "populations historiques"
+      ],
+      "overseas": true,
       "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"
@@ -66,6 +450,125 @@
       "extent": "world",
       "official": false,
       "tried": "2026-12-20",
+      "keywords": [
+        "relief",
+        "altitude",
+        "élévation",
+        "elevation",
+        "terrain",
+        "mnt",
+        "dem"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "meteo-france-quotidien",
+      "name": "Météo-France, données quotidiennes (par département)",
+      "url": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/",
+      "example": "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT/Q_974_latest-2025-2026_RR-T-Vent.csv.gz",
+      "format": "csv",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "Météo-France",
+      "themes": [
+        "weather"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "pluie",
+        "précipitations",
+        "rainfall",
+        "température",
+        "vent",
+        "stations météo",
+        "climat"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "nasa-firms",
+      "name": "NASA FIRMS — feux actifs des dernières 24 h, VIIRS (CSV)",
+      "url": "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_Global_24h.csv",
+      "format": "csv",
+      "licence": "Public domain",
+      "attribution": "NASA FIRMS — NOAA-21 VIIRS",
+      "themes": [
+        "environment",
+        "risks"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "feux",
+        "incendies",
+        "feux actifs",
+        "active fires",
+        "wildfires",
+        "viirs"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "owid-grapher",
+      "name": "Our World in Data — séries par pays et par année (CSV)",
+      "url": "https://ourworldindata.org/grapher/life-expectancy.csv",
+      "format": "csv",
+      "licence": "CC BY 4.0",
+      "attribution": "Our World in Data",
+      "themes": [
+        "statistics",
+        "environment"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-22",
+      "keywords": [
+        "co2",
+        "émissions",
+        "emissions",
+        "température",
+        "temperature",
+        "climat",
+        "climate",
+        "espérance de vie",
+        "life expectancy",
+        "pays",
+        "countries"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "ourairports",
+      "name": "OurAirports, aéroports du monde (CSV)",
+      "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+      "format": "csv",
+      "licence": "Public domain",
+      "attribution": "OurAirports",
+      "themes": [
+        "transport"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-22",
+      "keywords": [
+        "aéroports",
+        "airports",
+        "aviation",
+        "oaci",
+        "icao",
+        "iata"
+      ],
       "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"
@@ -84,6 +587,183 @@
       "extent": "france",
       "official": true,
       "tried": "2026-12-14",
+      "keywords": [
+        "fond de carte",
+        "basemap",
+        "plan ign",
+        "carte"
+      ],
+      "overseas": true,
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "odre-eco2mix-regional",
+      "name": "RTE éCO2mix régional temps réel (ODRÉ)",
+      "url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-tr/records",
+      "example": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-tr/records?limit=20&order_by=date_heure%20desc&where=consommation%20is%20not%20null",
+      "format": "json",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "RTE — éCO2mix (ODRÉ)",
+      "themes": [
+        "energy"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "électricité",
+        "production",
+        "consommation",
+        "nucléaire",
+        "éolien",
+        "solaire",
+        "hydraulique",
+        "temps réel",
+        "electricity",
+        "régions"
+      ],
+      "overseas": false,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "sncf-open-data",
+      "name": "SNCF Open Data, gares, fréquentation et réseau ferré",
+      "url": "https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets/gares-de-voyageurs/exports/geojson",
+      "format": "geojson",
+      "licence": "ODbL",
+      "attribution": "SNCF — gares de voyageurs · SNCF Réseau",
+      "themes": [
+        "transport"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "gares",
+        "trains",
+        "rail",
+        "railway",
+        "fréquentation",
+        "voyageurs",
+        "réseau ferré",
+        "lignes"
+      ],
+      "overseas": false,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "transport-data-gouv",
+      "name": "transport.data.gouv.fr, réseaux GTFS",
+      "url": "https://transport.data.gouv.fr/api/datasets",
+      "example": "https://pysae.com/api/v2/groups/car-jaune/gtfs/pub",
+      "format": "zip",
+      "licence": "Licence Ouverte Etalab 2.0",
+      "attribution": "Point d'accès national aux données de transport",
+      "themes": [
+        "transport"
+      ],
+      "extent": "france",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "gtfs",
+        "bus",
+        "arrêts",
+        "lignes",
+        "transport en commun",
+        "téléphérique"
+      ],
+      "overseas": true,
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "unesco-world-heritage",
+      "name": "UNESCO — biens de la World Heritage List (GeoJSON)",
+      "url": "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/exports/geojson",
+      "example": "https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/exports/geojson?select=id_no,name_fr,category,danger,geo_point_2d",
+      "format": "geojson",
+      "licence": "CC BY-SA 4.0",
+      "attribution": "UNESCO World Heritage Centre",
+      "themes": [
+        "tourism",
+        "environment"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "unesco",
+        "world heritage",
+        "sites",
+        "en péril",
+        "culturel",
+        "naturel",
+        "liste de l'unesco",
+        "biens inscrits",
+        "monuments"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "usgs-earthquakes",
+      "name": "USGS — séismes de magnitude 4,5 et plus, sept jours (GeoJSON)",
+      "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
+      "format": "geojson",
+      "licence": "Public domain",
+      "attribution": "USGS Earthquake Hazards Program",
+      "themes": [
+        "risks"
+      ],
+      "extent": "world",
+      "official": true,
+      "tried": "2026-12-22",
+      "keywords": [
+        "séismes",
+        "tremblements de terre",
+        "earthquakes",
+        "magnitude",
+        "temps réel",
+        "realtime"
+      ],
+      "kind": "endpoint",
+      "level": "recommended",
+      "listedBy": "geoleaf"
+    },
+    {
+      "id": "wri-power-plants",
+      "name": "WRI, Global Power Plant Database 1.3 (zip, figée en 2021)",
+      "url": "https://wri-dataportal-prod.s3.amazonaws.com/manual/global_power_plant_database_v_1_3.zip",
+      "format": "zip",
+      "licence": "CC BY 4.0",
+      "attribution": "World Resources Institute — Global Power Plant Database",
+      "themes": [
+        "energy"
+      ],
+      "extent": "world",
+      "official": false,
+      "tried": "2026-12-22",
+      "keywords": [
+        "centrales",
+        "power plants",
+        "électricité",
+        "electricity",
+        "nucléaire",
+        "charbon",
+        "gaz",
+        "hydraulique",
+        "éolien",
+        "solaire"
+      ],
+      "kind": "endpoint",
       "level": "recommended",
       "listedBy": "geoleaf"
     },
@@ -102,6 +782,13 @@
       "extent": "france",
       "official": true,
       "tried": "2026-12-15",
+      "keywords": [
+        "données ouvertes",
+        "open data",
+        "jeux de données",
+        "datasets",
+        "datagouv"
+      ],
       "kind": "mcp_server",
       "url": "https://mcp.data.gouv.fr/mcp",
       "level": "recommended",
@@ -125,6 +812,14 @@
       "extent": "france",
       "official": true,
       "tried": "2026-12-15",
+      "keywords": [
+        "adresse",
+        "altitude",
+        "cadastre",
+        "urbanisme",
+        "parcelles",
+        "address"
+      ],
       "kind": "mcp_server",
       "url": "https://geollm.beta.ign.fr/geocontext/mcp",
       "level": "recommended",
@@ -144,6 +839,13 @@
       "extent": "world",
       "official": false,
       "tried": "2026-12-14",
+      "keywords": [
+        "économie",
+        "economy",
+        "pib",
+        "gdp",
+        "finances"
+      ],
       "kind": "mcp_server",
       "url": "https://imf.caseyjhand.com/mcp",
       "level": "recommended",
@@ -164,6 +866,14 @@
       "extent": "france",
       "official": true,
       "tried": "2026-12-14",
+      "keywords": [
+        "insee",
+        "population",
+        "recensement",
+        "census",
+        "revenus",
+        "démographie"
+      ],
       "kind": "mcp_server",
       "url": "https://mcpdiffusion.lab.sspcloud.fr/mcp",
       "level": "recommended",
@@ -182,6 +892,16 @@
       ],
       "extent": "france",
       "official": true,
+      "keywords": [
+        "communes",
+        "départements",
+        "régions",
+        "contours",
+        "limites administratives",
+        "population",
+        "municipalities"
+      ],
+      "overseas": true,
       "kind": "endpoint",
       "level": "official",
       "listedBy": "geoleaf"
@@ -198,6 +918,12 @@
       ],
       "extent": "world",
       "official": true,
+      "keywords": [
+        "pays",
+        "countries",
+        "frontières",
+        "borders"
+      ],
       "kind": "endpoint",
       "level": "official",
       "listedBy": "geoleaf"
@@ -215,6 +941,13 @@
       ],
       "extent": "europe",
       "official": true,
+      "keywords": [
+        "nuts",
+        "régions",
+        "regions",
+        "europe",
+        "statistiques régionales"
+      ],
       "kind": "endpoint",
       "level": "official",
       "listedBy": "geoleaf"
@@ -231,6 +964,14 @@
       ],
       "extent": "world",
       "official": true,
+      "keywords": [
+        "pays",
+        "countries",
+        "frontières",
+        "borders",
+        "monde",
+        "world"
+      ],
       "kind": "endpoint",
       "level": "official",
       "listedBy": "geoleaf"
@@ -248,6 +989,13 @@
       ],
       "extent": "world",
       "official": true,
+      "keywords": [
+        "fond de carte",
+        "basemap",
+        "openstreetmap",
+        "rues",
+        "streets"
+      ],
       "level": "official",
       "listedBy": "geoleaf"
     },
@@ -265,6 +1013,14 @@
       ],
       "extent": "france",
       "official": true,
+      "keywords": [
+        "photographie aérienne",
+        "orthophoto",
+        "aerial imagery",
+        "satellite",
+        "vue aérienne"
+      ],
+      "overseas": true,
       "level": "official",
       "listedBy": "geoleaf"
     },
@@ -294,6 +1050,13 @@
       ],
       "extent": "world",
       "official": true,
+      "keywords": [
+        "banque mondiale",
+        "world bank",
+        "développement",
+        "indicateurs",
+        "indicators"
+      ],
       "kind": "mcp_server",
       "url": "https://github.com/worldbank/data360-mcp",
       "level": "official",
@@ -509,6 +1272,13 @@
       ],
       "extent": "world",
       "official": true,
+      "keywords": [
+        "wikidata",
+        "lieux",
+        "places",
+        "monuments",
+        "heritage"
+      ],
       "kind": "mcp_server",
       "url": "https://wd-mcp.wmcloud.org/mcp",
       "level": "official",
@@ -529,6 +1299,15 @@
       ],
       "extent": "world",
       "official": false,
+      "keywords": [
+        "relief",
+        "altitude",
+        "élévation",
+        "elevation",
+        "terrain",
+        "mnt",
+        "dem"
+      ],
       "kind": "endpoint",
       "level": "listed",
       "listedBy": "geoleaf"
@@ -544,6 +1323,14 @@
       ],
       "extent": "france",
       "official": false,
+      "keywords": [
+        "cadastre",
+        "urbanisme",
+        "plu",
+        "gpu",
+        "parcelles",
+        "zonage"
+      ],
       "kind": "mcp_server",
       "url": "https://github.com/julienkalamon/ign-apicarto-mcp-server",
       "level": "listed",
@@ -609,6 +1396,15 @@
       ],
       "extent": "europe",
       "official": false,
+      "keywords": [
+        "eurostat",
+        "europe",
+        "statistiques",
+        "statistics",
+        "économie",
+        "énergie",
+        "energy"
+      ],
       "kind": "mcp_server",
       "url": "https://eurostat.caseyjhand.com/mcp",
       "level": "listed",
@@ -657,6 +1453,13 @@
       ],
       "extent": "world",
       "official": false,
+      "keywords": [
+        "toponymes",
+        "place names",
+        "lieux",
+        "villes",
+        "cities"
+      ],
       "kind": "mcp_server",
       "url": "https://geonames.caseyjhand.com/mcp",
       "level": "listed",
@@ -715,7 +1518,7 @@
       "deployment": "local",
       "access": "open",
       "themes": [
-        "other"
+        "transport"
       ],
       "extent": null,
       "official": false,
@@ -858,6 +1661,13 @@
       ],
       "extent": "europe",
       "official": false,
+      "keywords": [
+        "eurostat",
+        "gisco",
+        "nuts",
+        "europe",
+        "régions"
+      ],
       "kind": "mcp_server",
       "url": "https://nutshell.arcamens.ai/mcp",
       "level": "listed",
@@ -891,6 +1701,13 @@
       ],
       "extent": "world",
       "official": false,
+      "keywords": [
+        "ocde",
+        "oecd",
+        "économie",
+        "economy",
+        "statistiques"
+      ],
       "kind": "mcp_server",
       "url": "https://oecd.caseyjhand.com/mcp",
       "level": "listed",
@@ -1132,6 +1949,11 @@
       ],
       "extent": "world",
       "official": false,
+      "keywords": [
+        "sdmx",
+        "statistiques",
+        "statistics"
+      ],
       "kind": "mcp_server",
       "url": "https://github.com/unicef-drp/sdmx-mcp",
       "level": "listed",
@@ -1145,7 +1967,7 @@
       "deployment": "hosted",
       "access": "open",
       "themes": [
-        "other"
+        "transport"
       ],
       "extent": null,
       "official": false,

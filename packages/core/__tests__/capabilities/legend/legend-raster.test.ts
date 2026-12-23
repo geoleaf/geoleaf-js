@@ -44,6 +44,11 @@ describe("rasterLegendData", () => {
         expect(url.searchParams.get("FORMAT")).toBe("image/png");
     });
 
+    it("names the SLD version: a WMS 1.3.0 server answers an XML error without it", () => {
+        const url = new URL(urlOf({ ...WMS, legendUrl: "auto" }) as string);
+        expect(url.searchParams.get("SLD_VERSION")).toBe("1.1.0");
+    });
+
     it("keeps the parameters a WMS URL already carries", () => {
         const url = new URL(
             urlOf({

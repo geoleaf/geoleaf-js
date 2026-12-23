@@ -30,7 +30,7 @@
  *                                 (the core by default) — `lib/dom-anchors.cjs`
  *
  * ⚠️ **The third resolver is not a comfort, it is the only route** for `Ws`
- * and `Measure.*`: `namespace-surface.contract.test.js` requires
+ * and `Measure.*`: `namespace-surface.contract.test.ts` requires
  * `DEPTH2_FACADES ⊆ EXPECTED_FACADE_KEYS`, yet those two are mounted by
  * plugins and the core's oracle is measured after a `startApp()` without
  * them. They can **never** enter the core's oracle. A gate written on a
@@ -871,7 +871,7 @@ function checkAntiTautology() {
         registry.requireByDirName("core").absDir,
         "__tests__",
         "app",
-        "boot-golden-master.test.js"
+        "boot-golden-master.test.ts"
     );
     if (!fs.existsSync(file)) {
         cm.refuse(

@@ -1,0 +1,10 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#c62828",
+        "weight": 2.5
+    },
+    "legend": {
+        "label": "Itinéraire de randonnée"
+    }
+}

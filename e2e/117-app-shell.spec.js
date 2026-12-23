@@ -101,7 +101,7 @@ test.describe("[a11y] application shell", () => {
     }) => {
         await boot(page, "/?lang=en");
         // The root carries it whatever `ui.syncDocumentLang` — embedded with the opt-out, it is
-        // the only element that can say it (the opt-out itself is unit-tested in i18n.test.js).
+        // the only element that can say it (the opt-out itself is unit-tested in i18n.test.ts).
         await expect(page.locator("#geoleaf-map")).toHaveAttribute("lang", "en");
 
         // An endonym read in the page's language is mispronounced: « Deutsch » with English

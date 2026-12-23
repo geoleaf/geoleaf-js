@@ -157,6 +157,22 @@ export async function writeKept(
 }
 
 /**
+ * Throws away everything kept, every profile together — this plugin's part of "forget this
+ * device".
+ *
+ * @returns Once the store is empty. Never rejects: without a database there is nothing to forget.
+ * @example
+ * await forgetAllKept();
+ */
+export async function forgetAllKept(): Promise<void> {
+    try {
+        await inStore("readwrite", (store) => store.clear());
+    } catch {
+        // No database: nothing to throw away.
+    }
+}
+
+/**
  * Throws away what the preparations of one profile kept.
  *
  * @param profileId The profile.

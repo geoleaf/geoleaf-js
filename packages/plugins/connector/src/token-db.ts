@@ -24,6 +24,9 @@
  *   there while the token is out: written before it is sent, gone with the pair that replaces it.
  *   `sessionId` names the session across its rotations.
  *
+ * Under both, `subject` is the digest of who signed in (`session-subject.ts`) — kept across the
+ * renewals, absent from a session stored before connector 1.8.0 or opened without an identifier.
+ *
  * Same store, same key (`baseUrl`), same database version: a record of the other shape is read
  * as no session of this one.
  */
@@ -35,6 +38,7 @@ interface TokenRecord {
     refreshExpiresAt?: number; // timestamp ms
     sessionId?: string;
     presentedAt?: number; // timestamp ms
+    subject?: string;
 }
 
 /** A `"pair"` session as stored. */
@@ -46,6 +50,8 @@ export interface PairRecord {
     readonly sessionId?: string;
     /** When this token was first presented — there only while its outcome is not known. */
     readonly presentedAt?: number;
+    /** Who signed in, as a digest — see `session-subject.ts`. Absent when it is not known. */
+    readonly subject?: string;
 }
 
 /**
@@ -223,6 +229,7 @@ export async function readPairRecordOrUnreadable(
         ...(record.refreshExpiresAt !== undefined && { refreshExpiresAt: record.refreshExpiresAt }),
         ...(record.sessionId !== undefined && { sessionId: record.sessionId }),
         ...(record.presentedAt !== undefined && { presentedAt: record.presentedAt }),
+        ...(record.subject !== undefined && { subject: record.subject }),
     };
 }
 

@@ -1,0 +1,140 @@
+{
+    "id": "villes",
+    "label": "Capitales et grandes villes",
+    "zIndex": 91,
+    "geometry": "point",
+    "interactiveShape": true,
+    "showIconsOnMap": true,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Villes",
+                "file": "default.json"
+            },
+            {
+                "id": "population",
+                "label": "Par population",
+                "file": "population.json"
+            }
+        ]
+    },
+    "data": {
+        "directory": "data",
+        "file": "villes.json",
+        "mapping": "villes",
+        "itemsPath": "results",
+        "licence": "Domaine public",
+        "attribution": "Natural Earth"
+    },
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 4
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Ville",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.categoryId",
+                "label": "Statut",
+                "primitive": "string",
+                "widget": "badge",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "category"
+                    }
+                }
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.population",
+                "label": "Population de l'agglomération",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Y aller",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Ville",
+                "sortable": true,
+                "width": "35%"
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.statut",
+                "label": "Statut",
+                "sortable": true,
+                "width": "15%"
+            },
+            {
+                "field": "properties.population",
+                "label": "Population",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            }
+        ],
+        "searchFields": ["properties.nom", "properties.pays"],
+        "defaultSort": {
+            "field": "properties.population",
+            "order": "desc"
+        }
+    }
+}

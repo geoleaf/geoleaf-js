@@ -81,6 +81,7 @@ That is all the UI needs — the pill appears and works on its own. You can also
 - **Addok** has no strict `bbox` filter — the box centroid is used as a proximity bias.
 - **Addok** is asked at `https://data.geopf.fr/geocodage/search`, the geocoding service of the French Géoplateforme, limited to **50 requests/second** from one IP address. Until 1.3.2 it was asked at `api-adresse.data.gouv.fr`, which its operator has announced as decommissioned (1.3.3): a Content-Security-Policy that names its hosts must allow `https://data.geopf.fr` in `connect-src`.
 - A custom endpoint is called with `?q=<query>&limit=<n>` and must return a GeoJSON `FeatureCollection`.
+- **Every provider is asked with `cache: "no-store"`** (1.3.4): the address of a search carries what the user types, and the core's service worker keeps the answers it lets through. Addok was asked that way since 1.3.3; Nominatim, Photon and a custom endpoint now are too.
 
 ---
 

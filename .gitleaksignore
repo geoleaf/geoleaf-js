@@ -9,3 +9,8 @@ a6d089e9f67d94b94a7059ed6195c792637db192:docs/recette/studio-finale/scripts/_stu
 # 2d1cae30e (MCP hardening, 18/12/2026): the bearer token of the HTTP transport's tests, a fixed
 # test value written as a literal. Built at run time since, so no later commit carries one.
 2d1cae30e1ee59a3f5565d69dbe3be08e7654cef:packages/mcp/src/__tests__/local-http.test.ts:generic-api-key:11
+#
+# 34da65635 (guyane profile, 22/12/2026): GBIF's `datasetKey` — the public UUID of the dataset
+# each sea-turtle record comes from, not a key — read as a generic API key by its name. The
+# file is one line, so its 249 records are one finding. The column is renamed `jeu_gbif` since.
+34da65635bab4b6befa051ef06f2259cd9a00ce1:profiles/guyane/layers/tortues/data/tortues-973.geojson:generic-api-key:1

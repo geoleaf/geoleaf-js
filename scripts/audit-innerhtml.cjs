@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * DOM injection audit script to detect potentially dangerous usages
- * Scanne: innerHTML, outerHTML, insertAdjacentHTML, document.write
+ * Scanne: innerHTML, outerHTML, insertAdjacentHTML, document.write, and a document parsed
+ * outside the sanitizers (parse, then adopt).
  * Usage: node scripts/audit-innerhtml.js
  */
 
@@ -57,10 +58,52 @@ function scanDirectory(dir, fileList = []) {
     return fileList;
 }
 
+/**
+ * Calls that hand back a parsed document, or move a node from one document into another.
+ *
+ * An inert parse is not a clean document: once a node of it is adopted by the page, everything
+ * it holds is live — an element in the XHTML namespace, a handler, foreign content. So a parse
+ * belongs to the modules that sanitize what they parsed, and nowhere else.
+ */
+const PARSE_THEN_ADOPT = [
+    "parseInertSvg(",
+    "parseInertHtml(",
+    ".parseFromString(",
+    ".createContextualFragment(",
+    ".adoptNode(",
+    ".importNode(",
+];
+
+/** Where a parse is at home: the sanitizers, and the door plugins reach them through. */
+const PARSE_OWNERS = [/[\\/]kernel[\\/]security[\\/]/, /[\\/]security-seam\.ts$/];
+
+/**
+ * @param {string} filePath
+ * @param {string[]} lines
+ * @returns {{lineNum: number, line: string, risk: string, reason: string}[]}
+ */
+function analyzeParseThenAdopt(filePath, lines) {
+    if (PARSE_OWNERS.some((owner) => owner.test(filePath))) return [];
+    const results = [];
+    lines.forEach((line, index) => {
+        const trimmed = line.trim();
+        if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
+        const call = PARSE_THEN_ADOPT.find((p) => line.includes(p));
+        if (!call || line.includes("// SAFE:")) return;
+        results.push({
+            lineNum: index + 1,
+            line: trimmed,
+            risk: "HIGH",
+            reason: `${call.replace(/[.(]/g, "")} outside the sanitizers — a parsed node adopted by the page is live`,
+        });
+    });
+    return results;
+}
+
 function analyzeFile(filePath) {
     const content = fs.readFileSync(filePath, "utf8");
     const lines = content.split("\n");
-    const results = [];
+    const results = analyzeParseThenAdopt(filePath, lines);
 
     lines.forEach((line, index) => {
         // Chercher innerHTML, outerHTML, insertAdjacentHTML, document.write

@@ -2,9 +2,10 @@
 /**
  * 124 — A LAYER JOINED TO A TABLE WITHOUT GEOMETRY BOOTS, SAYS WHAT IT JOINED, AND IS CLASSED
  *
- * The `statistiques` demonstration profile joins, on each of its two layers, a CSV table to
- * outlines by a territory code, then draws a graduated style computed on the joined values. What
- * only the delivered bundle in a real engine establishes:
+ * Two demonstration profiles join a CSV table to outlines by a territory code: `monde` (life
+ * expectancy, a long table read for one year, classes computed on the joined values) and
+ * `metropole` (departments, a wide table of many fields). What only the delivered bundle in a real
+ * engine establishes:
  *
  * - the lazy join chunk is loaded by the layer that declares a `join`, the table is read from the
  *   profile, and every feature carries the joined field — a number, or `null` without a row;
@@ -15,7 +16,7 @@
  *   report that names the cause.
  *
  * The profile and its data are the ASSERTION SUBJECT, so they are named in literals: the files are
- * dated snapshots stored in the repository (`profiles/statistiques/LICENSE-DATA.md`), and no
+ * dated snapshots stored in the repository (`LICENSE-DATA.md` of each profile), and no
  * request leaves the origin. The cases a snapshot cannot show (another vintage of codes, a table
  * that cannot be read) are served by a route, from synthetic rows.
  */
@@ -27,10 +28,12 @@ import { armAppReadyWitness, selectProfile, waitAppReadyWitness } from "./helper
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
-const PROFILE = "statistiques";
+const WORLD_PROFILE = "monde";
+const WORLD_THEME = "Population et villes";
 const WORLD = "pays_esperance_vie";
-const FRANCE = "departements_pauvrete";
-const WORLD_TABLE = "**/profiles/statistiques/layers/pays_esperance_vie/data/esperance_vie.csv";
+const FRANCE_PROFILE = "metropole";
+const FRANCE = "departements";
+const WORLD_TABLE = "**/profiles/monde/layers/pays_esperance_vie/data/esperance_vie.csv";
 const WAIT_MS = 30_000;
 
 /**
@@ -48,21 +51,36 @@ async function armReportWitness(page) {
 }
 
 /**
- * Boots the demonstration profile and waits for its first layer's report.
+ * Boots a demonstration profile, opens the theme that shows the joined layer when one is named,
+ * and waits for that layer's report.
  * @param {import('@playwright/test').Page} page
+ * @param {string} profile
+ * @param {string} layerId
+ * @param {string | null} theme
  */
-async function bootStatistics(page) {
-    await selectProfile(page, PROFILE);
+async function bootJoined(page, profile, layerId, theme) {
+    await selectProfile(page, profile);
     await armReportWitness(page);
     await armAppReadyWitness(page);
     await page.goto("/");
     await waitAppReadyWitness(page, WAIT_MS);
+    if (theme) await page.locator(".gl-theme-btn", { hasText: theme }).first().click();
     await page.waitForFunction(
         (id) => /** @type {any} */ (window).__joinReports.some((r) => r.layerId === id),
-        WORLD,
+        layerId,
+        { timeout: WAIT_MS }
+    );
+    // The report is published by the join, which runs BEFORE the layer is added: between the
+    // two, the layer has a report and no features yet.
+    await page.waitForFunction(
+        (id) => !!(/** @type {any} */ (window).GeoLeaf.Layers.getFeatures(id)?.length),
+        layerId,
         { timeout: WAIT_MS }
     );
 }
+
+/** @param {import('@playwright/test').Page} page */
+const bootWorld = (page) => bootJoined(page, WORLD_PROFILE, WORLD, WORLD_THEME);
 
 /**
  * The reports emitted for a layer, and the joined field of its features.
@@ -78,7 +96,7 @@ async function readLayer(page, layerId, field) {
             const byKey = {};
             for (const f of features) {
                 const p = f.properties ?? {};
-                byKey[p.ADM0_A3 ?? p.code_insee] = p[name];
+                byKey[p.ADM0_A3 ?? p.code] = p[name];
             }
             return {
                 events: w.__joinReports.filter((r) => r.layerId === id),
@@ -102,7 +120,7 @@ test.describe("124 — a joined layer boots, reports and is classed", () => {
     test("the world layer carries the joined values and says what it could not join", async ({
         page,
     }) => {
-        await bootStatistics(page);
+        await bootWorld(page);
         const world = await readLayer(page, WORLD, "esperance_vie");
 
         // One join per load: the report is emitted once, and the facade returns the same one.
@@ -132,8 +150,9 @@ test.describe("124 — a joined layer boots, reports and is classed", () => {
         expect(typeof world.byKey.KOS).toBe("number");
         expect(typeof world.byKey.FRA).toBe("number");
 
-        // The legend draws the classes computed on the joined values: titled by the method, one
-        // entry per class of the declared ramp, then the no-data entry.
+        // The legend draws the classes computed on the joined values: titled by the style's own
+        // legend label, then the method, one entry per class of the declared ramp, then the
+        // no-data entry.
         const legend = await page.evaluate((id) => {
             const entry = /** @type {any} */ (window).GeoLeaf.Legend.getAllLayers().get(id);
             const section = entry?.legendData?.sections?.[0];
@@ -143,7 +162,9 @@ test.describe("124 — a joined layer boots, reports and is classed", () => {
                 fills: (section?.items ?? []).map((i) => i.symbol?.fillColor),
             };
         }, WORLD);
-        expect(legend.title).toBe("Quantiles, 5 classes");
+        expect(legend.title).toBe(
+            "Espérance de vie à la naissance (ans), 2023 — Our World in Data — Quantiles, 5 classes"
+        );
         expect(legend.fills).toEqual([
             "#fde725",
             "#5ec962",
@@ -157,40 +178,23 @@ test.describe("124 — a joined layer boots, reports and is classed", () => {
         for (const label of legend.labels.slice(0, -1)) expect(label).toMatch(/^\d+,\d – \d+,\d$/);
     });
 
-    test("the France layer joins on department codes, Corsica included, overseas without a row", async ({
+    test("the France layer joins every department, Corsica included, and keeps an empty cell null", async ({
         page,
     }) => {
-        await bootStatistics(page);
-        await page.locator(".gl-theme-btn", { hasText: "France" }).first().click();
-        await page.waitForFunction(
-            (id) => !!(/** @type {any} */ (window).GeoLeaf.Join.getReport(id)),
-            FRANCE,
-            { timeout: WAIT_MS }
-        );
-        // The report is published by the join, which runs BEFORE the layer is added: between the
-        // two, the layer has a report and no features yet.
-        await page.waitForFunction(
-            (id) => !!(/** @type {any} */ (window).GeoLeaf.Layers.getFeatures(id)?.length),
-            FRANCE,
-            { timeout: WAIT_MS }
-        );
-        const france = await readLayer(page, FRANCE, "taux_pauvrete");
+        await bootJoined(page, FRANCE_PROFILE, FRANCE, null);
+        const france = await readLayer(page, FRANCE, "prix_m2_maison");
         const report = france.report;
 
-        expect(report.status).toBe("partial");
-        // The source covers metropolitan France and La Réunion: the four other overseas
-        // departments of the outlines are the features without a row, and nothing else is.
-        expect(report.featuresWithoutRow.sample.slice().sort()).toEqual([
-            "971",
-            "972",
-            "973",
-            "976",
-        ]);
+        // One row per department of metropolitan France, on both sides.
+        expect(report.status).toBe("complete");
+        expect(report.featuresWithoutRow.count).toBe(0);
         expect(report.rowsWithoutFeature.count).toBe(0);
+        expect(report.joined).toBe(france.count);
         expect(typeof france.byKey["2A"]).toBe("number");
         expect(typeof france.byKey["2B"]).toBe("number");
-        expect(typeof france.byKey["974"]).toBe("number");
-        expect(france.byKey["976"]).toBeNull();
+        // Alsace and Moselle have a row but no value: land registry sales are not published there.
+        // An empty cell joins as `null`, never as 0.
+        for (const code of ["57", "67", "68"]) expect(france.byKey[code]).toBeNull();
     });
 
     test("a table of another vintage joins what it can, and the report says what it lost", async ({
@@ -208,7 +212,7 @@ test.describe("124 — a joined layer boots, reports and is classed", () => {
                 body: "entity,code,year,life_expectancy_0\nA,FRA,2023,80\nB,XXA,2023,70\nC,XXB,2023,60\n",
             });
         });
-        await bootStatistics(page);
+        await bootWorld(page);
         const world = await readLayer(page, WORLD, "esperance_vie");
 
         expect(served, "the route did not serve the table").toBeGreaterThan(0);
@@ -224,7 +228,7 @@ test.describe("124 — a joined layer boots, reports and is classed", () => {
         context,
     }) => {
         await context.route(WORLD_TABLE, (route) => route.abort("connectionrefused"));
-        await bootStatistics(page);
+        await bootWorld(page);
         const world = await readLayer(page, WORLD, "esperance_vie");
 
         expect(world.report.status).toBe("table-unavailable");

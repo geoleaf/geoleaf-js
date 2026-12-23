@@ -48,7 +48,7 @@ import type { DataOriginDeclaration, DataOriginRole } from "../../contracts/sync
  * the tooling before it fools a reader.
  *
  * SHARED literal: `sw-core.js` hard-codes it, unable to import. The source guard in
- * `__tests__/storage/sw-core.test.js` checks that both say the same thing.
+ * `__tests__/storage/sw-core.test.ts` checks that both say the same thing.
  */
 export const DATA_ORIGINS_KEY = "offline.dataOrigins";
 

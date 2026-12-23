@@ -41,8 +41,10 @@ export interface IsochronePublicApi {
      * Replaces the previous settings WHOLE; `null` clears them. Validated whole or refused
      * whole: an address that is not `https://`, that cannot be read or that carries
      * credentials, a parameter that is not a string, and a parameter named `json` — reserved
-     * for the question — are refused, and then nothing is applied. A refusal is logged with the
-     * name of the field, never with its value.
+     * for the question — are refused, and then nothing is applied. So is a `query` that is not
+     * empty given without an `endpoint`: the parameters go to the address given with them and to
+     * no other, never to the one a profile names nor to the public engine. A refusal is logged
+     * with the name of the field, never with its value.
      *
      * The settings survive an unmount of the application. They do not survive a reload.
      *

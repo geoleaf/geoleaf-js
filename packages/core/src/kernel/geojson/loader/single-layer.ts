@@ -40,6 +40,7 @@ import { getLabel } from "../../../utils/i18n/i18n.js";
 import { announceTruncation } from "./truncation-notice.js";
 import { reconcileLayerFields } from "../field-reconciliation.js";
 import { enrichLayerData, warnJoinNotApplied } from "./layer-enrichment.js";
+import { dispatchPluginLayer } from "./plugin-layer-dispatch.js";
 import { applyLoadedStyleClasses } from "./style-classes.js";
 import {
     isStyleEditable,
@@ -47,6 +48,7 @@ import {
     type StyleReadyMap,
 } from "../../../utils/general/style-ready.js";
 import { normalizeProfilesBasePath } from "../../../utils/general/profiles-base-path.js";
+import { readJsonWithin } from "../response-ceiling.js";
 
 const getState = () => GeoJSONShared.state;
 
@@ -242,7 +244,8 @@ function _fetchLayerData(
         return WorkerMgr.fetchGeoJSON(def.url!, layerId);
     return fetch(def.url!, headers ? { headers } : undefined).then((response) => {
         if (!response.ok) throw new Error("HTTP " + response.status + " for " + def.url);
-        return response.json();
+        // Under the byte ceiling of a remote answer, like the worker path this one replaces.
+        return readJsonWithin(response, def.url!);
     });
 }
 
@@ -932,42 +935,6 @@ async function _loadFromOgcApi(
 }
 
 /**
- * Renders a plugin-backed layer (e.g. flatgeobuf) by delegating to the loader the
- * plugin registered via `GeoLeaf.plugins.registerLayerLoader`. Resolves to a
- * `LoadedLayerResult` shape so theme / LayerManager callers treat it like any loaded layer.
- * REJECTS when no loader is registered or the loader fails, as an ordinary layer whose data
- * cannot be fetched does: every caller reports it the same way, and the layer manager leaves
- * the toggle off. A 0-feature placeholder made the failure indistinguishable from a success.
- */
-function _dispatchPluginLayer(
-    pluginId: string,
-    def: DefLike,
-    layerId: string,
-    layerLabel: string
-): Promise<{ id: string; label: string; featureCount: number }> {
-    // Resolution is SYNCHRONOUS, yet a lazily-registered plugin has not run its
-    // `registerLayerLoader()` yet. Without this prerequisite, rendering a `plugin:`
-    // layer lazily always amounts to failing it. The seam loads first
-    // when a resolver exists for this id, and does nothing otherwise — the core
-    // keeps naming no plugin.
-    return Promise.resolve(_deps?.ensurePluginLoaded?.(pluginId)).then(() => {
-        const loader = _deps?.getPluginLayerLoader?.(pluginId);
-        if (!loader) {
-            throw new Error(
-                `[GeoLeaf.GeoJSON] Layer "${layerId}" declares plugin "${pluginId}" but no loader is registered.`
-            );
-        }
-        // `def` already carries `_profileId` (set by the theme/profile loader) — the plugin
-        // uses it to resolve a profile-relative data URL.
-        return loader({ ...(def as Record<string, unknown>) }).then((id: string) => ({
-            id: id || layerId,
-            label: layerLabel,
-            featureCount: 0,
-        }));
-    });
-}
-
-/**
  * Dispatches a layer declaring `data.raster` to the `raster-layer` capability. Without the
  * capability in the build the layer is REFUSED, by name: falling through would load it as
  * GeoJSON, which it is not, and fail on a file that does not exist.
@@ -1008,8 +975,11 @@ Loader._loadSingleLayer = function (
     // loads. The core stays plugin-agnostic (lookup by id, never by name).
     const pluginId = (def as Record<string, unknown>).plugin;
     if (typeof pluginId === "string" && pluginId) {
-        warnJoinNotApplied(def as Record<string, unknown>, layerId, "plugin");
-        return _dispatchPluginLayer(pluginId, def, layerId, layerLabel);
+        return dispatchPluginLayer(_deps, pluginId, def as Record<string, unknown>, {
+            layerId,
+            layerLabel,
+            loadOwn: (own) => Loader._loadSingleLayer(layerId, layerLabel, own, baseOptions),
+        });
     }
 
     // Raster early exit — an image ranked among the layers.

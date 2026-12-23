@@ -28,6 +28,12 @@
  * choice — a `tsc` error list anchors on line numbers, and those drift at the
  * first reformat, producing reds that designate nothing.
  *
+ * ## The E2E files written in TypeScript: strict, and no ratchet
+ *
+ * `tsconfig.e2e.json` compiles `e2e/**\/*.ts` in strict mode, and ONE error is enough to
+ * redden. They are new files: nothing justifies a debt there. Every `.ts` on disk must be in
+ * the program, otherwise the zero would prove nothing.
+ *
  * Usage :
  *   node scripts/check-tooling-typecheck.cjs
  *   node scripts/check-tooling-typecheck.cjs --update-baseline
@@ -42,6 +48,53 @@ const ROOT = path.resolve(__dirname, "..");
 const BASELINE = path.join(ROOT, "scripts/.baselines/tooling-typecheck.json");
 const PROJECT = "tsconfig.tooling.json";
 const UPDATE = process.argv.includes("--update-baseline");
+
+const E2E_PROJECT = "tsconfig.e2e.json";
+
+/**
+ * Compiles the TypeScript E2E files in strict mode and exits on the first defect.
+ *
+ * @returns {number} How many `.ts` files of `e2e/` were compiled.
+ */
+function checkE2eStrict() {
+    const onDisk = /** @type {string[]} */ (
+        fs.readdirSync(path.join(ROOT, "e2e"), { recursive: true, encoding: "utf8" })
+    )
+        .filter((f) => /\.[cm]?ts$/.test(f))
+        .map((f) => path.join(ROOT, "e2e", f));
+    if (onDisk.length === 0) return 0; // `tsc` refuses an empty `include`
+
+    const run = spawnSync("npx", ["tsc", "-p", E2E_PROJECT, "--listFiles"], {
+        cwd: ROOT,
+        encoding: "utf8",
+    });
+    const output = `${run.stdout || ""}${run.stderr || ""}`.split("\n");
+    // A helper still in `.js` and marked `@ts-check` is judged here too, in strict mode, whatever
+    // `checkJs` says. Its errors are not this program's: the ratchet below counts them.
+    const errors = output.filter((l) => /error TS\d+/.test(l) && !/^[^(]+\.[cm]?js\(/.test(l));
+    const compiled = new Set(output.map((l) => l.trim()));
+    const missed = onDisk.filter((f) => !compiled.has(f));
+
+    if (errors.length > 0) {
+        console.error(
+            `\n❌ [TOOLING-TS] ${errors.length} erreur(s) de typage strict dans les E2E en ` +
+                `TypeScript (${E2E_PROJECT}) — aucune n'est tolérée :\n\n${errors.join("\n")}\n`
+        );
+        process.exit(1);
+    }
+    if (missed.length > 0) {
+        console.error(
+            `ERROR [TOOLING-TS]: ${E2E_PROJECT} ne compile pas tous les E2E en TypeScript :\n` +
+                missed.map((f) => `     ${path.relative(ROOT, f)}`).join("\n") +
+                "\n   Un fichier hors du programme n'est pas typé : la gate refuse de conclure."
+        );
+        process.exit(2);
+    }
+    return onDisk.length;
+}
+
+const e2eStrict = checkE2eStrict();
+console.log(`✅ [TOOLING-TS] ${e2eStrict} fichier(s) E2E en TypeScript, strict, 0 erreur.`);
 
 const res = spawnSync("npx", ["tsc", "-p", PROJECT], { cwd: ROOT, encoding: "utf8" });
 const out = `${res.stdout || ""}${res.stderr || ""}`;

@@ -26,7 +26,7 @@
  * and an empty legend.
  *
  * The contract is now a module, and it is guarded by
- * `__tests__/geojson/layer-configs-state.contract.test.js`, which walks the real
+ * `__tests__/geojson/layer-configs-state.contract.test.ts`, which walks the real
  * writer → reader path.
  *
  * ## What this module is not

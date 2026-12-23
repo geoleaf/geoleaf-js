@@ -311,7 +311,11 @@ describe("sendClientId: false — aucun identifiant créé ni gardé", () => {
         startEmission(cfg());
         await vi.advanceTimersByTimeAsync(0);
         expect(sent[0]?.clientId).toMatch(/^loc:/);
-        expect(storage.setItem).toHaveBeenCalledTimes(1);
+        // Two writes: the identifier, and the date its lifetime is counted from.
+        expect(storage.setItem.mock.calls.map((call) => call[0])).toEqual([
+            "geoleaf.position-share.clientId",
+            "geoleaf.position-share.clientIdMintedAt",
+        ]);
     });
 });
 

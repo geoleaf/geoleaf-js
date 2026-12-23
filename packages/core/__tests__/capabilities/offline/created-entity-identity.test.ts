@@ -109,7 +109,7 @@ beforeEach(async () => {
         Config: { getActiveProfile: () => ({ layers: [SITES, OPEN] }) },
     });
     // `close()` and not `_db = null` — the facade caches its sub-modules against the
-    // connection that created them (`push-engine.test.js`).
+    // connection that created them (`push-engine.test.ts`).
     IndexedDB.close();
     IndexedDB._dbName = DB_NAME;
     await IndexedDB.init();
@@ -225,13 +225,27 @@ describe("la restauration pose l'identité de l'enregistrement", () => {
 
 describe("la lecture locale d'une couche pose la même identité", () => {
     test("🛑 une saisie en attente est servie sous sa clé client", async () => {
+        // The cache of a pull first: a store holding unsent work only reads as never pulled,
+        // and the capture then reaches the layer by the restore, not by this read.
+        await IndexedDB.putLayerFeatures([
+            {
+                layerId: "sites",
+                localId: "srv:1",
+                serverId: "1",
+                syncState: "synced",
+                updatedAt: 1,
+                version: null,
+                feature: { type: "Feature", id: "1", geometry: POSITION, properties: { id: "1" } },
+            },
+        ]);
         const localId = await capture();
 
         const fc = await IndexedDB.getLayerFeatureCollection("sites");
 
-        expect(fc.features).toHaveLength(1);
-        expect(fc.features[0].id).toBe(localId);
-        expect(fc.features[0].properties.id).toBe(localId);
+        const captured = fc.features.filter((f: { id?: unknown }) => f.id !== "1");
+        expect(captured).toHaveLength(1);
+        expect(captured[0].id).toBe(localId);
+        expect(captured[0].properties.id).toBe(localId);
     });
 
     test("🛑 une saisie poussée est servie sous l'identité du serveur", async () => {

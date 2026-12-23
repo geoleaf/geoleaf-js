@@ -6,7 +6,7 @@
 import "./css/geoleaf-measure.css";
 import { getGeoLeaf, onToolbarAction, registerPluginModule } from "@geoleaf/host-runtime";
 import { buildPublicApi, openMeasureMenu } from "./public-api.js";
-import { destroyMeasure } from "./measure-api.js";
+import { destroyMeasure, forgetMeasures } from "./measure-api.js";
 import { getMeasureConfig } from "./config.js";
 import langFr from "./lang/lang-fr.js";
 import langEn from "./lang/lang-en.js";
@@ -53,6 +53,14 @@ getGeoLeaf()?.plugins?.register?.("measure", {
     label: "Mesure & annotation",
     healthCheck: () => typeof getGeoLeaf()?.Measure === "object",
 });
+
+// This plugin's part of "forget this device": the host's `GeoLeaf.Storage.forgetDevice()` runs it. The
+// façade is read through a narrow shape — the host library types `Storage` loosely — and a core
+// that predates the member simply registers nothing.
+(
+    getGeoLeaf()?.Storage as
+        { registerForgetStep?: (id: string, step: (() => void) | null) => void } | undefined
+)?.registerForgetStep?.("measure", forgetMeasures);
 
 // Ruler/square icon (22 px, stroke currentColor) — sanitised by core DOMSecurity.setSafeHTML.
 const _MEASURE_ICON =

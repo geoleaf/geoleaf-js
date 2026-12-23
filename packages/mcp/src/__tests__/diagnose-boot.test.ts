@@ -177,7 +177,10 @@ describe("reading a third party's page", () => {
             cors: { readable: true, allowOrigin: "https://map.test" },
         });
         expect(fetch.calls.at(-1)?.headers?.["Origin"]).toBe("https://map.test");
-        expect(await probeSource(at, fetch)).toMatchObject({ cors: { readable: "restricted" } });
+        // Without the page's origin, the probe's own is sent: sent back, any page reads it.
+        expect(await probeSource(at, fetch)).toMatchObject({
+            cors: { readable: true, reflects: true },
+        });
     });
 });
 

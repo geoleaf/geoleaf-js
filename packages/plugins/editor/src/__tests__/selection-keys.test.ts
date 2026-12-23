@@ -10,7 +10,11 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { attachSelectionKeys, detachSelectionKeys } from "../selection/selection-keys.js";
-import { setSelection, clearSelection } from "../selection/selection-state.js";
+import {
+    setSelection,
+    clearSelection,
+    isHostFeatureWithoutIdentity,
+} from "../selection/selection-state.js";
 
 const handlers = {
     onDelete: vi.fn(),
@@ -149,5 +153,41 @@ describe("selection keys", () => {
         detachSelectionKeys();
         press("Delete");
         expect(handlers.onDelete).toHaveBeenCalledTimes(1);
+    });
+});
+
+// A deletion confirmed on an entity without identity removed the editing copy alone, left the
+// entity drawn, and said nothing: the delete gesture asks this before it confirms anything.
+describe("isHostFeatureWithoutIdentity", () => {
+    const geom = { type: "Point" as const, coordinates: [0, 0] };
+
+    it("an entity of a layer that carries no id cannot be addressed", () => {
+        expect(
+            isHostFeatureWithoutIdentity({
+                terradrawId: "td-1",
+                featureId: "",
+                layerId: "campings",
+                originalGeom: geom,
+            })
+        ).toBe(true);
+    });
+
+    it("an identified entity, and a shape drawn in this session, are not concerned", () => {
+        expect(
+            isHostFeatureWithoutIdentity({
+                terradrawId: "td-1",
+                featureId: "PT-1",
+                layerId: "campings",
+                originalGeom: geom,
+            })
+        ).toBe(false);
+        expect(
+            isHostFeatureWithoutIdentity({
+                terradrawId: "td-2",
+                featureId: "",
+                layerId: "",
+                originalGeom: geom,
+            })
+        ).toBe(false);
     });
 });

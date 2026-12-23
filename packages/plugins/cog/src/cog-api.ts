@@ -84,15 +84,18 @@ function removeCogLayer(map: MapLike, layerId: string): void {
  *
  * On the map the GeoLeaf core drives, with a core that holds image layers (`raster-layer`
  * capability, core ≥ 3.27.0), the image becomes a layer of the map: ranked by `opts.zIndex`
- * among the data layers, listed in the layer manager under `opts.label`, kept across a basemap
- * switch. On any other map it is added on top of the map's layers.
+ * among the data layers, listed in the layer manager under `opts.label`, credited in the map's
+ * attribution by `opts.attribution` and `opts.licence`, kept across a basemap switch. On any other map it is added on top of the map's layers.
  *
  * @param url - Absolute http/https URL pointing to the COG file.
  * @param map - MapLibre `Map` instance.
  * @param opts - Layer options (id, opacity, overview, bands, colorMap, nodata, and on the
- *   GeoLeaf map zIndex and label). Without
+ *   GeoLeaf map zIndex, label, attribution and licence). Without
  *   `nodata`, the value declared by the file is used; pixels at that value stay transparent.
- * @returns A handle exposing `.id`, `.remove()`, and `.update()`.
+ * @returns A handle exposing `.id`, `.remove()`, and `.update()`. The promise rejects when the
+ *   file is in a coordinate system other than a geographic one in degrees or Web Mercator
+ *   (EPSG:3857): the image is refused, with a message naming the system, rather than drawn at
+ *   the wrong place.
  */
 export async function addLayer(
     url: string,
@@ -128,26 +131,69 @@ export async function addLayer(
 
 // ─── Declared layers ──────────────────────────────────────────────────────────
 
+/** Number of entries a colour table holds: one per normalised pixel value. */
+const COLOR_MAP_SIZE = 256;
+
+/** Tells whether `entry` is one `[r, g, b, a]` colour, each channel an integer from 0 to 255. */
+function isColorMapEntry(entry: unknown): entry is [number, number, number, number] {
+    return (
+        Array.isArray(entry) &&
+        entry.length === 4 &&
+        entry.every((c) => typeof c === "number" && Number.isInteger(c) && c >= 0 && c <= 255)
+    );
+}
+
+/**
+ * Reads the `colorMap` a declared layer carries. Absent, the layer has none; present, it is
+ * either the table the renderer expects or a refusal naming the layer and the first fault.
+ */
+function readDeclaredColorMap(
+    def: Record<string, unknown>
+): CogLayerOptions["colorMap"] | undefined {
+    const raw = def["colorMap"];
+    if (raw === undefined) return undefined;
+    const where = `[GeoLeaf COG] Layer "${String(def["id"])}": colorMap`;
+    if (!Array.isArray(raw) || raw.length !== COLOR_MAP_SIZE) {
+        throw new TypeError(`${where} must be an array of ${COLOR_MAP_SIZE} [r, g, b, a] entries.`);
+    }
+    const faulty = raw.findIndex((entry) => !isColorMapEntry(entry));
+    if (faulty !== -1) {
+        throw new TypeError(`${where}[${faulty}] must be four integers from 0 to 255.`);
+    }
+    return raw as Array<[number, number, number, number]>;
+}
+
 /**
  * Loads a COG layer a profile declares — `{ "id", "plugin": "cog", "data": { "url" } }`, with
- * its `label` and `zIndex` — on the GeoLeaf map. The loader the core's profile and theme loaders
- * call for a `plugin: "cog"` layer (`GeoLeaf.plugins.registerLayerLoader`).
+ * its `label`, `zIndex`, `colorMap` and its credit (`data.attribution`, `data.licence`) — on the
+ * GeoLeaf map. The loader the core's profile and
+ * theme loaders call for a `plugin: "cog"` layer (`GeoLeaf.plugins.registerLayerLoader`).
+ *
+ * `colorMap` is the same 256-entry table `addLayer()` takes, applied to a single-band file. A
+ * profile is an input nobody vouches for: a table of another shape refuses the layer instead of
+ * painting it in colours nobody chose.
  *
  * @param def - The layer definition, as the profile declares it.
  * @returns The created layer id.
- * @throws {TypeError} When the definition names no absolute http(s) `data.url`.
+ * @throws {TypeError} When the definition names no absolute http(s) `data.url`, or declares a
+ *   `colorMap` that is not 256 entries of four integers from 0 to 255.
  * @throws {Error} When no GeoLeaf map exists yet.
  */
 export async function loadDeclaredLayer(def: Record<string, unknown>): Promise<string> {
-    const data = def["data"] as { url?: unknown } | undefined;
+    const data = def["data"] as
+        { url?: unknown; attribution?: unknown; licence?: unknown } | undefined;
     const url = typeof data?.url === "string" ? data.url : "";
     const host = (globalThis as { GeoLeaf?: GeoLeafHost }).GeoLeaf;
     const map = host?.Core?.getMap?.()?.getNativeMap?.();
     if (!map) throw new Error(`[GeoLeaf COG] No map to load layer "${String(def["id"])}" on.`);
+    const colorMap = readDeclaredColorMap(def);
     const handle = await addLayer(url, map as MapLike, {
         ...(typeof def["id"] === "string" && { id: def["id"] }),
         ...(typeof def["label"] === "string" && { label: def["label"] }),
         ...(typeof def["zIndex"] === "number" && { zIndex: def["zIndex"] }),
+        ...(colorMap && { colorMap }),
+        ...(typeof data?.attribution === "string" && { attribution: data.attribution }),
+        ...(typeof data?.licence === "string" && { licence: data.licence }),
     });
     return handle.id;
 }

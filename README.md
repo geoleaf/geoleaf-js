@@ -407,8 +407,10 @@ working without network: edits wait in a local queue and reach the server when i
 
 ### Demonstration profiles
 
-The repository ships demonstration profiles — `tourism` among them — to show the profile model at
-work: layers, taxonomy, filters, popups. They are showcases, not the product's target.
+The repository ships five demonstration profiles — `reunion` (the default), `guyane`, `metropole`,
+`europe` and `monde` — to show the profile model at work on open public data: joined tables, time
+series, live layers, relief, clusters, circuits, offline preparation. They are showcases, not the
+product's target; what each one shows is listed in [`profiles/README.md`](profiles/README.md).
 
 ---
 

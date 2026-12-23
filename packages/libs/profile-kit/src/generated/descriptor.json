@@ -5,7 +5,9 @@
       {"key":"id","type":"string","widget":"text","help":"Identité du profil actif","status":"used"},
       {"key":"label","type":"string","widget":"text","help":"Nom affiché (toast de chargement)","status":"used","default":"Profile"},
       {"key":"displayLabel","type":"string","widget":"text","help":"Libellé du profil dans le sélecteur (capacité `profile-switcher`)","status":"used"},
-      {"key":"icon","type":"string","widget":"text","help":"Emoji précédant le libellé dans le sélecteur","status":"used"},
+      {"key":"icon","type":"string","widget":"text","help":"Emoji du profil, rendu par `ProfileSwitcher.list()`","status":"used"},
+      {"key":"listed","type":"boolean","widget":"checkbox","help":"`false` : profil déployé et démarrable, mais absent du sélecteur","status":"used","default":true},
+      {"key":"listOrder","type":"number","widget":"number","help":"Place du profil dans le sélecteur, croissante","status":"used","min":1},
       {"key":"description","type":"string","widget":"text","help":"Métadonnée descriptive non lue au runtime","status":"orphan"},
       {"key":"version","type":"string","widget":"text","help":"Détection du format modulaire (v1.2+)","status":"used"},
       {"key":"map.bounds","type":"array","widget":"json","help":"Emprise initiale (fitBounds)","status":"used"},
@@ -187,6 +189,7 @@
       {"key":"themeable","type":"boolean","widget":"checkbox","help":"`false` : la couche échappe aux thèmes","status":"used","default":true},
       {"key":"defaultVisible","type":"boolean","widget":"checkbox","help":"Couches `plugin: \"flatgeobuf\"` seulement","status":"used","default":true,"live":true},
       {"key":"cluster","type":"boolean","widget":"checkbox","help":"Couches `plugin: \"flatgeobuf\"` seulement","status":"used","default":false},
+      {"key":"colorMap","type":"array","widget":"json","help":"Couches `plugin: \"cog\"` seulement","status":"used"},
       {"key":"searchable.fields","type":"array","widget":"tags","help":"Rend la couche trouvable par `GeoLeaf.Layers.search` (et la barre de géocodage quand `provider` liste `\"layers\"`) sur l'identifiant et ces champs.","status":"used"},
       {"key":"edition.create","type":"boolean","widget":"checkbox","help":"Droit de CRÉER une entité.","status":"used"},
       {"key":"edition.update","type":"boolean","widget":"checkbox","help":"Droit de MODIFIER une entité existante.","status":"used"},
@@ -534,7 +537,10 @@
       {"key":"proportional.fillColor","type":"string","widget":"color","help":"Remplissage des cercles, repris par la légende","status":"used","default":"#3a6ea5","live":true},
       {"key":"proportional.fillOpacity","type":"number","widget":"number","help":"Opacité du remplissage des cercles","status":"used","default":0.6,"min":0,"max":1,"live":true},
       {"key":"proportional.strokeColor","type":"string","widget":"color","help":"Contour des cercles","status":"used","default":"#ffffff","live":true},
-      {"key":"proportional.strokeWidth","type":"number","widget":"number","help":"Épaisseur du contour des cercles","status":"used","default":1,"min":0,"max":10,"live":true}
+      {"key":"proportional.strokeWidth","type":"number","widget":"number","help":"Épaisseur du contour des cercles","status":"used","default":1,"min":0,"max":10,"live":true},
+      {"key":"proportional.radiusByZoom","type":"array","widget":"collection","help":"Rayon du cercle de la valeur maximale par niveau de zoom, interpolé entre paliers et tenu au-delà","status":"used","collection":"list","live":true},
+      {"key":"proportional.radiusByZoom[].zoom","type":"number","widget":"number","help":"Map zoom of the step.","status":"used","min":0,"max":24,"live":true},
+      {"key":"proportional.radiusByZoom[].maxRadius","type":"number","widget":"number","help":"Radius in pixels of the circle of maxValue at that zoom.","status":"used","min":2,"max":80,"live":true}
     ]
   },
   "modules": {

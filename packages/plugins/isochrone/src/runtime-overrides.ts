@@ -45,7 +45,9 @@ function isParam(entry: [string, unknown]): entry is [string, string] {
  */
 function read(
     input: unknown
-): { readonly value: RuntimeOverrides } | { readonly refused: "overrides" | "endpoint" | "query" } {
+):
+    | { readonly value: RuntimeOverrides }
+    | { readonly refused: "overrides" | "endpoint" | "query" | "unaddressed" } {
     if (typeof input !== "object" || input === null || Array.isArray(input))
         return { refused: "overrides" };
     const { endpoint, query } = input as { endpoint?: unknown; query?: unknown };
@@ -62,6 +64,9 @@ function read(
         // key as soon as the object comes from `JSON.parse` — becomes an own key of the copy
         // too: it never reaches the prototype setter an assignment by key would trigger.
         params = Object.fromEntries(entries);
+        // 🛑 Parameters with no address of their own would ride on whichever address applies
+        // next — the profile's, or the public default. A key goes where the host said, or nowhere.
+        if (entries.length > 0 && typeof endpoint !== "string") return { refused: "unaddressed" };
     }
 
     return {
@@ -81,6 +86,9 @@ function read(
  *
  * 🛑 **A refusal names the FIELD, never its value.** The value is where the key is.
  *
+ * 🛑 **A `query` that is not empty needs an `endpoint` in the same call.** Given alone it is
+ * refused: it would be sent to the address the profile names, or to the public engine.
+ *
  * @param input `{ endpoint?, query? }`, or `null` to clear the settings.
  * @returns `true` once applied, `false` when refused.
  */
@@ -92,7 +100,10 @@ export function setOverrides(input: unknown): boolean {
     const result = read(input);
     if ("refused" in result) {
         Log.warn(
-            `[isochrone] configure() refused — \`${result.refused}\` is not usable. ` +
+            `[isochrone] configure() refused — ` +
+                (result.refused === "unaddressed"
+                    ? "`query` is given without `endpoint`: a key only goes to the address given with it. "
+                    : `\`${result.refused}\` is not usable. `) +
                 "Nothing was applied; the previous settings stay in force."
         );
         return false;

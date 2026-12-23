@@ -4,14 +4,16 @@ title: vector-tiles — les couches métier en tuiles vectorielles MVT
 capability_id: vector-tiles
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d5d3f37bf
-date: 17 décembre 2026
+verifie_contre: 5fac634b7
+date: 21 décembre 2026
 ---
 
 # vector-tiles — les couches métier en tuiles vectorielles MVT
 
 **Type :** capacité in-core (**de politique**) · **Code :** `packages/core/src/capabilities/vector-tiles/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`. Le code ne change pas.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -102,7 +104,7 @@ payé une fois par jeu, pas à chaque session.
 | ------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `install.ts`              | ✅        | Ancre unique — l'importer est la seule chose qu'un preset fait pour embarquer la capacité                                                                                                                                           |
 | `<id>-capability.ts`      | ✅        | La déclaration, sans `gate` ni `configSchema`                                                                                                                                                                                       |
-| `config.ts`               | ❌        | La configuration est **par couche** (`data.vectorTiles`), pas app-globale : il n'y a pas de bloc `modules.*` à lire. Motif inscrit dans `__tests__/capabilities/scaffold-taxonomy.test.js` → `NO_CONFIG_ACCESSOR`                   |
+| `config.ts`               | ❌        | La configuration est **par couche** (`data.vectorTiles`), pas app-globale : il n'y a pas de bloc `modules.*` à lire. Motif inscrit dans `__tests__/capabilities/scaffold-taxonomy.test.ts` → `NO_CONFIG_ACCESSOR`                   |
 | `module.ts`               | ❌        | Capacité **de politique** (_pull-based_), comme `cluster` : elle ne possède aucun cycle de vie `ICoreModule` et ne branche aucun écouteur. Le chargeur l'interroge à la demande                                                     |
 | `lifecycle.ts`            | ❌        | Corollaire : rien à monter, rien à démonter                                                                                                                                                                                         |
 | `public-api.ts`           | ❌        | Sa surface est **interne** : le seam `GeoLeaf._VectorTiles`, pas une API d'intégrateur                                                                                                                                              |
@@ -149,10 +151,10 @@ livré aujourd'hui.
 | VT-18 | Crédit de la couche                                            | `data.attribution`, `data.licence`                                             | « crédit · licence » (l'un seul si l'autre manque) dans l'attribution de la carte tant que la couche est dessinée : la capacité le passe dans la spécification (`attribution`), l'adaptateur le nettoie (`sanitizeAttribution`) et le pose sur la source vectorielle, archive PMTiles comprise ; rien sans l'un ni l'autre (3.29.0)                                                                                                                                                                                                                                                                                                                                                                                                       | `vector-tiles.ts` → `_buildVtSpec` · `utils/general/layer-credit.ts` · `maplibre-vector-tiles.ts` → `_buildVtSourceConfig` |
 
 Les tests qui couvrent ces lignes sont **répartis**, contrairement aux autres capacités :
-`__tests__/capabilities/vector-tiles/install.test.js` pour l'installeur (dont les assertions
+`__tests__/capabilities/vector-tiles/install.test.ts` pour l'installeur (dont les assertions
 « aucun gate », « aucun `createModule` », « aucun `sharedLifecycle` » — les absences sont
-_testées_, pas seulement documentées), puis `__tests__/geojson/vector-tiles.test.js` et
-`__tests__/config/s13-layer-data.test.js` pour la résolution et l'assemblage.
+_testées_, pas seulement documentées), puis `__tests__/geojson/vector-tiles.test.ts` et
+`__tests__/config/s13-layer-data.test.ts` pour la résolution et l'assemblage.
 
 ---
 
@@ -167,7 +169,7 @@ inventoriée (famille B5 de
 [`inventaire_config_parametres.md`](../../reference/inventaire_config_parametres.md)).
 
 C'est cette absence que la gate documentaire enregistre nommément —
-`__tests__/guards/doc-capability-config.guard.test.js` → `NO_CAPABILITY_CONFIG`.
+`__tests__/guards/doc-capability-config.guard.test.ts` → `NO_CAPABILITY_CONFIG`.
 
 ### La vraie source de vérité — `profiles/schemas/layer-config.schema.json`
 

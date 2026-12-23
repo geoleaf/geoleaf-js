@@ -1,0 +1,13 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#ffffff",
+        "fillOpacity": 0.05,
+        "color": "#5f3dc4",
+        "opacity": 0.9,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Limites des communes (visibles à partir du zoom 9)"
+    }
+}

@@ -35,9 +35,10 @@
  */
 "use strict";
 
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const registry = require("./lib/packages.cjs");
 const { alreadyPublished } = require("./lib/npm-registry.cjs");
+const { publishTarget } = require("./lib/publish-target.cjs");
 
 const C = { r: "\x1b[31m", g: "\x1b[32m", y: "\x1b[33m", d: "\x1b[2m", x: "\x1b[0m" };
 
@@ -126,12 +127,15 @@ function main() {
     // re-asserts them (`--check`) before this runs; `release:check` does the same
     // locally. A manual publication goes through THIS script — which is why the root
     // `publish:*` scripts were routed here rather than kept as bare `npm publish`.
-    const cmd =
-        `npm publish --workspace=${name} --access public --ignore-scripts` +
-        `${dryRun ? " --dry-run" : ""}`;
     try {
-        execSync(cmd, { stdio: "inherit" });
-    } catch {
+        // The target is the workspace, or the tarball a previous job packed when
+        // `GEOLEAF_TARBALLS` names their directory — a refused tarball throws here.
+        const args = ["publish", ...publishTarget(name, version), "--access", "public"];
+        args.push("--ignore-scripts", ...(dryRun ? ["--dry-run"] : []));
+        execFileSync("npm", args, { stdio: "inherit" });
+    } catch (err) {
+        if (err instanceof Error && !("status" in err))
+            console.error(`${C.r}✗ ${err.message}${C.x}`);
         console.error(`${C.r}✗ ${name}@${version} — publication ÉCHOUÉE.${C.x}`);
         process.exit(1);
     }

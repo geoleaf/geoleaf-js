@@ -7,6 +7,8 @@
 
 import { fromUrl, GeoTIFF, GeoTIFFImage } from "geotiff";
 import type { CogInfo, CogLoadOptions, CogRasterData } from "./types.js";
+import { assertBlocksFit, countImages } from "./cog-guards.js";
+import { installBoundedDecoders } from "./cog-bounded-decoders.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -38,6 +40,7 @@ function validateCogUrl(url: string): void {
  */
 async function openCog(url: string, signal?: AbortSignal): Promise<GeoTIFF> {
     validateCogUrl(url);
+    installBoundedDecoders();
     // geotiff.fromUrl uses fetch internally; wrap abort via a race
     const tiffPromise = fromUrl(url, { allowFullFile: false });
     if (!signal) return tiffPromise;
@@ -111,28 +114,83 @@ function extractEpsg(image: GeoTIFFImage): number | null {
     return epsgFromGeoKeys(image) ?? epsgFromRawDirectory(image);
 }
 
+// ─── Georeferencing ───────────────────────────────────────────────────────────
+
+type Bbox = [number, number, number, number];
+
+/** Geographic systems in degrees, drawn as WGS 84 (their datum shift is below a pixel here). */
+const DEGREE_EPSG: ReadonlySet<number> = new Set([4326, 4979, 4258, 4269]);
+
+/** Web Mercator, under its current code and the two it replaced. */
+const WEB_MERCATOR_EPSG: ReadonlySet<number> = new Set([3857, 3785, 900913]);
+
+/** Half the Web Mercator world width, in metres (π × the WGS 84 semi-major axis). */
+const MERCATOR_HALF_WORLD = Math.PI * 6378137;
+
+/** True when the box can be read as `[west, south, east, north]` in degrees. */
+function isDegreeBox(bbox: Bbox): boolean {
+    const [west, south, east, north] = bbox;
+    return west >= -180 && east <= 180 && south >= -90 && north <= 90;
+}
+
+/** Converts a Web Mercator box in metres to WGS 84 degrees. */
+function mercatorBoxToDegrees(bbox: Bbox): Bbox {
+    const lng = (x: number): number => (x / MERCATOR_HALF_WORLD) * 180;
+    const lat = (y: number): number =>
+        (Math.atan(Math.sinh((y / MERCATOR_HALF_WORLD) * Math.PI)) * 180) / Math.PI;
+    return [lng(bbox[0]), lat(bbox[1]), lng(bbox[2]), lat(bbox[3])];
+}
+
+/**
+ * Returns the box in WGS 84 degrees, or null when the coordinate system is not one the plugin
+ * can place: a geographic system in degrees is kept, Web Mercator is converted, and a file
+ * that names no system is kept only when its box fits the range of degrees.
+ */
+function toDegreeBounds(bbox: Bbox, epsg: number | null): Bbox | null {
+    if (epsg === null) return isDegreeBox(bbox) ? bbox : null;
+    if (DEGREE_EPSG.has(epsg)) return bbox;
+    if (WEB_MERCATOR_EPSG.has(epsg)) return mercatorBoxToDegrees(bbox);
+    return null;
+}
+
+/** Names the coordinate system in the refusal thrown for a file that cannot be placed. */
+function unsupportedCrsError(epsg: number | null): Error {
+    const named = epsg === null ? "an undeclared coordinate system" : `EPSG:${epsg}`;
+    return new Error(
+        `[GeoLeaf COG] Unsupported coordinate system: the file is in ${named}. ` +
+            `Only EPSG:4326 and EPSG:3857 can be placed on the map.`
+    );
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /**
  * Reads COG metadata (bounds, dimensions, bands, overviews) without loading
  * any pixel data. Performs only a minimal range request for TIFF headers.
+ *
+ * `bounds` is in WGS 84 degrees for a file in a geographic system or in Web Mercator
+ * (EPSG:3857, converted). For any other system it stays in the units of the file, and
+ * `epsg` tells which: such a file is described here, but refused by `loadViewportRasters()`.
+ *
+ * The promise rejects with a `CogRefusedError` if the chain of images loops or passes the most a
+ * file may hold.
  */
 export async function getCogInfo(url: string, opts: CogLoadOptions = {}): Promise<CogInfo> {
     validateCogUrl(url);
     const tiff = await openCog(url, opts.signal);
     const image = await tiff.getImage();
 
-    const bbox = image.getBoundingBox() as [number, number, number, number];
+    const bbox = image.getBoundingBox() as Bbox;
     const width = image.getWidth();
     const height = image.getHeight();
     const bandCount = image.getSamplesPerPixel();
-    const overviewCount = (await tiff.getImageCount()) - 1;
+    const overviewCount = (await countImages(tiff)) - 1;
     const nodata = image.getGDALNoData();
     const epsg = extractEpsg(image);
 
     return {
         url,
-        bounds: bbox,
+        bounds: toDegreeBounds(bbox, epsg) ?? bbox,
         width,
         height,
         bandCount,
@@ -164,7 +222,20 @@ export function selectOverview(info: CogInfo, targetPixelWidth: number): number 
 
 /**
  * Fetches raster pixel data for the given overview index.
- * Enforces a `maxBytes` guard to prevent memory exhaustion on large COGs.
+ * Reads the pixels of the given overview.
+ *
+ * `maxBytes` bounds the read three ways: the pixels the dimensions announce, the compressed
+ * blocks the file announces, and what each Deflate, LZW or PackBits block inflates to. Blocks in
+ * another compression are bounded by the first two only.
+ *
+ * The returned `bounds` is in WGS 84 degrees, read on the full-resolution image: an overview
+ * carries no georeferencing of its own.
+ *
+ * @throws {RangeError} If the dimensions announce more than `maxBytes`.
+ * @throws {CogRefusedError} If the chain of images loops, a block is announced larger than its
+ *   pixels, the blocks add up past `maxBytes`, or a block inflates past its dimensions.
+ * @throws {Error} When the file is in a coordinate system other than a geographic one in
+ *   degrees or Web Mercator (EPSG:3857); the message names it. Thrown before any pixel is read.
  */
 export async function loadViewportRasters(
     url: string,
@@ -175,9 +246,15 @@ export async function loadViewportRasters(
     const maxBytes = opts.maxBytes ?? DEFAULT_MAX_BYTES;
 
     const tiff = await openCog(url, opts.signal);
-    const imageCount = await tiff.getImageCount();
+    const imageCount = await countImages(tiff);
     const safeIdx = Math.min(overviewIdx, imageCount - 1);
     const image = await tiff.getImage(safeIdx);
+
+    // An overview has neither tie points nor geo keys: both are read on the full image.
+    const fullImage = safeIdx === 0 ? image : await tiff.getImage(0);
+    const epsg = extractEpsg(fullImage);
+    const bounds = toDegreeBounds(fullImage.getBoundingBox() as Bbox, epsg);
+    if (!bounds) throw unsupportedCrsError(epsg);
 
     const width = image.getWidth();
     const height = image.getHeight();
@@ -192,6 +269,9 @@ export async function loadViewportRasters(
         );
     }
 
+    // The estimate above trusts the dimensions; the blocks are what is actually fetched.
+    await assertBlocksFit(image, maxBytes);
+
     const rasters = (await image.readRasters({ interleave: false })) as Array<
         | Int8Array
         | Uint8Array
@@ -203,7 +283,5 @@ export async function loadViewportRasters(
         | Float64Array
     >;
 
-    const bbox = image.getBoundingBox() as [number, number, number, number];
-
-    return { rasters, width, height, bounds: bbox };
+    return { rasters, width, height, bounds };
 }

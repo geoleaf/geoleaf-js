@@ -11,7 +11,8 @@
  *
  * The guards come before the reading: a file over the limits is refused on its declared size,
  * its bytes never read. Then the content is checked for what its name claims — a `.fgb` must
- * start like FlatGeobuf, a `.geojson` must parse as features — because a name is only a claim.
+ * carry a FlatGeobuf header a reader survives, a `.geojson` must parse as features — because a
+ * name is only a claim.
  *
  * Nothing here touches the browser: reading the bytes, converting and sanitizing SVG are handed
  * in by the adapters, which keeps every rule testable under Node.
@@ -24,6 +25,7 @@ import {
     type JsonValue,
     MAX_FILE_BYTES,
 } from "@geoleaf/profile-kit";
+import { checkFgbHeader } from "./flatgeobuf-header.js";
 
 /** A file as the user dropped it: a name, a declared size, and its bytes on request. */
 export interface DroppedFile {
@@ -107,9 +109,6 @@ const GEOMETRY_TYPES = new Set([
     "GeometryCollection",
 ]);
 
-/** The first bytes of every FlatGeobuf file: `fgb`, a major version, `fgb`. */
-const FGB_MAGIC = [0x66, 0x67, 0x62, -1, 0x66, 0x67, 0x62];
-
 /** Displayed form of the per-file limit. */
 const MAX_FILE_LABEL = `${MAX_FILE_BYTES / (1024 * 1024)}`;
 
@@ -184,8 +183,13 @@ async function importSprite(file: DroppedFile, deps: ImportDeps): Promise<Import
 
 async function importFlatGeobuf(file: DroppedFile): Promise<ImportResult> {
     const bytes = new Uint8Array(await file.read());
-    const isFgb = FGB_MAGIC.every((byte, i) => byte < 0 || bytes[i] === byte);
-    if (!isFgb) return { ok: false, reason: { key: "studio.import.notFlatGeobuf" } };
+    // The whole file is at hand: a header that still asks for more bytes is a cut file.
+    const header = checkFgbHeader(bytes);
+    if (header.status !== "ok") {
+        const notFgb = header.status === "refused" && header.reason === "not-flatgeobuf";
+        const key = notFgb ? "studio.import.notFlatGeobuf" : "studio.import.badFlatGeobuf";
+        return { ok: false, reason: { key } };
+    }
     return {
         ok: true,
         bytes,

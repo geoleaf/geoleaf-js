@@ -4,14 +4,18 @@ title: theme-selector — la barre de commutation des thèmes de carte
 capability_id: theme-selector
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: d6874afcb
-date: 12 décembre 2026
+verifie_contre: 67afb4e41
+date: 22 décembre 2026
 ---
 
 # theme-selector — la barre de commutation des thèmes de carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/theme-selector/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — core 3.32.0. `67afb4e41` : le sélecteur des thèmes secondaires est plafonné en largeur, un libellé long coupé par une ellipse (TS-09, §La secondaire sous la primaire). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`. Le code ne change pas.
 
 > ⚠️ **Ce que l'estampille du 12/12/2026 couvre.** `b41ae32e3`, `3637d6bdc` et `d6874afcb` (3.27.1) : au téléphone, la barre primaire sur une rangée qui défile, jamais deux (`flex`, `max-content`), centrée dans ce que la barre d'outils laisse ; à partir de 1440 px, la barre centrée tenue à `--gl-map-search-reach` des deux bords — §Au téléphone, une seule rangée, §À partir de 1440 px. Relu et inchangé : le reste.
 
@@ -78,7 +82,7 @@ au boot.
   et lui transmet `keepView` quand son appelant le demande — rien de plus.
 - **Elle n'a pas de `config.ts`.** Sa configuration de rendu ne vient pas de `modules.*` mais de
   `themes.json` — voir §Configuration. L'exemption est nommée avec son motif dans
-  `__tests__/capabilities/scaffold-taxonomy.test.js` (`NO_CONFIG_ACCESSOR`).
+  `__tests__/capabilities/scaffold-taxonomy.test.ts` (`NO_CONFIG_ACCESSOR`).
 - **Elle ne touche ni au mode clair/sombre ni à la couleur d'accent** — voir l'encadré ci-dessus.
 
 ---
@@ -95,7 +99,7 @@ au boot.
 | TS-06 | Boutons de thèmes primaires                       | `config.primaryThemes.enabled` et conteneur présent                  | Un bouton par thème primaire : icône + libellé en `textContent`, `data-theme-id`, actif surligné, entouré d'un contour intérieur au jeton d'état (3.23.0), et `aria-pressed="true"` (les autres `"false"`, suivi à chaque bascule), icône en `aria-hidden` — l'état n'était dit que par la couleur (3.23.0) ; le bouton est nommé par le libellé (`aria-label`) à toutes les largeurs, le `title` restant la description — au téléphone, où le libellé est masqué, le nom venait de la description, que deux thèmes peuvent partager (3.23.0) | `theme-selector-primary.ts` → `createPrimaryUI`            |
 | TS-07 | Mode compact au-delà d'un seuil                   | Plus de thèmes primaires que `config.primaryThemes.compactThreshold` | Zone défilante horizontale encadrée de deux boutons de navigation, dont l'état désactivé suit le défilement                                                                                                                                                                                                                                                                                                                                                                                                                                   | `theme-selector-primary.ts`, `-compact.ts`                 |
 | TS-08 | Défilement vers le thème actif                    | Changement de thème en mode compact                                  | Le bouton actif est ramené dans la zone visible, puis l'état des boutons de navigation est recalculé                                                                                                                                                                                                                                                                                                                                                                                                                                          | `theme-selector-compact.ts` → `ensurePrimaryThemeVisible`  |
-| TS-09 | Liste déroulante des thèmes secondaires           | `config.secondaryThemes.enabled` et conteneur présent                | `<select>` avec une option d'invite désactivée puis un `<option>` par thème secondaire ; sans apparence native, flèche dessinée et `color-scheme` du thème — lisible en sombre sous WebKit, qui gardait sinon son rendu natif blanc (3.23.0)                                                                                                                                                                                                                                                                                                  | `theme-selector-secondary.ts` → `createSecondaryUI`        |
+| TS-09 | Liste déroulante des thèmes secondaires           | `config.secondaryThemes.enabled` et conteneur présent                | `<select>` avec une option d'invite désactivée puis un `<option>` par thème secondaire ; sans apparence native, flèche dessinée et `color-scheme` du thème — lisible en sombre sous WebKit, qui gardait sinon son rendu natif blanc (3.23.0). Largeur plafonnée (`max-width` : 16rem, 9rem à partir de 1080 px) : un libellé long est coupé à droite par une ellipse, la liste ouverte le montre entier                                                                                                                                       | `theme-selector-secondary.ts` → `createSecondaryUI`        |
 | TS-10 | Navigation avant / arrière                        | `config.secondaryThemes.showNavigationButtons`                       | Deux boutons encadrant la liste, nommés par `aria-label` (« Thème précédent » / « Thème suivant »), glyphe `❮`/`❯` en `aria-hidden` — le glyphe, contenu du bouton, l'emportait sur `title` dans le nom accessible (3.23.0) ; parcours **cyclique** des thèmes secondaires                                                                                                                                                                                                                                                                    | `theme-selector-secondary.ts`, `theme-selector.ts`         |
 | TS-11 | Point d'entrée depuis un thème primaire           | Thème courant non secondaire, clic « suivant »                       | Le parcours démarre au **premier** secondaire (« précédent » démarre au dernier)                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `theme-selector.ts` → `nextTheme`, `previousTheme`         |
 | TS-12 | Commutation utilisateur                           | Clic sur un bouton ou choix dans la liste                            | `ThemeApplierCore.applyTheme(theme)` — le moteur place d'abord la caméra sur la vue du thème s'il en déclare une, puis les couches, la légende et le gestionnaire de couches se recomposent                                                                                                                                                                                                                                                                                                                                                   | `theme-selector.ts` → `setTheme`                           |
@@ -119,7 +123,7 @@ Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/theme-
 ## Configuration
 
 Bloc `modules.theme-selector` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre | Type      | Défaut  | Où c'est lu                                                                                                 |
 | --------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------- |
@@ -465,6 +469,12 @@ secondaire (≈ 216 px, à 70 px du bord droit) ne tiennent pas sur une rangée 
 elles se chevauchaient de 1025 à 1055 px, la règle de tablette s'arrêtant à 1024 px. Gardé par
 `e2e/119-focus-not-obscured.spec.js` (« top bars », 1040 et 800 px).
 
+**Le sélecteur des secondaires est plafonné en largeur.** Un `<select>` prend la largeur de sa plus
+longue option : un nom de thème long faisait grandir la barre vers la gauche, sous la primaire, et
+se lisait à partir du milieu d'un mot. `.gl-theme-dropdown` porte `max-width: 16rem` et
+`text-overflow: ellipsis` ; à partir de 1080 px, où la secondaire partage la rangée de la primaire,
+le plafond descend à `9rem` — la rangée est dessinée pour une secondaire d'environ 216 px.
+
 **Le coin haut droit de MapLibre descend sous la barre secondaire, depuis 3.20.6.** Un contrôle placé
 en `position: "topright"` (une échelle, par exemple) passait dessous. Tant que la barre est
 construite (`#gl-theme-secondary-container.gl-theme-selector-secondary`), la feuille pose le `top` de
@@ -484,7 +494,7 @@ source _in extenso_ plutôt que d'y renvoyer.
 | Énoncé du CDC                                                                                  | Ce que dit le code                                                                                                                                                               |
 | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | « Gate **opt-out**, `configSchema {enabled}` défaut `true` »                                   | Le schéma annonce **`false`**, et le gate tardif teste `=== true` : c'est un **opt-in**. Corrigé après coup pour que le schéma décrive le runtime — voir §Le double gate         |
-| `config.ts` → `getThemeSelectorConfig()` sur `DEFAULTS {enabled:true}`                         | **Ce fichier n'existe pas.** Le gate tardif lit `Config.get("modules")` sur place ; l'exemption est nommée dans `packages/core/__tests__/capabilities/scaffold-taxonomy.test.js` |
+| `config.ts` → `getThemeSelectorConfig()` sur `DEFAULTS {enabled:true}`                         | **Ce fichier n'existe pas.** Le gate tardif lit `Config.get("modules")` sur place ; l'exemption est nommée dans `packages/core/__tests__/capabilities/scaffold-taxonomy.test.ts` |
 | `public-api.ts` → `buildPublicApi()` → façade `ThemeSelector`                                  | **Ce fichier n'existe pas non plus.** L'installeur monte l'orchestrateur directement, et il n'y a pas de façade ESM                                                              |
 | Garde d'acceptation « activée **ET `themes.length > 0`** »                                     | La garde mesurée est **profil actif + les deux conteneurs**. Le cas « aucun thème » est couvert par le **rejet du chargement**, pas par un test de longueur                      |
 | Accès au moteur par **seams** `_ThemeApplier` / `_ThemeLoader`                                 | **Import direct** du baril `kernel/themes/`. Le CDC l'a lui-même requalifié en v1.0.4 : le namespace ne porte qu'une copie superficielle divergente de l'applier                 |

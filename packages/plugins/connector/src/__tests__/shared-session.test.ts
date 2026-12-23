@@ -174,7 +174,11 @@ describe("un onglet public, et une connexion dans un autre", () => {
         const other = await tab();
         await other.sessions.establish(BASE, PAIR);
         await settle();
-        expect(await pub.api.getSession()).toEqual({ state: "absent", expiresAt: null });
+        expect(await pub.api.getSession()).toEqual({
+            state: "absent",
+            expiresAt: null,
+            subject: null,
+        });
         expect(await other.api.getSession()).toMatchObject({ state: "valid" });
     });
 
@@ -306,7 +310,11 @@ describe("les bords", () => {
         await settle();
         vi.stubGlobal("fetch", pub.fetch);
         await pub.api.configure(config(NOTIFY));
-        expect(await pub.api.getSession()).toEqual({ state: "absent", expiresAt: null });
+        expect(await pub.api.getSession()).toEqual({
+            state: "absent",
+            expiresAt: null,
+            subject: null,
+        });
         expect(server.renewals).toBe(0);
         expect(available).toBe(1);
     });

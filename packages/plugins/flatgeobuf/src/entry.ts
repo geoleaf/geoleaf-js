@@ -10,7 +10,7 @@
  */
 
 import { load, loadBbox, loadAsLayer, loadBboxAsLayer } from "./public-api.js";
-import { loadLayerFromConfig } from "./config-loader.js";
+import { loadLayerFromConfig, readLayerFromConfig } from "./config-loader.js";
 import type { FgbLayerJsonConfig } from "./config-loader.js";
 import type { GeoLeafHost } from "@geoleaf/host-runtime";
 
@@ -23,6 +23,7 @@ export type {
     FgbLoadResult,
 } from "./types.js";
 export type { FgbLayerJsonConfig } from "./config-loader.js";
+export { FgbRefusedError, type FgbRefusalCode } from "./fgb-guards.js";
 
 // ─── GeoLeaf global type augmentation ─────────────────────────────────────────
 
@@ -72,10 +73,11 @@ if (_g.GeoLeaf?.plugins?.register) {
 }
 
 // ─── Register declarative layer loader ────────────────────────────────────────
-// Lets the core profile loader render `"plugin": "flatgeobuf"` layers declared in
-// a profile config (no imperative code), via GeoLeaf.plugins.getLayerLoader.
+// Serves the `"plugin": "flatgeobuf"` layers a profile declares (no imperative code), via
+// GeoLeaf.plugins.getLayerLoader: the file is read and its features handed to the core, which
+// loads them as a layer of its own.
 if (_g.GeoLeaf?.plugins?.registerLayerLoader) {
     _g.GeoLeaf.plugins.registerLayerLoader("flatgeobuf", (def) =>
-        loadLayerFromConfig(def as unknown as FgbLayerJsonConfig)
+        readLayerFromConfig(def as unknown as FgbLayerJsonConfig)
     );
 }

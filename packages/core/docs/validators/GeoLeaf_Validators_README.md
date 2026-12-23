@@ -425,7 +425,7 @@ The module also exposes the GeoLeaf style validators, reachable through `GeoLeaf
 npm test -- validators
 
 # Test files
-# packages/core/__tests__/validators/validators.test.js
+# packages/core/__tests__/validators/validators.test.ts
 ```
 
 **Coverage**: 90%+ (120+ passing tests)

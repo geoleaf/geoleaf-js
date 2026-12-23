@@ -4,14 +4,16 @@ title: theme-palette — la couleur d'accent de l'interface
 capability_id: theme-palette
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ed1ea0100
-date: 06 décembre 2026
+verifie_contre: 26553969d
+date: 22 décembre 2026
 ---
 
 # theme-palette — la couleur d'accent de l'interface
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/theme-palette/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (core 3.32.0).** `26553969d` : la pastille d'une palette s'écrit sur la seule propriété `backgroundColor` : une valeur du profil portant `;` n'ajoute plus aucune déclaration (§Décisions de conception). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 06/12/2026 couvre.** `ed1ea0100` : le SVG du bouton de palette est en `aria-hidden` (RGAA 1.2.4) ; relu et inchangé : le reste.
 
@@ -97,7 +99,7 @@ Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/theme-
 ## Configuration
 
 Bloc `modules.theme-palette` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre  | Type      | Défaut      | Où c'est lu                                                                                                     |
 | ---------- | --------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
@@ -210,7 +212,7 @@ la palette n'a pas à voyager dans un lien partagé, c'est une préférence d'af
 | **Cascade `@layer gl.capabilities`**                  | Cette couche vient **après** celle des jetons dans l'ordre déclaré : les surcharges de palette gagnent **sans `!important`** et sans guerre de spécificité                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Des `!important`, ou une élévation de spécificité                                                |
 | **`get()` lit le DOM**                                | L'attribut **est** l'état. Un état interne parallèle pourrait divulguer un écart avec ce que l'utilisateur voit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Un cache module-local                                                                            |
 | **Reflet vivant du popover** (`_syncActive`)          | La bascule est instantanée : le popover reste ouvert, donc il doit refléter le nouveau choix sans être reconstruit — sinon la sélection affichée mentirait                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Reconstruire le popover, ou le fermer au choix                                                   |
-| **Pastille colorée écrite par propriété CSSOM**       | La couleur vient de la configuration, donc ne peut pas vivre dans la feuille. Une écriture propriété par propriété (`applyCssText`) **n'est pas soumise** à la directive CSP `style-src`, contrairement à un attribut `style`                                                                                                                                                                                                                                                                                                                                                                                                                       | Un attribut `style` — bloqué par la CSP du dépôt                                                 |
+| **Pastille colorée écrite par propriété CSSOM**       | La couleur vient de la configuration, donc ne peut pas vivre dans la feuille. Elle s'écrit sur **une seule propriété** (`style.backgroundColor`), qui n'est pas soumise à la directive CSP `style-src`, contrairement à un attribut `style` : une valeur qui n'est pas une couleur est ignorée par le CSSOM. Jointe à une liste de déclarations, une pastille portant `;` posait la propriété de son choix (3.32.0)                                                                                                                                                                                                                                 | Un attribut `style` — bloqué par la CSP du dépôt                                                 |
 | **Seuil de deux palettes**                            | Un choix unique annonce une option qui n'existe pas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Toujours afficher le bouton                                                                      |
 | **Émission d'événement en `try/catch` muet**          | Le changement visuel a déjà eu lieu ; un environnement sans `CustomEvent` ne doit pas transformer une bascule réussie en erreur                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Laisser remonter                                                                                 |
 | **Pas de paramètre d'URL**                            | La palette est une préférence d'affichage locale, pas une propriété du contenu partagé                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Un `?palette=` — aurait fait voyager une préférence esthétique dans les liens                    |
@@ -245,7 +247,7 @@ pas d'une position déclarée : le changer réordonne les boutons.
 | `kernel/ui/desktop/desktop-tabs-seam.js` (type seul) | **Seam** — exception nommée par la règle |
 
 Le reste passe par `utils/` : `utils/log`, `utils/i18n` (`getLabel`), et
-`utils/general/dom-helpers` (`domCreate`, `applyCssText`). **Aucun accès à la carte**, aucun
+`utils/general/dom-helpers` (`domCreate`). **Aucun accès à la carte**, aucun
 `IMapAdapter` utilisé. **Aucune référence à un plugin** — règle `no-plugin-in-core`.
 
 ### Frontière côté CSS, et son avertissement corrigé

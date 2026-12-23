@@ -617,7 +617,7 @@ declare global {
              *
              * @example
              * ```js
-             * GeoLeaf?.Config?.clearThemesCache("reunion-eclairage");
+             * GeoLeaf?.Config?.clearThemesCache("reunion");
              * GeoLeaf?.Config?.clearThemesCache(); // every profile
              * ```
              */
@@ -824,6 +824,13 @@ declare global {
             registerSessionReader(
                 reader: import("./kernel/shared/session-reader-seam.js").SessionReader | null
             ): void;
+            /**
+             * Lists the origins this page may send its captures to; `null` removes the list.
+             * Without one every origin a profile names is written to; with one, a layer whose
+             * write address is on another origin is not writable. The page's own origin is
+             * always accepted. See `kernel/shared/write-origins-seam.ts`.
+             */
+            setWriteOrigins(origins: readonly string[] | null): void;
         };
         /** Theme switch bar — in-core `theme-selector` capability (see above). */
         ThemeSelector?: GeoLeafThemeSelector;
@@ -1203,7 +1210,7 @@ declare global {
             getLoadedPlugins?(): string[];
             registerLayerLoader?(
                 pluginId: string,
-                loader: (def: Record<string, unknown>) => Promise<string>
+                loader: (def: Record<string, unknown>) => Promise<string | { data: unknown }>
             ): void;
             [key: string]: unknown;
         };
@@ -1329,6 +1336,19 @@ declare global {
              * preparation in one read, with a verdict. `null` when the engine is not wired.
              */
             preflight?(): Promise<import("./contracts/sync.contract.js").PreflightReport | null>;
+            /**
+             * "Forget this device": erases what the application left in the browser — offline
+             * data, write queue, caches, the core's preferences, the log's record, and what
+             * each plugin registered. Refuses while captures no server has are queued, unless
+             * `discardUnsent` is `true`. Never throws; the report says what went and what failed.
+             */
+            forgetDevice?(options?: {
+                discardUnsent?: boolean;
+            }): Promise<import("./kernel/storage/forget-device.js").ForgetDeviceReport>;
+            /**
+             * Registers what a plugin erases when the device is forgotten; `null` removes it.
+             */
+            registerForgetStep?(id: string, step: (() => unknown) | null): void;
             /**
              * Will the offline preparation download this URL, and if not, why — the origin rule
              * of `modules.offline.dataOrigins`, asked before the download.

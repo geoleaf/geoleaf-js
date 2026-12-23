@@ -53,7 +53,16 @@ import { isIP, type LookupFunction } from "node:net";
 
 import { checkUrl } from "@geoleaf/profile-kit";
 
-import { safeUrl } from "./sniff.js";
+import { safeText } from "./sniff.js";
+
+import {
+    FetchRefused,
+    shownAddress,
+    type FetchReply,
+    type FetchRequest,
+    type Fetcher,
+    type Hop,
+} from "./fetch-contract.js";
 
 import { isInternalAddress } from "./ip-ranges.js";
 
@@ -90,83 +99,15 @@ const DEFAULT_USER_AGENT = "geoleaf-mcp";
 /** Resolver error codes that mean "this name does not exist": safe to say as such. */
 const DNS_CODES = new Set(["ENOTFOUND", "EAI_AGAIN", "ENODATA", "EAI_NONAME", "EAI_FAIL"]);
 
-/** The user and password of an address that does not parse, up to the last `@` of its authority. */
-const CREDENTIALS = /^([a-z][a-z\d+.-]*:[/\\]{2})[^/?#\\]*@/i;
-
-/**
- * An address as a refusal hands it back: masked, bounded, its credentials removed — as the URL
- * parser reads them, `https:user:pw@host` included, or up to the `@` of an address it refuses.
- *
- * @param url - The address, as the client or a profile gave it.
- * @returns The address to hand back, under a data key.
- */
-export function shownAddress(url: string): string {
-    try {
-        const parsed = new URL(url);
-        if (parsed.username === "" && parsed.password === "") return safeUrl(url);
-        parsed.username = "";
-        parsed.password = "";
-        return safeUrl(parsed.href);
-    } catch {
-        return safeUrl(url.replace(CREDENTIALS, "$1"));
-    }
-}
-
-/** A request the guard refuses or that failed, with its cause. */
-export class FetchRefused extends Error {
-    override readonly name = "FetchRefused";
-
-    /**
-     * @param code - `address`, `port`, `private-address` (an internal IP written in the address),
-     *   `redirect`, `rate`, `dns` (a name that does not resolve, or resolves inside), `network`.
-     * @param message - One sentence of the server's own: it names no address, since a
-     *   redirection — a third party — can choose the address a refusal concerns.
-     * @param address - The address or host name concerned, masked, bounded and without
-     *   credentials: data, to be quoted.
-     */
-    constructor(
-        readonly code: string,
-        message: string,
-        readonly address?: string
-    ) {
-        super(message);
-    }
-}
-
-/** What one request asks for. */
-export interface FetchRequest {
-    readonly url: string;
-    /** Extra request headers: `Range`, `Origin`. */
-    readonly headers?: Readonly<Record<string, string>>;
-    /** The most bytes of body read; the rest is dropped and `truncated` set. */
-    readonly maxBytes: number;
-}
-
-/** What came back. */
-export interface FetchReply {
-    readonly status: number;
-    /** Response headers, names in lower case. */
-    readonly headers: Readonly<Record<string, string>>;
-    readonly body: Uint8Array;
-    /** True when the body went beyond `maxBytes` and was cut. */
-    readonly truncated: boolean;
-    /** The address that answered, after redirections. */
-    readonly finalUrl: string;
-}
-
-/** Reads the network for the tools; injected so that tests serve fixtures. */
-export type Fetcher = (request: FetchRequest) => Promise<FetchReply>;
-
-/**
- * The address a refusal concerns, as a field to spread into a tool's answer beside the server's
- * sentence.
- *
- * @param err - The refusal.
- * @returns `{ address }`, or `undefined` when the refusal names no address.
- */
-export function addressOf(err: FetchRefused): { address: string } | undefined {
-    return err.address === undefined ? undefined : { address: err.address };
-}
+export {
+    FetchRefused,
+    addressOf,
+    shownAddress,
+    type FetchReply,
+    type FetchRequest,
+    type Fetcher,
+    type Hop,
+} from "./fetch-contract.js";
 
 /**
  * The refusal of a name that does not resolve to a public address: the same whether it does not
@@ -404,6 +345,7 @@ export function guardedFetcher(
         const signal = AbortSignal.timeout(timeoutMs);
         const sent = { ...req, headers: { ...req.headers, "user-agent": userAgent } };
         let url = req.url;
+        const hops: Hop[] = [];
         for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
             const target = checkPublicAddress(url);
             checkPort(target);
@@ -415,8 +357,14 @@ export function guardedFetcher(
             });
             const location = reply.headers["location"];
             if (reply.status < 300 || reply.status >= 400 || location === undefined) {
-                return { ...reply, finalUrl: url };
+                return { ...reply, finalUrl: url, hops };
             }
+            const allow = reply.headers["access-control-allow-origin"];
+            hops.push({
+                address: shownAddress(url),
+                status: reply.status,
+                allowOrigin: allow === undefined ? null : safeText(allow),
+            });
             url = redirectTarget(location, url);
         }
         throw new FetchRefused("redirect", `more than ${MAX_REDIRECTS} redirections`);

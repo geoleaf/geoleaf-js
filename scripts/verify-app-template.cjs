@@ -4,7 +4,7 @@
  *
  * ## Why this is a gate and not a Vitest suite
  *
- * These two assertions used to live in `packages/core/__tests__/bundle.test.js`
+ * These two assertions used to live in `packages/core/__tests__/bundle.test.ts`
  * ("Demo bootstrap moderne"), where a test of the LIBRARY read a file of the
  * APPLICATION through `__dirname/../index.html` — the very coupling T2 removes.
  *

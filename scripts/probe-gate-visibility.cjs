@@ -251,7 +251,7 @@ function plantProbe() {
     // The gate only counted relative specifiers. `require("@core/…")` was
     // thus INVISIBLE to it — measured: 22 sites in the two plugins, 8 of
     // which loaded real core source, and one whole test file
-    // (`cache-workflow-cross.integration.test.js`) was in no inventory.
+    // (`cache-workflow-cross.integration.test.ts`) was in no inventory.
     //
     // This probe lives in its OWN file: if bare-specifier detection
     // regresses, this file stops being named while `probe-load.test.js`

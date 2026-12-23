@@ -38,7 +38,13 @@
  * and `external` in `rollup.config.mjs`). `Marker` is read off `globalThis` — same seam as
  * `addpoi/poi-placement.ts` and `print/offscreen-render.ts`.
  */
-import { Log, getUINotifications, chooseDialog } from "@geoleaf/host-runtime";
+import {
+    Log,
+    getUINotifications,
+    chooseDialog,
+    enterExclusiveMode,
+    exitExclusiveMode,
+} from "@geoleaf/host-runtime";
 import { _getLabel, _getNativeMap } from "../internal.js";
 import { findNearbyFeature, type SnappedFeature } from "./poi-snap.js";
 import type { EditorMap, EditorMapMouseEvent } from "../types.js";
@@ -392,7 +398,8 @@ function _report(
  */
 export const PlacementMode = {
     /**
-     * Arms placement mode. The next map tap resolves it.
+     * Arms placement mode. The next map tap resolves it. While it is armed, a tap opens no
+     * feature sheet (the core's exclusive mode, when the adapter offers one).
      *
      * @param map      - Core map adapter, native map, or `null` to use the plugin's seam.
      * @param callback - Receives the chosen position and the snap verdict.
@@ -418,6 +425,11 @@ export const PlacementMode = {
         _state.snapMeters = options.snapMeters ?? DEFAULT_SNAP_METERS;
         _state.active = true;
 
+        // The tap that places must not also open the sheet of the feature under it: while the
+        // mode holds, the core opens no popup on click. Entered without a cursor — the
+        // crosshair below is this module's own.
+        enterExclusiveMode(resolved);
+
         const target = _cursorTarget(resolved);
         _state.cursorOriginal = target.style.cursor || "";
         target.style.cursor = "crosshair";
@@ -442,7 +454,8 @@ export const PlacementMode = {
     },
 
     /**
-     * Disarms placement mode and restores the map.
+     * Disarms placement mode and restores the map. Feature sheets open again on click once
+     * the current tap, if any, has been fully handled.
      *
      * @param opts - `keepMarker: true` leaves the temporary marker in place, which is what
      *               the tap path needs: the marker IS the drag-to-adjust affordance and
@@ -454,6 +467,13 @@ export const PlacementMode = {
         const map = _state.map;
         if (map && _state.clickHandler) map.off("click", _state.clickHandler);
         if (map) {
+            // 🛑 RELEASED ONCE THE TAP IS OVER, not here: this runs INSIDE the placing tap, and
+            // the engine may still have click listeners to call for it — a layer's, loaded
+            // after the mode was armed. Released at once, that listener opened the sheet.
+            // Not released at all if placement was armed again in between.
+            queueMicrotask(() => {
+                if (!_state.active) exitExclusiveMode(map);
+            });
             _cursorTarget(map).style.cursor = _state.cursorOriginal;
             // Re-enable panning only when THIS activation disabled it, so a host that
             // keeps drag off for its own reasons is not silently overridden.

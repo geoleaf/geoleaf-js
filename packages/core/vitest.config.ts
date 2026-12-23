@@ -69,7 +69,7 @@ export default defineConfig({
             // than this too-narrow exclusion. ⚠️ The pattern now follows
             // `vitest.bundle.config.ts`'s: the two read together, or the next
             // `bundle-*` file reopens the same hole.
-            "**/__tests__/bundle.test.js",
+            "**/__tests__/bundle.test.ts",
             "**/__tests__/bundle-*.test.js",
             "**/__tests__/bundle-*.test.ts",
         ],

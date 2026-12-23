@@ -5,7 +5,7 @@
 // and written to it only on `npm run perf:capture` (PERF_BASELINE_WRITE=1): a plain run is
 // read-only.
 
-import { test, expect, turnReliefOff } from "./helpers/test.js";
+import { test, expect, pinBenchProfile, turnReliefOff } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { scanPage } from "./helpers/axe-config.js";
 import { useHardwareGl } from "./helpers/launch-options.js";
@@ -1332,7 +1332,8 @@ test.describe("6.2.10 — Local read at scale", () => {
             const layerId = `_local_read_${count}`;
             const profile = fs.mkdtempSync(path.join(os.tmpdir(), "geoleaf-local-read-"));
             // A context of its own, so the suite's fixture does not reach it: the relief is
-            // turned off here, as everywhere else — the subject is the local read, not the relief.
+            // turned off and the bench profile pinned here, as everywhere else — the subject is
+            // the local read, not the relief nor the demo's default profile.
             const open = async () => {
                 const ctx = await playwright.chromium.launchPersistentContext(profile, {
                     ...launchOptions,
@@ -1342,6 +1343,7 @@ test.describe("6.2.10 — Local read at scale", () => {
                     viewport,
                 });
                 await turnReliefOff(ctx);
+                await pinBenchProfile(ctx);
                 return ctx;
             };
 

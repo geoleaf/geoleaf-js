@@ -1,0 +1,65 @@
+{
+    "id": "reseau_ferre",
+    "label": "Réseau ferré national",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Lignes",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "reseau-ferre.geojson",
+        "licence": "ODbL",
+        "attribution": "SNCF Réseau — formes des lignes du RFN"
+    },
+    "attributes": {
+        "titleField": "properties.statut",
+        "fields": [
+            {
+                "field": "properties.statut",
+                "label": "statut",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.code_ligne",
+                "label": "Ligne",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code_ligne",
+                "label": "Profile",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "elevation-profile.open",
+                    "labelKey": "elevation-profile.action.open",
+                    "requiresPlugin": "elevation-profile",
+                    "payloadFields": ["code_ligne"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 40
+}

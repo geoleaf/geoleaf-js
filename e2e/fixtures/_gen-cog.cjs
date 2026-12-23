@@ -50,8 +50,34 @@ const metadata = {
 
 const outPath = path.join(__dirname, "sample-cog.tif");
 
+/**
+ * Makes the file say the truth about its single strip.
+ *
+ * The library's writer announces the strip's size in BITS (6144 for 768 bytes of pixels). A
+ * reader that bounds what it fetches by what the pixels can take — the plugin does — rightly
+ * refuses such a file. The fixture must be a file a careful reader accepts.
+ */
+function fixStripByteCounts(arrayBuffer) {
+    const view = new DataView(arrayBuffer);
+    const little = view.getUint16(0, false) === 0x4949;
+    const ifd = view.getUint32(4, little);
+    const entries = view.getUint16(ifd, little);
+    for (let i = 0; i < entries; i++) {
+        const at = ifd + 2 + i * 12;
+        if (view.getUint16(at, little) !== 279) continue; // StripByteCounts
+        const count = view.getUint32(at + 4, little);
+        if (count !== 1) throw new Error(`fixture: expected one strip, found ${count}`);
+        const type = view.getUint16(at + 2, little);
+        if (type === 3) view.setUint16(at + 8, W * H * 3, little);
+        else view.setUint32(at + 8, W * H * 3, little);
+        return;
+    }
+    throw new Error("fixture: no StripByteCounts tag to correct");
+}
+
 async function main() {
     const arrayBuffer = writeArrayBuffer(values, metadata);
+    fixStripByteCounts(arrayBuffer);
     fs.writeFileSync(outPath, Buffer.from(arrayBuffer));
 
     // ─── Round-trip verification (mirrors plugin-cog cog-loader.getCogInfo) ──
@@ -78,7 +104,15 @@ async function main() {
     // Assertions — fail loudly so a broken fixture is caught at generation time.
     const expected = { width: W, height: H, bandCount: 3, overviewCount: 0, epsg: 4326 };
     const bExp = [WEST, SOUTH, EAST, NORTH];
+    // The pixels must survive the correction: read them back and compare.
+    const [r, g, b] = await image.readRasters();
+    const pixelsOk =
+        r.length === W * H &&
+        Array.from(r).every((v, i) => v === R[Math.floor(i / W)][i % W]) &&
+        Array.from(g).every((v, i) => v === G[Math.floor(i / W)][i % W]) &&
+        Array.from(b).every((v) => v === 128);
     const ok =
+        pixelsOk &&
         info.width === expected.width &&
         info.height === expected.height &&
         info.bandCount === expected.bandCount &&

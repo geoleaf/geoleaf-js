@@ -21,7 +21,7 @@
  * (`mobile-toolbar-pill.ts` calls `getLabel` bare) ⇒ the mobile button carried
  * `aria-label="geocoding.toolbar.button"`.
  *
- * The existing i18n net (`packages/core/__tests__/i18n/i18n.test.js`) only
+ * The existing i18n net (`packages/core/__tests__/i18n/i18n.test.ts`) only
  * sweeps the core's `src/lang/`: no plugin dictionary was verified. That is the
  * hole geocoding went through, and any scaffolded plugin would have gone through
  * again.

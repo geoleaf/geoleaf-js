@@ -1,0 +1,11 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#be123c",
+        "opacity": 0.85,
+        "weight": 1.6
+    },
+    "legend": {
+        "label": "Limite de plaques tectoniques"
+    }
+}

@@ -477,7 +477,7 @@ const onLabelToggle = function (ev) {
 
 ### Test File
 
-**Location:** `packages/core/__tests__/labels/label-button-visibility.test.js`
+**Location:** `packages/core/__tests__/labels/label-button-visibility.test.ts`
 
 ### Test Coverage
 
@@ -513,7 +513,7 @@ The test suite covers:
 npm test -- labels
 
 # Run button manager tests specifically
-npm test -- label-button-visibility.test.js
+npm test -- label-button-visibility.test.ts
 
 # Run with coverage
 npm run test:coverage

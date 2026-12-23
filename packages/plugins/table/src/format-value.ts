@@ -15,8 +15,12 @@
 
 import { getActiveLang } from "@geoleaf/host-runtime";
 
+/** An ISO date without a time: `2025-01-09`. */
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
- * Formats a value according to its column type.
+ * Formats a value according to its column type. A `date` is shown in the profile's language; one
+ * given without a time is shown as the day it names, whatever the reader's time zone.
  * @param {*} value - Value to format
  * @param {string} type - Data type (string, number, date)
  * @returns {string}
@@ -36,7 +40,11 @@ export function formatValue(value: unknown, type: string | undefined): string {
     if (type === "date") {
         const date = new Date(value as string | number | Date);
         if (isNaN(date.getTime())) return String(value);
-        return date.toLocaleDateString(getActiveLang());
+        // A date without a time names a day, not an instant: the engine reads it as midnight
+        // UTC, so it is shown in UTC too. In local time it read as the day before anywhere west
+        // of Greenwich.
+        const dayOnly = typeof value === "string" && DAY_ONLY.test(value.trim());
+        return date.toLocaleDateString(getActiveLang(), dayOnly ? { timeZone: "UTC" } : undefined);
     }
     return String(value);
 }

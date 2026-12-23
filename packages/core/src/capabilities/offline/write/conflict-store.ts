@@ -37,6 +37,7 @@ import { StorageContract } from "../../../kernel/shared/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 import { belongsToActiveProfile } from "../config-seam.js";
 import { authMark } from "./write-auth-mark.js";
+import { filteredUrl, judgeWriteAddress } from "./write-address.js";
 import type {
     ConflictReadOutcome,
     ConflictRecord,
@@ -124,6 +125,9 @@ export function markerOf(
  * the first would make the store claim "the server held nothing" about a row it simply
  * could not see.
  *
+ * ⚠️ **An endpoint the write path refuses is `"unreadable"`, and no request leaves** — one
+ * carrying a query or a fragment, or on an origin outside the host's list (`write-address.ts`).
+ *
  * @param record - The entity whose server row is wanted; its `serverId` names the row.
  * @param target - The layer's endpoint and marker column.
  * @returns What could be established — never throws.
@@ -139,7 +143,16 @@ export async function readServerVersion(
     // produced the conflict that brought us here in the first place.
     if (record.serverId == null) return { outcome: "absent", row: null, version: null };
 
-    const url = `${target.endpoint}?id=eq.${encodeURIComponent(String(record.serverId))}`;
+    // Judged here too, whoever the caller: on an endpoint carrying a `#` or a `?` the filter
+    // would go astray and the "row" read back would be the first of the whole collection.
+    const address = judgeWriteAddress(target.endpoint);
+    if (!address.ok) {
+        Log.warn(
+            `[Offline.Conflict] read-back not sent for ${record.layerId}/${record.localId}: the write endpoint is refused (${address.reason}).`
+        );
+        return { outcome: "unreadable", row: null, version: null };
+    }
+    const url = filteredUrl(address.href, [["id", `eq.${String(record.serverId)}`]]);
     let response: Response;
     try {
         response = await fetchBounded(url, {

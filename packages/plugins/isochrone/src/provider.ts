@@ -88,8 +88,10 @@ export function createProvider(
     const endpoint = resolveEndpoint(config);
     if (endpoint === null) return null;
 
+    // The host's parameters go to the host's address, and to no other.
+    const host = getOverrides();
     const provider = factory(endpoint, {
-        query: getOverrides()?.query ?? {},
+        query: (host?.endpoint === endpoint && host.query) || {},
         timeoutMs: config.timeoutMs,
     });
 

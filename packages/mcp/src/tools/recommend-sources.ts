@@ -5,7 +5,7 @@
  */
 
 /**
- * Where to find data, in one call: the sources of the guide that answer a theme and an extent,
+ * Where to find data, in one call: the sources of the guide that answer words, a theme and an extent,
  * recommended first, then official, then listed. A direct endpoint comes with the licence and the
  * attribution `add_layer` requires; an MCP server with its hosted address and repository, for the
  * user to decide whether to plug it into their client. An MCP server is third-party software: one
@@ -73,6 +73,7 @@ function sourceJson(rec: Recommendation): ToolJson {
         ...(e.kind === "mcp_server" ? { verified: rec.current.level === "recommended" } : {}),
         themes: [...e.themes],
         extent: e.extent,
+        ...pick("overseas"),
     };
 }
 
@@ -87,6 +88,7 @@ function sourceJson(rec: Recommendation): ToolJson {
 function recommendSources(guide: SourcesGuide, args: RecommendArgs, today: Date): Outcome {
     const kind = args.kind === "any" ? undefined : args.kind;
     const query = {
+        ...(args.query !== undefined ? { query: args.query } : {}),
         ...(args.theme !== undefined ? { theme: args.theme } : {}),
         ...(args.extent !== undefined ? { extent: args.extent } : {}),
         ...(kind !== undefined ? { kind } : {}),
@@ -109,6 +111,13 @@ const THEMES = GUIDE.themes as [string, ...string[]];
 const EXTENTS = GUIDE.extents as [string, ...string[]];
 
 const inputSchema = z.object({
+    query: z
+        .string()
+        .max(64)
+        .optional()
+        .describe(
+            'Words the data is about, in French or English ("gares", "consommation électricité", "cyclones"): searched on each source\'s name, keywords and themes, without case or accents. Combines with theme and extent.'
+        ),
     theme: z.enum(THEMES).optional().describe("What the data is about. Omit to list every theme."),
     extent: z
         .enum(EXTENTS)
@@ -138,7 +147,7 @@ export const recommendSourcesTool = defineTool({
     name: "recommend_sources",
     title: "Recommend data sources",
     description:
-        "Where to find data, before searching: sources by theme and extent, recommended (tried by us, dated) first, then official, then listed. A direct endpoint comes with the licence and attribution add_layer needs; an MCP server with its address — third-party software that only the user decides to connect; one not tried by GeoLeaf is marked verified: false. The full guide is the resource geoleaf://sources.",
+        "Where to find data, before searching: sources by words, theme and extent, recommended (tried by us, dated) first, then official, then listed. A direct endpoint comes with the licence and attribution add_layer needs; an MCP server with its address — third-party software that only the user decides to connect; one not tried by GeoLeaf is marked verified: false. The full guide is the resource geoleaf://sources.",
     input: inputSchema,
     readOnly: true,
     openWorld: false,

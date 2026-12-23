@@ -42,6 +42,16 @@ let died: Record<string, unknown>[];
 let signedOut: number;
 const tabs: Tab[] = [];
 
+/**
+ * The device's wall clock, FROZEN for every case — time passes only where a case moves it.
+ *
+ * Every verdict here hangs on the age of a trace, `Date.now() - presentedAt`, and a host clock
+ * may step back in the middle of an exchange (an NTP or virtual-machine time sync): the age turns
+ * negative, which counts as « interval exceeded », and a case inside the tolerance saw its session
+ * end. Read from the host, that age was a property of the machine, not of the case.
+ */
+let wallClock: number;
+
 function install(value: unknown): void {
     Object.defineProperty(globalThis.navigator, "locks", { value, configurable: true });
 }
@@ -83,6 +93,8 @@ const onDied = (e: Event): void => void died.push((e as CustomEvent).detail);
 const onSignedOut = (): void => void (signedOut += 1);
 
 beforeEach(() => {
+    wallClock = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => wallClock);
     idb = makeIDBDouble();
     locks = makeLocksDouble();
     died = [];
@@ -321,8 +333,7 @@ describe("la tolérance de rejeu déclarée — auth.reuseInterval", () => {
         expect(server.renewals).toBe(2);
         expect(died).toEqual([]);
 
-        const later = Date.now() + 10_001;
-        vi.spyOn(Date, "now").mockReturnValue(later);
+        wallClock += 10_001;
         expect(await store.forceRefresh(BASE, { bypassPause: true })).toMatchObject({
             verdict: "refused",
             cause: "responseLost",
@@ -339,8 +350,7 @@ describe("la tolérance de rejeu déclarée — auth.reuseInterval", () => {
         expect(await store.resolveSession(BASE)).toEqual({ token: null, verdict: "unavailable" });
         expect(idb._db.get(BASE)?.presentedAt).toBeTypeOf("number");
 
-        const later = Date.now() + 10_001;
-        vi.spyOn(Date, "now").mockReturnValue(later);
+        wallClock += 10_001;
         expect(await store.forceRefresh(BASE, { bypassPause: true })).toMatchObject({
             cause: "responseLost",
         });

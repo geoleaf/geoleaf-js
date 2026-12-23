@@ -157,7 +157,7 @@ describe("getSession()", () => {
         await store.save(BASE, "tok.x.y", expiresAt);
         await api.configure(token());
         const session = await api.getSession();
-        expect(session).toEqual({ state: "valid", expiresAt });
+        expect(session).toEqual({ state: "valid", expiresAt, subject: null });
         expect(JSON.stringify(session)).not.toContain("tok.x.y");
         expect(refreshes).toBe(0);
     });
@@ -168,14 +168,18 @@ describe("getSession()", () => {
         vi.spyOn(globalThis.navigator, "onLine", "get").mockReturnValue(false);
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
         await api.configure(pair({ requireSession: false }));
-        expect(await api.getSession()).toEqual({ state: "valid", expiresAt: refreshExpiresAt });
+        expect(await api.getSession()).toEqual({
+            state: "valid",
+            expiresAt: refreshExpiresAt,
+            subject: null,
+        });
     });
 
     it("absent une fois déconnecté", async () => {
         await store.save(BASE, "tok.x.y", Date.now() + DAY);
         await api.configure(token());
         await api.logout();
-        expect(await api.getSession()).toEqual({ state: "absent", expiresAt: null });
+        expect(await api.getSession()).toEqual({ state: "absent", expiresAt: null, subject: null });
     });
 
     it("🛑 est monté sur GeoLeaf.Connector", async () => {

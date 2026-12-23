@@ -22,9 +22,10 @@ import {
 } from "@geoleaf/host-runtime";
 
 import { getPluginConfig, validateConfig, type PluginConfig } from "./config.js";
-import { getClientId } from "./client-id.js";
+import { clearClientId, getClientId, onClientIdCleared } from "./client-id.js";
 import { hasMovedEnough, type LatLng } from "./distance.js";
 import { markSent, setState, type StopReason } from "./emitter-status.js";
+import { getHostSettings } from "./host-settings.js";
 import { setIndicator } from "./indicator.js";
 import { notifyDeniedOnce } from "./gps-watch.js";
 import { createFixSource, hasBrowserGeolocation, type FixSource } from "./position-source.js";
@@ -43,6 +44,24 @@ let _lastSentAt: number | null = null;
 let _inactiveWarned = false;
 /** The page's return to the foreground, while the loop runs — removed by `stopEmission`. */
 let _onVisible: (() => void) | null = null;
+/** Whether the running loop sends the identifier — what forgetting it has to stop. */
+let _sendsClientId = false;
+
+// Forgetting the identifier stops the loop that was sending under it: left running, the next
+// sample would mint a new one and carry on the track that was just asked to be forgotten.
+onClientIdCleared(() => {
+    if (_timer !== null && _sendsClientId) stopEmission("identifier-cleared");
+});
+
+/**
+ * Whether the badge is shown for this run. The host's code hides it whatever the mode. A profile
+ * hides it in `manual` mode only: in `auto` mode nobody pressed anything, and a document must not
+ * be able to make a position leave without the person seeing it.
+ */
+function _badgeShown(cfg: PluginConfig): boolean {
+    if (getHostSettings().showBadge === false) return false;
+    return cfg.mode === "auto" || cfg.showBadge !== false;
+}
 
 /** Whether the emission loop is currently running. */
 export function isEmitting(): boolean {
@@ -115,8 +134,8 @@ async function tick(cfg: PluginConfig): Promise<void> {
     }
     _inactiveWarned = false;
     // The badge says a position is LEAVING: raised with the first fix, not with the loop — unless
-    // the host shows that state itself (`showBadge: false`).
-    if (cfg.showBadge !== false) setIndicator(true);
+    // the host shows that state itself (see `_badgeShown`).
+    if (_badgeShown(cfg)) setIndicator(true);
     setState("sending");
 
     const due = _due(fix, cfg);
@@ -186,6 +205,19 @@ function _refuse(cfg: PluginConfig, fromUser: boolean, key: string, fallback: st
     return false;
 }
 
+/**
+ * The profile cannot produce a working transport (a companion key missing, a malformed value, a
+ * transport nobody registered). The log names the key; the user is told the button cannot work.
+ */
+function _notConfigured(cfg: PluginConfig, fromUser: boolean): false {
+    return _refuse(
+        cfg,
+        fromUser,
+        "position-share.error.notConfigured",
+        "Position sharing is not fully configured."
+    );
+}
+
 /** The `watch` source met a refused permission: the emitter stops, and says why. */
 function _denied(): void {
     notifyDeniedOnce();
@@ -213,13 +245,18 @@ function _channelReady(cfg: PluginConfig): boolean {
  * 🛑 **It refuses what it cannot carry out, and says so** — it used to start, raise the badge
  * « Partage de ma position en cours » and send nothing: without the geolocation capability (no fix
  * is ever read) — or, with `positionSource: "watch"`, without the browser's geolocation API —,
- * and with the websocket transport before `GeoLeaf.Ws` is connected (every sample dropped). A
+ * with the websocket transport before `GeoLeaf.Ws` is connected (every sample dropped), and with
+ * a configuration that cannot emit (`http` without `endpoint`, an unregistered transport). A
  * start by the user's button is told the reason on screen, unless `showMessages` is `false`; a
  * start by program (`auto`) only logs it.
  *
  * The position source starts with the loop: with `"control"` (default) the button clicks the
  * core's geolocation control, which also centres the map; with `"watch"` the plugin's own watch
  * starts, and neither the control nor the map is touched.
+ *
+ * The « sharing » badge is raised with the first fix. In `auto` mode the profile's
+ * `showBadge: false` does not hide it — only the host's code does
+ * (`GeoLeaf.PositionShare.configure({ showBadge: false })`); in `manual` mode it does.
  *
  * ⚠️ **`enabled` gates the start by program, not the button** (`APP_SHELL.md`, table of what
  * `enabled` governs): for this plugin it means « emit from the boot ». The shipped profile carries
@@ -252,7 +289,7 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
     const problems = validateConfig(cfg);
     if (problems.length > 0) {
         for (const p of problems) Log.warn("[PositionShare]", p.message);
-        return false;
+        return _notConfigured(cfg, fromUser);
     }
 
     registerBuiltinTransports();
@@ -262,7 +299,7 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
             `[PositionShare] no transport registered under "${cfg.transport}" — ` +
                 "register it with GeoLeaf.PositionShare.registerTransport() before emitting"
         );
-        return false;
+        return _notConfigured(cfg, fromUser);
     }
     if (!_channelReady(cfg)) {
         Log.warn(
@@ -282,6 +319,7 @@ export function startEmission(override?: PluginConfig, opts: { fromUser?: boolea
     // would turn in silence. `watch`: the plugin's own watch starts here, and stops with the loop.
     _source = createFixSource(cfg.positionSource, _denied);
     _source.start(fromUser);
+    _sendsClientId = cfg.sendClientId !== false;
 
     _timer = setInterval(() => {
         void tick(cfg);
@@ -331,8 +369,23 @@ export function stopEmission(
     _lastSent = null;
     _lastSentAt = null;
     _inactiveWarned = false;
+    _sendsClientId = false;
     setIndicator(false);
     if (running) setState("stopped", { reason, ...refusal });
+}
+
+/**
+ * Erases what this plugin keeps on the device — the step it registers for the host's
+ * `GeoLeaf.Storage.forgetDevice()`.
+ *
+ * The emitter stops FIRST, whatever it was sending: a device handed to someone else must not
+ * keep publishing where it is, with or without an identifier — which is where this differs
+ * from `clearClientId()`, that leaves running an emitter whose profile sends none. Then the
+ * identifier and its date go. The reason said is `identifier-cleared`.
+ */
+export function forgetSharedPosition(): void {
+    stopEmission("identifier-cleared");
+    clearClientId();
 }
 
 /**

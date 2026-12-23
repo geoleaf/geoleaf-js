@@ -130,7 +130,7 @@ const ORACLE_EXEMPT = new Map([
     // ⚠️ The 5 entries that arrived on 2026-07-27 completed the list, and this contract
     // is what demanded their rationale be written. EVERY plugin mounting a namespace is
     // here, which makes section (1) **exhaustive and verifiable**
-    // — `plugin-namespace-declared.guard.test.js` guards the other end of the chain
+    // — `plugin-namespace-declared.guard.test.ts` guards the other end of the chain
     //
     // ⚠️ This sentence said "the 12 plugins" until 2026-08-21, and the number went stale
     // twice before being removed: the fleet grew to 13 with `position-share`, then to 15
@@ -209,7 +209,7 @@ const ORACLE_EXEMPT = new Map([
     // in the shipped artifact and absent from the golden master, which imports the
     // chain directly. **Not a defect of this contract, but a gap between the oracle and
     // the artifact** — covered by the artifact tier
-    // (`__tests__/bundle-boot-contract.test.js`), not by this one. Noted here rather
+    // (`__tests__/bundle-boot-contract.test.ts`), not by this one. Noted here rather
     // than silenced.
     ["getPerformanceMetrics", "monté par bundle-esm-entry, hors périmètre de l'oracle globals/"],
     ["getRuntimeMetrics", "idem — alias de getPerformanceMetrics"],

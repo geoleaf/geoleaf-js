@@ -74,12 +74,26 @@ describe("importFile — what the map reads as it is", () => {
     });
 
     it("keeps a FlatGeobuf file byte for byte; the badge, not the import, names its plugin", async () => {
-        const bytes = new Uint8Array([0x66, 0x67, 0x62, 0x03, 0x66, 0x67, 0x62, 0x00, 9, 9]);
+        const bytes = fgbHeader(3n, 0);
         const { file } = dropped("routes.FGB", bytes);
         const result = await importFile(file, "layer", ROOMY, {});
         expect(result).toMatchObject({ ok: true, kind: "flatgeobuf", fileName: "routes.fgb" });
         expect(result.ok && [...result.bytes]).toEqual([...bytes]);
         expect(result.ok && result.notices).toEqual([]);
+    });
+
+    it("refuses a .fgb whose header announces an index over zero features", async () => {
+        // A reader that sizes the index from these two numbers never returns: written into the
+        // profile, the file would freeze the map of every visitor.
+        const { file } = dropped("trap.fgb", fgbHeader(0n, 16));
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({ ok: false, reason: { key: "studio.import.badFlatGeobuf" } });
+    });
+
+    it("refuses a .fgb cut inside its header", async () => {
+        const { file } = dropped("cut.fgb", fgbHeader(3n, 0).slice(0, 20));
+        const result = await importFile(file, "layer", ROOMY, {});
+        expect(result).toMatchObject({ ok: false, reason: { key: "studio.import.badFlatGeobuf" } });
     });
 
     it("refuses a .fgb that does not start like FlatGeobuf — a name is only a claim", async () => {
@@ -271,3 +285,22 @@ describe("summarize — the inspector", () => {
         expect(field?.distinctCapped).toBe(true);
     });
 });
+
+/** A FlatGeobuf made of a header alone, with the two numbers a reader sizes its index from. */
+function fgbHeader(featuresCount: bigint, indexNodeSize: number): Uint8Array {
+    const header = new Uint8Array(44);
+    const view = new DataView(header.buffer);
+    view.setUint32(0, 28, true); // root table
+    view.setUint16(4, 24, true); // size of the field table (10 fields)
+    view.setUint16(6, 16, true); // size of the table
+    view.setUint16(8 + 2 * 8, 4, true); // features_count, 4 bytes into the table
+    view.setUint16(8 + 2 * 9, 12, true); // index_node_size, 12 bytes into the table
+    view.setInt32(28, 24, true); // back to the field table
+    view.setBigUint64(32, featuresCount, true);
+    view.setUint16(40, indexNodeSize, true);
+    const file = new Uint8Array(12 + header.length);
+    file.set([0x66, 0x67, 0x62, 0x03, 0x66, 0x67, 0x62, 0x00]);
+    new DataView(file.buffer).setUint32(8, header.length, true);
+    file.set(header, 12);
+    return file;
+}

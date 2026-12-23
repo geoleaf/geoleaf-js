@@ -30,7 +30,7 @@
  * A script cannot import the TypeScript rules without re-writing them, and re-writing them is the
  * drift above. `validate-profiles.cjs` would otherwise be the natural home; it was being modified
  * by another work stream as this guard was written — the same note as in
- * `taxonomy-symbol-prefix.guard.test.js`, so that meeting it later is a decision, not an oversight.
+ * `taxonomy-symbol-prefix.guard.test.ts`, so that meeting it later is a decision, not an oversight.
  * A test under `__tests__/guards/` runs outside the turbo cache (`test:guards`), because what it
  * guards lives outside the package.
  *
@@ -239,6 +239,37 @@ function withJoinedFields(sample: DeclaredFieldFeature[], config: Json): Declare
     });
 }
 
+/**
+ * The sample as the spatial-join plugin leaves it: every aggregate a join of the profile declares
+ * (`aggregates[].as`) is written on the features of its `contours` layer once both layers are
+ * loaded. The data FILE does not carry it, so reading it raw would call an aggregated field absent.
+ */
+function withAggregatedFields(
+    sample: DeclaredFieldFeature[],
+    layerId: string,
+    modules: Json
+): DeclaredFieldFeature[] {
+    const spatial = isRecord(modules["spatial-join"]) ? modules["spatial-join"] : null;
+    const joins = spatial && Array.isArray(spatial["joins"]) ? spatial["joins"] : [];
+    const names: string[] = [];
+    for (const join of joins) {
+        if (!isRecord(join) || join["contours"] !== layerId) continue;
+        const aggregates = Array.isArray(join["aggregates"]) ? join["aggregates"] : [];
+        for (const aggregate of aggregates) {
+            if (isRecord(aggregate) && typeof aggregate["as"] === "string") {
+                names.push(aggregate["as"]);
+            }
+        }
+    }
+    if (names.length === 0) return sample;
+    return sample.map((f) => {
+        const raw = (f as { properties?: unknown }).properties;
+        const properties: Json = { ...(isRecord(raw) ? raw : {}) };
+        for (const name of names) if (!(name in properties)) properties[name] = null;
+        return { ...f, properties } as DeclaredFieldFeature;
+    });
+}
+
 /** Every style document a layer offers — the default one and every alternative. */
 function layerStyles(profileDir: string, layerDir: string, config: Json): Json[] {
     const styles = isRecord(config["styles"]) ? config["styles"] : {};
@@ -341,9 +372,13 @@ function judgeRepository(): Report {
                 unread.set(layer.id, "empty collection");
                 continue;
             }
-            const sample = withJoinedFields(
-                sampleFeatures(features).filter(isRecord) as DeclaredFieldFeature[],
-                layer.config
+            const sample = withAggregatedFields(
+                withJoinedFields(
+                    sampleFeatures(features).filter(isRecord) as DeclaredFieldFeature[],
+                    layer.config
+                ),
+                layer.id,
+                modules
             );
             samples.set(layer.id, sample);
             report.judged.push({ profile: name, layer: layer.id, sampled: sample.length });

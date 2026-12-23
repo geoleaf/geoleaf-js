@@ -233,8 +233,8 @@ const VectorTiles = {
      * derived `…/{z}/{x}/{y}.pbf` path is therefore dead code *in practice*.
      *
      * It is kept, not purged. Two reasons: it is covered by
-     * 13 assertions across `__tests__/geojson/vector-tiles.test.js` and
-     * `__tests__/config/s13-layer-data.test.js`, several of them asserting the derived
+     * 13 assertions across `__tests__/geojson/vector-tiles.test.ts` and
+     * `__tests__/config/s13-layer-data.test.ts`, several of them asserting the derived
      * path specifically; and it becomes live again the moment the absolute-URL guard is
      * relaxed, which is what "arming" a profile's vector tiles would mean. Removing it
      * would delete tested behaviour to fix a promise that was really a data problem —

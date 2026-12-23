@@ -185,7 +185,7 @@ Les défauts de clustering **globaux** se déclarent dans le bloc `modules.clust
 > `packages/core/src`. `poiConfig` : plus aucun lecteur, ses seules traces sont des commentaires
 > de `capabilities/cluster/types.ts` qui le nomment **au passé** (_« was `poiConfig.clusterStrategy` »_).
 > Le bloc vivant est `modules.cluster`, gaté par `modules.cluster.enabled` (opt-out), et sa
-> table de configuration est tenue à jour par `doc-capability-config.guard.test.js` — c'est-à-dire
+> table de configuration est tenue à jour par `doc-capability-config.guard.test.ts` — c'est-à-dire
 > par une gate, pas par une relecture.
 
 ---

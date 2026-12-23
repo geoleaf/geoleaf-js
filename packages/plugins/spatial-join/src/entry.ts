@@ -37,7 +37,7 @@ declare global {
 //
 // ⚠️ The assignment must read `.<Namespace> = buildPublicApi()` LITERALLY, on ONE statement.
 // Two guards of the core read this file as TEXT and match that shape —
-// `plugin-namespace-declared.guard.test.js` and `doc-plugin-manifest.guard.test.js`. Keeping the
+// `plugin-namespace-declared.guard.test.ts` and `doc-plugin-manifest.guard.test.ts`. Keeping the
 // façade in a local and assigning the local is matched by NEITHER: the plugin then reads as one
 // that mounts nothing. This template did exactly that until 16/10/2026, and three plugins born
 // from it had to say so in a comment. What needs the behaviour below reaches the domain module.

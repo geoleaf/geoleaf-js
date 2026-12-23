@@ -75,6 +75,31 @@ describe("drawScaleOverlay", () => {
         expect(distCall).not.toBeUndefined();
     });
 
+    // A world map printed at 1:105 000 000 read « 10 m » under its bar: the step list stopped
+    // at 500 km and the fallback was the SMALLEST step.
+    it.each([
+        [105_192_302, "5000 km"],
+        [20_000_000, "1000 km"],
+        [400_000_000, "20000 km"],
+        [2_000_000_000, "20000 km"],
+    ])("labels a 1:%i sheet « %s »", (denominator, label) => {
+        const ctx = makeCtx();
+        drawScaleOverlay(ctx, makeMapZone(), denominator, 300);
+        const texts = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls.map((c) =>
+            String(c[0])
+        );
+        expect(texts).toContain(label);
+    });
+
+    it("keeps the smallest step when even it overflows the bar", () => {
+        const ctx = makeCtx();
+        drawScaleOverlay(ctx, makeMapZone(), 100, 300);
+        const texts = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls.map((c) =>
+            String(c[0])
+        );
+        expect(texts).toContain("10 m");
+    });
+
     it("works with 72 dpi (low resolution)", () => {
         const ctx = makeCtx();
         expect(() => drawScaleOverlay(ctx, makeMapZone(), 25_000, 72)).not.toThrow();

@@ -347,6 +347,71 @@ describe("the visible area — what the application lays over the map", () => {
         expect(fits).toHaveLength(1);
     });
 
+    // A route between two cities, computed while the map showed a continent: inside the view, a
+    // few pixels long, and the map stayed where it was. Seen red on the rule that read « in the
+    // view » alone.
+    it("🛑 refits a route in the uncovered part that is a speck at this scale", () => {
+        const fits = projectingMap(stage(true));
+        // 0.02 of 1440 px = 28.8 px wide, 0.01 of 900 px = 9 px tall.
+        expect(
+            fitRouteIfOutOfView(
+                route([
+                    [0.4, 0.5],
+                    [0.42, 0.51],
+                ])
+            )
+        ).toBe(true);
+        expect(fits).toHaveLength(1);
+    });
+
+    it("judges the speck on the LINE too — short between its stops, long by its detour", () => {
+        const fits = projectingMap(stage(true));
+        const r = {
+            ...route([
+                [0.4, 0.5],
+                [0.42, 0.5],
+            ]),
+            geometry: encodePolyline(
+                [
+                    [0.4, 0.5],
+                    [0.41, 0.7],
+                    [0.42, 0.5],
+                ],
+                5
+            ),
+        } as RouteResult;
+        // 180 px tall by its detour: readable, the map stays.
+        expect(fitRouteIfOutOfView(r)).toBe(false);
+        expect(fits).toHaveLength(0);
+    });
+
+    it("leaves the map alone just over the floor — 72 px on the longer side is readable", () => {
+        const fits = projectingMap(stage(true));
+        // 0.05 of 1440 px = 72 px, against a floor of 64.
+        expect(
+            fitRouteIfOutOfView(
+                route([
+                    [0.4, 0.5],
+                    [0.45, 0.5],
+                ])
+            )
+        ).toBe(false);
+        expect(fits).toHaveLength(0);
+    });
+
+    it("does not chase a route with no extent — no zoom makes a point longer", () => {
+        const fits = projectingMap(stage(true));
+        expect(
+            fitRouteIfOutOfView(
+                route([
+                    [0.4, 0.5],
+                    [0.4, 0.5],
+                ])
+            )
+        ).toBe(false);
+        expect(fits).toHaveLength(0);
+    });
+
     it("without anything over the map, the same arrival needs no move", () => {
         const fits = projectingMap(stage(false));
         expect(

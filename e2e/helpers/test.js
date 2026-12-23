@@ -1,6 +1,28 @@
 // @ts-check
-// The suite's `test`: Playwright's, with the demo's 3D relief left off at boot unless a spec
-// asks for it.
+// The suite's `test`: Playwright's, with the bench profile pinned and the demo's 3D relief left
+// off at boot, unless a spec asks otherwise.
+//
+// 🛑 THE SUITE BOOTS ITS BENCH PROFILE, NOT THE DEMO'S DEFAULT ONE. Half the specs read the
+// layers, themes and extent of the bench profile, while the demo's default profile —
+// `data.activeProfile` of `profiles/geoleaf.config.json` — is a product decision, and it moves.
+// Left to follow it, the suite would turn red as a whole the day the demo opens on another
+// profile, and say nothing about the product. The fixture below writes `localStorage['gl-profile']`
+// before any page script: the profile switcher's durable store, which the boot reads ABOVE
+// `data.activeProfile` (`_resolveSelectedProfile`, `packages/core/src/app/boot-core.ts`). The
+// one-shot `sessionStorage['gl-selected-profile']` still ranks above it: a spec that forces a
+// profile for one load that way keeps its profile.
+//
+// ⚠️ ONLY WHEN THE KEY IS ABSENT. An init script runs again at EVERY load, reloads included.
+// Specs set a profile, then reload to boot it — `24` through the switcher, `90`, `126`, `127`,
+// `128`, `134`, `142` and `149` by the store itself — and an unconditional write would put the
+// bench back under them at that reload: they would measure the bench while believing they
+// measure their own profile.
+//
+// ⚠️ IT REACHES THE TEST'S `context` ONLY, like the relief below: a context a spec opened itself
+// calls `pinBenchProfile(context)` before its first navigation. A spec whose SUBJECT is the demo's
+// default profile opts out:
+//
+//     test.use({ benchProfile: false });
 //
 // 🛑 THE RELIEF COST EVERY WAIT OF THE SUITE, AND IT IS MEASURED. The demo profile's default
 // basemap declares `terrain.default3D` (relief, `pitch: 60`, elevation tiles). Since core
@@ -96,6 +118,53 @@ export async function turnReliefOff(context) {
 }
 
 /**
+ * The profile the suite boots, whatever the demo's default profile is — see the head of this
+ * file.
+ */
+export const BENCH_PROFILE = "tourism";
+
+/**
+ * Writes `id` into `localStorage['gl-profile']` unless the key is already set — the profile
+ * switcher's store, read by the boot above `data.activeProfile`.
+ *
+ * Runs in the page, before any of its scripts, at every load: the "unless" is what lets a spec
+ * set another profile and reload onto it. A document without storage (`about:blank`, a sandboxed
+ * frame) throws on access: nothing to pin there.
+ *
+ * @param {string} id
+ */
+function pinBenchProfileInPage(id) {
+    try {
+        if (localStorage.getItem("gl-profile") === null) localStorage.setItem("gl-profile", id);
+    } catch {
+        // No storage for this document: it boots no profile.
+    }
+}
+
+/**
+ * Pins the bench profile in a context the suite's fixture does not reach — one a spec opened
+ * itself (`launchPersistentContext()`, `browser.newContext()`, `browser.newPage()`). Call it
+ * before the first navigation. A profile the spec sets later, in the same store, is kept.
+ *
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {string} [id] The profile to boot. Defaults to {@link BENCH_PROFILE}.
+ * @returns {Promise<void>}
+ * @example
+ * const context = await browser.newContext({ baseURL: origin });
+ * await pinBenchProfile(context);
+ */
+export async function pinBenchProfile(context, id = BENCH_PROFILE) {
+    await context.addInitScript(pinBenchProfileInPage, id);
+}
+
+/**
+ * @typedef {object} BenchProfileOption
+ * @property {string | false} benchProfile The profile the test boots unless it sets another one
+ *   itself — `false` leaves the demo's default profile to decide, for a spec whose subject it is.
+ *   Defaults to {@link BENCH_PROFILE}.
+ */
+
+/**
  * @typedef {object} ReliefOption
  * @property {boolean} relief `true` keeps the demo's 3D relief at boot — for a spec whose
  *   subject is the relief, or the real boot. Defaults to `false`.
@@ -154,8 +223,9 @@ function watchServiceWorkerEscapes(page, context) {
 }
 
 export const test = base.extend(
-    /** @type {import("@playwright/test").Fixtures<ReliefOption & { _relief: void, _swEscapes: void }, OwnBrowserOption, TestArgs, WorkerArgs>} */ ({
+    /** @type {import("@playwright/test").Fixtures<ReliefOption & BenchProfileOption & { _relief: void, _benchProfile: void, _swEscapes: void }, OwnBrowserOption, TestArgs, WorkerArgs>} */ ({
         relief: [false, { option: true }],
+        benchProfile: [/** @type {string | false} */ (BENCH_PROFILE), { option: true }],
         // 🛑 A CONTEXT THAT LEAVES TENS OF MEGABYTES BEHIND STALLS THE NEXT ONE IN THE SAME
         // BROWSER. A spec that runs the offline download writes about 28 MB into its context
         // (Cache Storage and IndexedDB). The context closes in a quarter of a second, and the
@@ -179,6 +249,13 @@ export const test = base.extend(
         _relief: [
             async ({ context, relief }, use) => {
                 if (!relief) await turnReliefOff(context);
+                await use();
+            },
+            { auto: true },
+        ],
+        _benchProfile: [
+            async ({ context, benchProfile }, use) => {
+                if (benchProfile) await pinBenchProfile(context, benchProfile);
                 await use();
             },
             { auto: true },

@@ -152,9 +152,9 @@ Its default has changed as well: `false` (opt-in) became `true` (opt-out).
 ::: danger
 **This block no longer exists, and copying it makes `npm run validate:profiles` FAIL.** It
 configured the POI add form of the `addpoi` plugin, since merged into
-`@geoleaf-plugins/editor`. `profile.schema.json` is `additionalProperties: false` and declares
-only ten root keys (`$schema`, `id`, `label`, `displayLabel`, `icon`, `description`, `version`,
-`Files`, `map`, `modules`): an unknown root key is **rejected**, not ignored.
+`@geoleaf-plugins/editor`. `profile.schema.json` is `additionalProperties: false`: its root keys
+form a closed list (`profiles/schemas/profile.schema.json` → `properties`), and an unknown root
+key is **rejected**, not ignored.
 :::
 
 | Old                            | New                                                                          |
@@ -419,6 +419,34 @@ GeoLeaf.COG.removeLayer(map, "ortho");
 | `colorMap` | `[r, g, b, a][]` | —                  | Lookup table of 256 RGBA entries, for single-band rendering      |
 | `opacity`  | number           | `1`                | Layer opacity (0–1)                                              |
 | `nodata`   | number           | from file metadata | nodata value to mask out                                         |
+
+### Layer declared in a profile
+
+A layer whose configuration file carries `"plugin": "cog"` is loaded without code: the image
+becomes a layer of the map, at its `zIndex` and under its `label`. `data.url` must be absolute
+(http or https).
+
+```json
+{
+    "id": "relief",
+    "label": "Relief",
+    "plugin": "cog",
+    "zIndex": 2,
+    "data": { "url": "https://example.com/relief.tif" }
+}
+```
+
+| Key        | Type             | Description                                                                                                                                     |
+| ---------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | string           | Layer identifier                                                                                                                                |
+| `label`    | string           | Name in the layer manager; the identifier when absent                                                                                           |
+| `zIndex`   | number           | Rank among the layers of the map                                                                                                                |
+| `data.url` | string           | Absolute address (http or https) of the file                                                                                                    |
+| `colorMap` | `[r, g, b, a][]` | Colour table of a single-band image: 256 entries, each four integers from 0 to 255 — the same table as the `addLayer` option. Absent: greyscale |
+
+A `colorMap` of another shape fails the profile's validation, and the plugin refuses the layer at
+load with a `TypeError` that names it. The other `addLayer` options (`opacity`, `overview`, `bands`,
+`nodata`) are not read from a profile.
 
 ---
 

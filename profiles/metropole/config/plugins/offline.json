@@ -1,0 +1,16 @@
+{
+    "_comment": "Offline engine on: the cache button downloads the profile and, inside a drawn zone, the vector tiles of the IGN basemap. The origin is declared cacheable and prefetchable (Géoplateforme terms of use, art. 3.2).",
+    "enabled": true,
+    "cache": {
+        "enableProfileCache": true,
+        "enableTileCache": true
+    },
+    "dataOrigins": [
+        {
+            "origin": "https://data.geopf.fr",
+            "roles": ["tiles", "glyphs", "sprites"],
+            "cacheable": true,
+            "prefetch": true
+        }
+    ]
+}

@@ -30,7 +30,7 @@
  * ⚠️ It does not preserve the output of `getModuleList()`. That one unions with
  * `Object.keys(gl)` **on every call**: it tracks the namespace by construction,
  * catalogue or not. The plan announced otherwise; measurement corrected it (cf. the
- * header of `__tests__/api/module-discovery.characterisation.test.js`).
+ * header of `__tests__/api/module-discovery.characterisation.test.ts`).
  *
  * ## The presence guard is MANDATORY
  *
@@ -125,7 +125,7 @@ export const MODULE_CATALOG: readonly string[] = [...PUBLIC_MODULES, ...INTERNAL
 /**
  * Catalogue entries whose ABSENCE from the namespace is expected and motivated.
  *
- * The anti-drift test (`__tests__/api/module-discovery.characterisation.test.js`)
+ * The anti-drift test (`__tests__/api/module-discovery.characterisation.test.ts`)
  * requires every catalogue entry to be mounted at runtime, EXCEPT these. An exemption
  * without a motive is indistinguishable from a name someone stopped pursuing — hence
  * the `Map`.

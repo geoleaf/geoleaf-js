@@ -8,6 +8,7 @@
 import { buildPublicApi } from "./public-api.js";
 import { getGeoLeaf, registerPluginModule } from "@geoleaf/host-runtime";
 import { ACTION_LABELS } from "./lang/action-label.js";
+import { forgetAllKept } from "./kept-elevations.js";
 import { followOfflineCache, stopFollowing } from "./on-demand.js";
 import { destroyPanel, wireOpenButton } from "./open-button.js";
 
@@ -33,7 +34,7 @@ declare global {
 //
 // ⚠️ The assignment must read `.<Namespace> = buildPublicApi()` LITERALLY, on ONE statement.
 // Two guards of the core read this file as TEXT and match that shape —
-// `plugin-namespace-declared.guard.test.js` and `doc-plugin-manifest.guard.test.js`. Keeping the
+// `plugin-namespace-declared.guard.test.ts` and `doc-plugin-manifest.guard.test.ts`. Keeping the
 // façade in a local and assigning the local is matched by NEITHER: the plugin then reads as one
 // that mounts nothing.
 const _host = getGeoLeaf();
@@ -49,6 +50,14 @@ getGeoLeaf()?.plugins?.register?.("elevation-profile", {
     label: "GeoLeaf Elevation Profile",
     healthCheck: () => typeof getGeoLeaf()?.ElevationProfile === "object",
 });
+
+// This plugin's part of "forget this device": the host's `GeoLeaf.Storage.forgetDevice()` runs
+// it. The façade is read through a narrow shape — the host library types `Storage` loosely — and
+// a core that predates the member simply registers nothing.
+(
+    getGeoLeaf()?.Storage as
+        { registerForgetStep?: (id: string, step: (() => unknown) | null) => void } | undefined
+)?.registerForgetStep?.("elevation-profile", forgetAllKept);
 
 // 4 — The button a profile declares on a card (`actionId: "elevation-profile.open"`), and the
 // teardown of the panel it opens. Then the offline preparations, whose circuits keep their profile.

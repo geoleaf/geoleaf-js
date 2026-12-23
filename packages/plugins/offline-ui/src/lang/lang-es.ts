@@ -92,6 +92,8 @@ const langStorageEs: StorageLangDict = {
     "storage.layers.tilesCached": "Teselas en caché",
     "storage.layers.tilesNotCached": "Teselas no descargadas",
     "storage.layers.tileCacheDisabled": "Caché de teselas desactivada",
+    "storage.layers.notAvailableOffline": "No disponible sin conexión",
+    "storage.layers.onlineOnly": "Solo en línea",
     "storage.layers.noCacheConfig": "Sin configuración de caché",
     "storage.layers.raster": "Ráster",
     "storage.geometry.point": "Punto",

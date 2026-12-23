@@ -67,7 +67,7 @@ try {
 // was validated against them. The first claimed to describe
 // `sidepanelConfig.detailLayout[]` — a key `layer-config` does not even accept. Both
 // were deleted in the same commit as their two loaders: this one and
-// `s13-layers-anomalies-lock.test.js`. A schema registered yet never applied gives
+// `s13-layers-anomalies-lock.test.ts`. A schema registered yet never applied gives
 // the illusion of validation; exactly what that work removes.
 
 // Compile every contract schema once, keyed by short name.

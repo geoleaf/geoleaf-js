@@ -404,6 +404,14 @@ const esmConfig = {
             if (norm.includes("/kernel/geojson/style-operators")) {
                 return "chunk-core-utils";
             }
+            // Same case, same answer: `response-ceiling.ts` reads a remote answer under a byte
+            // ceiling, imports nothing, and is used by the geojson loaders AND by
+            // `utils/loaders/profile-sprite-loader.ts`. Left in chunk-geojson, that second
+            // consumer is the edge core-utils → geojson that closes the cycle — seen: the build
+            // fails on "Circular chunk".
+            if (norm.includes("/kernel/geojson/response-ceiling")) {
+                return "chunk-core-utils";
+            }
             // GeoJSON processing (loader, clustering, style-utils, geojson-types) + the
             // `vector-tiles` capability (S5), which is the MVT branch of that same layer-loading
             // path. Grouping it here keeps the shipped bundle's chunk count stable; in an entry

@@ -455,6 +455,12 @@ export class MaplibreAdapter implements IMapAdapter {
         ensureLayerSpriteIcons(this._map, data);
     }
 
+    /** The `label` a GeoJSON layer was added with — see `IMapAdapter.getLayerLabel`. */
+    getLayerLabel(id: string): string | null {
+        const label = this._createdWith.get(id)?.options?.label;
+        return typeof label === "string" && label.trim() ? label.trim() : null;
+    }
+
     /**
      * Adds a native vector-tile source + its styled sub-layers (socle B.1). The
      * `vector-tiles` capability resolves config/style and delegates rendering here,

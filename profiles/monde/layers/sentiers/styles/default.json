@@ -1,0 +1,25 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#c2410c",
+        "opacity": 1,
+        "weight": 3
+    },
+    "label": {
+        "enabled": true,
+        "visibleByDefault": true,
+        "field": "nom",
+        "color": "#7c2d12",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 9
+        }
+    },
+    "legend": {
+        "label": "Sentier de randonnée"
+    }
+}

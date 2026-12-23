@@ -280,6 +280,7 @@ Per-layer configuration file (layers/*/[name]_config.json). Defines data source,
 | `clustering.style.steps[].from` | integer | oui | — | — | Number of points from which the step applies. 0 for the first step. |
 | `clustering.style.steps[].radius` | number | oui | — | — | Radius of the disc in pixels. The outline adds its own width around it. |
 | `clustering.style.weight` | number | — | — | — | Outline width in pixels. A wide and translucent one draws a halo. Absent: `modules.cluster.style`. |
+| `colorMap` | array | — | — | — | COG layers only (`plugin: "cog"`): colour table of a single-band image — 256 entries `[r, g, b, a]`, each channel an integer from 0 to 255. The lowest value of the image takes entry 0, the highest entry 255. Absent: greyscale. Read by the plugin's loader, and by nothing else — the schema refuses the key on any other layer. |
 | `data` | object | — | — | — | Data source configuration. Extensible block (local GeoJSON, remote URL, vector tiles, realtime, OGC…) — kept permissive. |
 | `data.attribution` | string | — | — | — | Where the layer's data comes from — the producer, the dataset. Shown in the map's attribution while the layer is drawn, followed by `licence`: "© IGN France — BD TOPO · Licence Ouverte 2.0". HTML is cleaned: inline formatting and links with a safe URL are kept. A raster layer's `raster.attribution`, when given, stands for it. |
 | `data.autoRefresh` | boolean \| number | — | — | — | — |
@@ -548,9 +549,11 @@ profile.json — core profile metadata and configuration. UI, basemaps, search a
 | `Files.modules` | object | — | — | — | Module id -> plugin config file path (layout v2: config/plugins/<moduleId>.json). Each file content is merged into modules.<id> (Plugin Contract v1, INV-CONFIG). |
 | `Files.themesFile` | string | — | — | — | Path to the themes file (layout v2: config/core/themes.json). |
 | `Files.uiFile` | string | — | — | — | Path to the UI config file (layout v2: config/core/ui.json). |
-| `icon` | string | — | — | — | Emoji shown before the label in the profile switcher. Optional — absent renders the label alone. |
+| `icon` | string | — | — | — | Emoji of the profile, harvested into `data.availableProfiles` and returned by `GeoLeaf.ProfileSwitcher.list()`. The selector does not draw it: an option holds text only, and a screen reader spelled the emoji out. Optional. |
 | `id` | string | oui | — | — | Unique profile identifier. Must match the directory name. |
 | `label` | string | — | — | — | Human-readable profile label. |
+| `listed` | boolean | — | `true` | — | Whether the profile appears in the profile switcher (capability `profile-switcher`). `false` keeps it deployed and bootable — by `localStorage['gl-profile']` or the `profile` boot option — but out of the list: a test bench, a profile being written. Read at deploy time, when `data.availableProfiles` is harvested. The active profile (`data.activeProfile`) must stay listed. |
+| `listOrder` | integer | — | — | — | Position of the profile in the profile switcher, ascending. Optional — profiles without it come after those that have it, by id. Read at deploy time, when `data.availableProfiles` is harvested. |
 | `map` | object | oui | — | — | Map view configuration. Required, with the extent the map starts on: `bounds`, or `center` with `zoom` - the core creates no map without one. |
 | `map.bounds` | array | — | — | — | Geographic bounds [[south, west], [north, east]]. |
 | `map.boundsMargin` | number | — | — | — | — |
@@ -660,7 +663,10 @@ Style definition for a GeoLeaf layer (flat format). Used in layers/*/styles/*.js
 | `proportional.fillOpacity` | number | — | — | — | Fill opacity of the circles. Default: 0.6, so the shape under them stays readable. |
 | `proportional.maxRadius` | number | oui | — | — | Radius in pixels of the circle of maxValue. |
 | `proportional.maxValue` | number | — | — | — | Value drawn at maxRadius. Default: the largest value loaded when the style is applied. Declared, the scale stays the same whatever the data; a larger value draws a larger circle. |
-| `proportional.minRadius` | number | — | — | — | Smallest radius drawn, in pixels, so a small value stays visible. No larger than maxRadius. Default: 0. |
+| `proportional.minRadius` | number | — | — | — | Smallest radius drawn, in pixels, so a small value stays visible. No larger than maxRadius (than the smallest step of radiusByZoom). Default: 0. |
+| `proportional.radiusByZoom` | array | — | — | — | Radius in pixels of the circle of maxValue per zoom level, so the circles grow as the map is zoomed in and do not cover each other on a small screen at the overall view. Zooms strictly increasing; between two steps the radius is interpolated linearly, and held beyond the first and the last. Declared, it replaces maxRadius on the map and in the legend, which redraws its circles at the end of every zoom. |
+| `proportional.radiusByZoom[].maxRadius` | number | oui | — | — | Radius in pixels of the circle of maxValue at that zoom. |
+| `proportional.radiusByZoom[].zoom` | number | oui | — | — | Map zoom of the step. |
 | `proportional.strokeColor` | string | — | — | — | Outline of the circles. Default: #ffffff. |
 | `proportional.strokeWidth` | number | — | — | — | Outline width in pixels. Default: 1. |
 | `scaleConfig` | object | — | — | — | Layer visibility by scale range. Bounds are SCALE DENOMINATORS (the X in 1:X), NOT MapLibre zoom levels — a denominator grows as you zoom OUT, so minScale is the widest view allowed and must be the LARGER number. Optional: omit for no constraint. Consumed by updateLayerVisibilityByZoom via isScaleInRange (scale-utils.ts). Replaces the retired `zoomConfig`, whose minZoom/maxZoom naming led authors to write zoom levels that the engine read as denominators — hiding those layers at every zoom (measured before the rename). |

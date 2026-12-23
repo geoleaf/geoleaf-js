@@ -1,0 +1,44 @@
+{
+    "ui": {
+        "language": "fr",
+        "showBaseLayerControls": false,
+        "showLayerManager": true,
+        "showCacheButton": true
+    },
+    "layerManagerConfig": {
+        "title": "Couches",
+        "collapsedByDefault": false,
+        "sections": [
+            {
+                "id": "data-territoires",
+                "label": "Territoires et risques",
+                "order": 1,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-mobilites",
+                "label": "Énergie et mobilités",
+                "order": 2,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-bati",
+                "label": "Bâti",
+                "order": 3,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-tourisme",
+                "label": "Hébergement touristique",
+                "order": 4,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "basemap",
+                "label": "Fond de carte",
+                "order": 5,
+                "collapsedByDefault": true
+            }
+        ]
+    }
+}

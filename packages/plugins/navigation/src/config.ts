@@ -80,6 +80,9 @@ const DEFAULTS = {
      * bearing are already written every fix, and making zoom the one exception would give a
      * camera that follows by halves — framed at the start, drifting afterwards with nothing to
      * catch it. The way out of the frame is to stop guidance.
+     *
+     * ⚠️ A CEILING, not a promise: over a basemap that declares a lower `maxZoom`, the camera
+     * holds that level instead (`ui/camera.ts`) — past it there is nothing sharper to show.
      */
     followZoom: 17.5,
     /**

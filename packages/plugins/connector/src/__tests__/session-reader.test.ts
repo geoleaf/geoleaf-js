@@ -46,14 +46,14 @@ afterEach(async () => {
 describe("what the reader says", () => {
     it("absent — nothing stored: captures will wait for a sign-in", async () => {
         registerSessionReader(() => AUTH);
-        expect(await registered?.()).toEqual({ state: "absent", expiresAt: null });
+        expect(await registered?.()).toEqual({ state: "absent", expiresAt: null, subject: null });
     });
 
     it("valid — the stored token and its expiry, read from the database", async () => {
         const expiresAt = Date.now() + 3_600_000;
         idb._db.set(BASE, { baseUrl: BASE, token: TOKEN, expiresAt });
         registerSessionReader(() => AUTH);
-        expect(await registered?.()).toEqual({ state: "valid", expiresAt });
+        expect(await registered?.()).toEqual({ state: "valid", expiresAt, subject: null });
     });
 
     it("🛑 expired — and read WITHOUT renewing: no renewal, no request, the token left as stored", async () => {
@@ -65,7 +65,7 @@ describe("what the reader says", () => {
         vi.stubGlobal("fetch", fetchSpy);
 
         registerSessionReader(() => AUTH);
-        expect(await registered?.()).toEqual({ state: "expired", expiresAt });
+        expect(await registered?.()).toEqual({ state: "expired", expiresAt, subject: null });
 
         expect(renew).not.toHaveBeenCalled();
         expect(fetchSpy).not.toHaveBeenCalled();
@@ -104,14 +104,22 @@ describe("under the « pair » contract — the session is the REFRESH token's",
         const refreshExpiresAt = Date.now() + 30 * DAY;
         await signedIn(refreshExpiresAt);
         registerSessionReader(() => PAIR);
-        expect(await registered?.()).toEqual({ state: "valid", expiresAt: refreshExpiresAt });
+        expect(await registered?.()).toEqual({
+            state: "valid",
+            expiresAt: refreshExpiresAt,
+            subject: null,
+        });
     });
 
     it("🛑 a reload off-network: nothing in memory, and the session is NOT absent", async () => {
         const refreshExpiresAt = Date.now() + 30 * DAY;
         idb._db.set(BASE, { baseUrl: BASE, refreshToken: "rt", refreshExpiresAt });
         registerSessionReader(() => PAIR);
-        expect(await registered?.()).toEqual({ state: "valid", expiresAt: refreshExpiresAt });
+        expect(await registered?.()).toEqual({
+            state: "valid",
+            expiresAt: refreshExpiresAt,
+            subject: null,
+        });
     });
 
     it("🛑 an access token that ran out says nothing of the session", async () => {
@@ -129,26 +137,30 @@ describe("under the « pair » contract — the session is the REFRESH token's",
         const refreshExpiresAt = Date.now() - 1000;
         idb._db.set(BASE, { baseUrl: BASE, refreshToken: "rt", refreshExpiresAt });
         registerSessionReader(() => PAIR);
-        expect(await registered?.()).toEqual({ state: "expired", expiresAt: refreshExpiresAt });
+        expect(await registered?.()).toEqual({
+            state: "expired",
+            expiresAt: refreshExpiresAt,
+            subject: null,
+        });
     });
 
     it("valid, expiry unknown — the server did not say, and nobody declared it", async () => {
         await signedIn();
         registerSessionReader(() => PAIR);
-        expect(await registered?.()).toEqual({ state: "valid", expiresAt: null });
+        expect(await registered?.()).toEqual({ state: "valid", expiresAt: null, subject: null });
     });
 
     it("absent — no session of this contract, a « token » record included", async () => {
         idb._db.set(BASE, { baseUrl: BASE, token: TOKEN, expiresAt: Date.now() + DAY });
         registerSessionReader(() => PAIR);
-        expect(await registered?.()).toEqual({ state: "absent", expiresAt: null });
+        expect(await registered?.()).toEqual({ state: "absent", expiresAt: null, subject: null });
     });
 
     it("a database that cannot be read: what memory holds is what is known", async () => {
         await signedIn(Date.now() + DAY);
         idb._faults.requestFails = true;
         registerSessionReader(() => PAIR);
-        expect(await registered?.()).toEqual({ state: "valid", expiresAt: null });
+        expect(await registered?.()).toEqual({ state: "valid", expiresAt: null, subject: null });
     });
 
     it("🛑 read WITHOUT renewing", async () => {

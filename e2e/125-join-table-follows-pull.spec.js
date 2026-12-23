@@ -8,10 +8,15 @@
  * network. What only the delivered bundle establishes: the real pull (the download window), the
  * table kept in IndexedDB, and the re-read that reads it.
  *
- * ⚠️ HOW THE KEPT TABLE IS TOLD FROM THE NETWORK ONE. Once the pull starts, the table's route
- * serves version A to the FIRST request (the one the pull keeps) and version B to any later one.
- * If the re-read went to the network, the features would carry B. They must carry A, and the
- * network must have been asked once.
+ * ⚠️ HOW THE KEPT TABLE IS TOLD FROM THE NETWORK ONE. Once the download starts, the table is
+ * read from the network TWICE, and no more: by the preparation, which stores every file a layer
+ * reads beside its data, and by the pull, which keeps the table with the features. The route
+ * serves version A to those two reads and version B to any later one. If the re-read went to the
+ * network, the features would carry B. They must carry A, and the network must have been read
+ * twice.
+ *
+ * Until the preparation took join tables in, the pull was the only reader and the route served B
+ * from the second request: the spec then failed on a kept table that was simply the pull's.
  *
  * The pull source and the table are synthetic, same-origin or fake host, fulfilled by routes:
  * `villes_principales` (tourism, shown by the start theme: a re-read skips a layer that is not
@@ -100,7 +105,11 @@ test("[offline] the pull keeps the join table, and the re-read joins the kept on
             servedAtBoot += 1;
             return route.fulfill({ status: 200, contentType: "text/csv", body: TABLE_A });
         }
-        const body = servedDuringPull.length === 0 ? TABLE_A : TABLE_B;
+        // A sizing request (HEAD) reads no table: it is answered, not counted.
+        if (route.request().method() !== "GET") {
+            return route.fulfill({ status: 200, contentType: "text/csv", body: "" });
+        }
+        const body = servedDuringPull.length < 2 ? TABLE_A : TABLE_B;
         servedDuringPull.push(body === TABLE_A ? "A" : "B");
         return route.fulfill({ status: 200, contentType: "text/csv", body });
     });
@@ -139,7 +148,8 @@ test("[offline] the pull keeps the join table, and the re-read joins the kept on
         .poll(readKept, { message: "the pull kept no table", timeout: 20_000 })
         .toBe(TABLE_A);
 
-    // The re-read joined the KEPT table: version A, and the network asked once.
+    // The re-read joined the KEPT table: version A, and the network was read by the preparation
+    // and by the pull only.
     await expect
         .poll(() => joinedValues(page), { timeout: 20_000 })
         .toEqual({
@@ -147,7 +157,7 @@ test("[offline] the pull keeps the join table, and the re-read joins the kept on
             2: 20,
             3: 30,
         });
-    expect(servedDuringPull, "the re-read went to the network for its table").toEqual(["A"]);
+    expect(servedDuringPull, "the re-read went to the network for its table").toEqual(["A", "A"]);
     const report = await page.evaluate(
         (id) => /** @type {any} */ (window).GeoLeaf.Join.getReport(id),
         LAYER

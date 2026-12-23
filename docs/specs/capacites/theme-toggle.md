@@ -89,8 +89,8 @@ Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/theme-
 Bloc `modules.theme-toggle` d'un profil. Les deux clés ci-dessous sont déclarées dans le
 `configSchema` de `theme-toggle-capability.ts` **et** matérialisées par les `DEFAULTS` de
 `config.ts` — la cohérence des deux est gardée par
-`__tests__/capabilities/config-schema-defaults.test.js`, et la conformité de cette table au code
-par `__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/capabilities/config-schema-defaults.test.ts`, et la conformité de cette table au code
+par `__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre  | Type      | Défaut      | Où c'est lu                                                                                            |
 | ---------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------ |

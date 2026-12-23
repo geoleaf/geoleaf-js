@@ -29,7 +29,7 @@ pour la plupart des plugins) — voir `packages/core/vitest.config.ts` et la fab
 
 ## Test Suites
 
-### 1. `environment.test.js`
+### 1. `environment.test.ts`
 
 Validates test environment setup:
 
@@ -43,7 +43,7 @@ Validates test environment setup:
 
 - Fetch mock setup
 
-### 2. `helpers.test.js`
+### 2. `helpers.test.ts`
 
 Tests utility functions in `geoleaf.helpers.ts`:
 
@@ -57,7 +57,7 @@ Tests utility functions in `geoleaf.helpers.ts`:
 
 - `deepMerge()` - object merging
 
-### 3. `utils.test.js`
+### 3. `utils.test.ts`
 
 Tests utility functions in `geoleaf.utils.ts`:
 
@@ -69,7 +69,7 @@ Tests utility functions in `geoleaf.utils.ts`:
 
 - `truncateText()` - text truncation with ellipsis
 
-### 4. `security.test.js`
+### 4. `security.test.ts`
 
 Tests security module (`security/`):
 
@@ -342,7 +342,7 @@ pas une dépendance à Jest.
 npm test
 
 # Run specific test file
-npm test -- __tests__/geojson/geojson-layers.test.js
+npm test -- __tests__/geojson/geojson-layers.test.ts
 
 # Run with coverage
 npm test -- --coverage

@@ -108,7 +108,7 @@ const BY_NAME = {
             "src/capabilities/*/install.ts",
         ],
         project: ["src/**/*.ts"],
-        ignoreDependencies: ["eslint", "eslint-plugin-security", "tsx"],
+        ignoreDependencies: ["eslint", "eslint-plugin-security"],
     },
 
     // Plugins — entry only.
@@ -224,9 +224,8 @@ const BY_NAME = {
     "@geoleaf/mcp": {
         ...LIB_BASE,
         ignoreDependencies: ["@geoleaf/core", "maplibre-gl", /^@geoleaf-plugins\//],
-        // A POSIX system command, not a dependency: the root-files guard makes its FIFOs with it,
-        // which Node cannot do itself.
-        ignoreBinaries: ["mkfifo"],
+        // `mkfifo` (a POSIX command the root-files guard calls) needed an `ignoreBinaries` entry
+        // until knip 6.56, which no longer reports it: the exemption matched nothing.
     },
 };
 
@@ -316,8 +315,12 @@ const workspaces = {
         // (blocking hint). Its presence was inert anyway — 07-25 CHANGELOG: a
         // root config file is structurally unflaggable, since
         // `*.config.{cjs,mjs,js,ts}` already makes it an entry point.
-        entry: ["scripts/**/*.{cjs,mjs,js}", "e2e/**/*.{js,cjs,mjs}", "*.config.{cjs,mjs,js,ts}"],
-        project: ["scripts/**/*.{cjs,mjs,js}", "e2e/**/*.{js,cjs,mjs}"],
+        entry: [
+            "scripts/**/*.{cjs,mjs,js}",
+            "e2e/**/*.{js,cjs,mjs,ts}",
+            "*.config.{cjs,mjs,js,ts}",
+        ],
+        project: ["scripts/**/*.{cjs,mjs,js}", "e2e/**/*.{js,cjs,mjs,ts}"],
         ignoreDependencies: [
             "gtfs-realtime-bindings",
             "axe-core",
@@ -332,7 +335,7 @@ const workspaces = {
             "vt-pbf",
             "geotiff",
             "fflate",
-            "http-server",
+            // `http-server` removed at the knip 6.56 bump: the exemption no longer matched anything.
             // `lint-staged` removed at the knip 6 bump: the exemption no longer matched anything.
             "madge",
             // ⚠️ `typedoc` is `unlisted` like `sharp` below, for the inverse
@@ -532,8 +535,19 @@ const IGNORE_EXPORTS_USED_IN_FILE = {
     type: true,
 };
 
+/**
+ * An import knip cannot resolve from the sources, by construction.
+ *
+ * Added at the knip 6.56 bump, the first version to read the `<script src>` of an HTML entry.
+ * `apps/geoleaf-app/index.html` loads `vendor/maplibre-gl/global.mjs`: a file that exists in
+ * no source tree, since `scripts/build-deploy.cjs` writes it into each deployed variant. One
+ * exact path, not a pattern: any other unresolved import of the page stays reported.
+ */
+const IGNORE_UNRESOLVED = ["./vendor/maplibre-gl/global.mjs"];
+
 export default {
     workspaces,
+    ignoreUnresolved: IGNORE_UNRESOLVED,
     ignoreIssues: IGNORE_ISSUES,
     ignoreExportsUsedInFile: IGNORE_EXPORTS_USED_IN_FILE,
 };

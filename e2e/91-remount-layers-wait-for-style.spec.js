@@ -13,7 +13,7 @@
 //
 // ⚠️ WHY `71-mount-remount` DID NOT SEE IT. Its layers read a file: the request alone leaves the
 // style enough time. The race needs layers whose data is in hand at once, so the spec rewrites
-// `reunion-eclairage`'s bundle (light, local) so that every file layer carries `inlineData`.
+// `reunion`'s bundle (light, local) so that every file layer carries `inlineData`.
 //
 // ⚠️ THE SECOND TEST boots on a VECTOR default basemap (no profile of the repository does —
 // measured, see `57-vector-basemap-boot-keeps-layers`): the basemap reloads the style at start,
@@ -26,7 +26,7 @@ import { BOOT_TIMEOUT, MAP_ID, bootPage, installSignals, unmount } from "./helpe
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
-const PROFILE = "reunion-eclairage";
+const PROFILE = "reunion";
 const CYCLES = 10;
 const STYLE_ERROR = "Style is not done loading";
 const BASEMAP_KEY = "e2e-vector";
@@ -51,6 +51,7 @@ async function routeInlineProfile(context, { vectorBasemap }) {
     let routed = 0;
     await context.route(`**/profiles/${PROFILE}/profile-bundle.json**`, async (route) => {
         const bundle = await (await route.fetch()).json();
+        bundle.themes.defaultTheme = "eclairage"; // the lighting theme shows the layers judged here
         const inline = new Set();
         for (const [id, layer] of Object.entries(bundle.layerConfigs ?? {})) {
             const l = /** @type {any} */ (layer);

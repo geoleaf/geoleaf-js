@@ -82,8 +82,9 @@ function _getAdapter(): MapAdapterLike {
  *
  * Routes through `adapter.addGeoJSONLayer` (the live MapLibre path) rather than
  * `GeoLeaf.GeoJSON.addData`, which is a no-op in MapLibre mode. The layer is drawn
- * on the map but NOT registered in the layer-manager panel (that registration is
- * core-internal and not reachable from a plugin).
+ * on the map but is NOT a layer of the core's store: no panel row, no legend entry, no
+ * theme hides it. A layer a profile declares does not come through here — its features
+ * are handed to the core, which loads it (`readLayerFromConfig`, `config-loader.ts`).
  *
  * @returns The layer ID (auto-generated when `options.layerId` is omitted).
  */

@@ -252,7 +252,7 @@ export function startPoiCapture(
         // used to read `result?.latlng` alone and open a CREATION form on it — including
         // when the placement had been snapped onto an existing feature, which manufactured
         // perfectly superimposed duplicates.
-        if (result?.intent === "edit" && result.snapped?.id) {
+        if (result?.intent === "edit" && result.snapped) {
             void _openExisting(result.snapped.layerId, result.snapped.id, onSettled);
             return;
         }
@@ -282,14 +282,26 @@ export function startPoiCapture(
         .catch(() => settle(null));
 }
 
-/** Routes the duplicate guard's "modify the existing one" to the editor, or says it failed. */
+/**
+ * Routes the duplicate guard's "modify the existing one" to the editor, or says why it did not.
+ *
+ * The pin is retired either way: the entity opened for editing is shown by its selection, and
+ * a pin left over it replays the capture as a CREATION when dragged. An entity without identity
+ * (`featureId` absent) is refused with the words the select tool uses for it — nothing can
+ * address it on its layer, so there is nothing to open.
+ */
 async function _openExisting(
     layerId: string,
-    featureId: string,
+    featureId: string | undefined,
     onSettled?: () => void
 ): Promise<void> {
-    const opened = (await _deps?.editExisting?.(layerId, featureId)) ?? false;
-    if (!opened) _notify("error", _getLabel("editor.placement.editUnavailable"));
+    PlacementMode.clearMarker();
+    if (!featureId) {
+        _notify("error", _getLabel("editor.error.noFeatureId"));
+    } else {
+        const opened = (await _deps?.editExisting?.(layerId, featureId)) ?? false;
+        if (!opened) _notify("error", _getLabel("editor.placement.editUnavailable"));
+    }
     onSettled?.();
 }
 

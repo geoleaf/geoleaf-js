@@ -16,7 +16,7 @@
  *    ran to its end and, being complete, removed the two entities the server had dropped — while
  *    the panel showed « Download stopped », then a success notice.
  *
- * WHAT THIS SPEC ADDS TO `cache-manager-orchestration.test.js`: the gesture, with the mouse, on
+ * WHAT THIS SPEC ADDS TO `cache-manager-orchestration.test.ts`: the gesture, with the mouse, on
  * the bundle. The stop is confirmed by CLICKING, so the stacking above is part of what it holds.
  *
  * ⚠️ THE SOURCE IS A ROUTE, NOT A BACKEND — `deploy-full` ships `sites_rosario` without its

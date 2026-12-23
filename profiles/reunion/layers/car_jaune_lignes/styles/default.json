@@ -1,0 +1,10 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#f2b705",
+        "weight": 3
+    },
+    "legend": {
+        "label": "Ligne Car Jaune"
+    }
+}

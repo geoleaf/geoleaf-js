@@ -1,0 +1,7 @@
+{
+    "enabled": true,
+    "mode": "car",
+    "modes": ["car", "bike", "foot"],
+    "durations": [15, 30, 60],
+    "zIndex": 96
+}

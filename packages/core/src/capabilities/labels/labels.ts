@@ -51,6 +51,10 @@ const _state: {
     zoomHandler: (() => void) | null;
     styleMap: LabelsNativeMap | null;
     styleHandler: (() => void) | null;
+    /** The layers whose label layer waits for a basemap — see {@link _awaitBasemap}. */
+    awaitingBasemap: Set<string>;
+    basemapMap: LabelsNativeMap | null;
+    basemapHandler: (() => void) | null;
 } = {
     layers: new Map(),
     zoomListenerAttached: false,
@@ -58,6 +62,9 @@ const _state: {
     zoomHandler: null,
     styleMap: null,
     styleHandler: null,
+    awaitingBasemap: new Set(),
+    basemapMap: null,
+    basemapHandler: null,
 };
 
 /**
@@ -95,6 +102,71 @@ function _detachStyleListener(): void {
     _state.styleHandler = null;
 }
 
+/** The engine the labels listen to (`style.load`, `styledata`), or `null` before a map exists. */
+function _nativeMap(): LabelsNativeMap | null {
+    return _getMap()?.getNativeMap?.() ?? null;
+}
+
+/** Releases the `styledata` subscription of {@link _awaitBasemap} and forgets who waited. */
+function _detachBasemapListener(): void {
+    const native = _state.basemapMap;
+    const handler = _state.basemapHandler;
+    if (native && handler && typeof native.off === "function") native.off("styledata", handler);
+    _state.basemapMap = null;
+    _state.basemapHandler = null;
+    _state.awaitingBasemap.clear();
+}
+
+/**
+ * Notes that `layerId`'s label layer waits for a basemap, and listens to the engine's
+ * `styledata` until no layer waits any more.
+ *
+ * The renderer creates no label layer over a style that holds no basemap: the font a label
+ * asks for is read from the basemap's style. A vector basemap ends the wait by `style.load`,
+ * which {@link _ensureStyleListener} answers. A raster one is drawn in place and emits none —
+ * `styledata` is the only event both emit.
+ *
+ * Each `styledata` asks again, once the frame that emitted it is over, for the layers still
+ * without a label layer; a layer whose labels
+ * were switched off or built meanwhile is simply dropped. The subscription leaves with the last
+ * waiting layer, so a map whose labels are all drawn pays nothing on its style changes.
+ *
+ * @param self - The module, whose `refreshLabels` the handler calls.
+ * @param layerId - The layer whose label layer was deferred.
+ */
+function _awaitBasemap(self: LabelsApi, layerId: string): void {
+    const native = _nativeMap();
+    if (!native || typeof native.on !== "function") return;
+    if (_state.basemapMap && _state.basemapMap !== native) _detachBasemapListener();
+    _state.awaitingBasemap.add(layerId);
+    if (_state.basemapHandler) return;
+    const retry = () => {
+        retryQueued = false;
+        // Released meanwhile (`destroy`, another map): nobody waits any more.
+        if (_state.basemapHandler !== handler) return;
+        const waiting = [..._state.awaitingBasemap];
+        _state.awaitingBasemap.clear();
+        for (const id of waiting) {
+            const layerState = _state.layers.get(id);
+            // Re-enters the set, synchronously, when the renderer defers it again.
+            if (layerState?.enabled && layerState.tooltips.size === 0) self.refreshLabels(id);
+        }
+        if (_state.awaitingBasemap.size === 0) _detachBasemapListener();
+    };
+    let retryQueued = false;
+    // 🛑 Never in the event itself: the engine emits `styledata` from INSIDE a frame, after it
+    // evaluated its layers and before it draws them. A layer added there is drawn unevaluated,
+    // and the engine throws on it. The retry runs once the frame's own task is over.
+    const handler = () => {
+        if (retryQueued) return;
+        retryQueued = true;
+        queueMicrotask(retry);
+    };
+    native.on("styledata", handler);
+    _state.basemapMap = native;
+    _state.basemapHandler = handler;
+}
+
 /**
  * Arms the `style.load` subscription on the CURRENT map's engine, once.
  *
@@ -112,7 +184,7 @@ function _detachStyleListener(): void {
  * @param self - The module, whose `refreshLabels` the handler calls.
  */
 function _ensureStyleListener(self: LabelsApi): void {
-    const native = _getMap()?.getNativeMap?.() ?? null;
+    const native = _nativeMap();
     if (_state.styleMap === native) return;
     if (_state.styleMap) _detachStyleListener();
     if (!native || typeof native.on !== "function") return;
@@ -255,16 +327,22 @@ function _isOutOfRange(
     return false;
 }
 
+/**
+ * Hands a layer's labels to the renderer.
+ *
+ * @returns `false` when the renderer deferred the label layer for want of a basemap to read
+ *   its font from; `true` otherwise.
+ */
 function _renderTooltipsForLayer(
     layerId: string,
     _layerData: LabelLayerData | null,
     config: LabelUserConfig,
     labelStyle: LabelStyleLike,
     tooltips: Map<string, RemovableTooltip>
-): void {
+): boolean {
     if (!LabelRenderer) {
         if (Log) Log.error("[Labels] GeoLeaf._LabelRenderer not available!");
-        return;
+        return true;
     }
     const resolvedLabelId = labelStyle.field || config.labelId;
     const labelConfig = {
@@ -273,7 +351,10 @@ function _renderTooltipsForLayer(
         ...(config.maxZoom !== undefined && { maxZoom: config.maxZoom }),
     };
     // MapLibre path — native symbol layer on the GeoJSON source
-    LabelRenderer.createSymbolLayerForMapLibre(layerId, labelConfig, labelStyle, tooltips);
+    return (
+        LabelRenderer.createSymbolLayerForMapLibre(layerId, labelConfig, labelStyle, tooltips) !==
+        false
+    );
 }
 
 /**
@@ -502,13 +583,14 @@ const Labels: LabelsApi = {
         }
         const map = _getMap();
         if (_isOutOfRange(this, map, layerState.config, layerState.labelStyle)) return;
-        _renderTooltipsForLayer(
+        const drawn = _renderTooltipsForLayer(
             layerId,
             layerData,
             layerState.config,
             layerState.labelStyle,
             layerState.tooltips
         );
+        if (!drawn) _awaitBasemap(this, layerId);
     },
 
     _getLayerData(layerId: string): LabelLayerData | null {
@@ -577,6 +659,7 @@ const Labels: LabelsApi = {
         _state.layers.clear();
         _detachZoomListener();
         _detachStyleListener();
+        _detachBasemapListener();
     },
 };
 

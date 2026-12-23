@@ -6,7 +6,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { getNativeMap } from "@geoleaf/host-runtime";
+import { getGeoLeaf, getNativeMap } from "@geoleaf/host-runtime";
 import type { Position } from "../engine/snap.js";
 
 /**
@@ -61,7 +61,10 @@ export interface FollowCamera {
 export interface CameraOptions {
     /** Tilt, in degrees. */
     readonly pitch: number;
-    /** Zoom to hold while following. */
+    /**
+     * Zoom to hold while following — lowered, fix by fix, to the deepest level the active
+     * basemap declares when that level is below it.
+     */
     readonly zoom: number;
     /** Ceiling on a transition, in MILLISECONDS. */
     readonly maxTransitionMs: number;
@@ -73,7 +76,29 @@ interface CameraCapableMap {
 }
 
 /**
+ * The deepest zoom the active basemap declares tiles for.
+ *
+ * Read from the public `GeoLeaf.Baselayers.getActiveLayer()` — the definition of the basemap,
+ * whose `maxZoom` (or the legacy `options.maxZoom` of a provider preset) is what the core hands
+ * the engine as the last level of the raster source. Past it the engine stretches that level:
+ * followed at 17.5 over tiles that stop at 16, the screen was a blurred flat tint.
+ *
+ * @returns The declared level, or `null` when there is no host, no active basemap, or a basemap
+ *          that declares none — a vector style, which the engine draws sharp at any zoom.
+ */
+function basemapMaxZoom(): number | null {
+    const basemaps = getGeoLeaf()?.["Baselayers"] as { getActiveLayer?(): unknown } | undefined;
+    const definition = basemaps?.getActiveLayer?.() as
+        { maxZoom?: unknown; options?: { maxZoom?: unknown } } | null | undefined;
+    const declared = definition?.maxZoom ?? definition?.options?.maxZoom;
+    return typeof declared === "number" && Number.isFinite(declared) ? declared : null;
+}
+
+/**
  * Creates a follow camera over the host's map.
+ *
+ * The zoom held is `options.zoom`, lowered to what the active basemap serves when it declares
+ * less (read again on every fix: the basemap may change during the journey).
  *
  * @param options Tilt, zoom and the transition ceiling — all three required, see the type.
  * @returns The camera. Every method is a no-op when no map is available — a guidance session
@@ -108,7 +133,8 @@ export function createFollowCamera(options: CameraOptions): FollowCamera {
             // Applied on EVERY fix, exactly like pitch. See `config.ts` for why zoom is not
             // the one axis left to drift: a camera that frames once and then lets go is a
             // camera that follows by halves.
-            move["zoom"] = zoom;
+            // ⚠️ Never past what the basemap serves: see `basemapMaxZoom`.
+            move["zoom"] = Math.min(zoom, basemapMaxZoom() ?? zoom);
 
             map.easeTo(move);
         },

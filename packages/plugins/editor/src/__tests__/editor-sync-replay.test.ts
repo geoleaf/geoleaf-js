@@ -5,7 +5,7 @@
  * It exercised the PER-ENTRY replay: reading the payload from `payload`,
  * dispatching on the `editor.*` vocabulary, lossless `failed` marking, parsing
  * errors. Those behaviours now live in the core's drain, where they are
- * covered by `packages/core/__tests__/capabilities/offline/push-engine.test.js`
+ * covered by `packages/core/__tests__/capabilities/offline/push-engine.test.ts`
  * — 14 tests, 8 mutations seen red, including "a 500 leaves the entry queued,
  * in `failed` — which is not terminal".
  *

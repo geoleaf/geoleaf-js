@@ -68,6 +68,18 @@
  * `config-harness.js` — but adding them in would make the counter incomparable to
  * the two register lines it serves.
  *
+ * ## The E2E suite, same rules
+ *
+ * `e2e/` is outside the packages, so the registry does not see it. Its specs and helpers
+ * still in `.js` are frozen in their own list (`e2eEntries`): a new one is written in
+ * TypeScript. `e2e/fixtures/` stays out, it holds data and its generators.
+ *
+ * JTD-04 applies there against `playwright.config.js`: its globs carry the extension too, so a
+ * `.spec.ts` they do not name would run nowhere while the suite stays green.
+ *
+ * ⚠️ A helper imported by a `scripts/probe-*.mjs` runs under plain Node. Convert those last,
+ * after checking that the probe still loads.
+ *
  * ## Usage
  *
  *        node scripts/check-js-test-debt.cjs
@@ -89,6 +101,8 @@ const registry = require("./lib/packages.cjs");
 const ROOT = path.resolve(__dirname, "..");
 const BASELINE = path.join(ROOT, "scripts", ".baselines", "js-test-debt.json");
 const BASE_CONFIG = path.join(ROOT, "packages", "build-config", "vitest", "base.mjs");
+const E2E_DIR = path.join(ROOT, "e2e");
+const PLAYWRIGHT_CONFIG = path.join(ROOT, "playwright.config.js");
 const UPDATE = process.argv.includes("--update-baseline");
 
 const SKIP_DIRS = new Set(["node_modules", "dist", "coverage", ".turbo", ".vite"]);
@@ -307,12 +321,101 @@ function scan() {
     };
 }
 
+/**
+ * Reads the `testMatch` / `testIgnore` of the exported Playwright config and of its projects.
+ *
+ * A project that does not declare a key inherits the config's; one that does REPLACES it. The
+ * WebKit projects are declared apart, for one target only, and collect nothing the others do
+ * not: only the `projects` array of the exported config is read.
+ *
+ * @returns {{ name: string, include: RegExp[], exclude: RegExp[] }[]} one set per project
+ * @throws {Error} if no project or no `testMatch` can be read: the gate would be blind.
+ */
+function playwrightProjects() {
+    const text = fs.readFileSync(PLAYWRIGHT_CONFIG, "utf8");
+    const sf = ts.createSourceFile(PLAYWRIGHT_CONFIG, text, ts.ScriptTarget.ES2022, true);
+
+    /**
+     * @param {import("typescript").ObjectLiteralExpression} obj
+     * @param {string} key
+     * @returns {import("typescript").Expression | undefined}
+     */
+    const valueOf = (obj, key) =>
+        obj.properties.filter(ts.isPropertyAssignment).find((p) => p.name.getText(sf) === key)
+            ?.initializer;
+    /**
+     * @param {import("typescript").ObjectLiteralExpression} obj
+     * @param {string} key
+     * @returns {string[] | null}
+     */
+    const strings = (obj, key) => {
+        const value = valueOf(obj, key);
+        if (!value || !ts.isArrayLiteralExpression(value)) return null;
+        return value.elements.filter(ts.isStringLiteral).map((el) => el.text);
+    };
+
+    const exported = sf.statements.find(ts.isExportAssignment)?.expression;
+    const root = exported && ts.isCallExpression(exported) ? exported.arguments[0] : exported;
+    if (root && ts.isObjectLiteralExpression(root)) {
+        const list = valueOf(root, "projects");
+        const projects =
+            list && ts.isArrayLiteralExpression(list)
+                ? list.elements.filter(ts.isObjectLiteralExpression)
+                : [];
+        const match = strings(root, "testMatch");
+        const ignore = strings(root, "testIgnore") ?? [];
+        if (match && match.length > 0 && projects.length > 0) {
+            return projects.map((p) => ({
+                name: valueOf(p, "name")?.getText(sf) ?? "?",
+                include: (strings(p, "testMatch") ?? match).map(globToRegExp),
+                exclude: (strings(p, "testIgnore") ?? ignore).map(globToRegExp),
+            }));
+        }
+    }
+    throw new Error(
+        "[JS-TEST-DEBT] `testMatch` ou `projects` illisible dans playwright.config.js — " +
+            "corriger la lecture : sans elle, une spec E2E non collectée passerait inaperçue."
+    );
+}
+
+/**
+ * @returns {{ debt: string[], orphans: string[], scanned: number }} the E2E files still in
+ *   JavaScript, and the specs no Playwright project collects
+ */
+function scanE2e() {
+    const projects = playwrightProjects();
+    const debt = [];
+    const orphans = [];
+    let scanned = 0;
+    for (const file of collectFiles(E2E_DIR)) {
+        const rel = path.relative(ROOT, file).split(path.sep).join("/");
+        if (rel.startsWith("e2e/fixtures/")) continue;
+        if (/\.[cm]?js$/.test(rel)) debt.push(rel);
+        if (!SUITE_RE.test(rel)) continue;
+        scanned++;
+        const collected = projects.some(
+            (p) => p.include.some((re) => re.test(rel)) && !p.exclude.some((re) => re.test(rel))
+        );
+        if (!collected) {
+            orphans.push(
+                `${rel}  (projets Playwright : ${projects.map((p) => p.name).join(", ")})`
+            );
+        }
+    }
+    return { debt: debt.sort(), orphans: orphans.sort(), scanned };
+}
+
 const { debt, orphans, support, scanned, packages } = scan();
+const e2e = scanE2e();
+orphans.push(...e2e.orphans);
 const bar = "─".repeat(72);
 
 // ── JTD-03 — a gate that scanned nothing proved nothing ──────────────────────────────────
-if (scanned === 0) {
-    console.error("ERROR [JS-TEST-DEBT/JTD-03]: corpus vide — 0 suite de test scannée.");
+if (scanned === 0 || e2e.scanned === 0) {
+    console.error(
+        `ERROR [JS-TEST-DEBT/JTD-03]: corpus vide — ${scanned} suite(s) de paquet et ` +
+            `${e2e.scanned} spec(s) E2E scannées.`
+    );
     console.error(
         `  ${packages} paquet(s) parcouru(s) depuis le registre. Si le dépôt a des tests,\n` +
             "  c'est la gate qui est aveugle, pas le dépôt qui est propre."
@@ -339,16 +442,22 @@ if (UPDATE) {
                     "rien de JTD-04, qui n'a pas de baseline : convertir un fichier sans " +
                     "élargir le `include` de son vitest.config le rend INVISIBLE, et " +
                     "rétrécit cette liste en perdant un test. Régénérer avec " +
-                    "--update-baseline UNIQUEMENT après conversion, jamais pour faire taire.",
+                    "--update-baseline UNIQUEMENT après conversion, jamais pour faire taire. " +
+                    "`e2eEntries` porte les specs et helpers de `e2e/`, aux mêmes règles.",
                 _generated: "node scripts/check-js-test-debt.cjs --update-baseline",
                 count: debt.length,
                 entries: debt,
+                e2eCount: e2e.debt.length,
+                e2eEntries: e2e.debt,
             },
             null,
             4
         ) + "\n"
     );
-    console.log(`✅ [JS-TEST-DEBT] baseline régénérée — ${debt.length} suite(s) JS.`);
+    console.log(
+        `✅ [JS-TEST-DEBT] baseline régénérée — ${debt.length} suite(s) JS, ` +
+            `${e2e.debt.length} fichier(s) E2E en JS.`
+    );
     process.exit(0);
 }
 
@@ -356,14 +465,15 @@ if (UPDATE) {
 if (orphans.length > 0) {
     console.log(bar);
     console.error(
-        `❌ [JS-TEST-DEBT/JTD-04] ${orphans.length} suite(s) que vitest NE COLLECTE PAS :`
+        `❌ [JS-TEST-DEBT/JTD-04] ${orphans.length} suite(s) que le runner NE COLLECTE PAS :`
     );
     for (const o of orphans) console.error(`     ${o}`);
     console.error(
         "\n  Ce fichier ne tourne nulle part. Sa suite est verte parce qu'elle n'existe pas\n" +
             "  pour le runner — pas parce qu'elle passe. Cause la plus fréquente : une\n" +
             "  conversion `.test.js` → `.test.ts` sans élargir le `include` du config, qui\n" +
-            "  porte l'extension dans son motif. Corriger le `include`, ou le nom du fichier."
+            "  porte l'extension dans son motif. Corriger le `include`, ou le nom du fichier.\n" +
+            "  Pour `e2e/`, le motif est le `testMatch` de playwright.config.js."
     );
     console.log(bar);
     process.exit(1);
@@ -377,10 +487,16 @@ if (!fs.existsSync(BASELINE)) {
     process.exit(2);
 }
 
-const baseline = new Set(JSON.parse(fs.readFileSync(BASELINE, "utf8")).entries);
-const seen = new Set(debt);
+const frozen = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
+if (!Array.isArray(frozen.e2eEntries)) {
+    console.error("ERROR [JS-TEST-DEBT]: `e2eEntries` absent de la baseline.");
+    process.exit(2);
+}
+const baseline = new Set([...frozen.entries, ...frozen.e2eEntries]);
+const current = [...debt, ...e2e.debt];
+const seen = new Set(current);
 
-const fresh = debt.filter((k) => !baseline.has(k)); // JTD-01
+const fresh = current.filter((k) => !baseline.has(k)); // JTD-01
 const stale = [...baseline].filter((k) => !seen.has(k)).sort(); // JTD-02
 
 console.log(bar);
@@ -389,6 +505,10 @@ if (fresh.length === 0 && stale.length === 0) {
     console.log(
         `✅ [JS-TEST-DEBT] 0 suite non collectée (JTD-04) · ${debt.length} suite(s) JS gelée(s) ` +
             `— baseline à jour (${scanned} suites, ${packages} paquets).`
+    );
+    console.log(
+        `✅ [JS-TEST-DEBT] E2E : ${e2e.scanned} spec(s) collectée(s), ${e2e.debt.length} fichier(s) ` +
+            "`.js` gelé(s), specs et helpers."
     );
     console.log(
         `   ℹ ${support.length} fichier(s) de support \`.js\` sous \`__tests__\`/\`__mocks__\` —`
@@ -401,10 +521,10 @@ if (fresh.length === 0 && stale.length === 0) {
 }
 
 if (fresh.length > 0) {
-    console.error(`❌ [JS-TEST-DEBT/JTD-01] ${fresh.length} suite(s) JS NOUVELLE(S) :`);
+    console.error(`❌ [JS-TEST-DEBT/JTD-01] ${fresh.length} fichier(s) de test JS NOUVEAU(X) :`);
     for (const k of fresh) console.error(`     + ${k}`);
     console.error(
-        "\n  Un test neuf s'écrit en TypeScript. La dette `.js` est gelée, pas ouverte :\n" +
+        "\n  Un test neuf s'écrit en TypeScript, E2E compris (specs et helpers). La dette `.js` est gelée, pas ouverte :\n" +
             "  elle a dérivé de +10 fichiers en 5 jours faute de ce cliquet. Convertir le\n" +
             "  fichier, ou motiver le gel sur place avec --update-baseline."
     );

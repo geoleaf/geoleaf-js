@@ -1,0 +1,6 @@
+{
+    "showButton": true,
+    "profile": "car",
+    "modes": ["car", "bike", "foot"],
+    "labelField": ["nom", "commune"]
+}

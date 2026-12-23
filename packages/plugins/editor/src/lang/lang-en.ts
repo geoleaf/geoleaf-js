@@ -119,6 +119,8 @@ const lang_en: Record<string, string> = {
     "editor.error.permissionDenied": "Permission denied.",
     "editor.error.conflict": "Version conflict detected.",
     "editor.error.minVertices": "Minimum vertex count reached.",
+    "editor.error.noFeatureId":
+        "This feature has no identifier: it can be neither edited nor deleted.",
 
     // Aria / accessibility
     "editor.aria.closeMenu": "Close edit menu",

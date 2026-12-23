@@ -29,6 +29,39 @@ function _readJson(filePath) {
 }
 
 /**
+ * Resolves a path a profile names, and refuses one that leaves the profile's directory.
+ *
+ * 🛑 What is read here is WRITTEN into a served file. A profile is a document, possibly a third
+ * party's: `../../.env`, an absolute path, or a link planted in the directory would publish a
+ * file of the build machine. Both the written path and, when the file exists, the place it
+ * really is are checked — a link resolves to its target.
+ *
+ * @param {string} profileDir - Absolute path to the profile directory.
+ * @param {string} rel - The path as the profile (or the assembly) names it.
+ * @param {string} profileId - Named in the refusal.
+ * @returns {string} The absolute path to read.
+ * @throws {Error} When the path is not under `profileDir`.
+ */
+function _confinedPath(profileDir, rel, profileId) {
+    const refuse = () => {
+        throw new Error(
+            `[BundleProfiles] ${profileId}: "${rel}" is outside the profile's directory — not read.`
+        );
+    };
+    const isInside = (root, candidate) => {
+        const tail = path.relative(root, candidate);
+        return tail !== "" && !tail.startsWith("..") && !path.isAbsolute(tail);
+    };
+    if (typeof rel !== "string" || path.isAbsolute(rel)) refuse();
+    const target = path.resolve(profileDir, rel);
+    if (!isInside(path.resolve(profileDir), target)) refuse();
+    if (fs.existsSync(target) && !isInside(fs.realpathSync(profileDir), fs.realpathSync(target))) {
+        refuse();
+    }
+    return target;
+}
+
+/**
  * Generates the bundle of a single modular profile directory, and patches profile.json to add
  * `"bundleFile"`.
  *
@@ -56,7 +89,7 @@ function bundleProfile(profileDir, profileId, bundleLib) {
 
     const { assembleBundle, BUNDLE_FILENAME } = bundleLib;
     const bundle = assembleBundle(profile, profileId, (rel) =>
-        _readJson(path.join(profileDir, rel))
+        _readJson(_confinedPath(profileDir, rel, profileId))
     );
     if (!bundle) {
         console.log(`[BundleProfiles] ${profileId}: not a modular profile, skipping`);

@@ -23,10 +23,12 @@ export type EmitterState = "idle" | "waiting" | "sending" | "hidden" | "stopped"
 
 /**
  * Why the loop stopped: by `stop()` or the button (`user`), on a refusal the profile names
- * (`refused`), on a refused location permission (`permission-denied`), or with the application
- * (`unmounted`).
+ * (`refused`), on a refused location permission (`permission-denied`), with the application
+ * (`unmounted`), or because the identifier it was sending under was forgotten
+ * (`identifier-cleared`).
  */
-export type StopReason = "user" | "refused" | "permission-denied" | "unmounted";
+export type StopReason =
+    "user" | "refused" | "permission-denied" | "unmounted" | "identifier-cleared";
 
 /** What `geoleaf:position-share:status` carries, and what `getStatus()` returns. */
 export interface EmitterStatus {

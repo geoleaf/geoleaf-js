@@ -15,13 +15,21 @@ const mockGetGDALNoData = vi.fn(() => null);
 const mockGetImage = vi.fn();
 const mockGetImageCount = vi.fn(() => Promise.resolve(4)); // 1 full + 3 overviews
 
+// The loader counts the images itself, one directory at a time: the chain is as long as
+// `mockGetImageCount` says.
 const mockTiff = {
     getImage: mockGetImage,
     getImageCount: mockGetImageCount,
+    firstIFDOffset: 8,
+    requestIFD: async (index: number) => ({
+        nextIFDByteOffset: index < (await mockGetImageCount()) - 1 ? 1000 + index : 0,
+    }),
 };
 
 vi.mock("geotiff", () => ({
     fromUrl: vi.fn(async (_url: string) => mockTiff),
+    addDecoder: vi.fn(),
+    BaseDecoder: class {},
 }));
 
 // Import after mocking
@@ -37,7 +45,7 @@ const mockImage = {
     getSamplesPerPixel: mockGetSamplesPerPixel,
     getGDALNoData: mockGetGDALNoData,
     readRasters: mockReadRasters,
-    fileDirectory: {},
+    fileDirectory: { hasTag: () => false },
 };
 
 beforeEach(() => {
@@ -249,5 +257,88 @@ describe("loadViewportRasters", () => {
 
     it("throws TypeError for invalid URL", async () => {
         await expect(loadViewportRasters("bad-url")).rejects.toThrow(TypeError);
+    });
+});
+
+// ─── Georeferencing ───────────────────────────────────────────────────────────
+
+describe("georeferencing", () => {
+    const HALF_WORLD = Math.PI * 6378137;
+
+    /** An image in the given system, whose box is in the units of that system. */
+    function imageIn(epsg: number, bbox: [number, number, number, number]): typeof mockImage {
+        return {
+            ...mockImage,
+            getBoundingBox: vi.fn(() => bbox),
+            getGeoKeys: () => ({ ProjectedCSTypeGeoKey: epsg }),
+        } as typeof mockImage;
+    }
+
+    it("converts the box of a Web Mercator image to WGS 84 degrees", async () => {
+        // A quarter of the world: x from 0 to half the half-world, same in y.
+        mockGetImage.mockResolvedValue(imageIn(3857, [0, 0, HALF_WORLD / 2, HALF_WORLD / 2]));
+
+        const result = await loadViewportRasters("https://example.com/test.tif");
+
+        const [west, south, east, north] = result.bounds;
+        expect(west).toBeCloseTo(0, 6);
+        expect(south).toBeCloseTo(0, 6);
+        expect(east).toBeCloseTo(90, 6);
+        // Latitude of the Mercator ordinate π/2 on the unit sphere.
+        expect(north).toBeCloseTo(66.51326, 4);
+    });
+
+    it("reports the box of a Web Mercator image in degrees in the metadata", async () => {
+        mockGetImage.mockResolvedValue(imageIn(3857, [-HALF_WORLD, 0, 0, HALF_WORLD / 2]));
+
+        const info = await getCogInfo("https://example.com/test.tif");
+
+        expect(info.epsg).toBe(3857);
+        expect(info.bounds[0]).toBeCloseTo(-180, 6);
+        expect(info.bounds[3]).toBeCloseTo(66.51326, 4);
+    });
+
+    it("refuses a projected system it cannot place, naming it, before reading pixels", async () => {
+        mockGetImage.mockResolvedValue(imageIn(32632, [300000, 5000000, 400000, 5100000]));
+
+        await expect(loadViewportRasters("https://example.com/test.tif")).rejects.toThrow(
+            /EPSG:32632/
+        );
+        expect(mockReadRasters).not.toHaveBeenCalled();
+    });
+
+    it("refuses a file that names no system when its box is not in degrees", async () => {
+        mockGetBoundingBox.mockReturnValue([300000, 5000000, 400000, 5100000]);
+
+        await expect(loadViewportRasters("https://example.com/test.tif")).rejects.toThrow(
+            /undeclared coordinate system/
+        );
+    });
+
+    it("still describes a file it cannot place: metadata keeps the units of the file", async () => {
+        mockGetImage.mockResolvedValue(imageIn(32632, [300000, 5000000, 400000, 5100000]));
+
+        const info = await getCogInfo("https://example.com/test.tif");
+
+        expect(info.epsg).toBe(32632);
+        expect(info.bounds).toEqual([300000, 5000000, 400000, 5100000]);
+    });
+
+    it("reads the box of an overview on the full-resolution image", async () => {
+        const overview = {
+            ...mockImage,
+            getBoundingBox: vi.fn(() => {
+                throw new Error("The image does not have an affine transformation.");
+            }),
+        };
+        const full = imageIn(4326, [55, -21.5, 56, -20.5]);
+        mockGetImage.mockImplementation(async (idx?: number) => (idx ? overview : full));
+
+        const result = await loadViewportRasters("https://example.com/test.tif", {}, 2);
+
+        expect(result.bounds).toEqual([55, -21.5, 56, -20.5]);
+        expect(overview.getBoundingBox).not.toHaveBeenCalled();
+        expect(mockGetImage).toHaveBeenCalledWith(2);
+        expect(mockGetImage).toHaveBeenCalledWith(0);
     });
 });

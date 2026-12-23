@@ -49,7 +49,9 @@ const LAYERS_FILE = {
 /** What the core's enumerator writes to the manifest for these two layers. */
 const MANIFEST = (profileId: string): Array<{ url: string }> => [
     { url: `profiles/${profileId}/layers/direct_layer/direct_layer_config.json` },
-    { url: `profiles/${profileId}/layers/direct_layer/data.geojson` },
+    // Under `data/`: the directory a `data.file` without a `data.directory` is placed in. The
+    // fixture named the file beside its config, and the row turned ✓ on the config alone.
+    { url: `profiles/${profileId}/layers/direct_layer/data/data.geojson` },
     { url: `profiles/${profileId}/layers/templated_layer/data/templated.geojson` },
 ];
 

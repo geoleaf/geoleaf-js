@@ -1,0 +1,8 @@
+{
+    "enabled": true,
+    "showButton": true,
+    "defaultVisible": false,
+    "pageSize": 50,
+    "enableExportButton": true,
+    "resizable": true
+}

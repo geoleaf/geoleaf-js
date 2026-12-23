@@ -37,7 +37,7 @@ export default defineConfig({
         // and green for having run nothing. The twin pattern lives in
         // `vitest.config.ts`'s `exclude`: the two read together.
         include: [
-            "__tests__/bundle.test.js",
+            "__tests__/bundle.test.ts",
             "__tests__/bundle-*.test.js",
             "__tests__/bundle-*.test.ts",
         ],

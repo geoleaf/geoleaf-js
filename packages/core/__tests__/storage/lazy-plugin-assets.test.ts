@@ -26,7 +26,7 @@ let dir = "";
 /** A deploy directory with the given files. */
 function deploy(files: Record<string, string>): string {
     dir = mkdtempSync(join(tmpdir(), "lazy-assets-"));
-    mkdirSync(join(dir, "dist"));
+    mkdirSync(join(dir, "dist", "chunks"), { recursive: true });
     for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
     return dir;
 }
@@ -83,6 +83,25 @@ describe("deriveLazyPluginAssets", () => {
             "dist/geoleaf-editor.entry-X.js",
             "dist/geoleaf-editor.draw-Y.js",
         ]);
+    });
+
+    // The core defers modules too (class breaks, proportional symbols, the join engine): started
+    // offline, a theme never opened online drew flat, « Failed to fetch dynamically imported
+    // module », with the profile downloaded and « ready to leave » on screen.
+    it("follows the dynamic imports of the core's own boot modules", () => {
+        const out = deploy({
+            "init.js": "",
+            "dist/geoleaf.esm.js": `export*from"./chunks/geoleaf-entry-A.js";`,
+            "dist/chunks/geoleaf-entry-A.js": `const c=()=>import("./geoleaf-classes-B.js");`,
+            "dist/chunks/geoleaf-classes-B.js": `import"./geoleaf-common-C.js";`,
+            "dist/chunks/geoleaf-common-C.js": "",
+        });
+        expect(
+            deriveLazyPluginAssets({
+                outDir: out,
+                bootAssets: ["dist/geoleaf.esm.js?v=1", "dist/chunks/geoleaf-entry-A.js"],
+            })
+        ).toEqual(["dist/chunks/geoleaf-classes-B.js", "dist/chunks/geoleaf-common-C.js"]);
     });
 
     it("leaves out what the boot pre-cache already holds", () => {

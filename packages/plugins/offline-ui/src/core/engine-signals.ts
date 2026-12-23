@@ -116,7 +116,7 @@ export function wireEngineSignals(): void {
  * ⚠️ **EXPORTED FOR THE HARNESS, and the orphan survey got it wrong.** The
  * orphan-export sweep flagged it with no production consumer — accurate:
  * `entry.ts` calls `wireEngineSignals()` at load and the plugin has no
- * teardown path. **But it has a TEST consumer** (`__tests__/engine-signals.test.js`,
+ * teardown path. **But it has a TEST consumer** (`__tests__/engine-signals.test.ts`,
  * case "unwiring really removes the listeners"), and un-exporting it turned **7
  * cases** red immediately.
  *

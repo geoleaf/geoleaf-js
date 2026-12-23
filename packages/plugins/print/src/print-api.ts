@@ -44,7 +44,7 @@ import {
 } from "./format-registry.js";
 import { downloadBlob } from "@geoleaf/host-runtime";
 import { getPrintConfig } from "./config.js";
-import { readBasemapCredit } from "./basemap-credit.js";
+import { readMapCredit } from "./basemap-credit.js";
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -92,7 +92,7 @@ async function _capture(opts: ExportOptions): Promise<{
         includeScale: flags.includeScale,
         includeNorthArrow: flags.includeNorthArrow,
         // A credited basemap reserves the footer by itself: the credit is printed there.
-        includeFooter: !!(opts.description ?? "").trim() || !!readBasemapCredit(),
+        includeFooter: !!(opts.description ?? "").trim() || !!readMapCredit(),
     });
     const targetPx = computeTargetPixels(zones, dpi);
 

@@ -4,15 +4,32 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { loadFgbBbox, setupAutoRefresh } from "../fgb-bbox-filter.js";
+import { GuardedRangeClient } from "../fgb-guards.js";
 import type { FgbBbox } from "../types.js";
 
-// ─── Mock flatgeobuf ──────────────────────────────────────────────────────────
+// ─── Mock the library's range reader ──────────────────────────────────────────
+// What is tried here is this module's own behaviour (bbox validation, limits, header, refresh).
+// The bytes a host really serves go through the real library in `hostile-bytes.test.ts`.
 
-const mockDeserialize = vi.fn();
+const mockOpenSource = vi.fn();
+const mockSelectBbox = vi.fn();
 
-vi.mock("flatgeobuf/lib/mjs/geojson.js", () => ({
-    deserialize: (...args: unknown[]) => mockDeserialize(...args),
+vi.mock("flatgeobuf/lib/mjs/http-reader.js", () => ({
+    HttpReader: { openSource: (...args: unknown[]) => mockOpenSource(...args) },
 }));
+
+vi.mock("flatgeobuf/lib/mjs/geojson/feature.js", () => ({
+    fromFeature: (_id: number, feature: unknown) => feature,
+}));
+
+/** Makes the reader serve these features for any bbox, under this header. */
+function serveFeatures(features: AsyncIterable<unknown>, header: object = {}): void {
+    mockSelectBbox.mockImplementation(async function* () {
+        let id = 0;
+        for await (const feature of features) yield { id: id++, feature };
+    });
+    mockOpenSource.mockResolvedValue({ header, selectBbox: mockSelectBbox });
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -40,23 +57,19 @@ describe("loadFgbBbox", () => {
 
     it("loads features within a bounding box", async () => {
         const features = [makeFeature(1), makeFeature(2)];
-        mockDeserialize.mockReturnValue(asyncIterator(features));
+        serveFeatures(asyncIterator(features));
 
         const result = await loadFgbBbox("https://example.com/data.fgb", VALID_BBOX);
 
         expect(result.featureCount).toBe(2);
         expect(result.data.type).toBe("FeatureCollection");
-        // The third argument is the header callback (FG-01): the library sets no `header` on
-        // the iterator, so the header can only be read through it.
-        expect(mockDeserialize).toHaveBeenCalledWith(
-            "https://example.com/data.fgb",
-            expect.objectContaining({ minX: -1, minY: -1, maxX: 1, maxY: 1 }),
-            expect.any(Function)
-        );
+        // The ranges are served by this plugin's client, and the bbox reaches the reader whole.
+        expect(mockOpenSource).toHaveBeenCalledWith(expect.any(GuardedRangeClient));
+        expect(mockSelectBbox).toHaveBeenCalledWith({ minX: -1, minY: -1, maxX: 1, maxY: 1 });
     });
 
     it("returns empty collection when no features in bbox", async () => {
-        mockDeserialize.mockReturnValue(asyncIterator([]));
+        serveFeatures(asyncIterator([]));
 
         const result = await loadFgbBbox("https://example.com/data.fgb", VALID_BBOX);
 
@@ -66,7 +79,7 @@ describe("loadFgbBbox", () => {
 
     it("respects maxFeatures limit", async () => {
         const features = Array.from({ length: 50 }, (_, i) => makeFeature(i));
-        mockDeserialize.mockReturnValue(asyncIterator(features));
+        serveFeatures(asyncIterator(features));
 
         const result = await loadFgbBbox("https://example.com/data.fgb", VALID_BBOX, {
             maxFeatures: 10,
@@ -85,7 +98,7 @@ describe("loadFgbBbox", () => {
             }
         }
 
-        mockDeserialize.mockReturnValue(abortingIterator());
+        serveFeatures(abortingIterator());
 
         const result = await loadFgbBbox("https://example.com/data.fgb", VALID_BBOX, {
             signal: controller.signal,
@@ -118,14 +131,13 @@ describe("loadFgbBbox", () => {
     });
 
     it("calls onHeader callback", async () => {
-        const iterObj = asyncIterator([makeFeature(1)]);
-        (iterObj as any).header = { geometryType: "Point" };
-        mockDeserialize.mockReturnValue(iterObj);
+        serveFeatures(asyncIterator([makeFeature(1)]), { geometryType: "Point" });
 
         const onHeader = vi.fn();
         await loadFgbBbox("https://example.com/data.fgb", VALID_BBOX, { onHeader });
 
         expect(onHeader).toHaveBeenCalledTimes(1);
+        expect(onHeader).toHaveBeenCalledWith({ geometryType: "Point" });
     });
 
     it("rejects already-aborted signal", async () => {

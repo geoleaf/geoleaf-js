@@ -4,14 +4,20 @@ title: flatgeobuf — la lecture de vecteur binaire, filtrée par emprise
 plugin_id: flatgeobuf
 package: "@geoleaf-plugins/flatgeobuf"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 448871c8d
-date: 03 décembre 2026
+verifie_contre: 895497ace
+date: 22 décembre 2026
 ---
 
 # flatgeobuf — la lecture de vecteur binaire, filtrée par emprise
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/flatgeobuf` ·
 **Code :** `packages/plugins/flatgeobuf/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (octets hostiles, flatgeobuf 1.1.0).** `4bf1a64d9` : en-tête jugé avant lecture et plafond d'octets (FG-08b, FG-08c), option `maxBytes`, `FgbRefusedError` et `FgbRefusalCode` exportés ; la bibliothèque `flatgeobuf` monte en 4.8.0 et se lit par trois de ses modules profonds (la collection générique, la feature GeoJSON et le lecteur HTTP), son entrée GeoJSON tirant des modules Node. Le reste de la fiche, relu, reste vrai.
 
 > **Trois règles, héritées de [`CDC_kernel.md`](../CDC_kernel.md).**
 >
@@ -43,9 +49,10 @@ Il s'utilise de deux façons : **impérativement** (quatre fonctions sur son nam
 
 ### Ce qu'il ne fait pas
 
-- **Il n'enregistre pas la couche dans le gestionnaire de couches.** Le tracé apparaît sur la carte,
-  mais **pas** dans le panneau : cet enregistrement est interne au core et n'est pas atteignable
-  depuis un plugin. C'est la limite la plus surprenante de ce plugin.
+- **Une couche tracée par ses fonctions impératives n'est pas une couche du core.** `loadAsLayer`
+  et `loadBboxAsLayer` dessinent sur la carte sans rien inscrire : ni panneau, ni légende, ni
+  tableau. Une couche **déclarée par un profil**, elle, est une couche comme les autres (§Le seam de
+  rendu).
 - **Il ne convertit pas vers FlatGeobuf** : il lit, il n'écrit pas.
 - **Il ne suit pas l'emprise tout seul** — le rafraîchissement au déplacement de carte est
   **opt-in**.
@@ -59,7 +66,7 @@ Il s'utilise de deux façons : **impérativement** (quatre fonctions sur son nam
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                               |
 | ------------ | ------------------------------------ |
@@ -108,22 +115,24 @@ sert de patron aux plugins déclaratifs suivants : l'omettre ferait refaire le d
 
 ## Fonctionnalités
 
-| ID    | Fonctionnalité                    | Entrée                                            | Sortie observable                                                                                                                                                                                                                                                                                                                                                                                                                          | Code                                                            |
-| ----- | --------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| FG-01 | Lecture complète                  | `load(url, opts?)`                                | Une collection d'entités GeoJSON et son décompte ; les métadonnées d'en-tête ne sont jointes **que si `onHeader` est fourni**, jamais du seul fait que le fichier les porte. L'en-tête se lit par le rappel `headerMetaFn` de `deserialize` (1.0.6) : la bibliothèque ne pose aucun `header` sur l'itérateur, et `onHeader` recevait `{}`                                                                                                  | `fgb-loader.ts` → `loadFgb` ; `internal.ts` → `collectFeatures` |
-| FG-02 | Lecture filtrée par emprise       | `loadBbox(url, bbox, opts?)`                      | Seules les entités de l'emprise, obtenues par **index R-tree + requêtes partielles**                                                                                                                                                                                                                                                                                                                                                       | `fgb-bbox-filter.ts`                                            |
-| FG-03 | Rendu direct sur la carte         | `loadAsLayer(url, opts?)`                         | Source et sous-couches créées par l'adaptateur du core ; rend l'identifiant de couche. Sans style, un défaut lisible : contour contrasté sur remplissage translucide (l'aplat gris opaque de l'adaptateur couvrait le fond) ; les options n'offrent pas de style                                                                                                                                                                           | `fgb-api.ts` → `loadAsLayer`                                    |
-| FG-04 | Rendu filtré sur la carte         | `loadBboxAsLayer(url, bbox, opts?)`               | Idem, sur l'emprise seule                                                                                                                                                                                                                                                                                                                                                                                                                  | `fgb-api.ts` → `loadBboxAsLayer`                                |
-| FG-05 | **Chargement déclaratif**         | Couche de profil portant `"plugin": "flatgeobuf"` | Rendue **sans code d'intégration**, par le chargeur enregistré. Un échec (fichier en erreur, chargeur absent) **rejette** côté `single-layer.ts`, comme une couche ordinaire : le bouton du gestionnaire reste éteint et une notification nomme la couche (`toast.layer.load_failed`, toute couche chargée au clic). Chargée, la couche est dessinée par le plugin, hors du registre GeoJSON : le bouton s'allume sans appel à `showLayer` | `entry.ts` ; `config-loader.ts` → `loadLayerFromConfig`         |
-| FG-06 | Rafraîchissement au déplacement   | `autoRefresh: true`                               | Les entités sont re-cherchées sur la nouvelle emprise à chaque fin de déplacement, **et remplacées en place**. Seule la réponse à la dernière demande est dessinée ; une fois la couche retirée de l'adaptateur, le déplacement suivant retire l'écouteur sans rien chercher                                                                                                                                                               | `fgb-api.ts` ; `fgb-bbox-filter.ts`                             |
-| FG-07 | Anti-rebond du rafraîchissement   | Déplacements rapprochés                           | Une seule requête après le délai d'anti-rebond, réglable                                                                                                                                                                                                                                                                                                                                                                                   | `fgb-bbox-filter.ts`                                            |
-| FG-08 | Plafond d'entités                 | Fichier plus gros que la limite                   | L'accumulation **s'arrête** au plafond — garde anti-déni de service                                                                                                                                                                                                                                                                                                                                                                        | `internal.ts` → `collectFeatures`                               |
-| FG-09 | Validation d'URL déléguée au core | Toute URL                                         | Passe par la validation du core quand elle est disponible ; **repli** sur une liste blanche de protocoles locale                                                                                                                                                                                                                                                                                                                           | `internal.ts` → validation                                      |
-| FG-10 | Abandon avant démarrage           | Signal déjà abandonné                             | Échec immédiat, **aucune requête émise**                                                                                                                                                                                                                                                                                                                                                                                                   | `internal.ts` → `validateLoadPreconditions`                     |
-| FG-11 | Abandon en cours                  | Signal abandonné pendant l'itération              | L'accumulation s'interrompt                                                                                                                                                                                                                                                                                                                                                                                                                | `internal.ts` → `collectFeatures`                               |
-| FG-12 | Validation de l'emprise           | Emprise portant `NaN` ou l'infini                 | Refusée avant toute requête                                                                                                                                                                                                                                                                                                                                                                                                                | `fgb-bbox-filter.ts` → validation d'emprise                     |
-| FG-13 | Identifiant de couche             | `layerId` absent                                  | Identifiant auto-incrémenté                                                                                                                                                                                                                                                                                                                                                                                                                | `fgb-api.ts`                                                    |
-| FG-14 | Carte absente                     | Appel avant l'initialisation de la carte          | Erreur explicite plutôt qu'un échec silencieux                                                                                                                                                                                                                                                                                                                                                                                             | `fgb-api.ts` → résolution de l'adaptateur                       |
+| ID     | Fonctionnalité                     | Entrée                                                                                                                   | Sortie observable                                                                                                                                                                                                                                                                                                                                                                                                                          | Code                                                            |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| FG-01  | Lecture complète                   | `load(url, opts?)`                                                                                                       | Une collection d'entités GeoJSON et son décompte ; les métadonnées d'en-tête ne sont jointes **que si `onHeader` est fourni**, jamais du seul fait que le fichier les porte. L'en-tête se lit par le rappel `headerMetaFn` de `deserialize` (1.0.6) : la bibliothèque ne pose aucun `header` sur l'itérateur, et `onHeader` recevait `{}`                                                                                                  | `fgb-loader.ts` → `loadFgb` ; `internal.ts` → `collectFeatures` |
+| FG-02  | Lecture filtrée par emprise        | `loadBbox(url, bbox, opts?)`                                                                                             | Seules les entités de l'emprise, obtenues par **index R-tree + requêtes partielles**                                                                                                                                                                                                                                                                                                                                                       | `fgb-bbox-filter.ts`                                            |
+| FG-03  | Rendu direct sur la carte          | `loadAsLayer(url, opts?)`                                                                                                | Source et sous-couches créées par l'adaptateur du core ; rend l'identifiant de couche. Sans style, un défaut lisible : contour contrasté sur remplissage translucide (l'aplat gris opaque de l'adaptateur couvrait le fond) ; les options n'offrent pas de style                                                                                                                                                                           | `fgb-api.ts` → `loadAsLayer`                                    |
+| FG-04  | Rendu filtré sur la carte          | `loadBboxAsLayer(url, bbox, opts?)`                                                                                      | Idem, sur l'emprise seule                                                                                                                                                                                                                                                                                                                                                                                                                  | `fgb-api.ts` → `loadBboxAsLayer`                                |
+| FG-05  | **Chargement déclaratif**          | Couche de profil portant `"plugin": "flatgeobuf"`                                                                        | Rendue **sans code d'intégration**, par le chargeur enregistré. Un échec (fichier en erreur, chargeur absent) **rejette** côté `single-layer.ts`, comme une couche ordinaire : le bouton du gestionnaire reste éteint et une notification nomme la couche (`toast.layer.load_failed`, toute couche chargée au clic). Chargée, la couche est dessinée par le plugin, hors du registre GeoJSON : le bouton s'allume sans appel à `showLayer` | `entry.ts` ; `config-loader.ts` → `loadLayerFromConfig`         |
+| FG-06  | Rafraîchissement au déplacement    | `autoRefresh: true`                                                                                                      | Les entités sont re-cherchées sur la nouvelle emprise à chaque fin de déplacement, **et remplacées en place**. Seule la réponse à la dernière demande est dessinée ; une fois la couche retirée de l'adaptateur, le déplacement suivant retire l'écouteur sans rien chercher                                                                                                                                                               | `fgb-api.ts` ; `fgb-bbox-filter.ts`                             |
+| FG-07  | Anti-rebond du rafraîchissement    | Déplacements rapprochés                                                                                                  | Une seule requête après le délai d'anti-rebond, réglable                                                                                                                                                                                                                                                                                                                                                                                   | `fgb-bbox-filter.ts`                                            |
+| FG-08  | Plafond d'entités                  | Fichier plus gros que la limite                                                                                          | L'accumulation **s'arrête** au plafond — garde anti-déni de service                                                                                                                                                                                                                                                                                                                                                                        | `internal.ts` → `collectFeatures`                               |
+| FG-08b | **En-tête contrôlé avant lecture** | Fichier dont l'en-tête annonce un index sur zéro entité, une taille d'en-tête hors borne, ou qui n'est pas un FlatGeobuf | `FgbRefusedError`, dont le `code` nomme le motif (`not-flatgeobuf`, `header-size`, `malformed-header`, `empty-index`) — **aucun octet n'est remis à la bibliothèque avant ce verdict**. Le fichier de quelques dizaines d'octets qui figeait l'onglet (index annoncé sur zéro entité) est refusé ici ; gardé par `src/__tests__/hostile-bytes.test.ts`                                                                                     | `fgb-header-check.ts` → `checkFgbHeader`                        |
+| FG-08c | **Plafond d'octets**               | Fichier, ou cumul des plages lues, au-delà de `maxBytes` ; serveur qui ignore `Range`                                    | `FgbRefusedError` de code `too-large` — la lecture est **coupée en cours**, une longueur annoncée trop grande est refusée avant lecture ; `range-ignored` quand une plage demandée loin du début revient en fichier entier                                                                                                                                                                                                                 | `fgb-guards.ts` → `guardFgbStream`, `GuardedRangeClient`        |
+| FG-09  | Validation d'URL déléguée au core  | Toute URL                                                                                                                | Passe par la validation du core quand elle est disponible ; **repli** sur une liste blanche de protocoles locale                                                                                                                                                                                                                                                                                                                           | `internal.ts` → validation                                      |
+| FG-10  | Abandon avant démarrage            | Signal déjà abandonné                                                                                                    | Échec immédiat, **aucune requête émise**                                                                                                                                                                                                                                                                                                                                                                                                   | `internal.ts` → `validateLoadPreconditions`                     |
+| FG-11  | Abandon en cours                   | Signal abandonné pendant l'itération                                                                                     | L'accumulation s'interrompt                                                                                                                                                                                                                                                                                                                                                                                                                | `internal.ts` → `collectFeatures`                               |
+| FG-12  | Validation de l'emprise            | Emprise portant `NaN` ou l'infini                                                                                        | Refusée avant toute requête                                                                                                                                                                                                                                                                                                                                                                                                                | `fgb-bbox-filter.ts` → validation d'emprise                     |
+| FG-13  | Identifiant de couche              | `layerId` absent                                                                                                         | Identifiant auto-incrémenté                                                                                                                                                                                                                                                                                                                                                                                                                | `fgb-api.ts`                                                    |
+| FG-14  | Carte absente                      | Appel avant l'initialisation de la carte                                                                                 | Erreur explicite plutôt qu'un échec silencieux                                                                                                                                                                                                                                                                                                                                                                                             | `fgb-api.ts` → résolution de l'adaptateur                       |
 
 Les tests qui couvrent ces lignes : `packages/plugins/flatgeobuf/src/__tests__/` (PC-09).
 
@@ -214,7 +223,7 @@ et la forme des appels sont vérifiées** pour qui installe le paquet — c'est 
 
 🛑 **Et il faut nommer la bonne garde.** L'énoncé « tout namespace monté par un plugin est déclaré
 dans `GeoLeafGlobal` » est tenu par
-`packages/core/__tests__/guards/plugin-namespace-declared.guard.test.js`. Il n'est **pas** tenu par
+`packages/core/__tests__/guards/plugin-namespace-declared.guard.test.ts`. Il n'est **pas** tenu par
 `scripts/check-namespace-typing-coverage.cjs`, dont le corpus est `EXPECTED_FACADE_KEYS`
 (`scripts/lib/namespace-surface.mjs`) : cette liste ne contient **aucun** namespace de plugin, et
 `FlatGeobuf` n'a jamais figuré dans sa baseline. Se fier à cette gate ici, c'est croire surveillé
@@ -222,26 +231,35 @@ ce que personne ne regarde.
 
 ### Le seam de rendu, et ce qu'il n'atteint pas
 
-Le rendu passe par `addGeoJSONLayer` de l'adaptateur du core — **le chemin MapLibre vivant** — et
-non par une API de données du core qui serait inopérante dans ce mode. Le rafraîchissement passe par
-un remplacement de données en place.
+Le greffon a **deux chemins de rendu**, et ils ne donnent pas la même couche.
 
-⚠️ **La couche est dessinée mais pas inscrite au panneau du gestionnaire de couches**, parce que
-cette inscription est interne au core. L'utilisateur voit le tracé et **ne peut pas le désactiver
-depuis l'interface**. C'est écrit dans le code, et c'est la limite à connaître avant de proposer ce
-plugin.
+**Couche déclarée par un profil (`"plugin": "flatgeobuf"`) — le greffon LIT, le core charge.** Le
+chargeur que le greffon enregistre (`readLayerFromConfig`, dans `src/config-loader.ts`) lit le
+fichier et **rend ses entités au core**, qui les charge par son chemin ordinaire à la place d'un
+téléchargement. La couche entre donc au magasin des couches : elle prend son style du bloc `styles`
+de sa configuration, figure à la légende, au tableau et au panneau, répond à
+`GeoLeaf.Layers.hasLayer()` et `getFeatureCount()`, et un thème la montre ou la cache. Un `bbox`
+déclaré restreint la lecture à cette fenêtre, par l'index du fichier. Le contrat est celui du core
+(`PluginLayerLoader`, [`CDC_kernel.md`](../CDC_kernel.md)) ; il demande un core qui le comprend,
+d'où la plage de dépendance du paquet.
 
-🛑 **Elle n'entre pas non plus au MAGASIN des couches, et tout ce qui le lit l'ignore.** Mesuré en
-navigateur le 06/10/2026, sur une couche de dix-sept entités dessinées par `loadBboxAsLayer` puis
-rafraîchie au déplacement : `GeoLeaf.Layers.hasLayer()` rend `false`, `getFeatureCount()` rend 0,
-`listLayerIds()` ne la nomme pas, `GeoLeaf.GeoJSON.getLayerData()` rend `null`, le rafraîchissement
-n'émet aucun `geoleaf:layer:updated`, et le tableau ne la propose pas. Il en va de même d'une
-couche FlatGeobuf DÉCLARÉE par un profil. Conséquence : ni tableau, ni filtre, ni légende, ni
-diagnostic des champs sur une couche de ce greffon — elle est un tracé, pas une couche de données.
+⚠️ **Le magasin tient ce qui a été lu, pas le fichier** : avec `limit` ou `bbox`, le tableau et la
+recherche ne voient que les entités chargées.
 
-Ce n'est pas un oubli à réparer en passant : brancher le greffon au magasin est une fonctionnalité
-— le magasin ne tiendrait que la fenêtre chargée, le chemin de rendu changerait —, arbitrée le
-06/10/2026 comme telle, et qui passerait par un cahier des charges.
+⚠️ **Une couche lue par emprise (`data.bbox`) n'est pas préparée hors ligne.** La préparation du
+cache ne télécharge que des fichiers entiers : le fichier d'une couche sans `data.bbox` l'est, celui
+d'une couche qui en déclare un ne l'est jamais. Le sélecteur de couches du hors-ligne le dit sur sa
+ligne — « Non disponible hors ligne », case désactivée
+([`CDC_offline-ui.md`](CDC_offline-ui.md), OU-03).
+
+**Fonctions impératives (`loadAsLayer`, `loadBboxAsLayer`) et fenêtre rafraîchie
+(`bbox` + `autoRefresh`) — le greffon DESSINE.** Le rendu passe par `addGeoJSONLayer` de
+l'adaptateur du core, le rafraîchissement par un remplacement de données en place. 🛑 **Cette
+couche-là n'entre pas au magasin, et tout ce qui le lit l'ignore** : `hasLayer()` rend `false`,
+`getFeatureCount()` rend 0, le rafraîchissement n'émet aucun `geoleaf:layer:updated`, ni tableau, ni
+filtre, ni légende, et aucun thème ne peut la cacher. Elle est un tracé, pas une couche de données.
+Une fenêtre qui suit la carte ne se range pas dans un magasin qui tient un jeu fixe : la brancher
+resterait une fonctionnalité, à spécifier comme telle.
 
 ### Événements et i18n
 
@@ -336,6 +354,7 @@ Ce qui a été **retenu** du CDC et ne se lit pas dans le code : le positionneme
 (vecteur binaire indexé, lisible par morceaux — l'équivalent vecteur de ce que le COG est au
 raster), les cas d'usage, et les alternatives écartées de la table §Décisions.
 
-⚠️ **Retenu aussi, parce que le code ne le dit pas assez fort** : la couche rendue n'apparaît pas
-dans le gestionnaire de couches. C'est la question à trancher avant de généraliser ce plugin, et
-elle appartient au core, pas à lui.
+⚠️ **Retenu aussi, parce que le code ne le disait pas assez fort** : une couche tracée par le greffon
+n'apparaît pas dans le gestionnaire de couches. La question a été tranchée pour les couches
+déclarées par un profil — le greffon rend ses entités, le core charge — et reste ouverte pour les
+fonctions impératives.

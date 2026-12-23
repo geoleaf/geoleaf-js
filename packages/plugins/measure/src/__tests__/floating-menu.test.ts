@@ -338,7 +338,10 @@ describe("floating-menu", () => {
         const areaBtn = container.querySelector<HTMLButtonElement>(
             ".gl-measure-unit-btn[data-unit-type='area']"
         )!;
-        expect(distBtn.getAttribute("aria-label")).toBe("Unité des distances : automatique");
+        // "Label in Name" (WCAG 2.5.3): the name carries the text the button shows. In
+        // automatic mode the button reads "~ m", which the word alone does not contain.
+        expect(distBtn.getAttribute("aria-label")).toBe("Unité des distances : automatique, ~ m");
+        expect(distBtn.getAttribute("aria-label")).toContain(distBtn.textContent);
         expect(areaBtn.getAttribute("aria-label")).toBe("Unité des surfaces : ha");
         distBtn.click(); // auto → m: the name follows the cycle
         expect(distBtn.getAttribute("aria-label")).toBe("Unité des distances : m");

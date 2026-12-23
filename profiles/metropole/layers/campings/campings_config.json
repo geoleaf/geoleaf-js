@@ -1,0 +1,197 @@
+{
+    "id": "campings",
+    "label": "Campings et aires de camping-car",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "campings.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "DATAtourisme (ADN Tourisme), extraction du 22/12/2026"
+    },
+    "attributes": {
+        "titleField": "properties.type",
+        "fields": [
+            {
+                "field": "properties.type",
+                "label": "Type",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                },
+                "edit": {
+                    "required": true,
+                    "widget": "dropdown",
+                    "options": {
+                        "options": [
+                            {
+                                "value": "Camping",
+                                "label": "Camping"
+                            },
+                            {
+                                "value": "Aire de camping-car",
+                                "label": "Aire de camping-car"
+                            },
+                            {
+                                "value": "Parc résidentiel de loisirs",
+                                "label": "Parc résidentiel de loisirs"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "field": "properties.commune",
+                "label": "Commune",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "edit": {
+                    "required": true
+                }
+            },
+            {
+                "field": "properties.classement",
+                "label": "Classement",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "edit": {
+                    "widget": "dropdown",
+                    "options": {
+                        "options": [
+                            {
+                                "value": "1 étoile",
+                                "label": "1 étoile"
+                            },
+                            {
+                                "value": "2 étoiles",
+                                "label": "2 étoiles"
+                            },
+                            {
+                                "value": "3 étoiles",
+                                "label": "3 étoiles"
+                            },
+                            {
+                                "value": "4 étoiles",
+                                "label": "4 étoiles"
+                            },
+                            {
+                                "value": "5 étoiles",
+                                "label": "5 étoiles"
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "field": "properties.commune",
+                "label": "Go",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["commune"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "geometry": "point",
+    "zIndex": 81,
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11,
+        "style": {
+            "steps": [
+                {
+                    "from": 0,
+                    "fillColor": "#15803d",
+                    "radius": 12
+                },
+                {
+                    "from": 50,
+                    "fillColor": "#15803d",
+                    "radius": 18
+                },
+                {
+                    "from": 500,
+                    "fillColor": "#15803d",
+                    "radius": 26
+                }
+            ],
+            "fillOpacity": 0.85,
+            "color": "#ffffff",
+            "weight": 2,
+            "label": {
+                "color": "#ffffff"
+            }
+        }
+    },
+    "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+    },
+    "editableGeometryTypes": ["Point"],
+    "write": {
+        "_comment": "No write target on purpose: the demo names no backend. Edits are kept locally by the browser; the drain sets them aside until a target is enabled.",
+        "enabled": false
+    },
+    "showIconsOnMap": true,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.type",
+                "label": "Type",
+                "sortable": true,
+                "width": "35%"
+            },
+            {
+                "field": "properties.commune",
+                "label": "Commune",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.classement",
+                "label": "Classement",
+                "sortable": true,
+                "width": "25%"
+            }
+        ],
+        "searchFields": ["properties.commune", "properties.type"],
+        "defaultSort": {
+            "field": "properties.commune",
+            "order": "asc"
+        }
+    }
+}

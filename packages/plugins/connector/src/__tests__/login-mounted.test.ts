@@ -296,7 +296,9 @@ describe("connexion sous le contrat pair", () => {
             { accessToken: "at", expiresIn: 900, refreshToken: "rt" },
             // The declared lifetime bounds the session from the sign-in on, not from its first
             // renewal: a technician checks before leaving, just after signing in.
-            expect.objectContaining({ lifetimeMs: 3_600_000 })
+            expect.objectContaining({ lifetimeMs: 3_600_000 }),
+            // Who signed in, as a digest — never the identifier typed.
+            expect.stringMatching(/^[0-9a-f]{64}$/)
         );
         expect(AuthClient.login).not.toHaveBeenCalled();
     });

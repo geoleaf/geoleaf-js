@@ -4,14 +4,20 @@ title: host-runtime — l'accès typé au namespace, et les seams que les plugin
 lib_id: host-runtime
 package: "@geoleaf/host-runtime"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 89103ff66
-date: 20 décembre 2026
+verifie_contre: 6ca054037
+date: 22 décembre 2026
 ---
 
 # host-runtime — l'accès typé au namespace, et les seams que les plugins partagent
 
 **Type :** bibliothèque partagée **interne** · **Paquet :** `@geoleaf/host-runtime` ·
 **Code :** `packages/libs/host-runtime/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (chargeur de couche) — host-runtime 1.4.0.** `ceac57040`, ramené par la fusion `6ca054037` : le type de `registerLayerLoader` accepte un chargeur qui rend ses entités (`{ data }`) en plus de l'identifiant d'une couche qu'il a dessinée. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre — host-runtime 1.4.0.** `6a3dabb82` : `findLine` retrouve une ligne dont la Feature porte un `id` à la racine, sans `properties.id` (§ La ligne derrière une entité cliquée). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`, dans une suite du paquet. Le code ne change pas.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, host-runtime 1.4.0).** `f7cc3010f` : `sewLine` remet bout à bout des morceaux en désordre, `findLine` lit une collection. `89103ff66` : `target.properties` départage deux lignes sans identifiant (§ La ligne derrière une entité cliquée). Relu et inchangé : le reste.
 
@@ -418,9 +424,12 @@ défaut qu'en `:where`, sans spécificité.
 
 Un bouton de fiche dit quelle entité il concerne et où elle a été cliquée, jamais sa géométrie.
 `findLine(target)` la retrouve dans la couche tenue par la carte, sans requête : par identifiant, sinon
-la ligne la plus proche du clic parmi les entités sans identifiant qui portent les valeurs simples de
-`target.properties` (ce que le bouton envoie : départage deux circuits sur un même sentier). Elle rend l'entité et ses parties,
-**altitudes comprises** ; une couche qui mêle lignes et points sans identifiant est refusée. Une
+la ligne la plus proche du clic parmi les entités sans propriété `id` qui portent les valeurs simples de
+`target.properties` (ce que le bouton envoie : départage deux circuits sur un même sentier). « Sans identifiant »
+se juge comme le clic le transmet : la carte ne promeut que `properties.id`, et un `id` posé à la racine de la
+Feature n'atteint jamais le clic — une ligne qui ne porte que celui-là reste candidate, elle était écartée et dite
+introuvable. Elle rend l'entité et ses parties,
+**altitudes comprises** ; une couche qui mêle lignes et points sans propriété `id` est refusée. Une
 `GeometryCollection` qui contient une ligne est cette ligne : des jeux publics y rangent le tracé et son point de
 départ, et la refuser privait de fiche toutes les autres lignes de la couche.
 

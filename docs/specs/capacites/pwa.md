@@ -4,14 +4,16 @@ title: pwa — l'application installable
 capability_id: pwa
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 6cfa6f2a8
-date: 24 novembre 2026
+verifie_contre: 5fac634b7
+date: 21 décembre 2026
 ---
 
 # pwa — l'application installable
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/pwa/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`. Le code ne change pas.
 
 > 🧭 **Contrat ici, mode d'emploi ailleurs.** Cette fiche dit ce que le sujet **doit**
 > faire : périmètre, table de configuration gatée, contrat exposé, frontières. Les recettes
@@ -66,7 +68,7 @@ par le kernel.
   capacité `offline` — distincte, chargée paresseusement, et dépendante de celle-ci.
 - **Elle n'a pas de `config.ts`.** Sa configuration lui est **poussée** par l'installeur, pas tirée
   d'un lecteur ; l'exemption est nommée avec son motif dans
-  `__tests__/capabilities/scaffold-taxonomy.test.js` (`NO_CONFIG_ACCESSOR`).
+  `__tests__/capabilities/scaffold-taxonomy.test.ts` (`NO_CONFIG_ACCESSOR`).
 - **Elle ne génère pas le `apps/geoleaf-app/manifest.json`.** Elle en **déclare** les champs ; c'est
   `scripts/build-deploy.cjs` qui les fusionne sur le gabarit de `apps/geoleaf-app/`.
 - **Elle n'affiche pas le badge de connectivité** — elle en déclare seulement le drapeau, que
@@ -112,7 +114,7 @@ par le kernel.
 | PW-19 | Le geste qui applique la mise à jour            | `GeoLeaf.PWA.applyUpdate()`                   | `SKIP_WAITING` part au worker en attente ; la page **se recharge** au changement de contrôleur qui s'ensuit — **une seule fois**, verrouillée : un second changement de contrôleur pendant le rechargement n'en redemande pas un — et seulement parce que le geste a été fait ICI. Rend `false`, sans effet, si rien n'attend. Appliquée depuis un autre onglet, la mise à jour laisse cette page périmée sans la recharger : `isUpdateWaiting()` y reste `true`, et le geste y recharge aussitôt ⚠️ **Deux délais (core 3.20.5)** : un geste fait moins de trois secondes après l'annonce est **retenu** jusque-là, puis transmis une fois — transmis pendant le boot de la page, Chromium peut laisser le worker neuf en attente près de cinq minutes (mesuré : environ 2 % des gestes immédiats, 0 sur 100 à trois secondes) ; et un changement de contrôleur arrivé plus de dix secondes après la transmission ne recharge plus la page : elle est marquée périmée et `geoleaf:sw:update-waiting` est réémis, le geste suivant recharge aussitôt                                                                                                                                                                                |
 
 Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/pwa/` — dont
-`packages/core/__tests__/capabilities/pwa/manifest-only-keys.test.js`, qui **épingle** le partage entre les clés lues à l'exécution et
+`packages/core/__tests__/capabilities/pwa/manifest-only-keys.test.ts`, qui **épingle** le partage entre les clés lues à l'exécution et
 celles lues seulement à la construction.
 
 ---
@@ -120,7 +122,7 @@ celles lues seulement à la construction.
 ## Configuration
 
 Bloc `modules.pwa` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre          | Type      | Défaut  | Où c'est lu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------ | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -385,7 +387,7 @@ pas constater la dérive. Elles ont été résolues en **symboles** (`PWAManager
 `PwaLifecycle.init`, « manifest merge ») : un symbole survit au déplacement et reste vérifiable au
 grep, une ligne non.
 
-⚠️ **Et la classe est fermée, pas seulement le lot** : `__tests__/guards/no-line-citations-in-published.guard.test.js`
+⚠️ **Et la classe est fermée, pas seulement le lot** : `__tests__/guards/no-line-citations-in-published.guard.test.ts`
 interdit la FORME `fichier.ext:ligne` sur les deux seules surfaces publiées — les `description` des
 `configSchema` et les façades `src/api/geoleaf.*.ts`. Il ne juge pas la véracité d'une phrase, qui
 reste à un humain. Vérification sur cette capacité :

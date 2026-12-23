@@ -1,5 +1,5 @@
 /*!
- * @geoleaf/mcp — a table of rows, read from CSV or GeoJSON and written back
+ * @geoleaf/mcp — a table of rows, read from CSV or JSON and written back
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
@@ -75,12 +75,24 @@ export class PrepareError extends Error {
     }
 }
 
-function bounded(count: number): void {
+/**
+ * Refuses a table past {@link MAX_ROWS} rows.
+ *
+ * @param count - The rows counted so far.
+ * @throws {PrepareError} `too-many-rows`.
+ */
+export function bounded(count: number): void {
     if (count > MAX_ROWS) throw new PrepareError("too-many-rows", `more than ${MAX_ROWS} rows`);
 }
 
-/** Refuses a table past the column or the cell ceiling; the message carries only the ceilings. */
-function boundedShape(rows: number, columns: number): void {
+/**
+ * Refuses a table past the column or the cell ceiling; the message carries only the ceilings.
+ *
+ * @param rows - The rows of the table.
+ * @param columns - The columns counted so far.
+ * @throws {PrepareError} `too-many-columns` or `too-many-cells`.
+ */
+export function boundedShape(rows: number, columns: number): void {
     if (columns > MAX_COLUMNS) {
         throw new PrepareError("too-many-columns", `more than ${MAX_COLUMNS} columns`);
     }
@@ -216,6 +228,9 @@ function stringEnd(text: string, at: number): number {
  * Refuses a JSON document before it is parsed, in one pass that allocates nothing: past
  * {@link MAX_DEPTH} levels of arrays and objects, past {@link MAX_CONTAINERS} of them, past
  * {@link MAX_SEPARATORS} commas. Strings are skipped: what a value says is not structure.
+ *
+ * @param text - The document's text.
+ * @throws {PrepareError} `too-deep` or `too-many-cells`.
  */
 function boundedStructure(text: string): void {
     let depth = 0;
@@ -246,7 +261,13 @@ function boundedStructure(text: string): void {
     }
 }
 
-function cellOf(value: unknown): Cell {
+/**
+ * A JSON value as a cell: scalars kept, a non-finite number empty, an array or object as JSON.
+ *
+ * @param value - The value.
+ * @returns The cell.
+ */
+export function cellOf(value: unknown): Cell {
     if (value === null || typeof value === "string" || typeof value === "boolean") return value;
     if (typeof value === "number") return Number.isFinite(value) ? value : null;
     return value === undefined ? null : JSON.stringify(value);
@@ -265,13 +286,7 @@ function cellOf(value: unknown): Cell {
  *   or, before parsing, past {@link MAX_CELLS} arrays and objects or twice as many commas.
  */
 export function readGeoJson(text: string): Table {
-    boundedStructure(text);
-    let doc: unknown;
-    try {
-        doc = JSON.parse(text);
-    } catch {
-        throw new PrepareError("not-geojson", "the file is not JSON");
-    }
+    const doc = parsedJson(text);
     const features =
         doc !== null && typeof doc === "object"
             ? (doc as { features?: unknown }).features
@@ -282,6 +297,34 @@ export function readGeoJson(text: string): Table {
             "not a table: JSON that is not a GeoJSON feature collection (see details.shape); prepare_data reads CSV and GeoJSON — ask the source for a CSV export",
             { shape: shapeOf(doc) }
         );
+    return tableOfFeatures(features);
+}
+
+/**
+ * Parses a JSON document once its structure is measured.
+ *
+ * @param text - The document.
+ * @returns The parsed value.
+ * @throws {PrepareError} `not-geojson` when the text is not JSON; the refusals of
+ *   {@link boundedStructure}.
+ */
+export function parsedJson(text: string): unknown {
+    boundedStructure(text);
+    try {
+        return JSON.parse(text);
+    } catch {
+        throw new PrepareError("not-geojson", "the file is not JSON");
+    }
+}
+
+/**
+ * The table of a GeoJSON collection's features: the union of their properties as columns.
+ *
+ * @param features - The collection's `features`.
+ * @returns The table, each row with its geometry. Refused, by a {@link PrepareError}, past the
+ *   row, column or cell ceiling.
+ */
+export function tableOfFeatures(features: readonly unknown[]): Table {
     bounded(features.length);
     const columns = new Set<string>();
     const rows = features.map((feature: unknown) => {
@@ -300,8 +343,13 @@ export function readGeoJson(text: string): Table {
     return { columns: [...columns], rows };
 }
 
-/** A short account of a JSON document's top level, for a refusal's details: never its values. */
-function shapeOf(doc: unknown): ToolJson {
+/**
+ * A short account of a JSON document's top level, for a refusal's details: never its values.
+ *
+ * @param doc - The parsed document.
+ * @returns Its type, and its item count or first keys, cleaned.
+ */
+export function shapeOf(doc: unknown): ToolJson {
     if (Array.isArray(doc)) return { type: "array", items: doc.length };
     if (doc !== null && typeof doc === "object") {
         const keys = Object.keys(doc);

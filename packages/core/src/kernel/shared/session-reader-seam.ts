@@ -47,6 +47,22 @@ export const SessionReaderContract = {
         return _reader;
     },
 
+    /**
+     * Who holds the session right now, as the reader names them.
+     *
+     * @returns The subject, or `null` when there is no reader, when it names nobody, or when
+     *   it fails — never throws: a capture is not lost because its author could not be named.
+     */
+    async subject(): Promise<string | null> {
+        if (!_reader) return null;
+        try {
+            const subject = (await _reader())?.subject;
+            return typeof subject === "string" && subject !== "" ? subject : null;
+        } catch {
+            return null;
+        }
+    },
+
     /** Test seam: empty the slot. */
     _reset(): void {
         _reader = null;

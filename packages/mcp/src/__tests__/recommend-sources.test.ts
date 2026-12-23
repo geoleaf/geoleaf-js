@@ -125,6 +125,41 @@ describe("recommend", () => {
         expect(recommend(GUIDE_OF_TEST, { limit: 2 }, DAY)).toHaveLength(2);
     });
 
+    it("searches words on name, keywords and themes, without case or accents, best match first", () => {
+        const guide: SourcesGuide = {
+            ...GUIDE_OF_TEST,
+            entries: [
+                entry({ id: "gares", keywords: ["gare", "fréquentation", "railway"] }),
+                entry({ id: "conso", keywords: ["électricité", "consommation"] }),
+                entry({ id: "both", keywords: ["électricité", "gare"], level: "listed" }),
+                TRIED,
+            ],
+        };
+        const ids = (query: string) =>
+            recommend(guide, { query, limit: 10 }, DAY).map((r) => r.entry.id);
+        // A plural meets its singular; accents and case do not matter.
+        expect(ids("GARES").sort()).toEqual(["both", "gares"]);
+        expect(ids("electricite").sort()).toEqual(["both", "conso"]);
+        // Two words met rank before one, whatever the level.
+        expect(ids("consommation électricité")[0]).toBe("conso");
+        expect(ids("gare électricité")[0]).toBe("both");
+        // A theme is a word too; a query no source answers returns nothing.
+        expect(ids("boundaries")).toContain("tried");
+        expect(ids("cyclones")).toEqual([]);
+        // A short word meets only itself: "ga" is no prefix search.
+        expect(ids("ga")).toEqual([]);
+    });
+
+    it("cuts a long query to its first words instead of reading it all", () => {
+        const guide: SourcesGuide = {
+            ...GUIDE_OF_TEST,
+            entries: [entry({ id: "late", keywords: ["neuvième"] })],
+        };
+        const eight = "un deux trois quatre cinq six sept huit";
+        expect(recommend(guide, { query: `${eight} neuvième`, limit: 5 }, DAY)).toEqual([]);
+        expect(recommend(guide, { query: "neuvième", limit: 5 }, DAY)).toHaveLength(1);
+    });
+
     it("ranks a stale trial at its fallen level, after the fresh official sources", () => {
         const first = recommend(
             GUIDE_OF_TEST,
@@ -232,6 +267,20 @@ describe("the guide shipped with the package", () => {
             expect(e.licence, e.id).toBeTruthy();
             expect(e.attribution, e.id).toBeTruthy();
         }
+    });
+
+    it("files sources under the themes the demo profiles ask for", () => {
+        for (const theme of ["transport", "energy", "environment", "tourism", "buildings", "risks"])
+            expect(GUIDE.themes).toContain(theme);
+        const ids = recommend(GUIDE, { query: "bâtiments hauteur", limit: 3 }, DAY).map(
+            (r) => r.entry.id
+        );
+        expect(ids[0]).toBe("geoplateforme-wfs");
+    });
+
+    it("says of every French endpoint whether it covers the overseas departments", () => {
+        for (const e of GUIDE.entries.filter((x) => x.kind === "endpoint" && x.extent === "france"))
+            expect(typeof e.overseas, e.id).toBe("boolean");
     });
 
     it("knows the addresses of its endpoints, and no other", () => {

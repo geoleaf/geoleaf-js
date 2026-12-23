@@ -1,0 +1,708 @@
+{
+    "defaultTheme": "territoire",
+    "config": {
+        "primaryThemes": {
+            "enabled": true,
+            "position": "top-map"
+        },
+        "secondaryThemes": {
+            "enabled": true,
+            "showNavigationButtons": true,
+            "position": "top-layermanager",
+            "placeholder": "Une autre carte…"
+        }
+    },
+    "themes": [
+        {
+            "id": "territoire",
+            "label": "Territoire et accès",
+            "type": "primary",
+            "description": "Les communes et ce qui les relie : route, fleuve ou avion",
+            "icon": "🛶",
+            "layers": [
+                {
+                    "id": "routes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "aerodromes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "hydrometrie",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "demographie",
+            "label": "Démographie",
+            "type": "primary",
+            "icon": "👥",
+            "description": "Une population multipliée par près de sept depuis 1968, tirée par l'île de Cayenne, Kourou et le Maroni",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_2025"
+                },
+                {
+                    "id": "routes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "foret",
+            "label": "Forêt et biodiversité",
+            "type": "primary",
+            "icon": "🌳",
+            "description": "Le Parc amazonien, les réserves et le parc régional ; les tortues marines observées sur le littoral",
+            "layers": [
+                {
+                    "id": "espaces_proteges",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "tortues",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "faune_gbif",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "energie",
+            "label": "Énergie",
+            "type": "primary",
+            "icon": "⚡",
+            "description": "Ce que consomme un logement, commune par commune, et où se produit l'électricité : Petit-Saut à Sinnamary, les centrales de l'île de Cayenne et de Kourou",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "energie"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "tourisme",
+            "label": "Espace et tourisme",
+            "type": "primary",
+            "icon": "🚀",
+            "description": "Le Centre spatial, les musées du bagne et des cultures guyanaises, les sentiers à parcourir et les bus de l'agglomération de Cayenne",
+            "layers": [
+                {
+                    "id": "sites",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "sentiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "bus_lignes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "population-1968",
+            "label": "Population en 1968",
+            "type": "secondary",
+            "icon": "👥",
+            "description": "Population municipale par commune en 1968 (Insee), à l'échelle de 2025",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_1968"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "population-1975",
+            "label": "Population en 1975",
+            "type": "secondary",
+            "icon": "👥",
+            "description": "Population municipale par commune en 1975 (Insee), à l'échelle de 2025",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_1975"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "population-1982",
+            "label": "Population en 1982",
+            "type": "secondary",
+            "icon": "👥",
+            "description": "Population municipale par commune en 1982 (Insee), à l'échelle de 2025",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_1982"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "population-1990",
+            "label": "Population en 1990",
+            "type": "secondary",
+            "icon": "👥",
+            "description": "Population municipale par commune en 1990 (Insee), à l'échelle de 2025",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_1990"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "population-1999",
+            "label": "Population en 1999",
+            "type": "secondary",
+            "icon": "👥",
+            "description": "Population municipale par commune en 1999 (Insee), à l'échelle de 2025",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_1999"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "population-2010",
+            "label": "Population en 2010",
+            "type": "secondary",
+            "icon": "👥",
+            "description": "Population municipale par commune en 2010 (Insee), à l'échelle de 2025",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_2010"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "population-2025",
+            "label": "Population en 2025",
+            "type": "secondary",
+            "icon": "👥",
+            "description": "Population municipale par commune en 2025 (Insee), à l'échelle de 2025",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "pop_2025"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "foret-protegee",
+            "label": "Forêt protégée",
+            "type": "secondary",
+            "icon": "🌳",
+            "description": "Les espaces protégés seuls, par nature",
+            "layers": [
+                {
+                    "id": "espaces_proteges",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "tortues-pontes",
+            "label": "Tortues marines",
+            "type": "secondary",
+            "icon": "🐢",
+            "description": "Les observations de tortues luth, olivâtre et verte (GBIF), sur les espaces protégés du littoral",
+            "layers": [
+                {
+                    "id": "espaces_proteges",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "tortues",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "energie-renouvelable",
+            "label": "Électricité renouvelable",
+            "type": "secondary",
+            "icon": "♻️",
+            "description": "La part renouvelable de la puissance installée par commune (EDF SEI)",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "renouvelable"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "bus",
+            "label": "Bus de l'agglomération",
+            "type": "secondary",
+            "icon": "🚌",
+            "description": "Les huit lignes Agglobus et leurs arrêts (CACL, GTFS)",
+            "layers": [
+                {
+                    "id": "bus_lignes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "bus_arrets",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "sites",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "center": [4.92, -52.32],
+                "zoom": 11.5
+            }
+        },
+        {
+            "id": "sentiers",
+            "label": "Sentiers de randonnée",
+            "type": "secondary",
+            "icon": "🥾",
+            "description": "Les sentiers de la BD TOPO, à parcourir en circuit : profil en long et guidage",
+            "layers": [
+                {
+                    "id": "sentiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "espaces_proteges",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "sites",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "fleuves-direct",
+            "label": "Niveau des fleuves en direct",
+            "type": "secondary",
+            "icon": "🌊",
+            "description": "La hauteur d'eau relevée aux stations hydrométriques du Maroni, de l'Oyapock et des fleuves côtiers, rafraîchie toutes les minutes (Hub'Eau)",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "hydrometrie",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "faune",
+            "label": "Faune emblématique",
+            "type": "secondary",
+            "icon": "🐆",
+            "description": "Jaguar, tapir, loutre géante, harpie, ara rouge, coq-de-roche et caïman noir : des observations publiées par GBIF, sur les espaces protégés",
+            "layers": [
+                {
+                    "id": "espaces_proteges",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "faune_gbif",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        },
+        {
+            "id": "cayenne-bati",
+            "label": "Cayenne, le bâti",
+            "type": "secondary",
+            "icon": "🏘️",
+            "description": "Les bâtiments de la BD TOPO, servis en tuiles vectorielles par la Géoplateforme, avec les lignes de bus et les sites à visiter",
+            "layers": [
+                {
+                    "id": "bati_vt",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "bus_lignes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "sites",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "center": [4.9385, -52.332],
+                "zoom": 15.6
+            }
+        },
+        {
+            "id": "sites-par-commune",
+            "label": "Sites à visiter par commune",
+            "type": "secondary",
+            "icon": "🧮",
+            "description": "Le nombre de sites à visiter compté dans chaque commune, à la volée, par la jointure spatiale",
+            "layers": [
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "sites_obs"
+                },
+                {
+                    "id": "sites",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ],
+            "view": {
+                "bounds": [
+                    [2.1, -54.65],
+                    [5.85, -51.5]
+                ]
+            }
+        }
+    ]
+}

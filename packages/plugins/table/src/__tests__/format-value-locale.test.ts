@@ -15,8 +15,12 @@ function withLang(lang: string | undefined): void {
     g.GeoLeaf = lang === undefined ? {} : { I18n: { getActiveLang: () => lang } };
 }
 
+const hostZone = process.env.TZ;
+
 afterEach(() => {
     delete g.GeoLeaf;
+    if (hostZone === undefined) delete process.env.TZ;
+    else process.env.TZ = hostZone;
 });
 
 describe("formatValue — locale of data cells", () => {
@@ -29,6 +33,20 @@ describe("formatValue — locale of data cells", () => {
         expect(en).not.toBe(de);
         expect(en).toBe("1,234,567");
         expect(de).toBe("1.234.567");
+    });
+
+    // A date without a time names a DAY, not an instant. Parsed as midnight UTC and shown in
+    // local time, « 2025-01-09 » read « 08/01/2025 » anywhere west of Greenwich.
+    it("shows a date-only value as the day it names, west of Greenwich", () => {
+        process.env.TZ = "America/Cayenne";
+        withLang("fr");
+        expect(formatValue("2025-01-09", "date")).toBe("09/01/2025");
+    });
+
+    it("still shows an instant in the reader's own time zone", () => {
+        process.env.TZ = "America/Cayenne";
+        withLang("fr");
+        expect(formatValue("2025-01-09T01:30:00Z", "date")).toBe("08/01/2025");
     });
 
     it("formats a date in the profile language", () => {

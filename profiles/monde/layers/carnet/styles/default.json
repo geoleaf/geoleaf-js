@@ -1,0 +1,33 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 10,
+        "fillColor": "#15803d",
+        "fillOpacity": 1,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 2
+    },
+    "label": {
+        "enabled": true,
+        "visibleByDefault": false,
+        "field": "titre",
+        "color": "#14532d",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 9
+        },
+        "offset": {
+            "placement": "top-right",
+            "distancePx": 8
+        }
+    },
+    "legend": {
+        "label": "Lieu du carnet de voyage"
+    }
+}

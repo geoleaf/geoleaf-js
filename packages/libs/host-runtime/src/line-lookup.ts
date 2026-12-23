@@ -14,7 +14,7 @@ import { metresBetween, type LinePosition } from "./line-chain.js";
 export interface LineTarget {
     /** Layer of the feature. */
     readonly layerId?: string;
-    /** Its identifier, `null` when the data declares none. */
+    /** Its identifier, `null` when the click carried none: the data has no `id` property. */
     readonly featureId?: string | number | null;
     /** Where it was clicked. */
     readonly lngLat?: { readonly lat: number; readonly lng: number };
@@ -41,7 +41,7 @@ interface LineGeometry {
  *
  * `not-a-line`: the feature is a point or a surface, an ordinary answer. `not-found`: nothing says
  * which feature was clicked — a vector-tile layer, whose features the core does not keep, or a
- * layer mixing lines and points without identifiers.
+ * layer mixing lines and points without an `id` property.
  */
 export type LineLookup =
     | {
@@ -145,9 +145,12 @@ function metresToLine(at: LinePosition, parts: readonly (readonly LinePosition[]
     return best;
 }
 
-/** Whether a feature declares an identifier, the way the core reads one. */
+/**
+ * Whether a click on the feature would have carried its identifier: the map promotes
+ * `properties.id`, and that one only. An `id` at the root of the feature never reaches the click.
+ */
 function hasId(feature: LineFeature): boolean {
-    return feature.id != null || feature.properties?.["id"] != null;
+    return feature.properties?.["id"] != null;
 }
 
 /** Whether a feature holds every plain value the button sent. */
@@ -158,13 +161,13 @@ function holds(feature: LineFeature, sent: Record<string, unknown>): boolean {
 }
 
 /**
- * The line of a layer nearest to where it was clicked — for a feature without an identifier.
+ * The line of a layer nearest to where it was clicked — for a click that carried no identifier.
  *
  * Circuits share paths: where two of them do, the click is on both, and the one whose properties the
  * button sent is the one of the card.
  *
- * ⚠️ Only among the features without one: a feature that had an identifier would have come with
- * it. And only when all of those are lines: beside a point, the nearest line may not be what was
+ * ⚠️ Only among the features without an `id` property: a feature that had one would have come
+ * with it. And only when all of those are lines: beside a point, the nearest line may not be what was
  * clicked, and leading someone to the start of another feature is worse than the clicked point.
  *
  * @param features The features of the layer.

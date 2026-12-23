@@ -321,6 +321,43 @@ describe("ciel — remplissage sous l'horizon", () => {
     beforeEach(() => {
         container = document.createElement("div");
         Object.assign(engine, { getContainer: () => container });
+        // The band is on screen only in a tilted view: every case starts tilted, the flat ones
+        // say so.
+        engine.setCamera(60);
+    });
+
+    it("vue à plat : rien n'est peint, une tuile absente garde la couleur de la page", () => {
+        engine.setCamera(0);
+        setMapSky(DUSK);
+        register("a", tiles(TILES_A));
+        setBaseLayer("a");
+
+        expect(fill()).toBe("");
+    });
+
+    it("le remplissage vient et part avec l'inclinaison", () => {
+        engine.setCamera(0);
+        setMapSky(DUSK);
+        register("a", tiles(TILES_A));
+        setBaseLayer("a");
+
+        engine.move(44);
+        expect(fill(), "sous le seuil").toBe("");
+        engine.move(45);
+        expect(fill(), "au seuil").toContain(DUSK.horizonColor);
+        engine.move(10);
+        expect(fill(), "revenu à plat").toBe("");
+    });
+
+    it("le démontage détache l'écouteur d'inclinaison", () => {
+        setMapSky(DUSK);
+        register("a", tiles(TILES_A));
+        setBaseLayer("a");
+        resetBasemapRegistry();
+
+        engine.move(70);
+
+        expect(fill()).toBe("");
     });
 
     it("sous un ciel déclaré, la moitié haute prend la couleur d'horizon", () => {

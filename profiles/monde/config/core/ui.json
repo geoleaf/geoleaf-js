@@ -1,0 +1,57 @@
+{
+    "ui": {
+        "theme": "light",
+        "language": "fr",
+        "showBaseLayerControls": false,
+        "showLayerManager": true,
+        "showCacheButton": true
+    },
+    "layerManagerConfig": {
+        "title": "Couches",
+        "collapsedByDefault": false,
+        "sections": [
+            {
+                "id": "data-pays",
+                "label": "Pays",
+                "order": 1,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-direct",
+                "label": "En direct",
+                "order": 2,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-climat",
+                "label": "Climat et énergie",
+                "order": 3,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-lieux",
+                "label": "Patrimoine et aéroports",
+                "order": 4,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-atelier",
+                "label": "Atelier",
+                "order": 5,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-images",
+                "label": "Images et tuiles",
+                "order": 6,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "basemap",
+                "label": "Fond de carte",
+                "order": 7,
+                "collapsedByDefault": true
+            }
+        ]
+    }
+}

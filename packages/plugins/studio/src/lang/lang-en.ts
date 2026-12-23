@@ -256,6 +256,8 @@ const langStudioEn = {
         "{n} dangerous key(s) (__proto__, constructor, prototype) removed from the file.",
     "studio.import.needsMapping":
         "This JSON is not GeoJSON: declare a mapping block for the map to read it.",
+    "studio.import.badFlatGeobuf":
+        "This .fgb file cannot be read: its header is cut short or inconsistent.",
     "studio.import.notFlatGeobuf": "This .fgb file is not FlatGeobuf.",
     "studio.import.convertFailed": "The conversion produced no feature. {detail}",
     "studio.import.converterSaid": "Conversion: {text}",

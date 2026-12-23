@@ -123,6 +123,8 @@ const lang_de: Record<string, string> = {
     "editor.error.permissionDenied": "Zugriff verweigert.",
     "editor.error.conflict": "Versionskonflikt erkannt.",
     "editor.error.minVertices": "Mindestanzahl an Stützpunkten erreicht.",
+    "editor.error.noFeatureId":
+        "Dieses Objekt hat keine Kennung: Es kann weder bearbeitet noch gelöscht werden.",
 
     // Aria / accessibility
     "editor.aria.closeMenu": "Bearbeitungsmenü schließen",

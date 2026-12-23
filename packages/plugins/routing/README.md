@@ -203,7 +203,9 @@ GeoLeaf.Routing.configure({
 
 `configure()` replaces the previous settings whole, and `null` clears them. It answers `false` and
 applies nothing on an address that is not `https://` or carries credentials, on a parameter that is
-not a string, and on `steps`, `overview` or `geometries`, which the OSRM adapter writes itself. A
+not a string, and on `steps`, `overview` or `geometries`, which the OSRM adapter writes itself. It
+also refuses a `query` given without an `endpoint`: a key goes to the address given with it and to
+no other — never to the engine a profile names, nor to the public one. A
 refusal is logged with the name of the field, never its value. The settings survive an unmount of
 the application and do not survive a reload.
 

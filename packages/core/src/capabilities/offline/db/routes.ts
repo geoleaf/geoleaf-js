@@ -15,7 +15,7 @@ import { Log } from "../../../utils/log/index.js";
  * The decision behind this store says the worker and the engine ship together, because
  * "IndexedDB refuses to open below the stored version". That risk is real — for a **versioned**
  * open. This worker does not do one: it calls `indexedDB.open("geoleaf-db")` with no second
- * argument, and a source guard in `sw-core.test.js` refuses any call that carries one, with a
+ * argument, and a source guard in `sw-core.test.ts` refuses any call that carries one, with a
  * witness assertion so it cannot pass on an empty match.
  *
  * ⚠️ **So the constraint is enforced by construction, and the job here is not to break it.**

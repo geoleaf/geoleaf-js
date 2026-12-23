@@ -71,7 +71,7 @@ import { ensureGeoLeaf } from "../utils/general/geoleaf-global.js";
 interface PluginLayerLoaderRegistry {
     getLayerLoader?: (
         id: string
-    ) => ((def: Record<string, unknown>) => Promise<string>) | undefined;
+    ) => ((def: Record<string, unknown>) => Promise<string | { data: unknown }>) | undefined;
     /** True when `id` has a lazy resolver registered and is not loaded yet. */
     isLazyAvailable?: (id: string) => boolean;
     /** Runs the lazy resolver registered for `id`. Throws on an unknown id — hence the guard. */

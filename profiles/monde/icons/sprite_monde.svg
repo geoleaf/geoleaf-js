@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="monde-nature" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 L9 8 L13 15 L16 11 L21 20 Z"/></symbol>
+  <symbol id="monde-eau" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 C8 9 6 12 6 15 a6 6 0 0 0 12 0 C18 12 16 9 12 3 Z"/></symbol>
+  <symbol id="monde-volcan" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 L9 9 h6 L21 20 Z"/><path d="M10 6 q1 -2 2 0 t2 0"/></symbol>
+  <symbol id="monde-culture" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 h16 M6 20 V11 M10 20 V11 M14 20 V11 M18 20 V11 M3 11 L12 4 L21 11 Z"/></symbol>
+  <symbol id="monde-ville" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 V9 h6 V20 M10 20 V5 h6 V20 M16 20 V12 h4 V20 M3 20 h18"/></symbol>
+  <symbol id="monde-capitale" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 l2.6 5.6 6 .7 -4.5 4.2 1.2 6 -5.3 -3 -5.3 3 1.2 -6 -4.5 -4.2 6 -.7 Z"/></symbol>
+</svg>

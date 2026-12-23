@@ -19,6 +19,9 @@
  * import order — which an integration suite deliberately asserts on.
  */
 
+import { tLabel as t } from "@geoleaf/host-runtime";
+import type { LayerCacheState } from "./layer-selector-types.js";
+
 /** Whether the resource is cached, known-missing, or has no cache config at all. */
 type CacheCellState = "cached" | "missing" | "none";
 
@@ -53,4 +56,24 @@ export function renderCacheCell(cell: HTMLElement, state: CacheCellState, title:
     words.textContent = title;
     cell.append(span, words);
     cell.title = title;
+}
+
+/** The glyph and the label of each state a layer's cache cell shows. */
+const LAYER_CELL: Record<LayerCacheState, { state: CacheCellState; label: string }> = {
+    cached: { state: "cached", label: "storage.layers.cached" },
+    missing: { state: "missing", label: "storage.layers.notCached" },
+    unavailable: { state: "none", label: "storage.layers.notAvailableOffline" },
+    online: { state: "none", label: "storage.layers.onlineOnly" },
+};
+
+/**
+ * Fills the cache cell of a LAYER row — one table for the row as first drawn and as redrawn
+ * after a download, so the two cannot name a state differently.
+ *
+ * @param cell - The cell, empty.
+ * @param state - What the selector judged of the layer.
+ */
+export function renderLayerCacheCell(cell: HTMLElement, state: LayerCacheState): void {
+    const { state: glyph, label } = LAYER_CELL[state];
+    renderCacheCell(cell, glyph, t(label));
 }

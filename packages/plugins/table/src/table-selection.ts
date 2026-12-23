@@ -54,7 +54,17 @@ export function clearSelection(): void {
     Log.debug("[Table] Selection cleared");
 }
 
-/** Zoom on selected entities via the adapter. */
+/**
+ * Zoom a selection WITHOUT extent stops at: one point, or several at the same place. A box
+ * reduced to a point has no zoom of its own, so the engine goes to its maximum, past what any
+ * basemap serves, and the map turns into a flat tint. Street level, within every usual basemap.
+ */
+const NO_EXTENT_MAX_ZOOM = 15;
+
+/**
+ * Frames the selected entities via the adapter. A selection with an extent is framed to it; one
+ * without (a single point) is centred at street level.
+ */
 export function zoomToSelection(): void {
     if (tableState._selectedIds.size === 0) {
         Log.warn("[Table] No entity selected for zoom");
@@ -85,7 +95,11 @@ export function zoomToSelection(): void {
     if (hasCoords && north >= south && east >= west) {
         const map = tableState._map;
         if (map && typeof map.fitBounds === "function") {
-            map.fitBounds({ north, south, east, west }, { padding: { x: 50, y: 50 } });
+            const noExtent = north === south && east === west;
+            map.fitBounds(
+                { north, south, east, west },
+                { padding: { x: 50, y: 50 }, ...(noExtent && { maxZoom: NO_EXTENT_MAX_ZOOM }) }
+            );
         }
         fireEvent("geoleaf:table:zoomToSelection", {
             layerId: tableState._currentLayerId,

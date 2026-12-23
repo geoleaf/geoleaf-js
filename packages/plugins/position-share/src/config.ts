@@ -85,7 +85,12 @@ export interface PluginConfig {
      * touching neither the control nor the map; a refused permission stops the emitter.
      */
     positionSource?: PositionSource;
-    /** Whether the plugin shows its « sharing » badge and says its changes. Default `true`. */
+    /**
+     * Whether the plugin shows its « sharing » badge and says its changes. Default `true`.
+     * 🛑 `false` is honoured in `manual` mode only: with `mode: "auto"` the sharing starts without
+     * a gesture, so the badge is shown whatever the profile says — only the host's code can hide
+     * it, with `GeoLeaf.PositionShare.configure({ showBadge: false })`.
+     */
     showBadge?: boolean;
     /** Whether the plugin shows its own notifications (a start refused, a stop). Default `true`. */
     showMessages?: boolean;
@@ -129,7 +134,11 @@ export interface ConfigProblem {
 
 /**
  * Checks the cross-field requirements that a JSON schema cannot express: each built-in
- * transport needs one companion key, and which one depends on `transport`. It also checks the
+ * transport needs one companion key, and which one depends on `transport`. With the `http`
+ * transport, `endpoint` must start with `https://` and carry no credentials (`user:pass@`): it is
+ * refused otherwise, never downgraded nor rewritten — a position must not leave in clear, and a
+ * password must not sit in a profile. A transport of the integrator's own judges its own address.
+ * It also checks the
  * shape of `longitudeField`, `sendClientId`, `resendAfterMs`, `stopOnRefusal`,
  * `stopOnRefusalStatus`, `refusalCodePath`, `positionSource`, `showBadge` and `showMessages`: the
  * profile block is open, and a malformed value would otherwise be ignored in silence.
@@ -149,11 +158,14 @@ export interface ConfigProblem {
  */
 export function validateConfig(cfg: PluginConfig): ConfigProblem[] {
     const problems: ConfigProblem[] = [];
-    if (cfg.transport === "http" && !cfg.endpoint) {
-        problems.push({
-            key: "endpoint",
-            message: 'modules.position-share.endpoint is required when transport is "http"',
-        });
+    if (cfg.transport === "http") {
+        const refusal = _endpointRefusal(cfg.endpoint);
+        if (refusal !== null) {
+            problems.push({
+                key: "endpoint",
+                message: `modules.position-share.endpoint ${refusal}`,
+            });
+        }
     }
     if (cfg.transport === "websocket" && !cfg.channel) {
         problems.push({
@@ -163,6 +175,30 @@ export function validateConfig(cfg: PluginConfig): ConfigProblem[] {
     }
     problems.push(..._payloadProblems(cfg));
     return problems;
+}
+
+/**
+ * Why the address of the `http` transport is refused, or `null` when it is accepted.
+ *
+ * 🛑 The address is never repeated in the answer: a refused one may carry a password.
+ */
+function _endpointRefusal(endpoint: unknown): string | null {
+    if (endpoint === undefined || endpoint === null || endpoint === "") {
+        return 'is required when transport is "http"';
+    }
+    if (typeof endpoint !== "string" || !endpoint.startsWith("https://")) {
+        return 'must start with "https://": a position does not leave in clear';
+    }
+    let url: URL;
+    try {
+        url = new URL(endpoint);
+    } catch {
+        return "is not an address that can be read";
+    }
+    if (url.username !== "" || url.password !== "") {
+        return 'must not carry credentials ("user:pass@")';
+    }
+    return null;
 }
 
 /** The checks of the 1.1.0 keys — each one optional, each one refused when malformed. */

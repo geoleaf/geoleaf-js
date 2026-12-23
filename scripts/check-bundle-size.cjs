@@ -241,8 +241,13 @@ const PLUGIN_BUDGETS_GZ_KB = {
     print: { boot: { warn: 19, fail: 21 }, total: { warn: 286, fail: 323 } }, // 17.4 / 248.7
     // realtime-layer — protobuf decoding split into lazy chunks. Its old 100/130 budget sat
     // on an 11.6 KB entry: it could not fire either, for the same reason as addpoi.
-    // ⚠️ boot `fail` lifted 6 → 7 by hand: at 4.5 KB the ×1.15 and ×1.30 rules collide.
-    "realtime-layer": { boot: { warn: 5, fail: 6 }, total: { warn: 41, fail: 46 } }, // 4.5 / 35.2
+    // ⚠️ Boot 5/6 → 6/7 on 2026-12-22, decided by the editor, and meant to come back down.
+    // The plugin's log now strips the keys from every address it writes (+0.4 KB gz), on an
+    // entry that already stood at 5.7: 6.1 against a fail of 6. The weight that should leave is
+    // not that one: the host runtime ships as ONE file, so the live-region announcer — used by a
+    // single lazy chunk — rides in the shared chunk the entry imports (about 0.4 KB gz at boot).
+    // Once the host runtime is split by module, this budget returns to 5/6.
+    "realtime-layer": { boot: { warn: 6, fail: 7 }, total: { warn: 41, fail: 46 } }, // 6.2 / 37.9
     // editor — Terra Draw in a lazy chunk (manualChunks), loaded on first drawing tool.
     // ⚠️ Was 48/55 against 47.9 measured — 0.1 KB from crying wolf, the tightest of the table.
     // A purge removed 337 LOC of dead read surface from `field-renderer`, which `editor`
@@ -374,7 +379,13 @@ const PLUGIN_BUDGETS_GZ_KB = {
     // es, de, it, pt (the plugin spoke French under those languages). Loaded with the entry, as
     // isochrone's are: a deferred dictionary leaves the labels built at boot in French. The
     // ratchet bit; `ceil(×1.15)` and `ceil(×1.30)` render 20 and 23.
-    routing: { boot: { warn: 20, fail: 23 }, total: { warn: 20, fail: 23 } }, // 17.2
+    //
+    // 🛑 **CEILING RAISED 23 → 24 on 2026-12-22, decided by Mattieu.** The plugin sat 43 bytes
+    // under 23 KB; the readability floor of the fit after a route (a route in view but a few
+    // pixels long is fitted too) costs about 70 more in its shortest form. The warning stays at
+    // 20 and has been showing since: the plugin is saturated, and the next addition is a
+    // question to ask again, not a number to move.
+    routing: { boot: { warn: 20, fail: 24 }, total: { warn: 20, fail: 24 } }, // 17.2
     // isochrone — no npm dependency, no lazy chunk: the entry is the whole plugin (engine
     // adapter, stack, window, six dictionaries). Anchored on its first measure, on a purged
     // `dist/`; until this key existed it was weighed against the default 40/60, where it could

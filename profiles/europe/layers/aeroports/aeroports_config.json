@@ -1,0 +1,142 @@
+{
+    "id": "aeroports",
+    "label": "Aéroports d'un million de passagers et plus (2024)",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Passagers",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "aeroports.geojson",
+        "licence": "Domaine public + CC BY 4.0",
+        "attribution": "OurAirports · Eurostat (avia_paoa)"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/europe/layers/aeroports/data/passagers-2024.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "ident",
+            "table": "icao"
+        },
+        "fields": {
+            "passagers_2024": {
+                "column": "passagers_2024",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.ville",
+                "label": "Ville",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.ident",
+                "label": "Code OACI",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.passagers_2024",
+                "label": "Passagers en 2024",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Itinéraire",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 85,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Aéroport",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.ville",
+                "label": "Ville",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.ident",
+                "label": "Code OACI",
+                "sortable": true,
+                "width": "15%"
+            },
+            {
+                "field": "properties.passagers_2024",
+                "label": "Passagers en 2024",
+                "sortable": true,
+                "width": "25%",
+                "type": "number"
+            }
+        ],
+        "searchFields": ["properties.nom", "properties.ville"],
+        "defaultSort": {
+            "field": "properties.passagers_2024",
+            "order": "desc"
+        }
+    },
+    "geometry": "point"
+}

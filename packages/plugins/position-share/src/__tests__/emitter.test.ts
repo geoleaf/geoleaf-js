@@ -184,6 +184,28 @@ describe("startEmission refuses what it cannot carry out, and says so", () => {
         expect(warning).toHaveBeenCalledTimes(1);
     });
 
+    it("with the http transport and no endpoint, the button is refused on screen — a start by program only logs", () => {
+        const warning = withCapabilities([{ id: "geolocation", embarked: true, enabled: true }]);
+        const g = (globalThis as Record<string, any>).GeoLeaf;
+        g.I18n = { getLabel: (key: string) => `label:${key}` };
+        const noEndpoint = cfg({ transport: "http" });
+        delete noEndpoint.endpoint;
+
+        expect(startEmission(noEndpoint)).toBe(false);
+        expect(warning).not.toHaveBeenCalled();
+
+        expect(startEmission(noEndpoint, { fromUser: true })).toBe(false);
+        expect(isEmitting()).toBe(false);
+        expect(warning).toHaveBeenCalledTimes(1);
+        expect(warning).toHaveBeenCalledWith("label:position-share.error.notConfigured");
+    });
+
+    it("with a transport nobody registered, the button is refused on screen too", () => {
+        const warning = withCapabilities([{ id: "geolocation", embarked: true, enabled: true }]);
+        expect(startEmission(cfg({ transport: "nobody" }), { fromUser: true })).toBe(false);
+        expect(warning).toHaveBeenCalledTimes(1);
+    });
+
     it("the button starts what `enabled: false` keeps from starting at boot", () => {
         // For this plugin `enabled` means « emit from the boot »; the button is the switch.
         expect(startEmission(cfg({ enabled: false }))).toBe(false);

@@ -51,27 +51,27 @@ start sending on its own.
 
 ## Configuration — `modules.position-share`
 
-| Key                   | Type                          | Default     | Role                                                     |
-| --------------------- | ----------------------------- | ----------- | -------------------------------------------------------- |
-| `enabled`             | `boolean`                     | `false`     | hard opt-in                                              |
-| `mode`                | `"auto" \| "manual" \| "off"` | `"off"`     | emit at boot · on user action · never                    |
-| `transport`           | `string`                      | `"http"`    | `"http"`, `"websocket"`, or a registered key             |
-| `endpoint`            | `string`                      | —           | POST URL — required when `transport: "http"`             |
-| `channel`             | `string`                      | —           | channel — required when `transport: "websocket"`         |
-| `intervalMs`          | `number`                      | `30000`     | emission period                                          |
-| `minDistanceM`        | `number`                      | `10`        | below this movement, nothing is sent                     |
-| `showButton`          | `boolean`                     | `true`      | toolbar button (`manual` mode)                           |
-| `receive.enabled`     | `boolean`                     | `false`     | display the other users                                  |
-| `receive.layerId`     | `string`                      | —           | target layer, delegated to `realtime-layer`              |
-| `longitudeField`      | `"lng" \| "lon"`              | `"lng"`     | name of the longitude in what is sent (1.1.0)            |
-| `sendClientId`        | `boolean`                     | `true`      | `false`: the sample leaves without `clientId` (1.1.0)    |
-| `resendAfterMs`       | `number`                      | —           | resend a still position after this delay (1.1.0)         |
-| `stopOnRefusal`       | `string[]`                    | —           | refusal codes of a `403` that stop the emitter (1.1.0)   |
-| `stopOnRefusalStatus` | `number[]`                    | `[403]`     | statuses `stopOnRefusal` applies to (1.2.0)              |
-| `refusalCodePath`     | `string`                      | —           | dotted path of the refusal code in a nested body (1.2.0) |
-| `positionSource`      | `"control" \| "watch"`        | `"control"` | where the position is read (1.2.0)                       |
-| `showBadge`           | `boolean`                     | `true`      | the « sharing » badge and its announcements (1.2.0)      |
-| `showMessages`        | `boolean`                     | `true`      | the plugin's notifications (1.2.0)                       |
+| Key                   | Type                          | Default     | Role                                                                                           |
+| --------------------- | ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `enabled`             | `boolean`                     | `false`     | hard opt-in                                                                                    |
+| `mode`                | `"auto" \| "manual" \| "off"` | `"off"`     | emit at boot · on user action · never                                                          |
+| `transport`           | `string`                      | `"http"`    | `"http"`, `"websocket"`, or a registered key                                                   |
+| `endpoint`            | `string`                      | —           | POST URL, `https://` without credentials — required when `transport: "http"`                   |
+| `channel`             | `string`                      | —           | channel — required when `transport: "websocket"`                                               |
+| `intervalMs`          | `number`                      | `30000`     | emission period                                                                                |
+| `minDistanceM`        | `number`                      | `10`        | below this movement, nothing is sent                                                           |
+| `showButton`          | `boolean`                     | `true`      | toolbar button (`manual` mode)                                                                 |
+| `receive.enabled`     | `boolean`                     | `false`     | display the other users                                                                        |
+| `receive.layerId`     | `string`                      | —           | target layer, delegated to `realtime-layer`                                                    |
+| `longitudeField`      | `"lng" \| "lon"`              | `"lng"`     | name of the longitude in what is sent (1.1.0)                                                  |
+| `sendClientId`        | `boolean`                     | `true`      | `false`: the sample leaves without `clientId` (1.1.0)                                          |
+| `resendAfterMs`       | `number`                      | —           | resend a still position after this delay (1.1.0)                                               |
+| `stopOnRefusal`       | `string[]`                    | —           | refusal codes of a `403` that stop the emitter (1.1.0)                                         |
+| `stopOnRefusalStatus` | `number[]`                    | `[403]`     | statuses `stopOnRefusal` applies to (1.2.0)                                                    |
+| `refusalCodePath`     | `string`                      | —           | dotted path of the refusal code in a nested body (1.2.0)                                       |
+| `positionSource`      | `"control" \| "watch"`        | `"control"` | where the position is read (1.2.0)                                                             |
+| `showBadge`           | `boolean`                     | `true`      | the « sharing » badge and its announcements (1.2.0); `false` is honoured in `manual` mode only |
+| `showMessages`        | `boolean`                     | `true`      | the plugin's notifications (1.2.0)                                                             |
 
 ### What is sent, and when it stops (1.1.0)
 
@@ -120,6 +120,25 @@ Every default is unchanged; each key below is opt-in.
   button, `showBadge: false` the « sharing my position » badge and its announcements,
   `showMessages: false` the plugin's notifications (a start refused, a server refusal). The
   console logs stay.
+- **What a profile cannot decide.** A profile is a document; three things are not left to it.
+  The `http` transport's `endpoint` must start with `https://` and carry no credentials
+  (`user:pass@`): otherwise the emitter does not start and the console says why. In `auto` mode —
+  a sharing nobody pressed a button for — the badge is shown even when the profile says
+  `showBadge: false`; only the page's own code hides it. And the identifier is replaced once it
+  is thirty days old, unless the page's code gives another duration:
+
+    ```js
+    GeoLeaf.PositionShare.configure({
+        showBadge: false, // the host shows the sharing state itself, in every mode
+        clientIdLifetimeMs: 7 * 24 * 60 * 60 * 1000, // a new identifier every week
+    });
+    ```
+
+- **Forgetting stops.** `clearClientId()` removes the identifier and its date from the browser's
+  storage, and stops an emitter that was sending under it (`stopped`, reason
+  `identifier-cleared`); an emitter whose profile sends none (`sendClientId: false`) keeps
+  running. The host's `GeoLeaf.Storage.forgetDevice()` (core 3.32.0) goes further: it stops the
+  emitter whether or not it sends the identifier, then removes the identifier and its date.
 - **The state, as events.** `geoleaf:position-share:status` is dispatched on `document` at each
   change of the emitter's state, and at each sample the server accepted; its detail carries no
   position and no identifier. `GeoLeaf.PositionShare.getStatus()` returns the same object at any
@@ -130,6 +149,7 @@ document.addEventListener("geoleaf:position-share:status", (e) => {
     const { state, reason, lastSentAt } = e.detail;
     // state: "idle" | "waiting" | "sending" | "hidden" | "stopped"
     // reason (stopped only): "user" | "refused" | "permission-denied" | "unmounted"
+    //                        | "identifier-cleared"
     // lastSentAt: epoch ms of the last accepted sample, or null
 });
 ```

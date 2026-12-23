@@ -29,7 +29,7 @@
             "severity": null,
             "description": "Où vivent les schémas de profil et quel fichier d'un profil chacun juge — une seule table pour le validateur, l'émetteur et la preuve sur le tarball",
             "confidence": "haute",
-            "rationale": "Câblage mesuré : requis par `scripts/validate-profiles.cjs`, `scripts/emit-profile-schemas.cjs`, `bundle-profile-contract.test.ts` et `no-line-citations-in-published.guard.test.js`. Extrait de `validate-profiles.cjs`, qui compile les schémas au chargement du module : aucun autre lecteur ne pouvait emprunter sa table sans effet de bord, et une seconde copie aurait dérivé au premier fichier déplacé."
+            "rationale": "Câblage mesuré : requis par `scripts/validate-profiles.cjs`, `scripts/emit-profile-schemas.cjs`, `bundle-profile-contract.test.ts` et `no-line-citations-in-published.guard.test.ts`. Extrait de `validate-profiles.cjs`, qui compile les schémas au chargement du module : aucun autre lecteur ne pouvait emprunter sa table sans effet de bord, et une seconde copie aurait dérivé au premier fichier déplacé."
         }
     }
 }

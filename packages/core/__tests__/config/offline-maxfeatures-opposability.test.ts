@@ -6,7 +6,7 @@
  * declare `maxFeatures: 5000`. `npm run validate:profiles` therefore comes out green with
  * the rule exactly as it did without it, and removing the `if`/`then` branch would redden
  * strictly nothing. That is the motive the A14 `$comment` names for
- * `attributes-opposability.test.js`, whose pattern this file follows: two positive
+ * `attributes-opposability.test.ts`, whose pattern this file follows: two positive
  * subjects only ever prove the positive case.
  *
  * What the rule catches, and nothing else does: without `maxFeatures`, the OGC loader

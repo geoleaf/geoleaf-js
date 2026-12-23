@@ -44,7 +44,7 @@
  * runtime reads them for the install banner's app name
  * (`PwaLifecycle.init` → `PWAManager.init`), the build writes them to the manifest.
  * `PwaLifecycleConfig` already encodes the runtime half as a
- * `Pick<PWAConfig, …>`; `__tests__/capabilities/pwa/manifest-only-keys.test.js` pins it.
+ * `Pick<PWAConfig, …>`; `__tests__/capabilities/pwa/manifest-only-keys.test.ts` pins it.
  */
 
 import type { ICapabilityDeclaration } from "../../contracts/capability.contract.js";

@@ -24,13 +24,22 @@ interface GeoJSONFeature {
     geometry?: unknown;
 }
 
-/** Arbitrarily-nested coordinate array (Point → MultiPolygon). */
-type Coordinates = number[] | number[][] | number[][][] | number[][][][];
-
-/** Minimal geometry shape read by the KML/GPX writers. */
+/**
+ * Minimal geometry shape read by the KML/GPX writers. Its coordinates are `unknown` on purpose:
+ * they come from a data source, and every position is judged by {@link _position} before it is
+ * written.
+ */
 interface ExportGeometry {
     type?: string;
-    coordinates?: Coordinates;
+    coordinates?: unknown;
+}
+
+/** A position ready to be written: finite numbers only. */
+interface Position {
+    readonly lon: number;
+    readonly lat: number;
+    /** Absent when the source has none, or one that is not a finite number. */
+    readonly alt?: number;
 }
 
 /** Supported export formats. */
@@ -85,7 +94,42 @@ export function downloadGeoJSON(geojson: unknown, layerId?: string): void {
     downloadFile(json, (layerId || "export") + "_selection.geojson", "application/geo+json");
 }
 
-/** Builds a CSV string with UTF-8 BOM (Excel Windows compatibility). */
+/**
+ * Is a signed cell a number written as text — `-5`, `+3.2`, `-0,75`, `-1.5e-3`?
+ *
+ * @param cell - A cell that starts with `+` or `-`.
+ */
+function _isSignedNumber(cell: string): boolean {
+    const [mantissa = "", exponent, ...rest] = cell.slice(1).replace(",", ".").split(/e/i);
+    if (rest.length > 0 || !/^[\d.]+$/.test(mantissa)) return false;
+    if (exponent !== undefined && !/^[+-]?\d+$/.test(exponent)) return false;
+    return Number.isFinite(Number(mantissa));
+}
+
+/**
+ * Keeps a spreadsheet from running a cell as a formula.
+ *
+ * A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is evaluated by the
+ * spreadsheet that opens the file: it is written behind an apostrophe, which the spreadsheet
+ * reads as "this is text". A cell that is a NUMBER is left as it is — `-5` and `+3.2` are data,
+ * and an apostrophe would turn them into text.
+ */
+function _neutraliseFormula(cell: string): string {
+    const first = cell.charAt(0);
+    if (first === "+" || first === "-") return _isSignedNumber(cell) ? cell : "'" + cell;
+    return first === "=" || first === "@" || first === "\t" || first === "\r" ? "'" + cell : cell;
+}
+
+/**
+ * Builds a CSV string with UTF-8 BOM (Excel Windows compatibility).
+ *
+ * A cell — or a column name — that a spreadsheet would run as a formula is written behind an
+ * apostrophe; a number keeps its sign untouched.
+ *
+ * @param features - The features to export; their properties become the columns.
+ * @param options - Separator, and whether the geometry is written as a JSON column.
+ * @returns The CSV document, CRLF line breaks.
+ */
 export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): string {
     const sep = options?.csvSeparator ?? DEFAULTS.csvSeparator;
     const includeGeom = options?.csvIncludeGeometry ?? DEFAULTS.csvIncludeGeometry;
@@ -100,8 +144,8 @@ export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): s
     if (includeGeom) keys.push("__geometry");
 
     const escCsv = (v: unknown): string => {
-        const s = _str(v);
-        if (s.includes(sep) || s.includes('"') || s.includes("\n")) {
+        const s = _neutraliseFormula(_str(v));
+        if (s.includes(sep) || s.includes('"') || s.includes("\n") || s.includes("\r")) {
             return '"' + s.replaceAll('"', '""') + '"';
         }
         return s;
@@ -121,7 +165,7 @@ export function buildCSV(features: GeoJSONFeature[], options?: ExportOptions): s
         );
     }
     // \uFEFF = UTF-8 BOM
-    return "﻿" + rows.join("\r\n");
+    return "\uFEFF" + rows.join("\r\n");
 }
 
 /** Escapes XML special chars (incl. quotes) for KML text/attribute content. */
@@ -133,22 +177,68 @@ function _escKmlXml(s: string): string {
         .replaceAll('"', "&quot;");
 }
 
+/** Text for a CDATA section: the `]]>` that would close it is split across two sections. */
+function _cdata(text: string): string {
+    return text.replaceAll("]]>", "]]]]><![CDATA[>");
+}
+
+/** A finite number, from a number or from a string that writes one — `null` otherwise. */
+function _finite(value: unknown): number | null {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value !== "string" || value.trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * A position as numbers, or `null` when its longitude or latitude is not one.
+ *
+ * Coordinates come from a data source and are written between tags and inside attributes: only
+ * what {@link _finite} read as a number is ever written, so a coordinate cannot carry markup.
+ * An altitude that is not a number is dropped, the position kept.
+ */
+function _position(value: unknown): Position | null {
+    if (!Array.isArray(value)) return null;
+    const c: unknown[] = value;
+    const lon = _finite(c[0]);
+    const lat = _finite(c[1]);
+    if (lon === null || lat === null) return null;
+    const alt = _finite(c[2]);
+    return alt === null ? { lon, lat } : { lon, lat, alt };
+}
+
+/** The positions of a line or ring that are numbers — the others are left out. */
+function _positions(value: unknown): Position[] {
+    if (!Array.isArray(value)) return [];
+    const out: Position[] = [];
+    for (const item of value as unknown[]) {
+        const position = _position(item);
+        if (position) out.push(position);
+    }
+    return out;
+}
+
+/** The members of a multi-geometry, or none when it is not a list. */
+function _parts(value: unknown): unknown[] {
+    return Array.isArray(value) ? (value as unknown[]) : [];
+}
+
+/** A position as KML writes it: "lon,lat[,alt]". */
+function _kmlPosition(p: Position): string {
+    return p.alt === undefined ? `${p.lon},${p.lat}` : `${p.lon},${p.lat},${p.alt}`;
+}
+
 /** Serializes a coordinate ring to a KML "lon,lat[,alt] …" string. */
-function _kmlCoordStr(ring: number[][]): string {
-    return ring
-        .map((c) => {
-            const z = c[2] == null ? "" : "," + c[2];
-            return `${c[0]},${c[1]}${z}`;
-        })
-        .join(" ");
+function _kmlCoordStr(ring: unknown): string {
+    return _positions(ring).map(_kmlPosition).join(" ");
 }
 
 /** Renders a single KML <Polygon> from its rings (outer + optional holes). */
-function _kmlPolygon(rings: number[][][]): string {
-    const outerCoords = _kmlCoordStr(rings[0] ?? []);
+function _kmlPolygon(rings: unknown[]): string {
+    const outerCoords = _kmlCoordStr(rings[0]);
     const inner = rings
         .slice(1)
-        .map((r: number[][]) => {
+        .map((r) => {
             const innerCoords = _kmlCoordStr(r);
             return `<innerBoundaryIs><LinearRing><coordinates>${innerCoords}</coordinates></LinearRing></innerBoundaryIs>`;
         })
@@ -156,40 +246,38 @@ function _kmlPolygon(rings: number[][][]): string {
     return `<Polygon><outerBoundaryIs><LinearRing><coordinates>${outerCoords}</coordinates></LinearRing></outerBoundaryIs>${inner}</Polygon>`;
 }
 
+/** A KML <Point>, or nothing when the position is not a pair of numbers. */
+function _kmlPoint(value: unknown, withAltitude: boolean): string {
+    const p = _position(value);
+    if (!p) return "";
+    const text = withAltitude ? _kmlPosition(p) : `${p.lon},${p.lat}`;
+    return `<Point><coordinates>${text}</coordinates></Point>`;
+}
+
 /** Converts a single geometry to its KML element string (empty if unsupported). */
 function _geomToKml(geom: ExportGeometry | null | undefined): string {
     if (!geom) return "";
-    const { type } = geom;
-    if (type === "Point") {
-        const co = geom.coordinates as number[];
-        const z = co[2] == null ? "" : "," + co[2];
-        return `<Point><coordinates>${co[0]},${co[1]}${z}</coordinates></Point>`;
-    }
+    const { type, coordinates } = geom;
+    if (type === "Point") return _kmlPoint(coordinates, true);
     if (type === "LineString")
-        return `<LineString><coordinates>${_kmlCoordStr(geom.coordinates as number[][])}</coordinates></LineString>`;
-    if (type === "Polygon") return _kmlPolygon(geom.coordinates as number[][][]);
+        return `<LineString><coordinates>${_kmlCoordStr(coordinates)}</coordinates></LineString>`;
+    if (type === "Polygon") return _kmlPolygon(_parts(coordinates));
     if (type === "MultiPoint") {
-        const co = geom.coordinates as number[][];
-        const points = co
-            .map((c: number[]) => `<Point><coordinates>${c[0]},${c[1]}</coordinates></Point>`)
+        const points = _parts(coordinates)
+            .map((c) => _kmlPoint(c, false))
             .join("");
         return `<MultiGeometry>${points}</MultiGeometry>`;
     }
     if (type === "MultiLineString") {
-        const co = geom.coordinates as number[][][];
-        const lines = co
-            .map((ls: number[][]) => {
-                const coords = _kmlCoordStr(ls);
-                return `<LineString><coordinates>${coords}</coordinates></LineString>`;
-            })
+        const lines = _parts(coordinates)
+            .map((ls) => `<LineString><coordinates>${_kmlCoordStr(ls)}</coordinates></LineString>`)
             .join("");
         return `<MultiGeometry>${lines}</MultiGeometry>`;
     }
     if (type === "MultiPolygon") {
-        const co = geom.coordinates as number[][][][];
-        const polys = co
-            .map((poly: number[][][]) => {
-                const outerCoords = _kmlCoordStr(poly[0] ?? []);
+        const polys = _parts(coordinates)
+            .map((poly) => {
+                const outerCoords = _kmlCoordStr(_parts(poly)[0]);
                 return `<Polygon><outerBoundaryIs><LinearRing><coordinates>${outerCoords}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
             })
             .join("");
@@ -200,6 +288,10 @@ function _geomToKml(geom: ExportGeometry | null | undefined): string {
 
 /**
  * Builds a KML string from features (no external dependency).
+ *
+ * The attributes go into each placemark's description as text: nothing in them can close the
+ * section that holds them. A position whose longitude or latitude is not a number is left out,
+ * and a point that has none writes no geometry.
  *
  * @param features - The features to export.
  * @param layerId - The document's name.
@@ -216,9 +308,11 @@ export function buildKML(
     const placemarks = features
         .map((f, i) => {
             const name = _escKmlXml(ids[i] ?? "");
-            const desc = Object.entries(f.properties || {})
-                .map(([k, v]) => `${k}: ${_str(v)}`)
-                .join("\n");
+            const desc = _cdata(
+                Object.entries(f.properties || {})
+                    .map(([k, v]) => `${k}: ${_str(v)}`)
+                    .join("\n")
+            );
             return `  <Placemark>\n    <name>${name}</name>\n    <description><![CDATA[${desc}]]></description>\n    ${_geomToKml(f.geometry as ExportGeometry | null | undefined)}\n  </Placemark>`;
         })
         .join("\n");
@@ -231,53 +325,57 @@ function _escGpxXml(s: string): string {
     return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-/** Serializes a coordinate to a GPX <trkpt>. */
-function _gpxTrkpt(c: number[]): string {
-    const ele = c[2] == null ? "" : `<ele>${c[2]}</ele>`;
-    return `      <trkpt lat="${c[1]}" lon="${c[0]}">${ele}</trkpt>`;
+/** Serializes a position to a GPX <trkpt>. */
+function _gpxTrkpt(p: Position): string {
+    const ele = p.alt === undefined ? "" : `<ele>${p.alt}</ele>`;
+    return `      <trkpt lat="${p.lat}" lon="${p.lon}">${ele}</trkpt>`;
+}
+
+/** A GPX <trkseg> over the positions of a line that are numbers. */
+function _gpxTrkseg(line: unknown): string {
+    return `    <trkseg>\n${_positions(line).map(_gpxTrkpt).join("\n")}\n    </trkseg>`;
 }
 
 /**
- * Builds the GPX element (wpt / trk / rte) for one feature.
+ * Builds the GPX element (wpt / trk / rte) for one feature — or nothing for a point whose
+ * position is not a pair of numbers.
  * Polygon / MultiPolygon / MultiPoint are exported as a route over the exterior ring.
  */
 function _gpxElementForFeature(geom: ExportGeometry, name: string, desc: string): string {
-    const { type } = geom;
+    const { type, coordinates } = geom;
 
     if (type === "Point") {
-        const co = geom.coordinates as number[];
-        return `  <wpt lat="${co[1]}" lon="${co[0]}">\n    <name>${name}</name>\n    <desc>${desc}</desc>\n  </wpt>`;
+        const p = _position(coordinates);
+        if (!p) return "";
+        return `  <wpt lat="${p.lat}" lon="${p.lon}">\n    <name>${name}</name>\n    <desc>${desc}</desc>\n  </wpt>`;
     }
     if (type === "LineString") {
-        const co = geom.coordinates as number[][];
-        return `  <trk>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n    <trkseg>\n${co.map(_gpxTrkpt).join("\n")}\n    </trkseg>\n  </trk>`;
+        return `  <trk>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${_gpxTrkseg(coordinates)}\n  </trk>`;
     }
     if (type === "MultiLineString") {
-        const co = geom.coordinates as number[][][];
-        const segs = co
-            .map(
-                (seg: number[][]) => `    <trkseg>\n${seg.map(_gpxTrkpt).join("\n")}\n    </trkseg>`
-            )
-            .join("\n");
+        const segs = _parts(coordinates).map(_gpxTrkseg).join("\n");
         return `  <trk>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${segs}\n  </trk>`;
     }
 
-    let ring: number[][];
+    let ring: unknown;
     if (type === "MultiPolygon") {
-        ring = (geom.coordinates as number[][][][])[0]?.[0] ?? [];
+        ring = _parts(_parts(coordinates)[0])[0];
     } else if (type === "Polygon") {
-        ring = (geom.coordinates as number[][][])[0] ?? [];
+        ring = _parts(coordinates)[0];
     } else {
-        ring = geom.coordinates as number[][];
+        ring = coordinates;
     }
-    const rtepts = ring
-        .map((c: number[]) => `    <rtept lat="${c[1]}" lon="${c[0]}"></rtept>`)
+    const rtepts = _positions(ring)
+        .map((p) => `    <rtept lat="${p.lat}" lon="${p.lon}"></rtept>`)
         .join("\n");
     return `  <rte>\n    <name>${name}</name>\n    <desc>${desc}</desc>\n${rtepts}\n  </rte>`;
 }
 
 /**
  * Builds a GPX string from features (no external dependency).
+ *
+ * A position whose longitude or latitude is not a number is left out; a point feature that has
+ * none is not written at all.
  *
  * @param features - The features to export.
  * @param layerId - The document's name.
@@ -295,7 +393,8 @@ export function buildGPX(
         if (!geom) continue;
         const name = _escGpxXml(ids[i] ?? "");
         const desc = _escGpxXml(JSON.stringify(f.properties || {}));
-        elements.push(_gpxElementForFeature(geom, name, desc));
+        const element = _gpxElementForFeature(geom, name, desc);
+        if (element !== "") elements.push(element);
     }
 
     return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GeoLeaf" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${_escGpxXml(layerId || "GeoLeaf Export")}</name></metadata>\n${elements.join("\n")}\n</gpx>`;

@@ -10,6 +10,7 @@ import { getPluginConfig, type PluginConfig } from "./config.js";
 import { getClientId, clearClientId } from "./client-id.js";
 import { startEmission, stopEmission, toggleEmission, isEmitting } from "./emitter.js";
 import { getStatus, type EmitterStatus } from "./emitter-status.js";
+import { configureHost, type HostSettings } from "./host-settings.js";
 import { showOthers } from "./receive.js";
 import { registerTransport, registeredTransports } from "./transports/registry.js";
 import type { PositionTransportFactory } from "./transports/registry.js";
@@ -19,11 +20,22 @@ export interface PositionSharePublicApi {
     /** The merged `modules.position-share` configuration. */
     getConfig(): PluginConfig;
     /**
-     * The stable identifier labelling every sample this browser emits — minted and kept on first
-     * call, even when the profile sends none (`sendClientId: false`): call it only to read it.
+     * Sets what only the host's code decides, never a profile: `showBadge: false` hides the
+     * « sharing » badge whatever the mode, and `clientIdLifetimeMs` says how long this browser
+     * keeps the same identifier (thirty days by default). Members left out keep their value.
+     * Throws a `TypeError` on a malformed member.
+     */
+    configure(settings: HostSettings): void;
+    /**
+     * The identifier labelling every sample this browser emits — minted and kept on first call,
+     * even when the profile sends none (`sendClientId: false`): call it only to read it. Replaced
+     * by a new one once it has lived its time (see `configure`).
      */
     getClientId(): string;
-    /** Forgets the identifier (storage + cache) — the right-to-erasure primitive (RGPD art. 17). */
+    /**
+     * Forgets the identifier (storage + cache) — the right-to-erasure primitive (RGPD art. 17).
+     * An emitter that was sending under it stops, with the reason `identifier-cleared`.
+     */
     clearClientId(): void;
     /** Starts emitting. Returns `false` when configuration forbids or prevents it. */
     start(): boolean;
@@ -55,6 +67,7 @@ export interface PositionSharePublicApi {
 export function buildPublicApi(): PositionSharePublicApi {
     return {
         getConfig: (): PluginConfig => getPluginConfig(),
+        configure: (settings: HostSettings): void => configureHost(settings),
         getClientId: (): string => getClientId(),
         clearClientId: (): void => clearClientId(),
         start: (): boolean => startEmission(),

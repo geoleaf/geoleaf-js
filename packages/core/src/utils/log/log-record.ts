@@ -25,7 +25,8 @@
  *   depth- and size-bounded summary. No reference to a live object is kept, so the log never
  *   retains a feature or a map.
  * - The latest entries are kept, the oldest dropped.
- * - Secrets are redacted when entries are READ (`redact.ts`).
+ * - Secrets are redacted when an entry is RECORDED (`redact.ts`): the record never holds a raw
+ *   line, so nothing that reads it can hand one over.
  *
  * ⚠️ Deliberately NOT on the `utils/log` barrel, like `error-logger.ts`: test files mock that
  * barrel with the four logging methods only, and a reader of the record would find none in it.
@@ -65,6 +66,14 @@ const GEOMETRY_TYPES = new Set([
 ]);
 
 const _ring: LogEntry[] = [];
+
+/**
+ * Empties the log's record — part of forgetting a device: an entry may name a layer, an address
+ * or a failure that tells who used the page.
+ */
+export function clearLogEntries(): void {
+    _ring.length = 0;
+}
 const _capturedTargets = new WeakSet<EventTarget>();
 
 /** What one formatting pass may still spend — objects visited, and the ones already seen. */
@@ -172,7 +181,7 @@ function _formatArgs(args: readonly unknown[]): string {
  *
  * @param level - The entry's level.
  * @param source - Who logged it.
- * @param args - The logged values, formatted here into bounded text.
+ * @param args - The logged values, formatted here into bounded text, secrets redacted.
  */
 export function recordLogEntry(
     level: LogEntry["level"],
@@ -180,17 +189,18 @@ export function recordLogEntry(
     args: readonly unknown[]
 ): void {
     // Kept oldest first, so reading needs no rotation.
-    _ring.push({ time: Date.now(), level, source, message: _formatArgs(args) });
+    _ring.push({ time: Date.now(), level, source, message: redactSecrets(_formatArgs(args)) });
     if (_ring.length > RING_CAPACITY) _ring.shift();
 }
 
 /**
- * The log's record, oldest first, secrets redacted — what `GeoLeaf.Log.getEntries()` returns.
+ * The log's record, oldest first — what `GeoLeaf.Log.getEntries()` returns. Its entries were
+ * redacted when they were recorded; nothing is redacted here.
  *
  * @returns A fresh array of fresh entries: changing it changes nothing in the record.
  */
 export function getLogEntries(): LogEntry[] {
-    return _ring.map((entry) => ({ ...entry, message: redactSecrets(entry.message) }));
+    return _ring.map((entry) => ({ ...entry }));
 }
 
 /**

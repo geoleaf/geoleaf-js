@@ -2,7 +2,7 @@
  * THE RE-READ — a displayed layer is given what its offline store holds NOW.
  *
  * A layer declaring `offline.enabled` reads its store once, when it loads
- * (`loader-offline-read.test.js`). A pull rewrites that store afterwards, and nothing told the
+ * (`loader-offline-read.test.ts`). A pull rewrites that store afterwards, and nothing told the
  * layer: an entity the server had deleted left the device and stayed drawn until the next page
  * load. `rereadOfflineLayer` is what the pull calls when it ends.
  *

@@ -8,7 +8,7 @@
  * throws while a style is rebuilt and fires `terrain`, a rebuilt style resets the terrain by
  * itself, and the camera is driven by hand, so that a test says when a movement ENDS.
  *
- * `terrain.test.js`, next door, holds the direct contract of `activateTerrain` and
+ * `terrain.test.ts`, next door, holds the direct contract of `activateTerrain` and
  * `deactivateTerrain`; `terrain-selection.test.ts`, what that mode does when the engine acts
  * behind its back.
  *

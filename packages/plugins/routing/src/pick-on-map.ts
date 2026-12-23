@@ -6,7 +6,7 @@
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
-import { getNativeMap } from "@geoleaf/host-runtime";
+import { getNativeMap, enterExclusiveMode, exitExclusiveMode } from "@geoleaf/host-runtime";
 import type { Waypoint } from "./model.js";
 
 /**
@@ -26,7 +26,17 @@ import type { Waypoint } from "./model.js";
  * A modal mode with no keyboard exit is a trap for anyone not using a mouse, and the map canvas
  * does not reliably hold focus. Listening on the document is what makes Escape work from wherever
  * the user actually is — which, in this flow, is usually the panel.
+ *
+ * ## Why the mode holds the core's exclusive mode
+ *
+ * The click that places a stop lands on whatever is drawn there. Without a word to the core, the
+ * layer under the pointer opened its own sheet for that same click, and it stayed open over the
+ * itinerary. While this mode is live the core opens no feature sheet on click and leaves the
+ * cursor alone on hover (when the adapter offers the mode — otherwise picking works as before).
  */
+
+/** Picking modes currently attached: the exclusive mode is released when the last one has left. */
+let _live = 0;
 
 /** A live picking mode. */
 export interface PickMode {
@@ -54,7 +64,8 @@ interface MapClick {
  *
  * @param onPick Called once, with the waypoint, when the user clicks the map. The mode ends
  *               itself before calling — one click, one stop, so a distracted second click does
- *               not add a point the user has stopped expecting.
+ *               not add a point the user has stopped expecting. Feature sheets open again on
+ *               click once that click has been fully handled.
  * @returns The live mode. When no map is available the returned mode is inert and `active` is
  *          `false`, so a caller can tell "not picking" from "picking" without a second question.
  */
@@ -69,6 +80,9 @@ export function pickWaypointOnMap(onPick: (waypoint: Waypoint) => void): PickMod
     if (cursorTarget) cursorTarget.style.cursor = "crosshair";
 
     let active = true;
+    _live += 1;
+    // Entered without a cursor: the crosshair above is this module's own.
+    enterExclusiveMode(map);
 
     const onKey = (e: KeyboardEvent): void => {
         if (e.key === "Escape") stop();
@@ -91,6 +105,14 @@ export function pickWaypointOnMap(onPick: (waypoint: Waypoint) => void): PickMod
         // Restored to what it WAS, not blanked: another mode may own the cursor, and blanking
         // it would undo that mode's signal without ending that mode.
         if (cursorTarget) cursorTarget.style.cursor = previousCursor;
+        _live -= 1;
+        // 🛑 RELEASED ONCE THE CLICK IS OVER, not here: this runs INSIDE the picking click, and
+        // the engine still has listeners to call for it — the layer's under the pointer.
+        // Released at once, that listener opened the sheet. Not released at all when picking
+        // was entered again in between.
+        queueMicrotask(() => {
+            if (_live === 0) exitExclusiveMode(map);
+        });
     }
 
     map.on("click", onClick);

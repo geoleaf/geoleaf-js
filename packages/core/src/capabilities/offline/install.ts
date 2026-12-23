@@ -48,7 +48,7 @@
  * `CapabilityRegistry.ensureLoaded("offline")` from the lifecycle) — the only wired path.
  * ⚠ This file must therefore NEVER statically import the engine (`offline-engine-entry.js`,
  * `offline/{core,db,cache,poi-restore}`): that would drag them into the eager boot closure
- * and break both `frontier.guard.test.js` and the size budget. `lifecycle.js` (imported below)
+ * and break both `frontier.guard.test.ts` and the size budget. `lifecycle.js` (imported below)
  * reaches the engine only through that dynamic `import()`.
  *
  * ⚠ **`geoleaf.sync.ts` self-mounts `GeoLeaf.Sync` at import** (so a data plugin can register
@@ -124,7 +124,7 @@ export const OFFLINE_INSTALLER: CapabilityInstaller = {
 
     // Mirror of #8 — runs before pwa's teardown (reverse manifest order).
     //
-    // ⚠ The FACT (reverse order) is real and is asserted by `s15-modules-storage-init.test.js`.
+    // ⚠ The FACT (reverse order) is real and is asserted by `s15-modules-storage-init.test.ts`.
     // The CAUSALITY this comment used to give for it was not: it read « …, so the offline engine
     // releases the storage-ready contract before pwa unwinds the SW registration » until
     // 08/08/2026. `OfflineLifecycle._reset()` and `PwaLifecycle._reset()` do not read each other,

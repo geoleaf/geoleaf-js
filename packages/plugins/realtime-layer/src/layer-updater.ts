@@ -19,6 +19,7 @@ import type { DecodedUpdate, GeoJSONGeometry } from "./decoders/i-decoder.js";
 import type { RealtimeConfig } from "./config.js";
 import { touch } from "./stale-tracking.js";
 import { findFeatureIndex } from "./feature-index.js";
+import { log } from "./log.js";
 
 interface GeoLeafGeoJSON {
     getLayerData(layerId: string): {
@@ -57,7 +58,7 @@ export function applyUpdates(
     const targetId = targetLayerId ?? layerId;
     const GeoJSON = _g.GeoLeaf?.GeoJSON;
     if (!GeoJSON) {
-        console.warn("[realtime-layer] GeoLeaf.GeoJSON is not available.");
+        log.warn("[realtime-layer] GeoLeaf.GeoJSON is not available.");
         return;
     }
 

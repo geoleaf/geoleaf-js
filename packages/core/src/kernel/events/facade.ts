@@ -110,7 +110,7 @@
  * compiles or executes, and that an integrator copies before wondering why their code
  * does not react. (That API's name is not spelled
  * here on purpose: the `poi-dissolution` guard —
- * `__tests__/guards/extracted-features.guard.test.js` — refuses the token in
+ * `__tests__/guards/extracted-features.guard.test.ts` — refuses the token in
  * `src/`, and it bit on this very sentence. A guard that punishes the citation is
  * strict, not broken.) The examples now target `geoleaf:poi:panel:open`, which is
  * really emitted. The event is NOT removed from the map (published interface); it

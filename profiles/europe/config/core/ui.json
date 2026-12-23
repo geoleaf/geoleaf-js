@@ -1,0 +1,51 @@
+{
+    "ui": {
+        "theme": "light",
+        "language": "fr",
+        "showBaseLayerControls": false,
+        "showLayerManager": true,
+        "showCacheButton": true
+    },
+    "layerManagerConfig": {
+        "title": "Couches",
+        "collapsedByDefault": false,
+        "sections": [
+            {
+                "id": "data-pays",
+                "label": "Pays",
+                "order": 1,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-energie",
+                "label": "Énergie et climat",
+                "order": 2,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-transport",
+                "label": "Transport",
+                "order": 3,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-territoire",
+                "label": "Territoire",
+                "order": 4,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-direct",
+                "label": "En direct et sources externes",
+                "order": 5,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "basemap",
+                "label": "Fond de carte",
+                "order": 6,
+                "collapsedByDefault": true
+            }
+        ]
+    }
+}

@@ -4,16 +4,31 @@
 (14/08/2026), `webkit` et `webkit-touch` (12/09/2026, bornés). Chaque spec vise **une variante de déploiement**, désignée par son nom logique —
 jamais par un port. ⚠️ **Ni le nombre de tests ni le nombre de fichiers ne sont recopiés ici** :
 les deux divergent à chaque commit. `npx playwright test --list` les rend, et
-`ls e2e/*.spec.js | wc -l` compte les fichiers.
+`ls e2e/*.spec.* | wc -l` compte les fichiers.
 
 > 🛑 Cette ligne a dit « **un seul projet Playwright** » jusqu'au 14/08/2026, et c'était vrai —
 > c'est précisément ce qui a laissé passer deux défauts mobiles jusqu'à la démo publique. Aucun
 > `hasTouch`, aucun `page.tap()`, aucun `touchscreen` n'existait dans le dépôt : la classe entière
 > était hors de portée de l'instrument.
 
+### Une spec neuve s'écrit en TypeScript
+
+Specs et helpers neufs sont en `.ts`, typés en strict (`tsconfig.e2e.json`), sans `any`. Les `.js`
+existants sont gelés et ne peuvent que diminuer. `104-runtime-metrics.spec.ts` sert de modèle : les
+imports gardent l'extension du fichier visé (`./helpers/test.js`), et les membres lus sur `window`
+se déclarent par une interface locale.
+
+```bash
+npm run check:js-test-debt                  # refuse un E2E neuf en .js, et une spec non collectée
+node scripts/check-tooling-typecheck.cjs    # type les .ts en strict, puis les .js sous cliquet
+```
+
+⚠️ Un helper importé par une sonde `scripts/probe-*.mjs` s'exécute sous Node nu, sans Playwright pour
+le transpiler : vérifier que la sonde se charge encore avant de le convertir.
+
 ### Le projet `chromium-touch`
 
-Il ne rejoue **pas** la suite au doigt : son `testMatch` le borne au suffixe `*.touch.spec.js`.
+Il ne rejoue **pas** la suite au doigt : son `testMatch` le borne au suffixe `*.touch.spec.ts` (ou `.js`).
 Trois contraintes, chacune capable de le rendre silencieux si on l'oublie :
 
 - ⚠️ **Un `testIgnore` de projet ÉCRASE celui du niveau config**, il ne s'y ajoute pas. Le
@@ -192,6 +207,23 @@ pas ses couches dans les 20 s que lui laisse l'éditeur. Mesuré le 18/09/2026, 
 sous WebKit : rouge avec des tuiles à 25 s, vert avec les mêmes tuiles servies localement. Les
 huit specs qui arment l'éditeur l'appellent. Le relief (`terrain.demUrl`) reste au réseau : une
 fausse altitude déplacerait ce que les specs cliquent.
+
+🛑 **La suite démarre son profil de banc, pas le profil par défaut de la démo.** Le `test` de
+[`helpers/test.js`](helpers/test.js) écrit `localStorage['gl-profile']` (`BENCH_PROFILE`, aujourd'hui
+`tourism`) avant tout script de la page : le magasin du sélecteur de profil, que le boot lit
+au-dessus de `data.activeProfile`. Le profil par défaut de la démo est une décision de produit
+qui bouge ; la moitié des specs lit les couches, les thèmes et l'emprise du banc. Sans
+l'épingle, déplacer le défaut rougirait la suite entière sans rien dire du produit.
+
+- ⚠️ L'épingle n'écrit que dans un magasin **vide**. Un script d'init rejoue à chaque chargement :
+  une spec qui pose un autre profil puis recharge (`24` par le sélecteur ; `90`, `126`, `127`,
+  `128`, `134`, `142`, `149` par le magasin) démarre son profil, pas le banc. Le magasin à usage
+  unique `sessionStorage['gl-selected-profile']` reste au-dessus.
+- ⚠️ Elle n'atteint que le `context` du test. Un contexte ouvert par la spec appelle
+  `pinBenchProfile(context)` avant sa première navigation (`06`, `07`, `75`, `147`).
+- Une spec dont le SUJET est le profil par défaut de la démo s'en passe :
+  `test.use({ benchProfile: false })`.
+- `150-bench-profile-pinned` tient les deux propriétés sur le livrable.
 
 🛑 **Le relief 3D est ÉTEINT au boot dans la suite, sauf dans une spec qui le demande.** Les
 specs importent `test` et `expect` de [`helpers/test.js`](helpers/test.js), pas de

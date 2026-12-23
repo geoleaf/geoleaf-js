@@ -45,6 +45,7 @@
  */
 
 import { Log } from "../../../utils/log/index.js";
+import { SessionReaderContract } from "../../../kernel/shared/session-reader-seam.js";
 import { belongsToActiveProfile, coreActiveProfileId } from "../config-seam.js";
 import type {
     FeatureRecord,
@@ -346,6 +347,8 @@ interface EditStores {
  * @param current - The record already held under that key, if any.
  * @param entries - Everything the queue holds for this entity, whatever its state.
  * @param now - One timestamp for the whole write.
+ * @param owner - Who makes the edit, as the session reader named them before the transaction
+ *   opened — `null` when nobody could be named, and then the entry carries no owner.
  * @returns What the write really did.
  */
 function landEdit(
@@ -353,7 +356,8 @@ function landEdit(
     input: LocalEditInput,
     current: FeatureRecord | undefined,
     entries: readonly (OutboxEntry & { seq: number })[],
-    now: number
+    now: number,
+    owner: string | null
 ): LocalEditTally {
     const { features, outbox } = stores;
     const tally: LocalEditTally = {
@@ -429,6 +433,9 @@ function landEdit(
         // The profile is stamped at capture: the drain resolves the target from the
         // active profile, so it must know whose edit this is (`OutboxEntry.profileId`).
         ...(profileId !== null ? { profileId } : {}),
+        // Whose capture this is, when the holder of the session can be named: the drain
+        // sends it under that same subject only (`OutboxEntry.owner`).
+        ...(owner !== null ? { owner } : {}),
     };
     outbox.add(entry);
     return { ...tally, entryId: entry.id, queued: true };
@@ -450,7 +457,11 @@ function init(db: IDBDatabase): LocalEditDBInstance {
     }
 
     return {
-        applyLocalEdit(request) {
+        async applyLocalEdit(request) {
+            // 🛑 Asked BEFORE the transaction opens, never inside it: an IndexedDB transaction
+            // commits as soon as the task that opened it yields without a pending request, so
+            // awaiting the reader in its midst would close it under the writes that follow.
+            const owner = await SessionReaderContract.subject();
             return new Promise<LocalEditTally>((resolve, reject) => {
                 const now = Date.now();
                 const tx = db.transaction([FEATURES, OUTBOX], "readwrite");
@@ -479,7 +490,7 @@ function init(db: IDBDatabase): LocalEditDBInstance {
                     const queued = outbox.index("localId").getAll([input.layerId, localId]);
                     queued.onsuccess = () => {
                         const entries = (queued.result as (OutboxEntry & { seq: number })[]) ?? [];
-                        tally = landEdit({ features, outbox }, input, current, entries, now);
+                        tally = landEdit({ features, outbox }, input, current, entries, now, owner);
                     };
                 });
             });

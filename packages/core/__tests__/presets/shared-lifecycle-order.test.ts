@@ -35,7 +35,7 @@
  *     `modules.pwa.enabled` is false. **TRUE**, kept, pinned by **SLO-05**;
  *   - **the MECHANISM** — the `sharedLifecycle`s run in list order and the
  *     `sharedTeardown`s in reverse. **TRUE**, kept, pinned by
- *     `__tests__/config/s15-modules-storage-init.test.js`;
+ *     `__tests__/config/s15-modules-storage-init.test.ts`;
  *   - **the POSITION** — "the order between the two carries". **REFUTED**, here.
  *
  * ## Why NOT in `manifest-shuffle.test.ts`
@@ -63,7 +63,7 @@
  *   M-A3  removing the `requestIdleCallback` stub                       → 🔴 SLO-CTRL-2
  *   M-A4  removing `&& cfg.pwaEnabled === true` from `offline/lifecycle.ts` → 🔴 SLO-05
  *   M-A5  `SharedModule.destroy()` iterates FORWARD                     → 🟢 **SLO-06 stays green**,
- *         and `s15-modules-storage-init.test.js` turns red. The most
+ *         and `s15-modules-storage-init.test.ts` turns red. The most
  *         instructive mutation of the lot: it separates "the reverse-order
  *         mechanism exists" — true, guarded elsewhere — from "that order
  *         carries a consequence" — false, and refuted here.
@@ -336,7 +336,7 @@ describe("SLO — la position de pwa/offline au manifeste ne décide de rien (7.
             return seen;
         };
         // The MECHANISM (reverse order) is there — pinned by
-        // `s15-modules-storage-init.test.js`. What is asserted HERE is that
+        // `s15-modules-storage-init.test.ts`. What is asserted HERE is that
         // inverting it has no consequence.
         expect((await teardown([PWA_INSTALLER, OFFLINE_INSTALLER])).sort()).toEqual(
             (await teardown([OFFLINE_INSTALLER, PWA_INSTALLER])).sort()

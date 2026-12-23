@@ -1,0 +1,185 @@
+{
+    "id": "risques_arretes",
+    "label": "Arrêtés de catastrophe naturelle par commune",
+    "zIndex": 20,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "communes-energie.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — Admin Express, via geo.api.gouv.fr · Géorisques — base GASPAR"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/reunion/layers/risques_arretes/data/catnat.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "arretes": {
+                "column": "arretes",
+                "type": "number",
+                "kind": "count"
+            },
+            "inondations": {
+                "column": "inondations",
+                "type": "number",
+                "kind": "count"
+            },
+            "houle": {
+                "column": "houle",
+                "type": "number",
+                "kind": "count"
+            },
+            "mouvements": {
+                "column": "mouvements",
+                "type": "number",
+                "kind": "count"
+            },
+            "cyclones": {
+                "column": "cyclones",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.arretes",
+                "label": "Arrêtés depuis 1982",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.inondations",
+                "label": "dont inondations et coulées de boue",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.houle",
+                "label": "dont houle et raz de marée",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.mouvements",
+                "label": "dont mouvements de terrain",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.cyclones",
+                "label": "dont vents cycloniques",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.arretes",
+                "label": "Arrêtés",
+                "sortable": true,
+                "width": "15%",
+                "type": "number"
+            },
+            {
+                "field": "properties.inondations",
+                "label": "Inondations",
+                "sortable": true,
+                "width": "15%",
+                "type": "number"
+            },
+            {
+                "field": "properties.houle",
+                "label": "Houle",
+                "sortable": true,
+                "width": "10%",
+                "type": "number"
+            },
+            {
+                "field": "properties.mouvements",
+                "label": "Mouvements de terrain",
+                "sortable": true,
+                "width": "10%",
+                "type": "number"
+            },
+            {
+                "field": "properties.cyclones",
+                "label": "Vents cycloniques",
+                "sortable": true,
+                "width": "10%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.arretes",
+            "order": "desc"
+        }
+    }
+}

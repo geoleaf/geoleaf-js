@@ -62,6 +62,10 @@ const SourceEntrySchema = z.object({
     official: z.boolean(),
     /** The day we tried it, `YYYY-MM-DD`. */
     tried: z.string().regex(DAY).optional(),
+    /** Words a request may use for it, lower case, French and English. */
+    keywords: z.array(z.string()).optional(),
+    /** Whether its French data covers the overseas departments too, as measured. */
+    overseas: z.boolean().optional(),
     /** Its level before its trial ages. */
     level: z.enum(LEVELS),
     /** `geoleaf` for the package's own entries, `list` for the external list's. */
@@ -135,8 +139,50 @@ function fallback(entry: SourceEntry): Level {
     return entry.official ? "official" : "listed";
 }
 
+/** The most words of a query that are matched: a longer one is cut, not refused. */
+const MAX_QUERY_WORDS = 8;
+
+/** A word shorter than this matches only itself, never as a prefix. */
+const PREFIX_MIN = 4;
+
+/**
+ * The words of a text, compared without case or accents: `Électricité` and `electricite` meet.
+ *
+ * @param text - A query, a name or a keyword.
+ * @returns Its words of two characters or more.
+ */
+function wordsOf(text: string): string[] {
+    return text
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((w) => w.length >= 2);
+}
+
+/** Whether two words meet: equal, or one the prefix of the other (`gare`, `gares`). */
+function meets(a: string, b: string): boolean {
+    if (a === b) return true;
+    const [short, long] = a.length < b.length ? [a, b] : [b, a];
+    return short.length >= PREFIX_MIN && long.startsWith(short);
+}
+
+/**
+ * How many words of a query a source answers, on its name, keywords and themes.
+ *
+ * @param entry - The source.
+ * @param query - The query's words, already cut.
+ * @returns The count of query words met; 0 when none.
+ */
+function hits(entry: SourceEntry, query: readonly string[]): number {
+    const own = wordsOf([entry.name, ...(entry.keywords ?? []), ...entry.themes].join(" "));
+    return query.filter((q) => own.some((w) => meets(q, w))).length;
+}
+
 /** What a model asks for. */
 interface SourceQuery {
+    /** Words, searched on the name, keywords and themes of each source. */
+    readonly query?: string;
     readonly theme?: string;
     readonly extent?: string;
     readonly kind?: SourceKind;
@@ -164,22 +210,30 @@ function covers(entry: SourceEntry, extent: string | undefined, extents: readonl
  * The sources that answer a query, best first.
  *
  * @param guide - The guide.
- * @param query - Theme, extent and kind, each optional, and the most to return.
+ * @param query - Words, theme, extent and kind, each optional, and the most to return.
  * @param today - The day of the call: it decides whether a trial still recommends its source.
- * @returns Sources ordered by current level, then by closeness of extent (the exact extent before
- *   a broader one, an unstated one last), then by name.
+ * @returns Sources ordered by the number of query words they answer (when words are given), then
+ *   by current level, then by closeness of extent (the exact extent before a broader one, an
+ *   unstated one last), then by name. With words, a source that answers none is left out.
+ * @example
+ * recommend(GUIDE, { query: "bâtiments hauteur", limit: 5 }, new Date()); // BD TOPO first
  */
 export function recommend(guide: SourcesGuide, query: SourceQuery, today: Date): Recommendation[] {
     const extents = guide.extents;
     const rankOfExtent = (e: SourceEntry): number =>
         e.extent === null ? extents.length : extents.indexOf(e.extent);
+    const words = wordsOf(query.query ?? "").slice(0, MAX_QUERY_WORDS);
+    const score = new Map(guide.entries.map((e) => [e, words.length > 0 ? hits(e, words) : 0]));
+    const scoreOf = (e: SourceEntry): number => score.get(e) ?? 0;
     return guide.entries
         .filter((e) => query.kind === undefined || e.kind === query.kind)
         .filter((e) => query.theme === undefined || e.themes.includes(query.theme))
         .filter((e) => covers(e, query.extent, extents))
+        .filter((e) => words.length === 0 || scoreOf(e) > 0)
         .map((entry) => ({ entry, current: levelOn(entry, today, guide.freshDays) }))
         .sort(
             (a, b) =>
+                scoreOf(b.entry) - scoreOf(a.entry) ||
                 LEVEL_ORDER.indexOf(a.current.level) - LEVEL_ORDER.indexOf(b.current.level) ||
                 rankOfExtent(a.entry) - rankOfExtent(b.entry) ||
                 a.entry.name.localeCompare(b.entry.name, "en")

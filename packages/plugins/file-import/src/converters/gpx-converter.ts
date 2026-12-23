@@ -6,19 +6,58 @@
  * timestamps <time>, metadata <metadata>, fields <cmt>/<src>/<type>/<link>,
  * Garmin extensions (speed, cadence, heart rate).
  *
+ * Only the structure GPX defines is read: `<wpt>`, `<trk>`, `<rte>` and `<metadata>` as children
+ * of the root, `<trkseg>` as children of a track, points as children of their segment or route,
+ * and the fields of an element among its own children. An element nested elsewhere is ignored,
+ * so no point is read twice. `<desc>` is reduced to plain text, a `<link>` is kept only when it
+ * is an `http(s)` address, and an extension never takes the place of a property computed here.
+ *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
 import type { Feature, Geometry, Point, LineString } from "geojson";
-import type { IFileConverter, ConvertResult, GeoJSONFeatureCollection } from "./i-converter.js";
-import { emptyFC } from "./i-converter.js";
+import type {
+    IFileConverter,
+    ConvertResult,
+    GeoJSONFeatureCollection,
+    WarningSink,
+} from "./i-converter.js";
+import { boundedWarnings, emptyFC, isLatLon } from "./i-converter.js";
+import { isReservedKey, safeWebLink, toPlainText } from "./third-party-text.js";
 import { parseXmlDocument } from "@geoleaf/host-runtime";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+/** The children of `parent` named `tag`, whatever their namespace prefix. Never a descendant. */
+function _children(parent: Element, tag: string): Element[] {
+    const found: Element[] = [];
+    for (const child of parent.children) {
+        if (child.localName === tag) found.push(child);
+    }
+    return found;
+}
+
+/** The first child of `parent` named `tag`. */
+function _child(parent: Element, tag: string): Element | undefined {
+    for (const child of parent.children) {
+        if (child.localName === tag) return child;
+    }
+    return undefined;
+}
+
+/**
+ * The text of a direct child, reduced to plain text — every text of a GPX goes through here.
+ *
+ * 🛑 `textContent` is not plain text: markup written as entities (`&lt;img …&gt;`) survives the
+ * XML parse as characters, and comes back whole. A host that wrote a name into its page ran it.
+ */
 function _getOptionalText(parent: Element, tag: string): string | undefined {
-    const el = parent.getElementsByTagName(tag)[0];
-    return el?.textContent?.trim() || undefined;
+    return toPlainText(_child(parent, tag)?.textContent ?? "") || undefined;
+}
+
+/** The `<desc>` of an element, as plain text; an empty string without one. */
+function _getDescription(parent: Element): string {
+    return _getOptionalText(parent, "desc") ?? "";
 }
 
 function _getOptionalFloat(parent: Element, tag: string): number | undefined {
@@ -33,7 +72,7 @@ function _parseExtensions(el: Element): Record<string, unknown> {
     const ext: Record<string, unknown> = {};
     // Guard the value rather than the collection length: same single branch, and it is the
     // one the compiler can follow (qualite Q5).
-    const extEl = el.getElementsByTagName("extensions")[0];
+    const extEl = _child(el, "extensions");
     if (!extEl) return ext;
 
     const tags: string[] = [];
@@ -42,7 +81,8 @@ function _parseExtensions(el: Element): Record<string, unknown> {
         if (child.nodeType !== 1) continue;
         const childEl = child as Element;
         const localName = childEl.localName;
-        const val = childEl.textContent?.trim() ?? "";
+        if (isReservedKey(localName)) continue;
+        const val = toPlainText(childEl.textContent ?? "");
 
         // Garmin TrackPointExtension fields
         if (localName === "speed" || localName === "hr" || localName === "cad") {
@@ -58,12 +98,11 @@ function _parseExtensions(el: Element): Record<string, unknown> {
     return ext;
 }
 
-/** Parse <link> elements to an array of {href, text, type}. */
+/** Parse the <link> children to an array of {href, text, type}; only web addresses are kept. */
 function _parseLinks(parent: Element): Array<{ href: string; text?: string; type?: string }> {
     const links: Array<{ href: string; text?: string; type?: string }> = [];
-    const linkEls = parent.getElementsByTagName("link");
-    for (const linkEl of linkEls) {
-        const href = linkEl.getAttribute("href");
+    for (const linkEl of _children(parent, "link")) {
+        const href = safeWebLink(linkEl.getAttribute("href") ?? "");
         if (!href) continue;
         const text = _getOptionalText(linkEl, "text");
         const type = _getOptionalText(linkEl, "type");
@@ -118,12 +157,12 @@ interface ParsedTrackPoint {
     extensions: Record<string, unknown>;
 }
 
-function _parseTrackPoints(points: HTMLCollectionOf<Element>): ParsedTrackPoint[] {
+function _parseTrackPoints(points: readonly Element[]): ParsedTrackPoint[] {
     const result: ParsedTrackPoint[] = [];
     for (const pt of points) {
         const lat = parseFloat(pt.getAttribute("lat") || "");
         const lon = parseFloat(pt.getAttribute("lon") || "");
-        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        if (!isLatLon(lat, lon)) continue;
 
         const ele = _getOptionalFloat(pt, "ele");
         const coord = ele != null ? [lon, lat, ele] : [lon, lat];
@@ -143,19 +182,17 @@ function _parseTrackPoints(points: HTMLCollectionOf<Element>): ParsedTrackPoint[
 // ─── Waypoints ────────────────────────────────────────────────────────────────
 
 function _processWaypoints(
-    gpxDoc: Document,
+    root: Element,
     features: Feature<Geometry>[],
-    warnings: string[]
+    warnings: WarningSink
 ): void {
-    const waypoints = gpxDoc.getElementsByTagName("wpt");
-
     // `.entries()` keeps the index the warnings and generated ids need, without paying a second
     // indexed read for the element itself (qualite Q5).
-    for (const [i, wpt] of [...waypoints].entries()) {
+    for (const [i, wpt] of _children(root, "wpt").entries()) {
         const lat = parseFloat(wpt.getAttribute("lat") || "");
         const lon = parseFloat(wpt.getAttribute("lon") || "");
 
-        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        if (!isLatLon(lat, lon)) {
             warnings.push(`Waypoint ${i}: invalid coordinates, skipped`);
             continue;
         }
@@ -165,15 +202,17 @@ function _processWaypoints(
         const ext = _parseExtensions(wpt);
         const links = _parseLinks(wpt);
         const name = _getOptionalText(wpt, "name");
-        const id = (ext.id as string) || name || `wpt-${i}`;
+        // An `<id>` extension is the one extension read on purpose: it names the waypoint.
+        const id = (typeof ext.id === "string" && ext.id) || name || `wpt-${i}`;
 
+        // The extensions first: what the converter computes below always has the last word.
         const properties: Record<string, unknown> = {
+            ...ext,
             id,
             title: name || `Waypoint ${i + 1}`,
-            description: _getOptionalText(wpt, "desc") ?? "",
+            description: _getDescription(wpt),
             symbol: _getOptionalText(wpt, "sym") ?? "",
             featureType: "waypoint",
-            ...ext,
         };
 
         // Optional GPX standard fields
@@ -196,19 +235,15 @@ function _processWaypoints(
 
 // ─── Tracks ───────────────────────────────────────────────────────────────────
 
-function _processTracks(gpxDoc: Document, features: Feature<Geometry>[], warnings: string[]): void {
-    const tracks = gpxDoc.getElementsByTagName("trk");
-
-    for (const [i, trk] of [...tracks].entries()) {
+function _processTracks(root: Element, features: Feature<Geometry>[], warnings: WarningSink): void {
+    for (const [i, trk] of _children(root, "trk").entries()) {
         const trkName = _getOptionalText(trk, "name");
-        const trkDesc = _getOptionalText(trk, "desc");
+        const trkDesc = _getDescription(trk);
         const ext = _parseExtensions(trk);
         const links = _parseLinks(trk);
-        const segments = trk.getElementsByTagName("trkseg");
 
-        for (const [j, segment] of [...segments].entries()) {
-            const trkpts = segment.getElementsByTagName("trkpt");
-            const parsed = _parseTrackPoints(trkpts);
+        for (const [j, segment] of _children(trk, "trkseg").entries()) {
+            const parsed = _parseTrackPoints(_children(segment, "trkpt"));
 
             if (parsed.length === 0) {
                 warnings.push(`Track ${i} segment ${j}: no valid points, skipped`);
@@ -221,13 +256,13 @@ function _processTracks(gpxDoc: Document, features: Feature<Geometry>[], warning
             const fid = trkName ? `${trkName}-seg${j}` : `trk-${i}-seg${j}`;
 
             const properties: Record<string, unknown> = {
+                ...ext,
                 id: fid,
                 title: trkName || `Track ${i + 1}`,
-                description: trkDesc ?? "",
+                description: trkDesc,
                 featureType: "track",
                 segmentIndex: j,
                 pointCount: parsed.length,
-                ...ext,
             };
 
             if (elevations.length > 0) {
@@ -250,16 +285,13 @@ function _processTracks(gpxDoc: Document, features: Feature<Geometry>[], warning
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
-function _processRoutes(gpxDoc: Document, features: Feature<Geometry>[], warnings: string[]): void {
-    const routes = gpxDoc.getElementsByTagName("rte");
-
-    for (const [i, rte] of [...routes].entries()) {
+function _processRoutes(root: Element, features: Feature<Geometry>[], warnings: WarningSink): void {
+    for (const [i, rte] of _children(root, "rte").entries()) {
         const rteName = _getOptionalText(rte, "name");
-        const rteDesc = _getOptionalText(rte, "desc");
+        const rteDesc = _getDescription(rte);
         const ext = _parseExtensions(rte);
         const links = _parseLinks(rte);
-        const rtepts = rte.getElementsByTagName("rtept");
-        const parsed = _parseTrackPoints(rtepts);
+        const parsed = _parseTrackPoints(_children(rte, "rtept"));
 
         if (parsed.length === 0) {
             warnings.push(`Route ${i}: no valid points, skipped`);
@@ -272,12 +304,12 @@ function _processRoutes(gpxDoc: Document, features: Feature<Geometry>[], warning
         const fid = rteName || `rte-${i}`;
 
         const properties: Record<string, unknown> = {
+            ...ext,
             id: fid,
             title: rteName || `Route ${i + 1}`,
-            description: rteDesc ?? "",
+            description: rteDesc,
             featureType: "route",
             pointCount: parsed.length,
-            ...ext,
         };
 
         if (elevations.length > 0) {
@@ -292,6 +324,15 @@ function _processRoutes(gpxDoc: Document, features: Feature<Geometry>[], warning
         const geometry: LineString = { type: "LineString", coordinates };
         features.push({ type: "Feature", id: fid, geometry, properties });
     }
+}
+
+/** The largest value of a non-empty list — a loop, since spreading a long list overflows the stack. */
+function _maxOf(values: readonly number[]): number {
+    let max = -Infinity;
+    for (const value of values) {
+        if (value > max) max = value;
+    }
+    return max;
 }
 
 // ─── Garmin extensions aggregation ────────────────────────────────────────────
@@ -313,11 +354,11 @@ function _aggregatePointExtensions(
     if (speeds.length > 0) {
         properties.avgSpeed =
             Math.round((speeds.reduce((a, b) => a + b, 0) / speeds.length) * 100) / 100;
-        properties.maxSpeed = Math.max(...speeds);
+        properties.maxSpeed = _maxOf(speeds);
     }
     if (hrs.length > 0) {
         properties.avgHeartRate = Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length);
-        properties.maxHeartRate = Math.max(...hrs);
+        properties.maxHeartRate = _maxOf(hrs);
     }
     if (cads.length > 0) {
         properties.avgCadence = Math.round(cads.reduce((a, b) => a + b, 0) / cads.length);
@@ -326,16 +367,16 @@ function _aggregatePointExtensions(
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
-function _parseMetadata(gpxDoc: Document): Record<string, unknown> | undefined {
-    const metaEl = gpxDoc.getElementsByTagName("metadata")[0];
+function _parseMetadata(root: Element): Record<string, unknown> | undefined {
+    const metaEl = _child(root, "metadata");
     if (!metaEl) return undefined;
 
     const meta: Record<string, unknown> = {};
     const name = _getOptionalText(metaEl, "name");
     if (name) meta.name = name;
-    const desc = _getOptionalText(metaEl, "desc");
+    const desc = _getDescription(metaEl);
     if (desc) meta.description = desc;
-    const author = metaEl.getElementsByTagName("author")[0];
+    const author = _child(metaEl, "author");
     if (author) meta.author = _getOptionalText(author, "name");
     const time = _getOptionalText(metaEl, "time");
     if (time) meta.time = time;
@@ -351,6 +392,10 @@ function _parseMetadata(gpxDoc: Document): Record<string, unknown> | undefined {
  * GPX → GeoJSON converter.
  * Parses waypoints, tracks and routes with full enrichment:
  * elevation profiles, timestamps, metadata, Garmin extensions.
+ *
+ * Never throws: a file that cannot be read gives an empty collection and a warning. A point whose
+ * latitude or longitude is outside the globe is skipped. At most `MAX_WARNINGS` warnings are
+ * returned, then one line counting the others.
  */
 export const gpxConverter: IFileConverter = {
     formatName: "GPX",
@@ -362,7 +407,7 @@ export const gpxConverter: IFileConverter = {
             return { data: emptyFC(), warnings: ["Empty GPX input"] };
         }
 
-        const warnings: string[] = [];
+        const warnings = boundedWarnings();
 
         try {
             const gpxDoc = parseXmlDocument(gpxString, "text/xml");
@@ -377,17 +422,18 @@ export const gpxConverter: IFileConverter = {
 
             const features: Feature<Geometry>[] = [];
 
-            _processWaypoints(gpxDoc, features, warnings);
-            _processTracks(gpxDoc, features, warnings);
-            _processRoutes(gpxDoc, features, warnings);
+            const root = gpxDoc.documentElement;
+            _processWaypoints(root, features, warnings);
+            _processTracks(root, features, warnings);
+            _processRoutes(root, features, warnings);
 
-            const metadata = _parseMetadata(gpxDoc);
+            const metadata = _parseMetadata(root);
             const fc: GeoJSONFeatureCollection = { type: "FeatureCollection", features };
 
             // Attach metadata as a foreign member (valid per RFC 7946 §6.1)
             if (metadata) (fc as unknown as Record<string, unknown>).metadata = metadata;
 
-            return { data: fc, warnings };
+            return { data: fc, warnings: warnings.list() };
         } catch (err) {
             return {
                 data: emptyFC(),

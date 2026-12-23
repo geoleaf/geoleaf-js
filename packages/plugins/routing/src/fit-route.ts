@@ -1,7 +1,8 @@
 /*!
  * @geoleaf-plugins/routing — Bringing a computed route into view
  *
- * Moves the map only when it has to, which is the whole design.
+ * Moves the map only when it has to — the route is out of view, or a speck in it —, which is the
+ * whole design.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -12,7 +13,7 @@ import { decodePolyline } from "./polyline.js";
 import { lowerSheet } from "./ui-seam.js";
 
 /**
- * ## 🛑 The map moves only when the route is NOT already visible
+ * ## 🛑 The map moves only when the route is NOT already visible — or visible and unreadable
  *
  * Three other rules were on the table and each is worse in a way worth naming.
  *
@@ -32,6 +33,11 @@ import { lowerSheet } from "./ui-seam.js";
  * Reading the geometry answers it without asking anyone: **if the route is already on screen,
  * moving is noise; if it is not, not moving is a blank map.** There is no configuration because
  * there is no preference — there is a fact.
+ *
+ * « On screen » has a floor, for the same reason: a route computed between two cities while the
+ * map shows a continent is inside the view and a few pixels long — the user asked for a route and
+ * sees none. Under {@link READABLE_SPAN_PX} across its box, the route is fitted as if it were
+ * out of view. A route in view AND readable still moves nothing.
  *
  * ## ⚠️ What this deliberately does not handle
  *
@@ -65,6 +71,17 @@ interface Camera {
 
 /** Margin left around a fitted route, in pixels. */
 const FIT_PADDING_PX = 48;
+
+/**
+ * The on-screen length, in pixels, under which a route in view is not readable: the longer side of
+ * the box of its projected stops and line.
+ *
+ * 64 px is a little more than the fit's own margin ({@link FIT_PADDING_PX}) and about the room two
+ * stop markers take side by side: under it the markers overlap and the line between them cannot
+ * be followed. It is low on purpose — someone zoomed out to see a whole region with a route that
+ * still crosses a tenth of a phone's width keeps their view.
+ */
+const READABLE_SPAN_PX = 64;
 
 /** How long the fit takes, in milliseconds. Long enough to be followed by the eye. */
 const FIT_DURATION_MS = 600;
@@ -130,12 +147,17 @@ export function bboxWithin(inner: Bbox, outer: Bbox): boolean {
 }
 
 /**
- * Brings `route` into view, if it is not already.
+ * Brings `route` into view, if it is not already there and readable.
+ *
+ * The map is fitted when part of the route is outside the uncovered area, and also when the whole
+ * route is inside it but spans less than 64 px on its longer side — a route between two cities on
+ * a map showing a continent. The second reading needs the map's projection: a map that cannot
+ * project is judged on its geographic view alone, as before.
  *
  * @param route The computed route.
  * @returns `true` when the map was moved. `false` covers three different situations that share an
- *          outcome — no map, no usable geometry, and a route already on screen — and the caller has
- *          no reason to tell them apart: in all three, the right thing happened.
+ *          outcome — no map, no usable geometry, and a route already on screen and readable — and
+ *          the caller has no reason to tell them apart: in all three, the right thing happened.
  */
 export function fitRouteIfOutOfView(route: RouteResult): boolean {
     const map = getNativeMap<FittableMap>();
@@ -150,7 +172,9 @@ export function fitRouteIfOutOfView(route: RouteResult): boolean {
     // x = 1334 of 1440, the panel covering from x ≈ 1084, the camera pitched at 60°.
     const container = map.getContainer?.();
     const insets = container ? coveredInsets(container) : null;
-    const visible = insets && container ? routeInVisibleArea(map, route, container, insets) : null;
+    const visible =
+        insets && container ? routeInVisibleArea(map, route, container, insets, box) : null;
+    // In view is not enough: a route that is a speck at this scale is fitted too.
     if (visible === true) return false;
     if (visible === null) {
         const view = currentBbox(map);
@@ -334,13 +358,21 @@ function roomAround(
  * Read on screen positions rather than a geographic box: a pitched camera does not show a
  * rectangle of the ground, and only the projection says what the user sees.
  *
- * @returns `null` when the map cannot project — the caller then falls back to the view's box.
+ * Given the route's box as `readable`, a route that is inside but too small to read answers
+ * `false` too: the two corners of the box project less than {@link READABLE_SPAN_PX} apart.
+ *
+ * ⚠️ A route with no extent at all — one stop, or stops on the same spot — is never « too small »:
+ * no zoom makes a point longer, and fitting it would only throw the camera to its closest zoom.
+ *
+ * @returns `null` when the map cannot project — the caller then falls back to the view's box,
+ *   and what cannot be measured is not refitted on the ground of its size.
  */
 function routeInVisibleArea(
     map: FittableMap,
     route: RouteResult,
     container: Element,
-    insets: Insets
+    insets: Insets,
+    readable?: Bbox
 ): boolean | null {
     if (typeof map.project !== "function") return null;
     const { width, height } = container.getBoundingClientRect();
@@ -348,7 +380,7 @@ function routeInVisibleArea(
     const project = map.project.bind(map);
     // 🛑 The LINE too, not the stops alone: a road along a coast bulges past its stops, and judged
     // on them the map stayed still with part of the route under a panel.
-    return routePositions(route).every((position) => {
+    const inside = routePositions(route).every((position) => {
         const p = project(position);
         return (
             p.x >= insets.left &&
@@ -357,6 +389,11 @@ function routeInVisibleArea(
             p.y <= height - insets.bottom
         );
     });
+    if (!inside || !readable) return inside;
+    const a = project([readable[0], readable[1]]);
+    const b = project([readable[2], readable[3]]);
+    const span = Math.hypot(a.x - b.x, a.y - b.y);
+    return !(span > 0 && span < READABLE_SPAN_PX);
 }
 
 /**

@@ -11,9 +11,9 @@
  * The surface used to be described in three hand-written lists that nothing related, plus a
  * fourth consumer that read one of them **by regex**:
  *
- *   1. `packages/core/__tests__/bundle-boot-contract.test.js`  — pre-boot, built artefact
+ *   1. `packages/core/__tests__/bundle-boot-contract.test.ts`  — pre-boot, built artefact
  *   2. `scripts/probe-boot-contract.mjs`                       — pre-boot, real Chromium
- *   3. `packages/core/__tests__/app/boot-golden-master.test.js` — post-boot, Node
+ *   3. `packages/core/__tests__/app/boot-golden-master.test.ts` — post-boot, Node
  *   4. `scripts/verify-host-contract-sync.cjs`                  — read (3) as TEXT
  *
  * They drifted, and the drift was invisible by construction. `requireMap` stayed in list (2)
@@ -185,7 +185,7 @@ export function diffSurface(expected, actual) {
  *           Nothing was lost — this is the fix, not drift.
  * KERNEL S6: 87 keys — `_StyleUtils` removed (sole member `normalizeStyle`, no production
  *           reader). Internal `_`-prefixed surface → not a breaking change.
- * Moved here verbatim from `bundle-boot-contract.test.js`.
+ * Moved here verbatim from `bundle-boot-contract.test.ts`.
  * 78 → 65 — the 13 readerless `_` keys leave the namespace.
  *
  * ── 🛑 WHAT THIS LIST DOES NOT COVER — AND IT IS NOT AN OVERSIGHT ───────────
@@ -193,7 +193,7 @@ export function diffSurface(expected, actual) {
  * Its perimeter is the `globals/` chain, imported directly by the test. A member mounted
  * **elsewhere** in the graph pulled by `bundle-esm-entry.ts` is therefore INVISIBLE to
  * this oracle, whatever it does — and the oracle is an **EXACT equality**
- * (`expect(importSurface).toEqual([...IMPORT_SURFACE].sort())`, `bundle-boot-contract.test.js`),
+ * (`expect(importSurface).toEqual([...IMPORT_SURFACE].sort())`, `bundle-boot-contract.test.ts`),
  * not an inclusion: such a member cannot enter it without being added HERE, by hand.
  *
  * **The complete census, measured on 2026-08-16** — every mount outside `globals/`:
@@ -213,7 +213,7 @@ export function diffSurface(expected, actual) {
  * `globals/` too, but they are in the list: they do not belong to the class.
  *
  * ⚠️ **TWO statements of the original note are FALSE, and correcting them changes the move.**
- *   ① "covered by the artifact tier (`bundle-boot-contract.test.js`, 88 keys)" — no: the
+ *   ① "covered by the artifact tier (`bundle-boot-contract.test.ts`, 88 keys)" — no: the
  *      test names them nowhere, and its oracle is this very list. They are outside BOTH
  *      tiers.
  *   ② "mounted **unconditionally**" — no: `runtime-metrics.ts` mounts them under
@@ -517,7 +517,7 @@ export const EXPECTED_FACADE_KEYS = [
  *      than greening them in silence.
  *
  * **Admission criterion, applied and not assumed**: a facade only enters if `members` and
- * `membersAgain` (30 ms apart, `boot-golden-master.test.js`) coincide. The 2026-08-10
+ * `membersAgain` (30 ms apart, `boot-golden-master.test.ts`) coincide. The 2026-08-10
  * measurement covered **the oracle's 92 keys**, not just the 22 candidates — measuring
  * wide is what allows stating that **zero** keys are unstable, where a measurement bounded
  * to the candidates could only have stated "none of the candidates". Explicit refusal of
@@ -876,6 +876,7 @@ export const EXPECTED_FACADE_MEMBERS = {
         "Cache",
         "CacheManager",
         "DB",
+        "forgetDevice",
         "OfflineDetector",
         "applyEdit",
         "cache",
@@ -901,6 +902,7 @@ export const EXPECTED_FACADE_MEMBERS = {
         "preflight",
         "pullLayer",
         "pushOutbox",
+        "registerForgetStep",
         "requeueAll",
         "requeueableReasons",
         "requeueQuarantined",
@@ -908,7 +910,13 @@ export const EXPECTED_FACADE_MEMBERS = {
         "whenReady",
         "wireModules",
     ],
-    Sync: ["getHandler", "registerBeforeDrain", "registerHandler", "registerSessionReader"],
+    Sync: [
+        "getHandler",
+        "registerBeforeDrain",
+        "registerHandler",
+        "registerSessionReader",
+        "setWriteOrigins",
+    ],
     Taxonomy: [
         "ensureSprite",
         "getCategories",

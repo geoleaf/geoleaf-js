@@ -1,0 +1,39 @@
+{
+    "ui": {
+        "theme": "light",
+        "language": "fr",
+        "showBaseLayerControls": false,
+        "showLayerManager": true,
+        "showCacheButton": true
+    },
+    "layerManagerConfig": {
+        "title": "Couches",
+        "collapsedByDefault": false,
+        "sections": [
+            {
+                "id": "data-territoire",
+                "label": "Territoire",
+                "order": 1,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-transport",
+                "label": "Transports",
+                "order": 2,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "data-decouverte",
+                "label": "Nature et découverte",
+                "order": 3,
+                "collapsedByDefault": false
+            },
+            {
+                "id": "basemap",
+                "label": "Fond de carte",
+                "order": 4,
+                "collapsedByDefault": true
+            }
+        ]
+    }
+}

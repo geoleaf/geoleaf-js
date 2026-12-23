@@ -137,7 +137,9 @@ const FetchManager = {
         if (
             resource.type === "tile" ||
             resource.type === "glyph" ||
-            resource.type === "sprite-image"
+            resource.type === "sprite-image" ||
+            // A layer's binary data file: read as text it would be stored mangled.
+            resource.type === "binary"
         ) {
             return await this._parseTile(response);
         }

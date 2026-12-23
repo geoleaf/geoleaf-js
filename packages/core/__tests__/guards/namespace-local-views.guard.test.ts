@@ -20,7 +20,7 @@
  * ## Why this guard
  *
  * `verify-host-contract-sync.cjs` compares NAMES between the contract and
- * the mounted surface, and `plugin-namespace-declared.guard.test.js` guards
+ * the mounted surface, and `plugin-namespace-declared.guard.test.ts` guards
  * the WRITE direction — every namespace a plugin mounts is declared. Both
  * watch what the library SETS. Nobody watched what it READS, and that is the
  * other half: a read is a contract as much as a write.

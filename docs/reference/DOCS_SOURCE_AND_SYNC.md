@@ -184,9 +184,9 @@ qu'on cite, jamais le chiffre qu'il a rendu un jour.
 | Chemins cités en backticks par `docs/specs/`                                                     | `SPECS-PATHS`, baseline décroissante                   |
 | Chemins cités en backticks par `docs/guides/`                                                    | `GUIDES-PATHS` (11/08/2026), baseline décroissante     |
 | Chemins cités en backticks par `_docs_projet/vision/`                                            | `VISION-PATHS` (17/08/2026), baseline décroissante     |
-| Table `## Configuration` d'une fiche ↔ le `configSchema`                                         | `doc-capability-config.guard.test.js`, **deux sens**   |
+| Table `## Configuration` d'une fiche ↔ le `configSchema`                                         | `doc-capability-config.guard.test.ts`, **deux sens**   |
 | Lignes `modules.*` de l'inventaire ↔ `configSchema` des capacités, table de défauts des greffons | la même garde                                          |
-| Table `## Manifeste` d'une fiche plugin ↔ `entry.ts`                                             | `doc-plugin-manifest.guard.test.js`                    |
+| Table `## Manifeste` d'une fiche plugin ↔ `entry.ts`                                             | `doc-plugin-manifest.guard.test.ts`                    |
 | Liens morts du site                                                                              | `docs:build` (`ignoreDeadLinks: false`)                |
 | Alertes GitHub dans un README **publié** sur npm                                                 | `NPM-README` (`verify-npm-readme-render.cjs`)          |
 | Épingles CDN et release annoncée ↔ version SERVIE                                                | `CDN-PINS` — à la publication de la doc                |

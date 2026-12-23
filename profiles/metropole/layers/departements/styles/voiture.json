@@ -1,0 +1,19 @@
+{
+    "id": "voiture",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "part_voiture",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#fee5d9", "#fcae91", "#fb6a4a", "#de2d26", "#a50f15"]
+    },
+    "legend": {
+        "label": "Part de la voiture dans les trajets domicile-travail, 2023 (%)"
+    }
+}

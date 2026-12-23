@@ -1,0 +1,89 @@
+{
+    "_comment": "Taxonomy — `lieux` puts a star on the capitals, on the map; `filieres` gives each power source (`filiere`) its icon in the popup, the side panel and the filter. No `marker`: a disc keeps the colour and the size its layer style gives it. The 1 914 power plants carry no icon on the map (`showIconsOnMap` is off in their layer): at the scale of the continent the glyphs hid the colours.",
+    "enabled": true,
+    "icons": {
+        "spriteUrl": "../profiles/europe/icons/sprite_europe.svg",
+        "symbolPrefix": "europe-icone-",
+        "iconSize": 0.45
+    },
+    "render": {
+        "popup": {
+            "showIconCategory": true,
+            "colorBadges": true
+        },
+        "sidepanel": {
+            "showIconCategory": true,
+            "colorBadges": true
+        }
+    },
+    "layers": {
+        "centrales": {
+            "use": "filieres"
+        },
+        "capitales": {
+            "use": "lieux"
+        }
+    },
+    "taxonomies": {
+        "lieux": {
+            "categoryField": "categorie",
+            "categories": {
+                "capitale": {
+                    "svgId": "capitale",
+                    "iconColor": "#ffffff",
+                    "label": "Capitale"
+                }
+            }
+        },
+        "filieres": {
+            "categoryField": "filiere",
+            "categories": {
+                "Hydraulique": {
+                    "svgId": "hydraulique",
+                    "iconColor": "#ffffff",
+                    "label": "Hydraulique"
+                },
+                "Gaz": {
+                    "svgId": "gaz",
+                    "iconColor": "#ffffff",
+                    "label": "Gaz"
+                },
+                "Charbon": {
+                    "svgId": "charbon",
+                    "iconColor": "#ffffff",
+                    "label": "Charbon"
+                },
+                "Éolien": {
+                    "svgId": "eolien",
+                    "iconColor": "#ffffff",
+                    "label": "Éolien"
+                },
+                "Fioul": {
+                    "svgId": "fioul",
+                    "iconColor": "#ffffff",
+                    "label": "Fioul"
+                },
+                "Solaire": {
+                    "svgId": "solaire",
+                    "iconColor": "#ffffff",
+                    "label": "Solaire"
+                },
+                "Nucléaire": {
+                    "svgId": "nucleaire",
+                    "iconColor": "#ffffff",
+                    "label": "Nucléaire"
+                },
+                "Biomasse": {
+                    "svgId": "biomasse",
+                    "iconColor": "#ffffff",
+                    "label": "Biomasse"
+                },
+                "Autre": {
+                    "svgId": "autre",
+                    "iconColor": "#ffffff",
+                    "label": "Autre"
+                }
+            }
+        }
+    }
+}

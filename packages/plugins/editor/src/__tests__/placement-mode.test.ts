@@ -28,12 +28,16 @@ interface ChooseArgs {
     choices: { id: string; label: string; tone?: string }[];
     dismissValue?: string | null;
 }
+/** The exclusive-mode calls made on the host seam, in order. */
+const _exclusive: [string, unknown][] = [];
 const _choose = vi.fn(async (_opts: ChooseArgs): Promise<string | null> => null);
 
 vi.mock("@geoleaf/host-runtime", () => ({
     Log: { debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
     getUINotifications: () => _notify,
     chooseDialog: (opts: ChooseArgs) => _choose(opts),
+    enterExclusiveMode: (map: unknown) => _exclusive.push(["enter", map]),
+    exitExclusiveMode: (map: unknown) => _exclusive.push(["exit", map]),
 }));
 
 let _seamMap: unknown = null;
@@ -438,5 +442,50 @@ describe("PlacementMode — le marqueur draggable", () => {
 
         expect(cb).toHaveBeenCalledTimes(1);
         expect(_markers).toHaveLength(0);
+    });
+});
+
+// The tap that placed a point also opened the sheet of the feature under it: placement set a
+// crosshair and listened to the click, but never told the core that a tool held the map.
+describe("PlacementMode — the placing tap opens no feature sheet", () => {
+    const kinds = (): string[] => _exclusive.map(([kind]) => kind);
+    const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
+    beforeEach(() => {
+        _exclusive.length = 0;
+    });
+
+    it("holds exclusive mode while armed, through every listener of the placing tap", async () => {
+        const map = makeMap();
+        PlacementMode.activate(map, vi.fn());
+        expect(_exclusive).toEqual([["enter", map]]);
+
+        // A layer's click listener registered AFTER the mode was armed: it runs after the
+        // placement's own, in the same tap.
+        let heldAtLayerClick: boolean | null = null;
+        map.on("click", () => {
+            heldAtLayerClick = !kinds().includes("exit");
+        });
+        await map._click(1, 2);
+
+        expect(heldAtLayerClick).toBe(true);
+        await settle();
+        expect(PlacementMode.isActive()).toBe(false);
+        expect(_exclusive.at(-1)).toEqual(["exit", map]);
+    });
+
+    it("a cancelled placement releases the mode; one armed again at once keeps it", async () => {
+        const map = makeMap();
+        PlacementMode.activate(map, vi.fn());
+        PlacementMode.deactivate();
+        await settle();
+        expect(kinds()).toEqual(["enter", "exit"]);
+
+        _exclusive.length = 0;
+        PlacementMode.activate(map, vi.fn());
+        PlacementMode.deactivate();
+        PlacementMode.activate(map, vi.fn());
+        await settle();
+        expect(kinds()).toEqual(["enter", "enter"]);
     });
 });

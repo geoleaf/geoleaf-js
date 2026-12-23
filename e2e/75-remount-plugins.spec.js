@@ -33,7 +33,7 @@
 // configured connector, and does NOT close the socket `GeoLeaf.Ws.init()` opened. Both are the
 // host's call, made once for the page — neither is part of the application the boot starts.
 
-import { test, expect } from "./helpers/test.js";
+import { test, expect, pinBenchProfile } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import {
     installListenerProbe,
@@ -43,6 +43,8 @@ import {
 import { bootPage, installSignals, mountAndWait, unmount } from "./helpers/mount.js";
 
 test.use({ baseURL: baseURL("full") });
+// The tests that open a context of their own pin the bench profile on it: the suite's fixture
+// reaches the test's `context` only (`helpers/test.js`).
 
 /** Where an emitting position-share posts — intercepted, never reached. */
 const SHARE_ENDPOINT = "https://positions.geoleaf-e2e.test/positions";
@@ -519,6 +521,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
             permissions: ["geolocation"],
             geolocation: HERE,
         });
+        await pinBenchProfile(context);
         let posts = 0;
         await context.route(`${SHARE_ENDPOINT}**`, (route) => {
             posts += 1;
@@ -646,6 +649,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
             ignoreHTTPSErrors: true,
             serviceWorkers: "block",
         });
+        await pinBenchProfile(context);
         // The application preloads the plugin at boot whenever its profile enables it: the late
         // path does not exist as shipped. Its preload gets an EMPTY module, and the real bundle
         // is evaluated below under another URL — a module is cached by its URL.
@@ -709,6 +713,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
             ignoreHTTPSErrors: true,
             serviceWorkers: "block",
         });
+        await pinBenchProfile(context);
         let emptied = 0;
         // With or without its content token, and nothing else — see the geocoding case above.
         await context.route(
@@ -824,6 +829,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
                 ignoreHTTPSErrors: true,
                 viewport: host.viewport,
             });
+            await pinBenchProfile(context);
             const page = await context.newPage();
             const pageErrors = [];
             page.on("pageerror", (e) => pageErrors.push(e.message));
@@ -1017,6 +1023,7 @@ test.describe("75-remount-plugins — the plugins, unmounted and mounted again",
             baseURL: baseURL("full"),
             ignoreHTTPSErrors: true,
         });
+        await pinBenchProfile(context);
         /** @type {import("@playwright/test").WebSocketRoute[]} */
         const served = [];
         await context.routeWebSocket(WS_URL, (socket) => {

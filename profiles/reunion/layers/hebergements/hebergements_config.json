@@ -1,0 +1,120 @@
+{
+    "id": "hebergements",
+    "label": "Gîtes, refuges et campings",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Par type",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "hebergements.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO®"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                },
+                "edit": {
+                    "required": true
+                }
+            },
+            {
+                "field": "properties.type",
+                "label": "Type",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                },
+                "edit": {
+                    "widget": "dropdown",
+                    "options": {
+                        "options": [
+                            {
+                                "value": "Gîte d'étape",
+                                "label": "Gîte d'étape"
+                            },
+                            {
+                                "value": "Refuge",
+                                "label": "Refuge"
+                            },
+                            {
+                                "value": "Abri de montagne",
+                                "label": "Abri de montagne"
+                            },
+                            {
+                                "value": "Camping",
+                                "label": "Camping"
+                            },
+                            {
+                                "value": "Aire de bivouac",
+                                "label": "Aire de bivouac"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "sortable": true,
+                "width": "60%"
+            },
+            {
+                "field": "properties.type",
+                "label": "Type",
+                "sortable": true,
+                "width": "40%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.nom",
+            "order": "asc"
+        }
+    },
+    "geometry": "point",
+    "showIconsOnMap": true,
+    "zIndex": 60,
+    "edition": {
+        "create": true,
+        "update": true,
+        "delete": true
+    },
+    "editableGeometryTypes": ["Point"],
+    "write": {
+        "_comment": "Aucun serveur d'écriture dans la démonstration : la cible est déclarée éteinte, les saisies restent locales.",
+        "enabled": false,
+        "properties": ["nom", "type"]
+    },
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 40,
+        "disableClusteringAtZoom": 12
+    },
+    "_comment_offline": "Pas de bloc `offline` sur cette couche : sans source de rapatriement, il ferait lire la couche dans le magasin local dès la première saisie, et les 145 entités du fichier disparaîtraient au rechargement (mesuré le 22/12/2026)."
+}

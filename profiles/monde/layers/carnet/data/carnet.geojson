@@ -1,0 +1,357 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "carnet-001",
+      "properties": {
+        "id": "carnet-001",
+        "titre": "Chutes d'Iguazú",
+        "statut": "Visité",
+        "description": "Les chutes à la frontière de l'Argentine et du Brésil, vues depuis la passerelle de la Garganta del Diablo.",
+        "description_longue": "Près de 275 sauts sur 2,7 km de front, au milieu de la forêt atlantique. Les deux rives sont des parcs nationaux inscrits au patrimoine mondial.",
+        "services": [
+          "Passerelles",
+          "Train du parc",
+          "Centre d'accueil"
+        ],
+        "mots_cles": [
+          "nature",
+          "eau",
+          "frontiere"
+        ],
+        "horaires": [
+          {
+            "periode": "Tous les jours",
+            "horaire": "08h00–18h00"
+          }
+        ],
+        "site_web": "https://fr.wikipedia.org/wiki/Chutes_d%27Iguazú",
+        "note": 5,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/36/22.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/9/5.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/36/22.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/146/89.jpeg"
+        ],
+        "categoryId": "nature",
+        "subCategoryId": "cascade"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -54.4367,
+          -25.6953
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carnet-002",
+      "properties": {
+        "id": "carnet-002",
+        "titre": "Mont Fuji",
+        "statut": "À visiter",
+        "description": "Le plus haut sommet du Japon, un stratovolcan de 3 776 m.",
+        "description_longue": "L'ascension se fait en été par quatre sentiers balisés. Le site est inscrit au patrimoine mondial comme lieu sacré et source d'inspiration artistique.",
+        "services": [
+          "Refuges de montagne",
+          "Sentiers balisés"
+        ],
+        "mots_cles": [
+          "nature",
+          "volcan",
+          "montagne"
+        ],
+        "horaires": [
+          {
+            "periode": "Juillet à septembre",
+            "horaire": "Sentiers ouverts"
+          },
+          {
+            "periode": "Reste de l'année",
+            "horaire": "Fermé"
+          }
+        ],
+        "site_web": "https://fr.wikipedia.org/wiki/Mont_Fuji",
+        "note": 4,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/25/56.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/6/14.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/25/56.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/101/226.jpeg"
+        ],
+        "categoryId": "nature",
+        "subCategoryId": "volcan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          138.7274,
+          35.3606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carnet-003",
+      "properties": {
+        "id": "carnet-003",
+        "titre": "Vieille ville de Zanzibar",
+        "statut": "À visiter",
+        "description": "La ville de pierre de Zanzibar, port marchand swahili de l'océan Indien.",
+        "description_longue": "Ruelles, portes sculptées et maisons de corail : un ensemble urbain inscrit au patrimoine mondial en 2000.",
+        "services": [
+          "Marché de Darajani",
+          "Front de mer"
+        ],
+        "mots_cles": [
+          "culture",
+          "histoire",
+          "ocean"
+        ],
+        "horaires": [
+          {
+            "periode": "Tous les jours",
+            "horaire": "Accès libre"
+          }
+        ],
+        "site_web": "https://fr.wikipedia.org/wiki/Stone_Town",
+        "note": 4,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/33/38.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/8/9.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/33/38.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/132/155.jpeg"
+        ],
+        "categoryId": "culture",
+        "subCategoryId": "ville"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          39.1893,
+          -6.1622
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carnet-004",
+      "properties": {
+        "id": "carnet-004",
+        "titre": "Uluru",
+        "statut": "Visité",
+        "description": "L'inselberg de grès du centre de l'Australie, lieu sacré des Anangu.",
+        "description_longue": "Le parc national d'Uluru-Kata Tjuta est un bien mixte du patrimoine mondial. L'ascension du rocher est fermée depuis 2019.",
+        "services": [
+          "Centre culturel",
+          "Sentier de la base"
+        ],
+        "mots_cles": [
+          "nature",
+          "desert",
+          "culture"
+        ],
+        "horaires": [
+          {
+            "periode": "Tous les jours",
+            "horaire": "05h00–21h00"
+          }
+        ],
+        "site_web": "https://fr.wikipedia.org/wiki/Uluru",
+        "note": 5,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/36/55.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/9/13.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/36/55.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/146/221.jpeg"
+        ],
+        "categoryId": "nature",
+        "subCategoryId": "desert"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          131.0369,
+          -25.3444
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carnet-005",
+      "properties": {
+        "id": "carnet-005",
+        "titre": "Pétra",
+        "statut": "À visiter",
+        "description": "La cité nabatéenne taillée dans le grès, au sud de la Jordanie.",
+        "description_longue": "On y entre par le Sîq, un défilé de 1,2 km qui débouche sur le Khazneh. Inscrite au patrimoine mondial en 1985.",
+        "services": [
+          "Centre des visiteurs",
+          "Guides"
+        ],
+        "mots_cles": [
+          "culture",
+          "histoire",
+          "desert"
+        ],
+        "horaires": [
+          {
+            "periode": "Été",
+            "horaire": "06h00–18h00"
+          },
+          {
+            "periode": "Hiver",
+            "horaire": "06h00–16h00"
+          }
+        ],
+        "site_web": "https://fr.wikipedia.org/wiki/Pétra",
+        "note": 5,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/26/38.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/6/9.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/26/38.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/105/153.jpeg"
+        ],
+        "categoryId": "culture",
+        "subCategoryId": "site"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.4444,
+          30.3285
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carnet-006",
+      "properties": {
+        "id": "carnet-006",
+        "titre": "Fjord de Geiranger",
+        "statut": "À visiter",
+        "description": "Un bras du Storfjord, dans l'ouest de la Norvège, long de 15 km.",
+        "description_longue": "Parois de 1 400 m et cascades des Sept Sœurs : avec le Nærøyfjord, il forme le bien « Fjords de l'Ouest de la Norvège ».",
+        "services": [
+          "Belvédères",
+          "Bac"
+        ],
+        "mots_cles": [
+          "nature",
+          "eau",
+          "montagne"
+        ],
+        "horaires": [
+          {
+            "periode": "Mai à octobre",
+            "horaire": "Route ouverte"
+          }
+        ],
+        "site_web": "https://fr.wikipedia.org/wiki/Geirangerfjord",
+        "note": 4,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/17/33.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/4/8.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/17/33.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/71/133.jpeg"
+        ],
+        "categoryId": "nature",
+        "subCategoryId": "fjord"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.0937,
+          62.1049
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carnet-007",
+      "properties": {
+        "id": "carnet-007",
+        "titre": "Tombouctou",
+        "statut": "En projet",
+        "description": "La ville des trois grandes mosquées, aux portes du Sahara.",
+        "description_longue": "Centre intellectuel de l'Afrique de l'Ouest aux XVe et XVIe siècles, inscrite au patrimoine mondial en 1988 et sur la liste en péril.",
+        "services": [
+          "Mosquée Djingareyber"
+        ],
+        "mots_cles": [
+          "culture",
+          "histoire",
+          "desert"
+        ],
+        "horaires": [],
+        "site_web": "https://fr.wikipedia.org/wiki/Tombouctou",
+        "note": 3,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/28/31.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/7/7.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/28/31.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/115/125.jpeg"
+        ],
+        "categoryId": "culture",
+        "subCategoryId": "ville"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.0074,
+          16.7735
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "carnet-008",
+      "properties": {
+        "id": "carnet-008",
+        "titre": "Yellowstone",
+        "statut": "Visité",
+        "description": "Le premier parc national du monde, sur un point chaud volcanique.",
+        "description_longue": "Geysers, sources chaudes et grande faune sur près de 9 000 km². Inscrit au patrimoine mondial en 1978.",
+        "services": [
+          "Centres d'accueil",
+          "Campings",
+          "Sentiers"
+        ],
+        "mots_cles": [
+          "nature",
+          "volcan",
+          "faune"
+        ],
+        "horaires": [
+          {
+            "periode": "Mai à octobre",
+            "horaire": "Routes ouvertes"
+          },
+          {
+            "periode": "Hiver",
+            "horaire": "Accès restreint"
+          }
+        ],
+        "site_web": "https://fr.wikipedia.org/wiki/Parc_national_de_Yellowstone",
+        "note": 5,
+        "vue_satellite": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/23/12.jpeg",
+        "galerie": [
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/4/5/3.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/6/23/12.jpeg",
+          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/8/92/49.jpeg"
+        ],
+        "categoryId": "nature",
+        "subCategoryId": "volcan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -110.5885,
+          44.428
+        ]
+      }
+    }
+  ]
+}

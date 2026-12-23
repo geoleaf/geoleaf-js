@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#1d3f72",
+        "color": "#ffffff",
+        "fillOpacity": 0.9,
+        "weight": 2
+    },
+    "legend": {
+        "label": "Aérodromes en service"
+    }
+}

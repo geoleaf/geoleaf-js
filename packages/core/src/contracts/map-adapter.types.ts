@@ -167,6 +167,16 @@ export interface GeoLeafLayerOptions {
      * kept, any other markup becomes text. Ignored when nothing is left to show.
      */
     attribution?: string;
+    /**
+     * The layer's name for a reader — what a list of the map's layers titles it with, in place
+     * of its identifier. Kept by the adapter for a layer added by `addGeoJSONLayer` and read back
+     * through `getLayerLabel`; a layer declared by a profile is named by its definition's `label`,
+     * which comes first. Plain text, in the language of the interface when it is set: it is not
+     * translated afterwards.
+     *
+     * @since 3.32.0
+     */
+    label?: string;
     /** Enable MapLibre native Supercluster on this GeoJSON source (Point layers only). */
     cluster?: boolean;
     /** Cluster radius in pixels. @default 50 */
@@ -253,6 +263,20 @@ export interface ProportionalDeclaration {
     strokeColor?: string;
     /** Width of the outline, in pixels, 0 to 10. Default: 1. */
     strokeWidth?: number;
+    /**
+     * The radius of the largest circle per zoom level, so the circles grow as the map is zoomed
+     * in and do not cover each other on a small screen at the overall view. Two to eight steps,
+     * zooms strictly increasing; between two steps the radius is interpolated linearly, and held
+     * beyond the first and the last. Declared, it replaces `maxRadius` on the map and in the
+     * legend, which redraws its circles at the end of every zoom. Absent: `maxRadius` at every
+     * zoom.
+     */
+    radiusByZoom?: readonly {
+        /** Map zoom of the step, 0 to 24. */
+        zoom: number;
+        /** Radius, in pixels, of the largest circle at that zoom. 2 to 80. */
+        maxRadius: number;
+    }[];
 }
 
 /** A {@link ProportionalDeclaration} whose `maxValue` is known — declared or computed. */

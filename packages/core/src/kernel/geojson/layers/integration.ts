@@ -95,6 +95,21 @@ function _isListedInLayerManager(config: { showInLayerManager?: unknown } | unde
     return config?.showInLayerManager !== false;
 }
 
+/**
+ * What the profile declares for a layer, by id — the entries the populate path lists the panel
+ * from — or `undefined` for a layer no profile declares.
+ *
+ * A loaded layer's own `config` is not always the profile's definition: a layer a plugin loads
+ * is created from the definition the plugin builds (a decoded image: id, label, rank, source),
+ * which names no section. Registered on that alone, it took a second row under the default
+ * section, beside the row its profile section already held.
+ */
+function _declaredConfig(id: string): AllLayerConfigEntry | undefined {
+    const all = getAllLayerConfigs();
+    if (!Array.isArray(all)) return undefined;
+    return (all as AllLayerConfigEntry[]).find((entry) => entry?.id === id);
+}
+
 function _resolveLayerLabels(layerData: GeoJSONLayerEntry): {
     hasLabels: boolean;
     labelsConfig: unknown;
@@ -124,7 +139,11 @@ function _processLayerForSection(
     sectionMap: Map<string, Section>,
     Log: Logger
 ): void {
-    const sectionId = (layerData.config.layerManagerId as string) || "geojson-default";
+    // The layer's own definition first, then the profile's declaration of it.
+    const sectionId =
+        (layerData.config.layerManagerId as string) ||
+        _declaredConfig(id)?.layerManagerId ||
+        "geojson-default";
     let section = sectionMap.get(sectionId);
     if (!section) {
         section = { id: sectionId, order: 99, items: [] };
@@ -147,7 +166,10 @@ function _processLayerForSection(
 }
 
 /**
- * Registers the layers with the LayerManager module.
+ * Registers the loaded layers with the LayerManager module, each in its section: the one its
+ * own definition names, else the one the profile declares for it, else the default one. A layer
+ * that its definition or the profile keeps out of the panel (`showInLayerManager: false`) is
+ * not registered.
  */
 LayerManager.registerWithLayerManager = function () {
     const state = getState();
@@ -168,6 +190,8 @@ LayerManager.registerWithLayerManager = function () {
 
     state.layers.forEach((layerData, id) => {
         if (!_isListedInLayerManager(layerData.config)) return;
+        // The profile's word holds for a layer loaded from another definition than its own.
+        if (!_isListedInLayerManager(_declaredConfig(id))) return;
         _processLayerForSection(layerData, id, sectionMap, Log);
     });
 

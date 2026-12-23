@@ -11,6 +11,8 @@ import {
     getStatus,
     registerDecoder,
     bootFromProfile,
+    syncLoadedLayers,
+    syncLayer,
 } from "../realtime-runtime.js";
 import type { IDecoder, DecodedUpdate } from "../decoders/i-decoder.js";
 
@@ -20,12 +22,19 @@ type LayerConfig = {
     id: string;
     config?: Record<string, unknown>;
     features?: unknown[];
+    /** The layer's switch, as the core reports it; left out, the summary carries none. */
+    visible?: boolean;
 };
 
 let _layers: Record<string, LayerConfig> = {};
 
 const mockGeoJSON = {
-    getAllLayers: vi.fn(() => Object.values(_layers).map((l) => ({ id: l.id }))),
+    getAllLayers: vi.fn(() =>
+        Object.values(_layers).map((l) => ({
+            id: l.id,
+            ...(l.visible !== undefined && { visible: l.visible }),
+        }))
+    ),
     getLayerData: vi.fn((id: string) => _layers[id] ?? null),
     updateLayerData: vi.fn(),
 };
@@ -354,5 +363,198 @@ describe("the status says what the source could do", () => {
         expect(warn).toHaveBeenCalledWith(expect.stringContaining("must be a boolean"));
         expect(getStatus("str").active).toBe(false);
         warn.mockRestore();
+    });
+});
+
+// ── Layers loaded after the boot ──────────────────────────────────────────────
+
+describe("layers loaded after the boot scan", () => {
+    /** Counts the feed requests: one per source started (a polling source fetches at once). */
+    function spyFetch(): ReturnType<typeof vi.fn> {
+        const fetchMock = vi.fn(() => new Promise<Response>(() => undefined));
+        vi.stubGlobal("fetch", fetchMock);
+        return fetchMock;
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("a layer loaded later is started by the sync, and by its own id", () => {
+        bootFromProfile();
+        _layers["late1"] = { id: "late1", config: pollingLayerConfig() };
+
+        syncLoadedLayers();
+        expect(getStatus("late1").active).toBe(true);
+
+        _layers["late3"] = { id: "late3", config: pollingLayerConfig() };
+        syncLayer("late3");
+        expect(getStatus("late3").active).toBe(true);
+    });
+
+    it("no second source for a layer already running — boot scan replayed included", () => {
+        const fetchMock = spyFetch();
+        _layers["a"] = { id: "a", config: pollingLayerConfig() };
+        bootFromProfile();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        bootFromProfile();
+        syncLoadedLayers();
+        syncLayer("a");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(getStatus("a").active).toBe(true);
+    });
+
+    it("a feed stopped by hand is not started again by a later layer event", () => {
+        _layers["a"] = { id: "a", config: pollingLayerConfig() };
+        bootFromProfile();
+        stop("a");
+
+        syncLayer("a");
+        syncLoadedLayers();
+        expect(getStatus("a").active).toBe(false);
+    });
+
+    it("a layer that is not loaded, or does not enable realtime, is left alone — silently", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        _layers["plain"] = { id: "plain", config: {} };
+        _layers["optin"] = { id: "optin", config: pollingLayerConfig({ enabled: false }) };
+        syncLayer("ghost");
+        syncLayer("plain");
+        syncLayer("optin");
+        expect(getStatus("ghost").active).toBe(false);
+        expect(getStatus("plain").active).toBe(false);
+        expect(getStatus("optin").active).toBe(false);
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
+    it("the feed of a layer that left the store is stopped by the sync, and starts again once reloaded", () => {
+        _layers["a"] = { id: "a", config: pollingLayerConfig() };
+        bootFromProfile();
+        delete _layers["a"];
+
+        syncLoadedLayers();
+        expect(getStatus("a").active).toBe(false);
+
+        _layers["a"] = { id: "a", config: pollingLayerConfig() };
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(true);
+    });
+
+    it("a feed that answers for a layer no longer in the store stops itself", async () => {
+        const fetchMock = vi.fn(() =>
+            Promise.resolve(
+                new Response(JSON.stringify([{ id: "f1", lat: 1, lng: 2 }]), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                })
+            )
+        );
+        vi.stubGlobal("fetch", fetchMock);
+        _layers["a"] = { id: "a", config: pollingLayerConfig() };
+        bootFromProfile();
+        expect(getStatus("a").active).toBe(true);
+        delete _layers["a"];
+
+        await vi.waitFor(() => expect(getStatus("a").active).toBe(false));
+        expect(mockGeoJSON.updateLayerData).not.toHaveBeenCalled();
+    });
+});
+
+// ── A layer switched off does not query ───────────────────────────────────────
+
+// The theme left, the layer hidden, its feed went on querying: only a layer that had LEFT the
+// store was stopped, and a hidden layer stays in it.
+describe("a layer switched off does not query", () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        fetchMock = vi.fn(() => new Promise<Response>(() => undefined));
+        vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("its feed stops when it is switched off, and queries at once when switched on again", () => {
+        _layers["a"] = { id: "a", config: pollingLayerConfig(), visible: true };
+        bootFromProfile();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        _layers["a"].visible = false;
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(false);
+
+        _layers["a"].visible = true;
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("the end of a theme change stops the feeds of the layers the theme switched off", () => {
+        _layers["a"] = { id: "a", config: pollingLayerConfig(), visible: true };
+        _layers["b"] = { id: "b", config: pollingLayerConfig(), visible: true };
+        bootFromProfile();
+
+        _layers["a"].visible = false;
+        syncLoadedLayers();
+        expect(getStatus("a").active).toBe(false);
+        expect(getStatus("b").active).toBe(true);
+
+        _layers["a"].visible = true;
+        syncLoadedLayers();
+        expect(getStatus("a").active).toBe(true);
+    });
+
+    it("a layer loaded switched off is not started, until it is switched on", () => {
+        _layers["a"] = { id: "a", config: pollingLayerConfig(), visible: false };
+        bootFromProfile();
+        expect(getStatus("a").active).toBe(false);
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        _layers["a"].visible = true;
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(true);
+    });
+
+    it("a feed stopped by hand stays stopped through a switch off and on", () => {
+        _layers["a"] = { id: "a", config: pollingLayerConfig(), visible: true };
+        bootFromProfile();
+        stop("a");
+
+        _layers["a"].visible = false;
+        syncLayer("a");
+        _layers["a"].visible = true;
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(false);
+
+        // Stopped by hand WHILE switched off: the same.
+        start("a");
+        _layers["a"].visible = false;
+        syncLayer("a");
+        stop("a");
+        _layers["a"].visible = true;
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(false);
+    });
+
+    it("a feed started by hand on a layer that does not enable realtime resumes too", () => {
+        _layers["a"] = {
+            id: "a",
+            config: pollingLayerConfig({ enabled: false }),
+            visible: true,
+        };
+        bootFromProfile();
+        start("a");
+        expect(getStatus("a").active).toBe(true);
+
+        _layers["a"].visible = false;
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(false);
+        _layers["a"].visible = true;
+        syncLayer("a");
+        expect(getStatus("a").active).toBe(true);
     });
 });

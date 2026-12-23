@@ -113,3 +113,13 @@ tags = ["geoleaf", "hygiene", "poste"]
 [rules.allowlist]
 description = "Documents internes uniquement — les 36 occurrences du hook sont paramétrées"
 paths = ['''^_docs_projet/''', '''^CLAUDE\.md$''', '''^\.gitleaks\.toml$''']
+
+# ── Exception globale : une valeur factice, et elle seule ───────────────────────────────
+# Le banc de rejeu de l'audit de sécurité donne aux outils du serveur MCP une clé FACTICE,
+# sur des hôtes `example.com`, pour vérifier qu'aucun ne la recopie dans ses réponses. Un
+# commit déjà fait la porte en littéral après `api_key=`, ce que `generic-api-key` prend pour
+# un vrai secret ; le fichier l'assemble depuis à l'exécution. L'exception vise la VALEUR,
+# ancrée et entière, et non un chemin : elle ne peut couvrir aucune autre chaîne.
+[allowlist]
+description = "Clé factice du banc de rejeu de l'audit de sécurité"
+regexes = ['''^SECRETKEY123456$''']

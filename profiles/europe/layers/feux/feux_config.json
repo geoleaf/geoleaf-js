@@ -1,0 +1,134 @@
+{
+    "id": "feux",
+    "label": "Feux de forêt de 2 000 ha et plus (saison 2026)",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Feux",
+                "file": "default.json"
+            },
+            {
+                "id": "natura2000",
+                "label": "Part en Natura 2000",
+                "file": "natura2000.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "feux-2026.geojson",
+        "licence": "CC BY 4.0",
+        "attribution": "Copernicus EMS — EFFIS, surfaces brûlées, extraction du 22/12/2026"
+    },
+    "attributes": {
+        "titleField": "properties.province",
+        "fields": [
+            {
+                "field": "properties.province",
+                "label": "province",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.date",
+                "label": "Début du feu",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays (code)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.surface_ha",
+                "label": "Surface brûlée (ha)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.part_natura2000",
+                "label": "Part en site Natura 2000 (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 70,
+    "geometry": "polygon",
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.province",
+                "label": "Province ou région",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.pays",
+                "label": "Pays (code)",
+                "sortable": true,
+                "width": "12%"
+            },
+            {
+                "field": "properties.date",
+                "label": "Début du feu",
+                "sortable": true,
+                "width": "18%"
+            },
+            {
+                "field": "properties.surface_ha",
+                "label": "Surface brûlée (ha)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.part_natura2000",
+                "label": "Part en Natura 2000 (%)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            }
+        ],
+        "searchFields": ["properties.province", "properties.pays"],
+        "defaultSort": {
+            "field": "properties.surface_ha",
+            "order": "desc"
+        }
+    }
+}

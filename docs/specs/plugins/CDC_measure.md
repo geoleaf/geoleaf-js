@@ -4,14 +4,24 @@ title: measure — la mesure éphémère, et ses annotations
 plugin_id: measure
 package: "@geoleaf-plugins/measure"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5354098d3
-date: 11 décembre 2026
+verifie_contre: 895497ace
+date: 22 décembre 2026
 ---
 
 # measure — la mesure éphémère, et ses annotations
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/measure` ·
 **Code :** `packages/plugins/measure/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (nom du bouton d'unité, 1.0.19).** `82eddbafc` : le nom accessible du bouton d'unité contient le texte affiché (ME-11). `f2626855b` : dépendances de développement, aucune source modifiée. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (dépendances à jour).** `ae21ccafa` : montée de version de dépendances, aucune source du paquet modifiée ; rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — measure 1.0.19. `53c5e37b1` : les étiquettes déclarent une `text-font` lue sur le style courant, relue à `geoleaf:basemap:change` (ME-29, §Événements). Le reste n'a pas été re-mesuré.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — measure 1.0.18. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le reste n'a pas été re-mesuré.
 
@@ -56,7 +66,7 @@ vers [`print`](CDC_print.md) pour porter les annotations sur une planche imprim�
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                     |
 | ------------ | -------------------------- |
@@ -80,7 +90,7 @@ les déclare.
 `addpoi`.** `addpoi` **n'existe plus** — fusionné dans `editor` au S5 —, donc la comparaison a perdu
 son quatrième terme, et un lecteur n'a aucun moyen de la vérifier. L'exactitude de chaque manifeste
 se constate désormais fiche par fiche, par sa propre garde
-(`doc-plugin-manifest.guard.test.js`), pas par un classement recopié ici.
+(`doc-plugin-manifest.guard.test.ts`), pas par un classement recopié ici.
 
 ---
 
@@ -137,6 +147,11 @@ chargement, carte encore vivante :
 l'activation suivante rebâtit tout sur la carte alors vivante et les restaure du stockage. Le
 stockage lui-même n'est pas touché — `clearAll()` est le geste de l'utilisateur, pas celui d'un
 démontage. Sans persistance, elles partent avec l'application, comme à un rechargement de page.
+Depuis 1.0.19, le greffon inscrit sa part de « oublier cet appareil » auprès de
+`GeoLeaf.Storage.forgetDevice()` (`forgetMeasures`, `measure-api.ts`) : la collection sauvegardée
+est effacée d'abord, l'écriture différée en attente avec elle — une sauvegarde tardive déferait
+l'effacement —, puis, si l'outil a été ouvert sur cette page, ce qu'il a dessiné. Un core
+antérieur à 3.32.0 n'inscrit rien.
 Gardé par `src/__tests__/measure-api.test.ts` et `e2e/75-remount-plugins.spec.js`.
 
 ### Le créneau, et deux singularités
@@ -170,7 +185,7 @@ exporté par `public-api.ts` **à côté** de la façade, pas dedans.
 | ME-08 | Fermeture PROPOSÉE de la trace GPS                            | Retour près du point de départ                                                                           | Dès trois sommets, si la position revient sous le seuil, une **modale demande** de fermer en polygone — elle ne ferme rien d'elle-même. « Oui » ferme **et arrête** l'outil ; « Non » la ré-arme, de sorte qu'un second passage près du départ la reproposera                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `tools/tool-gps.ts`                                                                            |
 | ME-09 | Annotation libre, UNE forme                                   | Outil d'annotation                                                                                       | Une bulle redimensionnable et éditable, ancrée à une coordonnée. ⚠️ L'« étiquette simple » n'existe plus : `createOverlay` pose toujours `annotationKind: "tooltip"`, et la relecture du stockage **migre** en `"tooltip"` toute entité `"label"` d'un profil ancien. Le texte n'est PAS plafonné — voir `labelMaxChars` au §Configuration                                                                                                                                                                                                                                                                                                                                                                                                            | `tools/tool-annotation.ts`                                                                     |
 | ME-10 | Récapitulatif chiffré                                         | Toute mesure en cours                                                                                    | Un encart lisible, dont les décimales sont configurables séparément pour distance et surface                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `recap-box.ts`                                                                                 |
-| ME-11 | Unités configurables, avec mode automatique                   | `defaultDistanceUnit`, `defaultAreaUnit`                                                                 | Mètre / kilomètre, mètre carré / hectare / kilomètre carré — ou choix automatique selon l'ordre de grandeur, le défaut. Le bouton d'unité parcourt aussi le mode automatique (`~ m` pour la distance, `~ m²` pour la surface) ; son nom accessible dit la grandeur et l'unité courante, dans la langue active (`unit-labels.ts`). Les nombres sont groupés au format de la langue active (`Intl.NumberFormat`)                                                                                                                                                                                                                                                                                                                                        | `config.ts`, `compute.ts`                                                                      |
+| ME-11 | Unités configurables, avec mode automatique                   | `defaultDistanceUnit`, `defaultAreaUnit`                                                                 | Mètre / kilomètre, mètre carré / hectare / kilomètre carré — ou choix automatique selon l'ordre de grandeur, le défaut. Le bouton d'unité parcourt aussi le mode automatique (`~ m` pour la distance, `~ m²` pour la surface) ; son nom accessible dit la grandeur et l'unité courante, dans la langue active (`unit-labels.ts`), et contient toujours le texte que le bouton affiche : en mode automatique, « Unité des distances : automatique, ~ m » (WCAG 2.5.3). Les nombres sont groupés au format de la langue active (`Intl.NumberFormat`)                                                                                                                                                                                                    | `config.ts`, `compute.ts`                                                                      |
 | ME-12 | Persistance locale                                            | `persist`                                                                                                | Les mesures survivent au rechargement, sous une clé de stockage configurable. L'écriture est différée (~300 ms), et **une écriture en attente est vidée à `pagehide` et au passage de la page en arrière-plan** : sans ce vidage, une mesure terminée juste avant un rechargement était perdue — sous charge, le délai réel dépassait 600 ms                                                                                                                                                                                                                                                                                                                                                                                                          | `persistence.ts`                                                                               |
 | ME-13 | Plafond du nombre de mesures                                  | `maxFeatures`                                                                                            | 🛑 **Rien n'est tronqué.** Au-delà du plafond, `scheduleSave` **abandonne l'écriture** en avertissant — la sauvegarde précédente reste donc en place, **plus ancienne que l'écran** — et `measure-api.ts` **refuse toute annotation neuve**. Les mesures déjà dessinées ne sont ni supprimées ni bornées                                                                                                                                                                                                                                                                                                                                                                                                                                              | `config.ts`, `persistence.ts`                                                                  |
 | ME-14 | Export de la collection                                       | Action d'export                                                                                          | Un fichier géographique, dont le nom est configurable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `geojson-export.ts`                                                                            |
@@ -188,6 +203,7 @@ exporté par `public-api.ts` **à côté** de la façade, pas dedans.
 | ME-26 | **Espace et C ne sont captés que pour la carte**              | Espace (distance, GPS) ou C (polygone), outil armé                                                       | La touche n'agit que si le focus est sur la carte (hors de ses contrôles) ou nulle part. Espace sur un bouton presse le bouton, C tapé dans un champ s'écrit. L'écouteur reste posé sur `document`, filtré par `isMapKeystroke`. 🛑 Avant, Espace sur un bouton terminait la mesure de distance ou la mesure GPS, et C tapé dans un champ fermait le polygone                                                                                                                                                                                                                                                                                                                                                                                         | `tools/tool-shared.ts`, `tools/tool-distance.ts`, `tools/tool-polygon.ts`, `tools/tool-gps.ts` |
 | ME-27 | **Chaque mesure terminée est annoncée**                       | Mesure ajoutée à la collection (distance, polygone, rectangle, cercle, GPS)                              | Une annonce polie, une fois : la distance, ou la surface et le périmètre, aux unités et décimales en vigueur. Une annotation n'est pas annoncée. Sans elle, le résultat n'était que dessiné : le récapitulatif montre la mesure en cours et se vide quand elle se termine                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `recap-box.ts` (`announceMeasureResult`), `measure-api.ts`                                     |
 | ME-28 | **Le récapitulatif et le texte d'une annotation sont nommés** | Lecteur d'écran                                                                                          | Le tableau du récapitulatif porte une légende (`caption`, masquée à l'écran) ; le champ de texte d'une annotation en édition a un nom (`aria-label`), le texte indicatif n'en tenant pas lieu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `recap-box.ts`, `annotation-overlays.ts`, `css/geoleaf-measure.css`                            |
+| ME-29 | **Les étiquettes prennent la police du fond** (1.0.19)        | Pose des couches de mesure ; changement de fond                                                          | La couche des étiquettes (`gl-measure-labels-layer`) déclare `text-font` : la première pile de polices qu'une couche `symbol` du style courant nomme en tableau simple — une expression n'est pas lue —, `Noto Sans Regular` quand le style ne porte aucun texte. Le moteur demande ses glyphes par nom de police au serveur du style, qui sert les polices de ses propres couches : sans `text-font`, la couche demandait la pile par défaut du moteur, un 404 par plage de glyphes et des étiquettes absentes. La pile est relue à chaque `geoleaf:basemap:change` : la couche traverse le changement (ME-22) avec la police qu'elle avait, et le style entrant peut venir avec un autre serveur de glyphes                                         |
 
 Les tests qui couvrent ces lignes : `packages/plugins/measure/src/__tests__/`, plus un scénario
 navigateur dédié sous `e2e/`.
@@ -322,13 +338,14 @@ mais c'est une asymétrie que la surface publique ne signale pas.
 plugin l'écoute aussi et **ferme le sien** dès qu'un autre `id` l'émet. ⚠️ La fiche a écrit « aucun
 émis » ; l'émission était déjà là au moment de la vérification — l'énoncé était faux à sa date.
 
-**Trois écoutés :**
+**Quatre écoutés :**
 
 | Événement                         | Où                  | Pourquoi                                                                                                     |
 | --------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `geoleaf:toolbar:action`          | `entry.ts`          | filtré sur `measure` — ouvre le menu, en transportant l'élément déclencheur                                  |
 | `geoleaf:submenu:open`            | `floating-menu.ts`  | ferme ce menu quand un autre sous-menu s'ouvre                                                               |
 | `geoleaf:geolocation:statechange` | `tools/tool-gps.ts` | sur le conteneur de carte, outil GPS armé : coupe la mesure si la géolocalisation est arrêtée de l'extérieur |
+| `geoleaf:basemap:change`          | `draw-layers.ts`    | des couches posées à `clearAll()` : relit la police des étiquettes sur le style entrant (ME-29)              |
 
 🛑 **L'outil GPS n'allume la veille du cœur que si elle est éteinte, et ne l'éteint en sortant que
 s'il l'a allumée** — il lit son état par `isGeolocationWatching()` de `@geoleaf/host-runtime`, parce
@@ -341,7 +358,7 @@ ci-dessus, arrêtait la mesure elle-même. Les tests simulaient le même champ i
 `watchPosition` reste : il lui faut chaque position pour ses sommets, et le cœur ne rend que la
 dernière.
 
-⚠️ **Le dernier s'appelait `gl:geoloc:statechange` jusqu'au 16/08/2026** (EM-03 : un littéral
+⚠️ **Le troisième s'appelait `gl:geoloc:statechange` jusqu'au 16/08/2026** (EM-03 : un littéral
 d'événement qui contient un `:` doit commencer par `geoleaf:`). Il est émis par le core avec
 `bubbles: true` et écouté ici : il **franchit la frontière core → plugin**, c'est donc un contrat
 public quel que soit le nom qu'il porte. Le recensement se refait, il ne se recopie pas :

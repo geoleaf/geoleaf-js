@@ -79,7 +79,7 @@ contrôle, cycle de vie).
 ## Configuration
 
 Bloc `modules.branding` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre  | Type      | Défaut         | Où c'est lu                                                                                                |
 | ---------- | --------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -98,7 +98,7 @@ réellement appliquée venait d'une troisième copie dans le contrôle. Un auteu
 Depuis, la déclaration (valeur **annoncée**), le lecteur (valeur **appliquée**) et la graine
 `_options` du contrôle importent **la même fabrique**, `brandingConfigDefaults()` — les trois sont
 égales _par construction_. Le gardien code↔code de cette égalité est
-`__tests__/capabilities/config-schema-defaults.test.js`, dont l'en-tête cite justement branding
+`__tests__/capabilities/config-schema-defaults.test.ts`, dont l'en-tête cite justement branding
 comme l'instance qui l'a motivé.
 
 C'est une fabrique, pas une constante partagée : aucun appelant ne peut muter les défauts du

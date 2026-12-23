@@ -107,6 +107,29 @@ describe("entity list panel", () => {
         expect(entry(/Zoo/)).toBeTruthy();
     });
 
+    it("🔴 leaves out the entities of a drawing aid: a layer nobody named", () => {
+        entities.push({
+            kind: "feature",
+            layerId: "route-trails-endpoints",
+            featureId: null,
+            properties: { role: "start" },
+            lngLat: AT,
+        });
+        const G = (globalThis as Record<string, unknown>).GeoLeaf as Record<string, unknown>;
+        G.GeoJSON = {
+            getLayerConfig: (id: string) => (id === "parks" ? { label: "Parcs" } : null),
+        };
+        Object.assign(adapter, { getLayerLabel: () => null });
+
+        openFeatureList(trigger);
+
+        const headings = [...document.querySelectorAll(".gl-map-access__group")].map(
+            (g) => document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent
+        );
+        expect(headings).toEqual(["Parcs"]);
+        expect(document.querySelectorAll(".gl-map-access__entry")).toHaveLength(2);
+    });
+
     it("activating an entity opens it through FeatureInfo, focus returning to the entry", () => {
         openFeatureList(trigger);
         const btn = entry(/Zoo/);

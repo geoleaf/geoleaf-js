@@ -227,7 +227,7 @@ const StorageDB = {
     //
     // 🛑 The service worker does NOT have to track this number, and that is what makes
     // the bump safe: it opens `geoleaf-db` with NO second argument, and
-    // `sw-core.test.js` refuses any call carrying one, witness included. A versioned
+    // `sw-core.test.ts` refuses any call carrying one, witness included. A versioned
     // worker would refuse to open a database the engine upgraded — that named risk is
     // ruled out by construction rather than by discipline.
     // ⚠️ 5 → 6: the `conflicts` store. Additive in the same way, and the FIRST bump made
@@ -590,10 +590,17 @@ const StorageDB = {
      * not make this layer read as pulled (`offline.pullState` carries its source too). A record
      * written before 3.18.0 carries none and is drawn, as before.
      *
+     * 🛑 **Unsent work alone does not stand for the layer.** A store holding only captures not yet
+     * sent, on a layer no pull concluded, reads as never pulled: the loader takes the layer's own
+     * source and the restore of pending edits puts the captures back on it. After a complete pull
+     * the same store is the layer, and a store holding an entity the server knows is the cache of
+     * a pull: it is served whatever the last run concluded.
+     *
      * @param layerId - Layer identifier.
      * @returns The collection — empty when a complete pull of this layer's source returned
-     *   nothing — or `null` when no pull of it ever concluded, or when only another profile's
-     *   work or another source's cache fills it.
+     *   nothing — or `null` when no pull of it ever concluded and the store holds no cache of
+     *   one (it is empty, or holds unsent work only), or when only another profile's work or
+     *   another source's cache fills it.
      */
     async getLayerFeatureCollection(
         layerId: string
@@ -642,6 +649,17 @@ const StorageDB = {
                 ? { type: "FeatureCollection", features: [] }
                 : null;
         }
+        // 🛑 UNSENT WORK ALONE DOES NOT STAND FOR THE LAYER. On a layer no pull ever reached,
+        // the first capture made the store non-empty, and the store was served in place of the
+        // layer's own source: one entity on the map, everything else gone at the next load.
+        // `null` hands the layer back to its source; the restore of pending edits
+        // (`../poi-restore/poi-restore.ts`) puts the captures back on it, deletions included.
+        // ⚠️ A store holding an entity the server knows — a `synced` record, or one carrying a
+        // `serverId` under an edit still queued — is the cache of a pull and stays served
+        // whatever the last run concluded: a pull that failed in the field must not send the
+        // layer back to a display file that may be months old.
+        const holdsCache = records.some((r) => r.syncState === "synced" || r.serverId != null);
+        if (!holdsCache && !(await concludedPull(this, layerId))) return null;
 
         const visible = records.filter(
             (r) => r.feature !== undefined && !view.deleted.has(String(r.localId))

@@ -22,7 +22,7 @@
  * was seen red on the new bundle with the restored theme activated without `keepView`.
  *
  * The unit halves: `packages/core/__tests__/app/core-map-start-view.test.ts` (the start),
- * `__tests__/themes/theme-applier-view.test.ts` (the switch), `__tests__/ui/permalink-sync.test.js`
+ * `__tests__/themes/theme-applier-view.test.ts` (the switch), `__tests__/ui/permalink-sync.test.ts`
  * (the address).
  */
 

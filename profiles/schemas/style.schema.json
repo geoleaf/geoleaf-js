@@ -223,7 +223,7 @@
                 "minRadius": {
                     "type": "number",
                     "minimum": 0,
-                    "description": "Smallest radius drawn, in pixels, so a small value stays visible. No larger than maxRadius. Default: 0."
+                    "description": "Smallest radius drawn, in pixels, so a small value stays visible. No larger than maxRadius (than the smallest step of radiusByZoom). Default: 0."
                 },
                 "maxValue": {
                     "type": "number",
@@ -251,6 +251,31 @@
                     "minimum": 0,
                     "maximum": 10,
                     "description": "Outline width in pixels. Default: 1."
+                },
+                "radiusByZoom": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 8,
+                    "description": "Radius in pixels of the circle of maxValue per zoom level, so the circles grow as the map is zoomed in and do not cover each other on a small screen at the overall view. Zooms strictly increasing; between two steps the radius is interpolated linearly, and held beyond the first and the last. Declared, it replaces maxRadius on the map and in the legend, which redraws its circles at the end of every zoom.",
+                    "items": {
+                        "type": "object",
+                        "required": ["zoom", "maxRadius"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "zoom": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 24,
+                                "description": "Map zoom of the step."
+                            },
+                            "maxRadius": {
+                                "type": "number",
+                                "minimum": 2,
+                                "maximum": 80,
+                                "description": "Radius in pixels of the circle of maxValue at that zoom."
+                            }
+                        }
+                    }
                 }
             }
         },

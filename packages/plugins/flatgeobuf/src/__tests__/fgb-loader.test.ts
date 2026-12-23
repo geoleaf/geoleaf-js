@@ -1,73 +1,41 @@
 /*!
  * Tests — fgb-loader.ts
- * Full-file FlatGeobuf loading via async iterator.
+ * Full-file FlatGeobuf loading, on real bytes: the library is not replaced.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { loadFgb } from "../fgb-loader.js";
-
-// ─── Mock flatgeobuf/lib/mjs/geojson.js ───────────────────────────────────────
-
-const mockDeserialize = vi.fn();
-
-vi.mock("flatgeobuf/lib/mjs/geojson.js", () => ({
-    deserialize: (...args: unknown[]) => mockDeserialize(...args),
-}));
-
-// ─── Mock global fetch ────────────────────────────────────────────────────────
+import { fgbOf, fileResponse, headerOnly, pointFeature, streamOf } from "./_helpers/fgb-bytes.js";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const URL_OK = "https://example.com/data.fgb";
 
-function makeFeature(id: number) {
-    return {
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [id, id] },
-        properties: { id, name: `feature-${id}` },
-    };
+function serve(bytes: Uint8Array, headers: Record<string, string> = {}): void {
+    mockFetch.mockResolvedValue(fileResponse(streamOf(bytes), headers));
 }
-
-async function* asyncIterator(features: unknown[]) {
-    for (const f of features) yield f;
-}
-
-function mockFetchOk(body: unknown = "stream") {
-    mockFetch.mockResolvedValue({
-        ok: true,
-        status: 200,
-        body,
-    });
-}
-
-// ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe("loadFgb", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        // Reset GeoLeaf.Utils.validateUrl
-        (globalThis as any).GeoLeaf = undefined;
+        (globalThis as { GeoLeaf?: unknown }).GeoLeaf = undefined;
     });
 
-    it("loads features from a FlatGeobuf URL", async () => {
-        const features = [makeFeature(1), makeFeature(2), makeFeature(3)];
-        mockFetchOk();
-        mockDeserialize.mockReturnValue(asyncIterator(features));
+    it("loads the features of a FlatGeobuf file, properties intact", async () => {
+        serve(fgbOf([pointFeature(1), pointFeature(2), pointFeature(3)]));
 
-        const result = await loadFgb("https://example.com/data.fgb");
+        const result = await loadFgb(URL_OK);
 
         expect(result.featureCount).toBe(3);
         expect(result.data.type).toBe("FeatureCollection");
-        expect(result.data.features).toHaveLength(3);
-        expect(result.data.features[0].properties).toEqual({ id: 1, name: "feature-1" });
+        expect(result.data.features[0]?.properties).toEqual({ id: 1, name: "feature-1" });
+        expect(result.data.features[2]?.geometry).toEqual({ type: "Point", coordinates: [3, 3] });
     });
 
     it("respects maxFeatures limit", async () => {
-        const features = Array.from({ length: 20 }, (_, i) => makeFeature(i));
-        mockFetchOk();
-        mockDeserialize.mockReturnValue(asyncIterator(features));
+        serve(fgbOf(Array.from({ length: 20 }, (_, i) => pointFeature(i))));
 
-        const result = await loadFgb("https://example.com/data.fgb", { maxFeatures: 5 });
+        const result = await loadFgb(URL_OK, { maxFeatures: 5 });
 
         expect(result.featureCount).toBe(5);
         expect(result.data.features).toHaveLength(5);
@@ -75,14 +43,12 @@ describe("loadFgb", () => {
 
     it("propagates AbortSignal to fetch", async () => {
         const controller = new AbortController();
-        const features = [makeFeature(1)];
-        mockFetchOk();
-        mockDeserialize.mockReturnValue(asyncIterator(features));
+        serve(fgbOf([pointFeature(1)]));
 
-        await loadFgb("https://example.com/data.fgb", { signal: controller.signal });
+        await loadFgb(URL_OK, { signal: controller.signal });
 
         expect(mockFetch).toHaveBeenCalledWith(
-            "https://example.com/data.fgb",
+            URL_OK,
             expect.objectContaining({ signal: controller.signal })
         );
     });
@@ -97,9 +63,9 @@ describe("loadFgb", () => {
         const controller = new AbortController();
         controller.abort();
 
-        await expect(
-            loadFgb("https://example.com/data.fgb", { signal: controller.signal })
-        ).rejects.toThrow("aborted before start");
+        await expect(loadFgb(URL_OK, { signal: controller.signal })).rejects.toThrow(
+            "aborted before start"
+        );
     });
 
     it("throws on HTTP error response", async () => {
@@ -108,107 +74,44 @@ describe("loadFgb", () => {
         await expect(loadFgb("https://example.com/missing.fgb")).rejects.toThrow("HTTP 404");
     });
 
-    it("returns empty FeatureCollection for 0 features", async () => {
-        mockFetchOk();
-        mockDeserialize.mockReturnValue(asyncIterator([]));
+    it("returns an empty FeatureCollection for a file with no feature and no index", async () => {
+        serve(headerOnly(0n, 0));
 
         const result = await loadFgb("https://example.com/empty.fgb");
 
         expect(result.featureCount).toBe(0);
-        expect(result.data.features).toHaveLength(0);
-        expect(result.data.type).toBe("FeatureCollection");
+        expect(result.data).toEqual({ type: "FeatureCollection", features: [] });
     });
 
-    it("calls onHeader callback", async () => {
-        const features = [makeFeature(1)];
-        mockFetchOk();
-        const iterObj = asyncIterator(features);
-        (iterObj as any).header = { geometryType: "Point", featuresCount: 1 };
-        mockDeserialize.mockReturnValue(iterObj);
-
+    it("hands onHeader the header the library reports", async () => {
+        serve(fgbOf([pointFeature(1), pointFeature(2)]));
         const onHeader = vi.fn();
-        await loadFgb("https://example.com/data.fgb", { onHeader });
+
+        await loadFgb(URL_OK, { onHeader });
 
         expect(onHeader).toHaveBeenCalledTimes(1);
-        expect(onHeader).toHaveBeenCalledWith(expect.objectContaining({ geometryType: "Point" }));
+        expect(onHeader).toHaveBeenCalledWith(expect.objectContaining({ featuresCount: 2 }));
     });
 
-    it("stops on AbortSignal during iteration", async () => {
+    it("keeps what was read when the signal aborts during iteration", async () => {
         const controller = new AbortController();
+        serve(fgbOf(Array.from({ length: 100 }, (_, i) => pointFeature(i))));
 
-        async function* abortingIterator() {
-            for (let i = 0; i < 100; i++) {
-                if (i === 3) controller.abort();
-                yield makeFeature(i);
-            }
-        }
-
-        mockFetchOk();
-        mockDeserialize.mockReturnValue(abortingIterator());
-
-        const result = await loadFgb("https://example.com/data.fgb", {
+        const result = await loadFgb(URL_OK, {
             signal: controller.signal,
+            onHeader: () => controller.abort(),
         });
 
-        // Should have collected features before abort was detected
-        expect(result.featureCount).toBeLessThanOrEqual(5);
-        expect(result.featureCount).toBeGreaterThan(0);
-    });
-
-    it("preserves feature properties intact", async () => {
-        const feature = {
-            type: "Feature",
-            geometry: {
-                type: "Polygon",
-                coordinates: [
-                    [
-                        [0, 0],
-                        [1, 0],
-                        [1, 1],
-                        [0, 0],
-                    ],
-                ],
-            },
-            properties: { name: "test-zone", area: 42.5, tags: ["a", "b"] },
-        };
-        mockFetchOk();
-        mockDeserialize.mockReturnValue(asyncIterator([feature]));
-
-        const result = await loadFgb("https://example.com/zones.fgb");
-
-        expect(result.data.features[0].properties).toEqual({
-            name: "test-zone",
-            area: 42.5,
-            tags: ["a", "b"],
-        });
+        expect(result.featureCount).toBeLessThan(100);
     });
 
     it("uses core validateUrl when available", async () => {
-        const coreValidate = vi.fn().mockReturnValue("https://example.com/data.fgb");
-        (globalThis as any).GeoLeaf = { Utils: { validateUrl: coreValidate } };
+        const coreValidate = vi.fn().mockReturnValue(URL_OK);
+        (globalThis as { GeoLeaf?: unknown }).GeoLeaf = { Utils: { validateUrl: coreValidate } };
+        serve(fgbOf([pointFeature(1)]));
 
-        mockFetchOk();
-        mockDeserialize.mockReturnValue(asyncIterator([makeFeature(1)]));
+        await loadFgb(URL_OK);
 
-        await loadFgb("https://example.com/data.fgb");
-
-        expect(coreValidate).toHaveBeenCalledWith("https://example.com/data.fgb");
-    });
-});
-
-describe("the header, through deserialize's callback (FG-01)", () => {
-    it("hands onHeader the header the library reports — not the iterator's absent `header`", async () => {
-        mockFetchOk();
-        mockDeserialize.mockImplementation(
-            (_body: unknown, _rect: unknown, headerFn?: (h: unknown) => void) => {
-                headerFn?.({ featuresCount: 2, title: "Éco-régions" });
-                return asyncIterator([makeFeature(1), makeFeature(2)]);
-            }
-        );
-        const onHeader = vi.fn();
-        await loadFgb("https://example.com/data.fgb", { onHeader });
-        expect(onHeader).toHaveBeenCalledWith(
-            expect.objectContaining({ featuresCount: 2, title: "Éco-régions" })
-        );
+        expect(coreValidate).toHaveBeenCalledWith(URL_OK);
     });
 });

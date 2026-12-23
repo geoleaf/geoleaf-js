@@ -1,0 +1,59 @@
+{
+    "id": "default",
+    "label": "Par magnitude",
+    "style": {
+        "radius": 6,
+        "fillColor": "#fca311",
+        "fillOpacity": 0.85,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 1
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "properties.mag",
+                "operator": "<",
+                "value": 5
+            },
+            "style": {
+                "radius": 6,
+                "fillColor": "#fca311"
+            },
+            "legend": {
+                "label": "Magnitude 4 à 4,9",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "properties.mag",
+                "operator": ">=",
+                "value": 5
+            },
+            "style": {
+                "radius": 9,
+                "fillColor": "#e76f51"
+            },
+            "legend": {
+                "label": "Magnitude 5 à 5,9",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "properties.mag",
+                "operator": ">=",
+                "value": 6
+            },
+            "style": {
+                "radius": 12,
+                "fillColor": "#9d0208"
+            },
+            "legend": {
+                "label": "Magnitude 6 et plus",
+                "order": 3
+            }
+        }
+    ]
+}

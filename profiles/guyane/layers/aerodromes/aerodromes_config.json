@@ -1,0 +1,108 @@
+{
+    "id": "aerodromes",
+    "label": "Aérodromes en service",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "plugin": "flatgeobuf",
+    "data": {
+        "url": "layers/aerodromes/data/aerodromes-973.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO"
+    },
+    "attributes": {
+        "titleField": "properties.toponyme",
+        "fields": [
+            {
+                "field": "properties.toponyme",
+                "label": "Aérodrome",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Catégorie",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.usage",
+                "label": "Usage",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.code_icao",
+                "label": "Code OACI",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 70,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.toponyme",
+                "label": "Aérodrome",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Catégorie",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.usage",
+                "label": "Usage",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.code_icao",
+                "label": "Code OACI",
+                "sortable": true,
+                "width": "20%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.toponyme",
+            "order": "asc"
+        }
+    }
+}

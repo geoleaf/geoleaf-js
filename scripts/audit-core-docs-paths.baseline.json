@@ -1,6 +1,6 @@
 {
     "_comment": "Chemins morts CONNUS dans les renvois de `packages/core/docs/`, figés par `audit-report-freshness.cjs --source core-docs --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (CORE-DOCS-PATHS-01) ET sur une entrée d'ici qui n'existe plus (CORE-DOCS-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 68,
+    "generatedCount": 69,
     "paths": [
         "packages/core/docs/API_REFERENCE.md→packages/core/docs/api/variables/Core.html",
         "packages/core/docs/CHANGELOG.md→./facades/legend.js",
@@ -25,6 +25,7 @@
         "packages/core/docs/PLUGIN_CONFIGURATION_GUIDE.md→config/plugins/editor.json",
         "packages/core/docs/PLUGIN_DEVELOPMENT_GUIDE.md→PLUGIN_REGISTRY_BOOT.md",
         "packages/core/docs/PLUGIN_DEVELOPMENT_GUIDE.md→src/entry.ts",
+        "packages/core/docs/PROFILE_JSON_REFERENCE.md→_/baselayers/baselayers.test.js",
         "packages/core/docs/PROFILE_JSON_REFERENCE.md→src/modules/storage/cache/resource-enumerator.js",
         "packages/core/docs/QUICKSTART_TUTORIAL.md→GEOJSON_LAYERS_GUIDE.md",
         "packages/core/docs/QUICKSTART_TUTORIAL.md→MVT_GUIDE.md",

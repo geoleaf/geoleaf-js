@@ -40,8 +40,12 @@ Once your build has written its directory:
 
 ```bash
 cp node_modules/@geoleaf/core/dist/sw-core.js dist/
-npx geoleaf-sw-precache dist --exclude profiles --exclude big-archive.pmtiles
+npx --package=@geoleaf/core geoleaf-sw-precache dist --exclude profiles --exclude big-archive.pmtiles
 ```
+
+`--package=@geoleaf/core` names the package the command comes from. A bare `npx geoleaf-sw-precache`
+resolves to the local one only inside a project where `@geoleaf/core` is installed; anywhere else it
+asks the registry for a package of that name, which is not this one.
 
 ```js
 import { copyFileSync } from "node:fs";

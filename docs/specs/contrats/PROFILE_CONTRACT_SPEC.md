@@ -291,7 +291,7 @@ Source de vérité du schéma : `profiles/schemas/profile.schema.json`.
 > `offline` est une capacité **in-core**, dont les clés sont déclarées par le `configSchema` de la
 > capacité, dans le core ; un plugin n'a pour clés que celles que son code lit (§6, annoté).
 >
-> ⚠️ **Et aucune gate ne pouvait le voir** : `doc-profile-examples.guard.test.js` valide ces blocs
+> ⚠️ **Et aucune gate ne pouvait le voir** : `doc-profile-examples.guard.test.ts` valide ces blocs
 > contre `profile.schema.json`, où `Files.modules` est un dictionnaire à **clés dynamiques**. Il
 > contrôle la forme, jamais l'existence de ce qui est nommé — c'est précisément la part que le
 > protocole documentaire laisse à la relecture humaine.
@@ -737,7 +737,7 @@ exécutée**). Ce schéma **NE DOIT PAS** être durci ni appliqué par le valida
 `profiles/schemas/detail-blocks.schema.json` (15 types de blocs) a bien été extrait comme « fragment
 partagé », mais **aucun `$ref` ne le vise** : un grep du nom sur tout le dépôt ne rend que son propre
 `$id` et les deux endroits qui le chargent (`scripts/validate-profiles.cjs`,
-`packages/core/__tests__/config/s13-layers-anomalies-lock.test.js`). Trois commentaires affirmaient le contraire, tous corrigés le
+`packages/core/__tests__/config/s13-layers-anomalies-lock.test.ts`). Trois commentaires affirmaient le contraire, tous corrigés le
 02/08/2026. Le fragment est donc **enregistré mais jamais appliqué** ; son retrait appartient à la
 passe de suppression du versant affichage, qui emporte ses deux lecteurs dans le même commit.
 

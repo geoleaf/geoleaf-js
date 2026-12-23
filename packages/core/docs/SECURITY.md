@@ -323,25 +323,35 @@ remote wipe by your fleet management, and your server refusing the session.
 
 ### 8.1 What stays on the device
 
-| Where                                                    | What                                                                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| IndexedDB `geoleaf-db`, store `features`                 | The entities pulled for offline use, and those edited on the device — each a GeoJSON feature, attribute values included                                                                                                                                                                                                                                                              |
-| `geoleaf-db`, store `outbox`                             | The edits the server has not accepted yet. An entry names its entity; the values are in `features`                                                                                                                                                                                                                                                                                   |
-| `geoleaf-db`, store `local_images`                       | Photos taken offline, or whose upload failed, as binary files — until the server acknowledges them. A photo on a field that declares no upload endpoint is never uploaded, and stays                                                                                                                                                                                                 |
-| `geoleaf-db`, store `conflicts`                          | The server's version of each entity a last-write-wins push overwrote                                                                                                                                                                                                                                                                                                                 |
-| `geoleaf-db`, stores `layers`, `metadata`, `preferences` | What was prepared for offline use — layer data, tiles, styles, sprites, glyphs — its manifest, and the engine's state: what each pull learned, the last synchronisation time, option lists                                                                                                                                                                                           |
-| IndexedDB `geoleaf-connector`, store `auth-tokens`       | In `auth.endpoint` mode only: the session token, its expiry and the API's address (§7.2). Never the password — but a JWT is readable by whoever holds it: what your server puts in its claims is on the device too                                                                                                                                                                   |
-| Cache Storage, caches named `geoleaf-…`                  | The application's files, the profile's resources, the tiles viewed, and other responses kept as an offline fallback. The service worker keeps no response to a request that carries an `Authorization` header or is sent with `credentials: "include"`, nor one the server marks `private` or `no-store` — a server that authenticates by cookie should mark its responses `private` |
-| `localStorage`                                           | Display choices — theme, language, palette, last profile, dismissed install banners. With `@geoleaf-plugins/measure`: the measures and annotations drawn, a GPS measure being the device's own track (`GeoLeaf.Measure.clearAll()` erases them). With `@geoleaf-plugins/position-share`: the random identifier sent with every position (`GeoLeaf.PositionShare.clearClientId()`)    |
+| Where                                                    | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IndexedDB `geoleaf-db`, store `features`                 | The entities pulled for offline use, and those edited on the device — each a GeoJSON feature, attribute values included                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `geoleaf-db`, store `outbox`                             | The edits the server has not accepted yet. An entry names its entity; the values are in `features`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `geoleaf-db`, store `local_images`                       | Photos taken offline, or whose upload failed, as binary files — until the server acknowledges them. A photo on a field that declares no upload endpoint is never uploaded, and stays                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `geoleaf-db`, store `conflicts`                          | The server's version of each entity a last-write-wins push overwrote                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `geoleaf-db`, stores `layers`, `metadata`, `preferences` | What was prepared for offline use — layer data, tiles, styles, sprites, glyphs — its manifest, and the engine's state: what each pull learned, the last synchronisation time, option lists                                                                                                                                                                                                                                                                                                                                                                                                            |
+| IndexedDB `geoleaf-connector`, store `auth-tokens`       | In `auth.endpoint` mode only: the session token, its expiry and the API's address (§7.2). Never the password — but a JWT is readable by whoever holds it: what your server puts in its claims is on the device too                                                                                                                                                                                                                                                                                                                                                                                    |
+| Cache Storage, caches named `geoleaf-…`                  | The application's files, the profile's resources, the tiles viewed, and other responses kept as an offline fallback. The service worker keeps no response to a request that carries an `Authorization` header or is sent with `credentials: "include"`, nor one the server marks `private` or `no-store`. Since 3.32.0 its run-time fallback cache also keeps no answer of the page's own origin asked with that origin's cookies (the default of `fetch`), and holds 200 entries at most, the oldest leaving first — a server that authenticates by cookie should still mark its responses `private` |
+| `localStorage`                                           | Display choices — theme, language, palette, last profile, dismissed install banners. With `@geoleaf-plugins/measure`: the measures and annotations drawn, a GPS measure being the device's own track (`GeoLeaf.Measure.clearAll()` erases them). With `@geoleaf-plugins/position-share`: the random identifier sent with every position (`GeoLeaf.PositionShare.clearClientId()`)                                                                                                                                                                                                                     |
 
 GeoLeaf sets no cookie.
 
-**No GeoLeaf call removes it all:**
+**One call erases what GeoLeaf keeps, and the others erase one thing each:**
 
+- `GeoLeaf.Storage.forgetDevice()` (since 3.32.0) is the call for a device handed to someone
+  else. It empties every store of `geoleaf-db`, deletes the `geoleaf-…` caches except the
+  application shell's, removes the display choices above and the log's record, and runs the part
+  each plugin registered: the connector ends the session it holds, `position-share` stops
+  sharing and erases its identifier, `measure` erases the saved measures. 🛑 It **refuses while
+  edits wait to be sent**, and says how many: `{ discardUnsent: true }` erases them too. It keeps
+  the application shell and the service worker's registration, so the page still opens
+  off-network, and whatever the host page stored itself. Views already drawn still show what
+  they loaded: reload before handing the device over.
 - `GeoLeaf.Connector.logout()` erases the token, from memory and from `auth-tokens`, and emits
-  `geoleaf:connector:signed-out`. It calls no route and erases nothing else: edits, photos and
-  prepared data stay. In `getToken` mode it erases nothing — the host application holds the
-  token, and keeps it where it chooses.
+  `geoleaf:connector:signed-out` — in the other tabs of the application too, which drop their
+  copy. Under `auth.contract: "pair"` it also asks the server to revoke the session. It erases
+  nothing else: edits, photos and prepared data stay. In `getToken` mode it erases nothing — the
+  host application holds the token, and keeps it where it chooses.
 - `GeoLeaf.Storage.clearAll()` empties what was prepared for offline use and the engine's state.
   It leaves entities, edits, photos and conflicts alone, by design.
 - An edit leaves the device when the server accepts it, or when a quarantined edit is discarded,
@@ -362,12 +372,19 @@ GeoLeaf sets no cookie.
   rejects it. `expiresIn` bounds the first; revocation is the second.
 - In `getToken` mode, the session belongs to the host's identity provider, and so does revoking
   it.
-- **Edits not yet sent exist only on the device**, and are lost with it. They are not bound to
-  the user who made them: if the device comes back, the next session that signs in sends them.
+- **Edits not yet sent exist only on the device**, and are lost with it. Since 3.32.0 an edit of
+  a layer declaring `write.auth: "bearer"` is sent only under the session that made it, when the
+  holder of the session can be named (the connector names it in `auth.endpoint` mode): if the
+  device comes back and somebody else signs in, it waits. An edit nobody could be named for, or
+  of a layer that does not declare `"bearer"`, is sent by the next session that signs in.
 
 ### 8.3 What GeoLeaf does not provide
 
 - **Encryption at rest** — the decision is in [Direction](./DIRECTION.md).
 - **A remote wipe.** Erasing a lost device belongs to your fleet management.
-- **A call that erases everything at once** (§8.1).
-- **Support for a device shared between users** ([Direction](./DIRECTION.md)).
+- **A call that erases what the host page or a plugin without a step stored** —
+  `GeoLeaf.Storage.forgetDevice()` erases what GeoLeaf and the plugins that registered with it
+  keep (§8.1); `@geoleaf-plugins/elevation-profile` keeps its elevation tiles.
+- **A wall between the users of one device.** The session is kept apart — sign-out in every tab,
+  an edit sent under the session that made it, `forgetDevice()` — but what is stored is readable
+  by whoever holds the device ([Direction](./DIRECTION.md)).

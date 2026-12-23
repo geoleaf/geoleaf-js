@@ -144,7 +144,16 @@ export function rebuild(
  */
 export function sortRows(sortState: SortState): void {
     if (!sortState.field || !sortState.direction) return;
-    sortInPlace(state.rows, sortState, (row, path) => readField((row as TableRow).feature, path));
+    // A column declared numeric sorts numeric strings as numbers.
+    const numeric = state.columns.some(
+        (column) => column.field === sortState.field && column.type === "number"
+    );
+    sortInPlace(
+        state.rows,
+        sortState,
+        (row, path) => readField((row as TableRow).feature, path),
+        numeric
+    );
     reindex();
     applySearch(state.searchText);
 }

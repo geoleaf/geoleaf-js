@@ -54,9 +54,10 @@ import {
     type RenderSurface,
 } from "./dom.js";
 import type { GeoLeafPopupActionDetail } from "../../../contracts/event-bus.contract.js";
-import { getLabel as _getLabel, t as _t } from "../../../utils/i18n/i18n.js";
+import { getActiveLang, getLabel as _getLabel, t as _t } from "../../../utils/i18n/i18n.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
 import {
+    isRecordElement,
     renderBadge,
     renderLink,
     renderList,
@@ -100,12 +101,17 @@ interface LinkValue {
 
 /** A single opening-hours slot for one day. */
 interface HoursSlot {
-    /** Opening time (e.g. `"09:00"`). */
-    open: string;
-    /** Closing time (e.g. `"18:00"`). */
-    close: string;
-    /** Whether the day/slot is marked closed. */
-    closed: boolean;
+    /** Opening time (e.g. `"09:00"`) — remote data, so read as text only when it is a string. */
+    open?: unknown;
+    /** Closing time (e.g. `"18:00"`) — same reading. */
+    close?: unknown;
+    /** Whether the day/slot is marked closed; any truthy value counts. */
+    closed?: unknown;
+}
+
+/** The text of one bound of a slot: the value when it is a string, nothing otherwise. */
+function slotTime(value: unknown): string {
+    return typeof value === "string" ? value : "";
 }
 
 /** Ordered day keys used to render an opening-hours table. */
@@ -169,6 +175,9 @@ function formatCoords(value: unknown): string {
     return lat && lng ? `${lat}, ${lng}` : "";
 }
 
+/** An ISO date without a time: `2025-01-09`. */
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
  * Formats a date value through `Intl.DateTimeFormat`.
  *
@@ -176,10 +185,14 @@ function formatCoords(value: unknown): string {
  * rendered nowhere, so a `date` field disappeared silently from both surfaces. The
  * fix is a compact rendering, not a date library.
  *
- * `options.locale` is honoured per field, with the runtime default underneath. An
+ * `options.locale` is honoured per field, with the application's active language underneath —
+ * not the browser's: a date reads in the language of the labels around it, as in the table. An
  * unparseable value is returned verbatim rather than becoming `Invalid Date`: a
  * profile that names a field holding free text should show that text, not a
  * diagnostic.
+ *
+ * A value given without a time (`2025-01-09`) is shown as the day it names, whatever the
+ * reader's time zone; an instant is shown in the reader's own.
  *
  * @param value - Resolved date value (ISO string, timestamp, or `Date`).
  * @param locale - BCP 47 tag from the field's options, when declared.
@@ -189,9 +202,13 @@ function formatDate(value: unknown, locale?: unknown): string {
     if (value === null || value === undefined || value === "") return "";
     const date = value instanceof Date ? value : new Date(value as string | number);
     if (Number.isNaN(date.getTime())) return String(value);
+    // A date without a time names a day, not an instant: the engine reads it as midnight UTC,
+    // so it is shown in UTC too — in local time it read as the day before west of Greenwich.
+    const dayOnly = typeof value === "string" && DAY_ONLY.test(value.trim());
     try {
-        return new Intl.DateTimeFormat(typeof locale === "string" ? locale : undefined, {
+        return new Intl.DateTimeFormat(typeof locale === "string" ? locale : getActiveLang(), {
             dateStyle: "medium",
+            ...(dayOnly && { timeZone: "UTC" }),
         }).format(date);
     } catch {
         return date.toISOString().slice(0, 10);
@@ -436,7 +453,7 @@ function renderActionButton(
  */
 function renderHoursTable(config: RenderField, value: unknown): HTMLElement | null {
     if (!value || typeof value !== "object") return null;
-    const hours = value as Record<string, HoursSlot[]>;
+    const hours = value as Record<string, unknown>;
     const table = document.createElement("table");
     table.className = "gl-poi-hours";
     for (const day of HOURS_DAYS) {
@@ -446,8 +463,9 @@ function renderHoursTable(config: RenderField, value: unknown): HTMLElement | nu
         // fell into the `else` and `.filter` does not exist on a string. The exception
         // climbed to `buildSidePanelBody` and the side panel no longer opened. The
         // tests only used the perfect shape.
-        const raw = hours[day];
-        const slots: HoursSlot[] = Array.isArray(raw) ? raw : [];
+        // An element of the array is no safer than the array: `[null]` made `s.closed` throw.
+        const raw: unknown = hours[day];
+        const slots: HoursSlot[] = Array.isArray(raw) ? raw.filter(isRecordElement) : [];
         const tr = document.createElement("tr");
         const dayTd = document.createElement("td");
         dayTd.className = "gl-poi-hours__day";
@@ -459,7 +477,7 @@ function renderHoursTable(config: RenderField, value: unknown): HTMLElement | nu
         } else {
             hoursTd.textContent = slots
                 .filter((s) => !s.closed)
-                .map((s) => `${s.open}–${s.close}`)
+                .map((s) => `${slotTime(s.open)}–${slotTime(s.close)}`)
                 .join(", ");
         }
         tr.appendChild(dayTd);
@@ -659,13 +677,17 @@ export const RENDERED_WIDGETS: readonly string[] = Object.keys(WIDGET_RENDERERS)
  * typo'd widget was indistinguishable from a field with no value. It is never
  * fatal: a bad profile must not blank the map.
  *
+ * A renderer that throws is not fatal either: the value comes from a layer the application does
+ * not control, and one field that cannot be drawn must not keep the popup or the panel of its
+ * feature from opening. The field is left out and the failure is logged once per layer and field.
+ *
  * @param field - Field descriptor, already projected to the render model.
  * @param value - Already-resolved field value.
  * @param ctx - Per-surface render context.
  * @param surface - Which surface is being painted.
  * @param rawProperties - Raw feature property bag, for the taxonomy seam and the
  *   action payload.
- * @returns The rendered element, or `null`.
+ * @returns The rendered element, or `null` — also when the widget threw on this value.
  */
 export function renderFieldNode(
     field: RenderField,
@@ -680,6 +702,23 @@ export function renderFieldNode(
         warnUnknownWidget(widget, field.field, ctx.layerId);
         return null;
     }
+    try {
+        return renderKnownWidget(renderer, field, value, ctx, surface, rawProperties);
+    } catch (error) {
+        warnWidgetFailure(widget, field.field, ctx.layerId, error);
+        return null;
+    }
+}
+
+/** The body of {@link renderFieldNode} once the widget is known — it may throw on a hostile value. */
+function renderKnownWidget(
+    renderer: WidgetRenderer,
+    field: RenderField,
+    value: unknown,
+    ctx: RenderContext,
+    surface: RenderSurface,
+    rawProperties: Record<string, unknown>
+): HTMLElement | null {
     const emptyText = isEmptyFieldValue(value) ? emptyTextOf(field) : null;
     if (emptyText !== null) {
         // Plain text whatever the widget: a link, an image or a badge built from « no data »
@@ -727,10 +766,43 @@ function warnUnknownWidget(widget: string, field: string, layerId?: string): voi
     const key = `${layerId ?? "?"}|${field}|${widget}`;
     if (warnedWidgets.has(key)) return;
     warnedWidgets.add(key);
-    const message =
+    logWarning(
         `[feature-info] unknown widget "${widget}" on field "${field}"` +
-        (layerId ? ` of layer "${layerId}"` : "") +
-        " — the field is not rendered. The legal widgets are validated by validate:profiles.";
+            (layerId ? ` of layer "${layerId}"` : "") +
+            " — the field is not rendered. The legal widgets are validated by validate:profiles."
+    );
+}
+
+/** `layer|field|widget` keys whose render failure was already reported. */
+const warnedFailures = new Set<string>();
+
+/**
+ * Reports, once per layer and field, a widget that threw while rendering a value.
+ *
+ * @param widget - The widget that threw.
+ * @param field - The dotted path of the field it was rendering.
+ * @param layerId - The layer the feature belongs to, when known.
+ * @param error - What was thrown.
+ */
+function warnWidgetFailure(
+    widget: string,
+    field: string,
+    layerId: string | undefined,
+    error: unknown
+): void {
+    const key = `${layerId ?? "?"}|${field}|${widget}`;
+    if (warnedFailures.has(key)) return;
+    warnedFailures.add(key);
+    const reason = error instanceof Error ? error.message : String(error);
+    logWarning(
+        `[feature-info] widget "${widget}" could not render field "${field}"` +
+            (layerId ? ` of layer "${layerId}"` : "") +
+            ` — the field is left out, the rest of the surface is rendered. Cause: ${reason}`
+    );
+}
+
+/** Writes a warning to the application log when it is there, to the console otherwise. */
+function logWarning(message: string): void {
     const seam = (globalThis as { GeoLeaf?: { Log?: { warn?(m: string): void } } }).GeoLeaf?.Log;
     if (typeof seam?.warn === "function") seam.warn(message);
     else console.warn(message);

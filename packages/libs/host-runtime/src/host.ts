@@ -122,13 +122,15 @@ export interface GeoLeafHost {
         register?(name: string, opts: PluginRegisterOptions): void;
         isLoaded?(name: string): boolean;
         /**
-         * Registers a per-layer loader so the core profile loader can render
-         * `"plugin": "<id>"` layers declared in a profile, with no imperative code.
+         * Registers a per-layer loader so the core profile loader can serve
+         * `"plugin": "<id>"` layers declared in a profile, with no imperative code. The loader
+         * answers with the features it read (`{ data }`, which the core loads as a layer of
+         * its own) or with the id of a layer it drew by itself.
          * Core side: `kernel/api/plugin-registry.ts`.
          */
         registerLayerLoader?(
             pluginId: string,
-            loader: (def: Record<string, unknown>) => Promise<string>
+            loader: (def: Record<string, unknown>) => Promise<string | { data: unknown }>
         ): void;
         [key: string]: unknown;
     };

@@ -26,6 +26,7 @@
 
 import type { RealtimeConfig } from "./config.js";
 import { resolveFeatureId } from "./feature-index.js";
+import { log } from "./log.js";
 
 /**
  * Callback invoked when a feature has not been seen for longer than its stale timeout.
@@ -168,7 +169,7 @@ function _applyAction(
         return;
     }
 
-    console.warn(
+    log.warn(
         `[realtime-layer][stale] Unknown stale action "${action}" for layer "${layerId}". Feature "${featureId}" left unchanged.`
     );
 }

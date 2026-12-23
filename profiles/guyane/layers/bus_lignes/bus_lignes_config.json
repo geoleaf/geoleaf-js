@@ -1,0 +1,74 @@
+{
+    "id": "bus_lignes",
+    "label": "Lignes Agglobus",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "agglobus-lignes.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CACL — réseau Agglobus (GTFS), via transport.data.gouv.fr"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/guyane/layers/bus_lignes/data/agglobus-shapes.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "shape_id",
+            "table": "shape_id"
+        },
+        "fields": {
+            "ligne": {
+                "column": "ligne",
+                "type": "string"
+            },
+            "trajet": {
+                "column": "trajet",
+                "type": "string"
+            },
+            "couleur": {
+                "column": "couleur",
+                "type": "string"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.trajet",
+        "fields": [
+            {
+                "field": "properties.trajet",
+                "label": "Trajet",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.ligne",
+                "label": "Ligne",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 55
+}

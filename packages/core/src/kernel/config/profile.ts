@@ -9,6 +9,7 @@ import { Log } from "../../utils/log/index.js";
 import { normalizeProfilesBasePath } from "../../utils/general/profiles-base-path.js";
 import { ConfigLoader } from "./loader.js";
 import { ProfileLoader as ModularProfileLoader } from "./profile-loader.js";
+import { isProfileRootKey } from "./profile-authority.js";
 import { mergeModulesBag } from "./geoleaf-config/module-config.js";
 import { registerLifecycleTeardown } from "../shared/lifecycle.js";
 import {
@@ -273,8 +274,15 @@ function _applyModularEnrichedProfile(
     self._activeProfileData = {
         mapping: (enrichedProfile.mapping as Record<string, unknown>) ?? null,
     };
+    // A profile sets the keys a profile is made of, and no other: where profiles load from, the
+    // debug switch and the rest of the host's configuration are not its to change.
+    const ignored: string[] = [];
     Object.keys(enrichedProfile).forEach((key) => {
         if (key === "layers" || key === "themes" || key === "mapping") return;
+        if (!isProfileRootKey(key)) {
+            ignored.push(key);
+            return;
+        }
         if (key === "modules") {
             // Per-module merge — a wholesale assignment would drop bag
             // entries declared elsewhere (e.g. boot config) for plugins the
@@ -284,6 +292,11 @@ function _applyModularEnrichedProfile(
         }
         (self._config as Record<string, unknown>)[key] = enrichedProfile[key];
     });
+    if (ignored.length > 0) {
+        Log.warn(
+            `[GeoLeaf.Config.Profile] Profile "${profileId}": root key(s) a profile may not set, ignored: ${ignored.join(", ")}`
+        );
+    }
     _ensureProfilesMap(self._config!);
     const profiles = self._config!.profiles as Record<string, ProfileDataPayload>;
     profiles[profileId] = {

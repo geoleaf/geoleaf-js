@@ -7,7 +7,7 @@ source maps carry —, which minification strips. Generated from the bundle's so
 by scripts/gen-third-party-licenses.cjs — do not edit.
 
   - ajv 8.20.0 (MIT)
-  - fflate 0.8.3 (MIT)
+  - fflate 0.8.4 (MIT)
 
 ==============================================================================
 ajv 8.20.0 — MIT
@@ -36,7 +36,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-fflate 0.8.3 — MIT
+fflate 0.8.4 — MIT
 ==============================================================================
 
 MIT License

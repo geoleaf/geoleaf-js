@@ -10,9 +10,9 @@
 // here: pre-flight 2026-07-24 — no shipped profile restricts `fields` (tourism
 // exposes `{enabled, mode}`), so the exclusion has nothing to exclude on the
 // deploy. And it is a PURE serialisation decision, which happy-dom settles: it
-// is already covered at the unit tier (`__tests__/ui/permalink.test.js`
+// is already covered at the unit tier (`__tests__/ui/permalink.test.ts`
 // "omits layers when 'layers' not in fields",
-// `__tests__/security/permalink-injection.test.js` "truncates text fields from
+// `__tests__/security/permalink-injection.test.ts` "truncates text fields from
 // compact mode"). Housing it here would have been a subject-less test,
 // duplicate of a green unit test.
 //

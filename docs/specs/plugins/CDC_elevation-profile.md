@@ -4,14 +4,22 @@ title: elevation-profile — le profil altimétrique d'une ligne
 plugin_id: elevation-profile
 package: "@geoleaf-plugins/elevation-profile"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: fcc73bada
-date: 20 décembre 2026
+verifie_contre: d23cbd511
+date: 22 décembre 2026
 ---
 
 # elevation-profile — le profil altimétrique d'une ligne
 
 **Type :** plugin, publié sur npm · **Paquet :** `@geoleaf-plugins/elevation-profile` ·
 **Code :** `packages/plugins/elevation-profile/` · **Vérifié contre :** voir `verifie_contre` en tête.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (oubli de l'appareil, 1.0.2).** `d23cbd511` : le greffon inscrit une étape à l'oubli de l'appareil, qui vide les altitudes gardées (§Hors ligne). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (octets hostiles, elevation-profile 1.0.2).** `4bf1a64d9` : une tuile est jugée avant d'être décodée (§La lecture des tuiles). Le reste, relu, est inchangé.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — elevation-profile 1.0.2. `31071be50` ne touche du sujet qu'un commentaire de `src/entry.ts` : la citation de la garde des manifestes, passée de `.js` à `.ts`. La version est celle de l'estampille précédente, sans publication entre les deux. Le code ne change pas.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — elevation-profile 1.0.2. `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`, dans `src/entry.ts`, d'où la version. Le code ne change pas.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (elevation-profile 1.0.1).** `fcc73bada` : version et forme de
 > l'adresse du dépôt (`git+https://`) seulement ; le code ne change pas. La 1.0.1 est la première publiée par le
@@ -65,7 +73,7 @@ le crédit des tuiles d'altitude d'un fond, `terrain.demAttribution` et `hillsha
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                               |
 | ------------ | ------------------------------------ |
@@ -187,6 +195,12 @@ lui, est crédité.
   zoom 13. Plus fin, l'altitude ne change pas — mesuré sur le corpus, moins d'un mètre du zoom 13 au
   zoom 15 — et le nombre de tuiles quadruple à chaque niveau. Sous le zoom plancher, la ligne est
   `too-long`. Les bornes se lisent en tête du module (`MAX_TILES`, `MIN_ZOOM`, `DEEPEST_ZOOM`).
+- **Une tuile est jugée avant d'être décodée.** Son corps est lu sous un plafond d'octets
+  (`MAX_TILE_BYTES`, en tête de `dem-tiles.ts`) : au-delà, la lecture est coupée et la tuile compte
+  comme un échec réseau. Sa taille en pixels est lue dans ses premiers octets (`tile-image-size.ts` :
+  PNG, WebP, JPEG) : une image qui annonce plus que `MAX_TILE_SIZE`, ou dont le format ne dit pas sa
+  taille, n'atteint jamais le décodeur du navigateur et se lit comme un trou. ⚠️ Conséquence : une
+  tuile AVIF n'est plus lue. Gardé par `src/__tests__/hostile-tiles.test.ts`.
 - **Interpolation bilinéaire entre les centres des pixels**, y compris à cheval sur deux tuiles. La taille
   (256, 512) se lit sur l'image. Le pixel touché est un trou : pas d'altitude ; un voisin seulement : les
   autres répondent.
@@ -232,6 +246,9 @@ circuits préparés, puis une notification dit combien : « Profils altimétriqu
   en texte. Sinon elle est jetée et le profil recalculé.
 - **Vidage** : `geoleaf:cache:cleared` retire les entrées du profil concerné, et arrête une préparation en
   cours.
+- **Oubli de l'appareil** (1.0.2) : le greffon inscrit une étape auprès de
+  `GeoLeaf.Storage.registerForgetStep` ; `forgetDevice()` vide alors la base, tous profils confondus
+  (`forgetAllKept`). Un core qui n'a pas ce membre n'inscrit rien.
 - **Bornes**, en tête des deux modules : profils gardés (les plus anciens partent), tuiles lues par
   préparation, échecs de suite avant d'abandonner un hôte muet. Au-delà, les circuits restants sont comptés
   manquants.

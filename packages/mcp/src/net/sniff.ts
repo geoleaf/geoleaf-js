@@ -25,7 +25,7 @@ import type { ToolJson } from "../tool.js";
 
 /** The formats recognised. */
 export type SniffedFormat =
-    "pmtiles" | "flatgeobuf" | "zip" | "gzip" | "geojson" | "json" | "csv" | "unknown";
+    "pmtiles" | "flatgeobuf" | "zip" | "gzip" | "tiff" | "geojson" | "json" | "csv" | "unknown";
 
 /** The longest third-party text handed back, in code points. */
 export const MAX_TEXT = 64;
@@ -142,6 +142,11 @@ export function sniffFormat(head: Uint8Array): SniffedFormat {
     if (startsWith(head, 0x66, 0x67, 0x62, 0x03)) return "flatgeobuf";
     if (startsWith(head, 0x50, 0x4b, 0x03, 0x04)) return "zip";
     if (startsWith(head, 0x1f, 0x8b)) return "gzip";
+    // Little- and big-endian TIFF, classic (42) and BigTIFF (43).
+    if (startsWith(head, 0x49, 0x49, 0x2a, 0x00) || startsWith(head, 0x4d, 0x4d, 0x00, 0x2a))
+        return "tiff";
+    if (startsWith(head, 0x49, 0x49, 0x2b, 0x00) || startsWith(head, 0x4d, 0x4d, 0x00, 0x2b))
+        return "tiff";
     const text = new TextDecoder("utf-8")
         .decode(head.subarray(0, 4096))
         .replace(/^\uFEFF/, "")

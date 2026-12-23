@@ -16,7 +16,7 @@
  *  - `bearer` HOLDS a capture while the session reader says there is no session: the
  *    capture stays queued, nothing leaves the device, and the drain says why it stopped.
  *
- * Runs against `fake-indexeddb` with a controlled `fetch`, like `push-engine.test.js`.
+ * Runs against `fake-indexeddb` with a controlled `fetch`, like `push-engine.test.ts`.
  */
 
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
@@ -228,9 +228,11 @@ describe("write.auth — la clé est lue par le drain", () => {
             .fn()
             .mockReturnValueOnce({ state: "absent", expiresAt: null })
             .mockReturnValue({ state: "valid", expiresAt: null });
+        // Registered AFTER the captures: a capture asks the reader too, to stamp its owner,
+        // and the count below is the PASS's.
+        await capture("guarded");
+        await capture("guarded");
         SessionReaderContract.register(reader);
-        await capture("guarded");
-        await capture("guarded");
 
         const first = await pushOutbox();
 
@@ -269,6 +271,8 @@ describe("write.auth — la clé est lue par le drain", () => {
             const reader = vi.fn(() => ({ state: "absent", expiresAt: null }));
             SessionReaderContract.register(reader);
             await capture(layerId);
+            // The capture asked the reader, to stamp its owner; what is asserted is the PASS.
+            reader.mockClear();
             const report = await pushOutbox();
             expect(report.pushed).toBe(1);
             expect(reader).not.toHaveBeenCalled();

@@ -4,7 +4,7 @@
  *
  * `ui/roving.ts` is a deliberate COPY of the core's `kernel/ui/roving-tabindex.ts`. Both run here
  * on every key × index × count of the table below, which covers the core's own cases
- * (`packages/core/__tests__/ui/roving-tabindex.test.js`): the first input on which they differ
+ * (`packages/core/__tests__/ui/roving-tabindex.test.ts`): the first input on which they differ
  * reddens, so a plugin's toolbar cannot move its focus by another rule than the core's.
  */
 import { describe, expect, it } from "vitest";

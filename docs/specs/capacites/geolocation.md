@@ -100,7 +100,7 @@ déclaration, contrôle, et l'état en propre.
 ## Configuration
 
 Bloc `modules.geolocation` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre  | Type      | Défaut      | Où c'est lu                                                                                         |
 | ---------- | --------- | ----------- | --------------------------------------------------------------------------------------------------- |

@@ -1,7 +1,7 @@
 /**
  * Vitest configuration for bundle validation tests (post-build).
  *
- * Runs __tests__/bundle.test.js, which reads dist/geoleaf-offline-ui.plugin.js — it therefore
+ * Runs __tests__/bundle.test.ts, which reads dist/geoleaf-offline-ui.plugin.js — it therefore
  * requires a prior build (`turbo run build`, or `npm run build -w @geoleaf-plugins/offline-ui`).
  * Excluded from the main vitest.config.ts for exactly this reason.
  *
@@ -26,7 +26,7 @@ export default defineConfig({
         environment: "node",
         globals: true,
 
-        include: ["__tests__/bundle.test.js"],
+        include: ["__tests__/bundle.test.ts"],
         exclude: ["**/node_modules/**", "**/dist/**"],
 
         // Vitest 4 removed `poolOptions`; `singleFork: true` is now maxWorkers:1 + isolate:false.

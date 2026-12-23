@@ -1,0 +1,19 @@
+{
+    "id": "secheresse",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "arretes_secheresse",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#ffffd4", "#fed98e", "#fe9929", "#d95f0e", "#993404"]
+    },
+    "legend": {
+        "label": "Arrêtés « sécheresse » (retrait-gonflement des argiles) par commune, depuis 1982"
+    }
+}

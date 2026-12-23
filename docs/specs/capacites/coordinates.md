@@ -87,7 +87,7 @@ Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/coordi
 ## Configuration
 
 Bloc `modules.coordinates` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre  | Type      | Défaut         | Où c'est lu                                                                                                       |
 | ---------- | --------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |

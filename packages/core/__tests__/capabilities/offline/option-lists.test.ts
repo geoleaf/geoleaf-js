@@ -9,7 +9,7 @@
  * preparation keeps its other resources — because `layers` is the store the cache budget
  * evicts, oldest first, and configuration resources are downloaded first: a list stored
  * there would be the first thing to go (`db/eviction.ts`, whose scope is asserted by
- * `schema-v4.test.js`). `preferences` is evicted by nothing.
+ * `schema-v4.test.ts`). `preferences` is evicted by nothing.
  *
  * Cache first: a held list is answered at once; online, it is refreshed behind the answer.
  */

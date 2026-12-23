@@ -3,8 +3,8 @@
  *
  * The failure screen copies and downloads a diagnostic that a technician sends to support, by
  * mail or chat. Log lines carry URLs, headers and payloads: a tile key, a bearer token, a signed
- * query, a password field. `redactSecrets` is applied when entries are READ, so what is recorded
- * stays cheap and nothing that leaves is raw.
+ * query, a password field. `redactSecrets` is applied when a line is WRITTEN — to the record as to
+ * the console (`redact-at-write.test.ts`) — so nothing that leaves is raw.
  *
  * ⚠️ The `t` cache token is KEPT on purpose: it names the deployment that answered, and it is not
  * a credential.

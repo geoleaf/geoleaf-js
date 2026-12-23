@@ -60,7 +60,7 @@ battements de cœur ; et il publie des **métriques**.
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                       |
 | ------------ | ---------------------------- |

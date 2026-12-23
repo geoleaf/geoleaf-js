@@ -13,7 +13,9 @@
  *   (`streamOgcApiFeatures`, one page at a time) and as an accumulator
  *   (`fetchOgcApiFeatures`, the whole collection) — one walk, two surfaces
  * - Bounding-box (`bbox`) query filtering
- * - Hard `maxFeatures` cap (memory anti-DoS)
+ * - Hard `maxFeatures` cap (memory anti-DoS), and a byte ceiling on every page
+ * - A walk that never leaves the origin it started on, never asks an address twice, and stops
+ *   on a page limit or a run of empty pages
  * - Cooperative cancellation via `AbortSignal`
  * - WKT geometry fallback (detects string geometry → converts via wktToGeoJSON)
  * - Auto-refresh on map `moveend` events with debouncing
@@ -23,6 +25,8 @@ import { validateUrl } from "../../../utils/general/utils-base.js";
 import { debounce } from "../../../utils/general/utils-base.js";
 import { wktToGeoJSON } from "../../../utils/geo/wkt-parser.js";
 import { getLog } from "../../../utils/general/di-accessors.js";
+import { ResponseTooLargeError, readJsonWithin } from "../response-ceiling.js";
+import { createPageWalk, type CursorRefusal, type PageWalk } from "./ogc-page-walk.js";
 import type { OgcApiConfig } from "./loader-types.js";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -211,21 +215,44 @@ function _capVerdict(
     };
 }
 
+/** What the log says of each of the walk's own refusals. */
+const REFUSAL_REASON: Readonly<Record<CursorRefusal, string>> = {
+    "other-origin": "it names another origin than the one the walk started on",
+    "already-asked": "that address was already requested",
+    "page-limit": "the page limit of one walk is reached",
+    "empty-pages": "too many pages in a row carried no feature",
+};
+
 /**
- * Whether the caller's judge refuses the cursor to the next page — and says so.
+ * Whether the cursor to the next page is refused — by the caller's judge, then by the walk's
+ * own rules — and says so.
+ *
+ * 🛑 The walk's rules hold for EVERY caller and no judge lifts them: a judge that accepts a
+ * cursor only adds its consent. Without them, a `next` link naming another host received the
+ * headers the layer declares, and a server serving a cycle or endless empty pages was asked for
+ * ever.
  *
  * @param cursor - The cursor the page rendered, or `null` when it rendered none.
- * @param followCursor - The caller's judge, if any.
+ * @param followCursor - The caller's judge, if any. Asked first.
+ * @param walk - The walk's own judge.
+ * @param pageFeatures - How many features the page that rendered the cursor carried.
  * @returns `true` when the walk must stop here, with pages left unread.
  */
 function _cursorRefused(
     cursor: string | null,
-    followCursor: ((url: string) => boolean) | undefined
+    followCursor: ((url: string) => boolean) | undefined,
+    walk: PageWalk,
+    pageFeatures: number
 ): boolean {
-    if (cursor === null || !followCursor || followCursor(cursor)) return false;
+    if (cursor === null) return false;
+    const reason =
+        followCursor && !followCursor(cursor)
+            ? "it was refused by the caller"
+            : REFUSAL_REASON[walk.refusal(cursor, pageFeatures) as CursorRefusal];
+    if (!reason) return false;
     getLog().warn(
-        "[OgcApiLoader] Pagination stopped: the next page's URL was refused by the " +
-            `caller — ${_originOf(cursor)}. The result is PARTIAL.`
+        `[OgcApiLoader] Pagination stopped before the next page: ${reason} — ` +
+            `${_originOf(cursor)}. The result is PARTIAL.`
     );
     return true;
 }
@@ -279,6 +306,7 @@ function _validateOgcResponse(data: unknown): data is OgcFeatureCollection {
  * Fetches and validates a single page from an OGC API Features endpoint.
  * @returns The validated OGC response, or `null` if the request was aborted or the URL is invalid.
  * @throws Error on network failure or malformed response.
+ * @throws {ResponseTooLargeError} When the page exceeds the byte ceiling of a remote answer.
  * @internal
  */
 async function _fetchPage(
@@ -319,8 +347,10 @@ async function _fetchPage(
 
     let data: unknown;
     try {
-        data = await response.json();
+        data = await readJsonWithin(response, safeUrl);
     } catch (err) {
+        // Not a parse failure: the page was cut at its byte ceiling, and the error names it.
+        if (err instanceof ResponseTooLargeError) throw err;
         throw new Error(`[OgcApiLoader] Failed to parse JSON response: ${(err as Error).message}`, {
             cause: err,
         });
@@ -371,8 +401,9 @@ export interface OgcApiStreamOutcome {
     /** Cursor of the page never fetched, or `null` when the source was exhausted. */
     readonly lastCursor: string | null;
     /**
-     * Present, and only present, when the caller's `followCursor` refused a cursor: the run
-     * is PARTIAL, and `lastCursor` is the URL that was not followed.
+     * Present, and only present, when a cursor was refused — by the caller's `followCursor`,
+     * or by the walk's own rules (another origin, an address already asked, the page limit, a
+     * run of empty pages): the run is PARTIAL, and `lastCursor` is the URL that was not followed.
      */
     readonly cursorRefused?: true;
 }
@@ -414,12 +445,16 @@ export interface OgcApiStreamOutcome {
  * @param followCursor - Asked before each page AFTER the first, with the cursor the server
  *   rendered. `config.url` is the caller's own statement; a cursor is the SERVER's, and can
  *   name any host. Returning `false` stops the walk there, with `cursorRefused` set — the run
- *   is partial, and must not be read as an exhausted source. Absent, every cursor is followed.
+ *   is partial, and must not be read as an exhausted source. Returning `true` only adds the
+ *   caller's consent: the walk still refuses, with the same `cursorRefused`, a cursor on another
+ *   origin than its first request, an address it already asked, any page past its page limit
+ *   and a run of empty pages. Absent, only those rules apply.
  * @param cache - The `cache` mode of every page request. The offline pull passes `"no-store"`:
  *   the device must hold what the server holds now, and the service worker lets such a request
  *   through without its 10 s bound. Absent, the browser's default.
  * @returns What the run observed — counts, truncation, abort, and the unfollowed cursor.
  * @throws Error if the URL is invalid, the network request fails, or the response is malformed.
+ * @throws {ResponseTooLargeError} When a page exceeds the byte ceiling of a remote answer.
  * @example
  * const outcome = await streamOgcApiFeatures(config, async (page) => {
  *     await writeBatch(page.features);
@@ -446,6 +481,8 @@ export async function streamOgcApiFeatures(
     const baseItemsUrl = _buildItemsUrl(config);
     let nextUrl: string | null = _buildRequestUrl(baseItemsUrl, config, bbox, undefined, datetime);
     const headers = config.headers ?? {};
+    // The first address is the caller's; every later one is judged against it.
+    const walk = createPageWalk(nextUrl);
 
     let fetched = 0;
     let delivered = 0;
@@ -455,7 +492,7 @@ export async function streamOgcApiFeatures(
     let lastCursor: string | null = null;
     // The cap stopped the walk while the source held more — see `_capVerdict`.
     let cutShort = false;
-    // The caller's judge refused a cursor — the walk stopped with pages left unread.
+    // A cursor was refused, by the caller's judge or the walk's rules — pages are left unread.
     let cursorRefused = false;
 
     while (nextUrl !== null) {
@@ -531,7 +568,7 @@ export async function streamOgcApiFeatures(
         lastCursor = cursor;
         // AFTER `onPage`: the page that carried the cursor is the consumer's whatever the
         // verdict on what follows it.
-        if (_cursorRefused(cursor, followCursor)) {
+        if (_cursorRefused(cursor, followCursor, walk, resolved.length)) {
             cursorRefused = true;
             break;
         }
@@ -601,7 +638,8 @@ function _outcome(seen: {
  * Security controls applied:
  * - URL validated via `validateUrl()` before any network request
  * - All requests carry the provided `AbortSignal` for cooperative cancellation
- * - `maxFeatures` limit enforced to prevent memory exhaustion
+ * - `maxFeatures` limit enforced to prevent memory exhaustion, and a byte ceiling per page
+ * - Pagination never leaves the origin of the first request, and is bounded in pages
  * - Response `type` field validated before data consumption
  *
  * ⚠️ **It rejects on the same three conditions as before — invalid URL, network failure,

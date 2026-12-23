@@ -1,0 +1,7 @@
+{
+    "enabled": true,
+    "showButton": true,
+    "showAddPoi": true,
+    "showExport": true,
+    "defaultLayer": "campings"
+}

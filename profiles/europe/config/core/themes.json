@@ -1,0 +1,824 @@
+{
+    "defaultTheme": "energie",
+    "config": {
+        "primaryThemes": {
+            "enabled": true,
+            "position": "top-map"
+        },
+        "secondaryThemes": {
+            "enabled": true,
+            "showNavigationButtons": true,
+            "position": "top-layermanager",
+            "placeholder": "Une autre carte…"
+        }
+    },
+    "themes": [
+        {
+            "id": "energie",
+            "label": "Énergie",
+            "type": "primary",
+            "icon": "⚡",
+            "description": "La part des renouvelables dans la consommation d'énergie en 2024 (Eurostat), et l'électricité que chaque pays importe ; les grandes centrales sont dans les cartes secondaires",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "energie"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables-2005",
+            "label": "Renouvelables en 2005",
+            "type": "secondary",
+            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2005 (Eurostat), mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2005"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables-2010",
+            "label": "Renouvelables en 2010",
+            "type": "secondary",
+            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2010 (Eurostat), mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2010"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables-2015",
+            "label": "Renouvelables en 2015",
+            "type": "secondary",
+            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2015 (Eurostat), mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2015"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables-2020",
+            "label": "Renouvelables en 2020",
+            "type": "secondary",
+            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2020 (Eurostat), mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2020"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-renouvelables-2024",
+            "label": "Renouvelables en 2024",
+            "type": "secondary",
+            "description": "La part des renouvelables dans la consommation finale brute d'énergie en 2024 (Eurostat), mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "ren_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-importations",
+            "label": "Électricité importée",
+            "type": "secondary",
+            "description": "L'électricité importée en 2024, tous pays partenaires confondus, en gigawattheures (Eurostat)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "importations"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-centrales",
+            "label": "Centrales par filière",
+            "type": "secondary",
+            "description": "Les centrales électriques de 50 MW et plus, par filière ; base du WRI figée en 2021, qui ne voit ni les fermetures ni les mises en service depuis",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-centrales-puissance",
+            "label": "Centrales par puissance",
+            "type": "secondary",
+            "description": "Les centrales électriques de 50 MW et plus, en cercles proportionnels à leur puissance (WRI, 2021)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "puissance"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-centrales-pays",
+            "label": "Centrales par pays",
+            "type": "secondary",
+            "description": "Le nombre de centrales de 50 MW et plus dans chaque pays, compté dans le navigateur par la jointure spatiale entre les centrales affichées (WRI, 2021) et les contours des pays",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "centrales_pays"
+                },
+                {
+                    "id": "centrales",
+                    "visible": true,
+                    "style": "points"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat",
+            "label": "Climat",
+            "type": "primary",
+            "icon": "🌡️",
+            "description": "Les besoins de chauffage de 2024 en degrés-jours (Eurostat), et les feux de forêt de 2 000 ha et plus de la saison 2026 (EFFIS, extraction du 22/12/2026)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "chauffage_2024"
+                },
+                {
+                    "id": "feux",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-chauffage-2005",
+            "label": "Chauffage en 2005",
+            "type": "secondary",
+            "description": "Degrés-jours de chauffage en 2005 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "chauffage_2005"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-chauffage-2015",
+            "label": "Chauffage en 2015",
+            "type": "secondary",
+            "description": "Degrés-jours de chauffage en 2015 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "chauffage_2015"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-chauffage-2024",
+            "label": "Chauffage en 2024",
+            "type": "secondary",
+            "description": "Degrés-jours de chauffage en 2024 : la somme, jour après jour, de l'écart sous 18 °C quand il fait moins de 15 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "chauffage_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-climatisation-2005",
+            "label": "Climatisation en 2005",
+            "type": "secondary",
+            "description": "Degrés-jours de climatisation en 2005 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "climatisation_2005"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-climatisation-2015",
+            "label": "Climatisation en 2015",
+            "type": "secondary",
+            "description": "Degrés-jours de climatisation en 2015 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "climatisation_2015"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-climatisation-2024",
+            "label": "Climatisation en 2024",
+            "type": "secondary",
+            "description": "Degrés-jours de climatisation en 2024 : la somme de l'écart au-dessus de 21 °C les jours à plus de 24 °C (Eurostat) ; mêmes seuils pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "climatisation_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "climat-feux-natura2000",
+            "label": "Feux en site Natura 2000",
+            "type": "secondary",
+            "description": "Les feux de 2 000 ha et plus de la saison 2026, selon la part de leur surface en site Natura 2000 (EFFIS)",
+            "view": {
+                "center": [40.0, -5.0],
+                "zoom": 5.5
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "feux",
+                    "visible": true,
+                    "style": "natura2000"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie",
+            "label": "Économie et société",
+            "type": "primary",
+            "icon": "📈",
+            "description": "Le PIB par habitant en standard de pouvoir d'achat en 2024, indice 100 pour l'Union européenne (Eurostat) ; le filtre garde les pays d'une fourchette de PIB ou de chômage",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "pib_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-pib-2005",
+            "label": "PIB par habitant en 2005",
+            "type": "secondary",
+            "description": "Le PIB par habitant en standard de pouvoir d'achat en 2005, indice 100 pour l'Union européenne (Eurostat) ; mêmes seuils qu'en 2024",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "pib_2005"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-chomage-2013",
+            "label": "Chômage en 2013",
+            "type": "secondary",
+            "description": "Le taux de chômage des 15 à 74 ans en 2013, au plus fort de la crise de la zone euro (Eurostat)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "chomage_2013"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-chomage-2025",
+            "label": "Chômage en 2025",
+            "type": "secondary",
+            "description": "Le taux de chômage des 15 à 74 ans en 2025 (Eurostat) ; mêmes seuils qu'en 2013",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "chomage_2025"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-esperance-2005",
+            "label": "Espérance de vie en 2005",
+            "type": "secondary",
+            "description": "L'espérance de vie à la naissance en 2005, femmes et hommes ensemble (Eurostat)",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "esperance_2005"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "economie-esperance-2024",
+            "label": "Espérance de vie en 2024",
+            "type": "secondary",
+            "description": "L'espérance de vie à la naissance en 2024, femmes et hommes ensemble (Eurostat) ; mêmes seuils qu'en 2005",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "esperance_2024"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "transport",
+            "label": "Transport et tourisme",
+            "type": "primary",
+            "icon": "✈️",
+            "description": "Les aéroports d'un million de passagers et plus en 2024, en cercles proportionnels à leur trafic (Eurostat, positions d'OurAirports) ; Eurostat ne publie plus le trafic des aéroports britanniques depuis le Brexit ; les nuitées par pays sont dans les cartes secondaires",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "aeroports",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-nuitees-2019",
+            "label": "Nuitées en 2019",
+            "type": "secondary",
+            "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2019, dernière année avant la pandémie (Eurostat) ; cercles à la même échelle pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "nuitees_2019"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-nuitees-2020",
+            "label": "Nuitées en 2020",
+            "type": "secondary",
+            "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2020, l'année de la pandémie (Eurostat) ; cercles à la même échelle pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "nuitees_2020"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-nuitees-2025",
+            "label": "Nuitées en 2025",
+            "type": "secondary",
+            "description": "Les nuitées passées dans les hôtels, campings et autres hébergements touristiques en 2025 (Eurostat) ; cercles à la même échelle pour toutes les années",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "nuitees_2025"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoire",
+            "label": "Territoire",
+            "type": "primary",
+            "icon": "🧭",
+            "description": "Capitales, grands fleuves et lacs et, en zoomant, autoroutes et voies rapides : le terrain d'essai des outils — itinéraire et guidage, isochrones, profil altimétrique, édition des capitales, préparation hors ligne",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "lacs",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "fleuves",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "axes_routiers",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "capitales",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoire-seismes",
+            "label": "Séismes en direct",
+            "type": "secondary",
+            "description": "Les séismes de magnitude 4 et plus des trente derniers jours en Europe et en Méditerranée, relus toutes les deux minutes auprès de l'USGS",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "seismes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoire-lynx",
+            "label": "Lynx boréal",
+            "type": "secondary",
+            "description": "Des observations de lynx boréal publiées sur GBIF depuis 2020 sous licence CC BY 4.0 ou CC0, regroupées quand elles se touchent ; extraction du 22/12/2026, 25 au plus par pays",
+            "view": {
+                "bounds": [
+                    [34, -25],
+                    [71, 45]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "pays",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "lynx",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        }
+    ]
+}

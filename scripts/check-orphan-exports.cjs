@@ -188,8 +188,8 @@ function writeBaseline(candidates) {
  *   - the first-pass classification announced "A ~67 · D ~9". It is INVERTED;
  *   - the docblock gave "the 7 `globals/globals.*.ts::setup*` belong to A".
  *     Six out of seven: `setupCoreMap` is imported and called by
- *     `__tests__/core/utils.test.js` and
- *     `__tests__/utils/utils-shape.test.js`, hence **D** by the D > C > A priority.
+ *     `__tests__/utils/utils.test.ts` and
+ *     `__tests__/utils/utils-shape.test.ts`, hence **D** by the D > C > A priority.
  */
 
 /** D — test seams: exported for `__tests__/`, which the corpus excludes by design. */
@@ -429,6 +429,23 @@ const CLASS_D = [
     // holds it equal to every widget the descriptor generator emits: a widget added to the
     // generator and forgotten here would fall back to a text field, and nothing would say so.
     "packages/plugins/studio/src/ui/param-field.ts::FORM_COMPONENT_IDS",
+    // Bounded codecs and ceilings: exported so that the hostile-bytes suites drive each one
+    // directly, and compare the codecs with the library's own.
+    "packages/plugins/cog/src/cog-bounded-decoders.ts::inflateBounded",
+    "packages/plugins/cog/src/cog-bounded-decoders.ts::lzwBounded",
+    "packages/plugins/cog/src/cog-bounded-decoders.ts::packBitsBounded",
+    "packages/plugins/file-import/src/converters/i-converter.ts::MAX_WARNINGS",
+    "packages/plugins/file-import/src/converters/topojson-converter.ts::MAX_TOPOJSON_VERTICES",
+    // What a profile may decide: the list of root keys is held equal to the profile schemas by
+    // a test, and the path judge is driven case by case.
+    "kernel/config/profile-authority.ts::PROFILE_ROOT_KEYS",
+    "kernel/config/profile-authority.ts::isConfinedProfilePath",
+    // The once-per-origin warning of a write address keeps a set: a suite empties it.
+    "capabilities/offline/write/write-address.ts::_resetWriteAddressWarnings",
+    // What "forget this device" removes from the browser's storage: the kernel cannot import
+    // the modules that write those keys, so a test reads each one back in its source.
+    "kernel/storage/forget-device.ts::CORE_LOCAL_KEYS",
+    "kernel/storage/forget-device.ts::CORE_SESSION_KEYS",
 ];
 
 /**
@@ -669,7 +686,7 @@ const ALLOWLIST = {
     // place, `syncTerrainToBasemap` of the same file, and the callers go through it and
     // `suspendTerrainForStyleSwap`. The four are now reached from their own file only.
     //
-    // They stay exported because `__tests__/basemaps/terrain.test.js` and the
+    // They stay exported because `__tests__/basemaps/terrain.test.ts` and the
     // `__tests__/config/s12-basemaps-*` suites drive them directly — and those suites were left
     // untouched on purpose when the second mode arrived: their staying green, unmodified, is the
     // proof that the first mode did not change. De-exporting them would force those tests
@@ -700,7 +717,7 @@ const ALLOWLIST = {
     //
     // `RENDERED_WIDGETS` is derived from the render table (`Object.keys`),
     // never hand-written, and its only consumer is the parity guard
-    // `__tests__/guards/attributes-parity.guard.test.js` — which the corpus
+    // `__tests__/guards/attributes-parity.guard.test.ts` — which the corpus
     // excludes by design. Exactly what the arbitration asks: THIS file's
     // decreasing list follows exports and cannot see a declared widget
     // nothing renders, because `AttributeWidget` is a single entry there
@@ -754,7 +771,7 @@ const ALLOWLIST = {
     // work exists to hold.
     //
     // `PULL_STATE_KEY` is the `preferences` store's key. It is exported so
-    // `layer-pull.test.js` READS it instead of copying it: a duplicated
+    // `layer-pull.test.ts` READS it instead of copying it: a duplicated
     // literal would leave the test green the day the production key changed
     // — i.e. the day the marker stopped being reread.
     //
@@ -782,7 +799,7 @@ const ALLOWLIST = {
     // change.
     //
     // The anchoring is now explicit (`import "…"` in `globals.ui.ts`) and
-    // guarded by `__tests__/themes/theme-applier-patching.contract.test.js`.
+    // guarded by `__tests__/themes/theme-applier-patching.contract.test.ts`.
     "kernel/themes/theme-applier/deferred.ts": ["ThemeApplierDeferred"],
     "kernel/themes/theme-applier/ui-sync.ts": ["ThemeApplierUISync"],
     "kernel/themes/theme-applier/visibility.ts": ["ThemeApplierVisibility"],
@@ -936,7 +953,7 @@ const ALLOWLIST = {
 
     // ── Anti-prototype-pollution blocklist: the frozen list is test-only ──────
     // `UNSAFE_KEY_LIST` has NO production consumer, and that is wanted: it
-    // only exists so `__tests__/guards/prototype-pollution-sinks.guard.test.js`
+    // only exists so `__tests__/guards/prototype-pollution-sinks.guard.test.ts`
     // pins the blocklist's content. Having a single source means removing a
     // key weakens the 7 sinks at once, silently — hence a test verifying
     // the list itself, and hence an export whose only reader is that test.

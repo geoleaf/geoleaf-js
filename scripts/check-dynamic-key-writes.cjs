@@ -93,6 +93,30 @@ function normPath(p) {
  */
 const ALLOWLIST = new Map([
     [
+        "packages/plugins/cog/src/cog-bounded-decoders.ts|emit|at",
+        "index into a typed array the decoder allocates itself (its LZW table or its output): " +
+            "a number computed by the decoder, never a string, so never `__proto__` — and a " +
+            "typed array has no settable prototype key",
+    ],
+    [
+        "packages/plugins/cog/src/cog-bounded-decoders.ts|emit|--at",
+        "index into a typed array the decoder allocates itself (its LZW table or its output): " +
+            "a number computed by the decoder, never a string, so never `__proto__` — and a " +
+            "typed array has no settable prototype key",
+    ],
+    [
+        "packages/plugins/cog/src/cog-bounded-decoders.ts|add|free",
+        "index into a typed array the decoder allocates itself (its LZW table or its output): " +
+            "a number computed by the decoder, never a string, so never `__proto__` — and a " +
+            "typed array has no settable prototype key",
+    ],
+    [
+        "packages/plugins/file-import/src/converters/kml-converter.ts|_normaliseProperties|key",
+        "rewrites a value under a key that is ALREADY an own property of the object " +
+            "(`Object.hasOwn` on the line above skips every other key): overwriting an own " +
+            "property cannot reach a prototype, and the three prototype names are dropped first",
+    ],
+    [
         "packages/plugins/spatial-join/src/engine/assign-points.ts|buildGrid|k",
         "index into an Int32Array built by the function itself (the counting sort of the " +
             "points by grid cell): a cell number or a position, never a string, so never " +

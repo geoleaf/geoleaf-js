@@ -50,7 +50,17 @@ function centralDirectoryOffset(zip: Uint8Array): number {
 
 /** A valid tiny KMZ whose central directory declares `declaredBytes` uncompressed. */
 function kmzDeclaringSize(declaredBytes: number): Uint8Array {
-    const zip = zipSync({ "doc.kml": strToU8(KML) });
+    // The claim must stay PLAUSIBLE: deflate cannot expand beyond 1032:1, and the unzip library
+    // refuses an entry declaring more than that by itself — the archive would never reach the
+    // guard under test. So the entry carries incompressible bytes, enough for the claimed size
+    // to be a ratio deflate could produce.
+    const payload = new Uint8Array(Math.ceil(declaredBytes / 1000));
+    let seed = 0x2545f491;
+    for (let i = 0; i < payload.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        payload[i] = seed >>> 24;
+    }
+    const zip = zipSync({ "doc.kml": payload });
     const at = centralDirectoryOffset(zip) + CDIR_UNCOMPRESSED_SIZE_OFFSET;
     zip[at] = declaredBytes & 0xff;
     zip[at + 1] = (declaredBytes >>> 8) & 0xff;
@@ -115,12 +125,12 @@ describe("kmz-extractor", () => {
     });
 
     it("rejects a zip bomb by DECLARED size, before inflating it", () => {
-        // The archive carries a handful of bytes but CLAIMS 60 MB, above the 50 MB cap.
+        // The archive carries some sixty kilobytes but CLAIMS 60 MB, above the 50 MB cap.
         // Only the declared-size gate can refuse this one — there is nothing here large
         // enough for the post-inflate guard to catch — so a pass here is proof the archive
         // was refused on its header alone, without ever being inflated.
         const kmz = kmzDeclaringSize(60 * 1024 * 1024);
-        expect(kmz.length).toBeLessThan(1024); // the point: no 60 MB anywhere
+        expect(kmz.length).toBeLessThan(128 * 1024); // the point: no 60 MB anywhere
 
         const { kml, warnings } = extractKmlFromKmz(kmz);
         expect(kml).toBeNull();

@@ -351,7 +351,9 @@
     /* Was declared twice in this block (absolute then relative); relative won
        as the later declaration, so only it is kept — no rendering change. */
     position: relative;
-    top: 10px;
+    /* Below the top band when a strip covers the top of the map (`--gl-map-top-inset`, `0px`
+       otherwise): at `10px` flat, these buttons were drawn over the strip and hid its text. */
+    top: calc(10px + var(--gl-map-top-inset, 0px));
     left: 60px;
     z-index: var(--gl-z-control);
     display: none;

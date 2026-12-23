@@ -196,7 +196,13 @@ export async function requestDrain(cause: DrainCause): Promise<void> {
             // entry makes no request, so both figures are zero while a capture is due. Read
             // as "nothing replayable", it put the tick to sleep on a queue that was not
             // empty — and a session reader announces nothing when the session opens.
-            _maybeOwed = report.attempted > 0 || report.deferred > 0 || report.heldForSession > 0;
+            // ⚠️ Same for a capture held for the session that made it: it leaves the day that
+            // session is open again, and nothing announces that either.
+            _maybeOwed =
+                report.attempted > 0 ||
+                report.deferred > 0 ||
+                report.heldForSession > 0 ||
+                report.heldForOwner > 0;
         } while (_again);
     } catch (e) {
         // `pushOutbox` does not throw by contract; a rejection here would be an engine

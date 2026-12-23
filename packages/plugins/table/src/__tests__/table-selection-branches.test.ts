@@ -160,6 +160,35 @@ describe("table/table-selection.ts — branch coverage", () => {
             );
         });
 
+        // A selection with no extent has no zoom of its own: unbounded, the engine went to
+        // its maximum (22), past what any basemap serves, and the map turned into a flat tint.
+        it("caps the zoom when the selection has no extent", () => {
+            tableState._selectedIds.add("a");
+            tableState._map = { fitBounds: vi.fn() };
+            getSelectedFeatures.mockReturnValue([
+                { geometry: { type: "Point", coordinates: [2.35, 48.85] } },
+                { geometry: { type: "Point", coordinates: [2.35, 48.85] } },
+            ]);
+            zoomToSelection();
+            expect(tableState._map.fitBounds).toHaveBeenCalledWith(
+                { north: 48.85, south: 48.85, east: 2.35, west: 2.35 },
+                { padding: { x: 50, y: 50 }, maxZoom: 15 }
+            );
+        });
+
+        it("leaves the zoom to the extent when the selection has one", () => {
+            tableState._selectedIds.add("a");
+            tableState._map = { fitBounds: vi.fn() };
+            getSelectedFeatures.mockReturnValue([
+                { geometry: { type: "Point", coordinates: [2.35, 48.85] } },
+                { geometry: { type: "Point", coordinates: [2.36, 48.85] } },
+            ]);
+            zoomToSelection();
+            expect(tableState._map.fitBounds).toHaveBeenCalledWith(expect.any(Object), {
+                padding: { x: 50, y: 50 },
+            });
+        });
+
         it("zooms to LineString geometry", () => {
             tableState._selectedIds.add("a");
             tableState._map = { fitBounds: vi.fn() };

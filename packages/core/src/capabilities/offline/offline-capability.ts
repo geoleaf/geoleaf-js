@@ -129,7 +129,7 @@ export const OFFLINE_CAPABILITY: ICapabilityDeclaration = {
                     // declaration is registered at boot, and importing the constant would
                     // drag the whole engine (Downloader, IndexedDB…) into the boot closure
                     // the `loader` exists to keep it out of. The constant is file-local and
-                    // not exported for the same reason. `config-schema-coverage.test.js`
+                    // not exported for the same reason. `config-schema-coverage.test.ts`
                     // asserts the two stay equal.
                     default: 250 * 1024 * 1024,
                     minimum: 0,
@@ -143,7 +143,7 @@ export const OFFLINE_CAPABILITY: ICapabilityDeclaration = {
                     // Mirror of `kernel/storage/sw-core.js`'s `TILE_CACHE_MAX_ENTRIES`
                     // fallback. The worker is copied as-is, no bundler: it cannot
                     // import this value, it re-declares it.
-                    // `config-schema-coverage.test.js` checks both say the same number
+                    // `config-schema-coverage.test.ts` checks both say the same number
                     // — the only thing that would see them diverge.
                     default: 2000,
                     minimum: 0,

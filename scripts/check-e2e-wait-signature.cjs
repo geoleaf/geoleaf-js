@@ -113,10 +113,13 @@ function main() {
     const trapped = [];
     for (const rel of files) {
         const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
-        let i = -1;
-        while ((i = src.indexOf("waitForFunction(", i + 1)) !== -1) {
+        // `<` opens a TypeScript type argument: `waitForFunction<boolean>(…)` is the same call,
+        // and must not escape the count. Its parenthesis is the one that follows the `>`.
+        for (const m of src.matchAll(/waitForFunction([(<])/g)) {
+            const i = m.index;
             calls++;
-            const args = callArgs(src, i + "waitForFunction".length);
+            const open = m[1] === "(" ? i + m[0].length - 1 : src.indexOf(">(", i) + 1;
+            const args = callArgs(src, open);
             if (args.length === 2 && /^\s*\{[\s\S]*timeout\s*:/.test(args[1])) {
                 const line = src.slice(0, i).split("\n").length;
                 const declared = (args[1].match(/timeout\s*:\s*([0-9_]+)/) || [, "?"])[1];

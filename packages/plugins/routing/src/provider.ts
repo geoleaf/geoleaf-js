@@ -71,8 +71,10 @@ export function registeredProviders(): string[] {
  * are going; over plain HTTP that is readable by every hop on the path, and a silent fallback
  * to a default endpoint would hide the refusal behind a route that still works.
  *
- * The address given to `configure()` comes first: it is the one a host holding a key chose, and
- * the key must never reach an address it was not given for.
+ * The address given to `configure()` comes first: it is the one a host holding a key chose.
+ * `configure()` refuses a key given without an address, and `createProvider` hands the host's
+ * parameters to the host's address only — so the key never reaches an address it was not given
+ * for.
  *
  * @param config The merged plugin configuration.
  * @returns The endpoint to use, or `null` when the configuration names none that is acceptable.
@@ -108,7 +110,11 @@ export function createProvider(config: PluginConfig = getPluginConfig()): IRoute
     const endpoint = resolveEndpoint({ ...config, provider: id });
     if (endpoint === null) return null;
 
-    const provider = factory(endpoint, { query: getEngineSettings()?.query ?? {} });
+    // The host's parameters go to the host's address, and to no other.
+    const host = getEngineSettings();
+    const provider = factory(endpoint, {
+        query: (host?.endpoint === endpoint && host.query) || {},
+    });
 
     // 🛑 A provider with no credit is REFUSED, exactly like an endpoint that is not HTTPS: both
     // are ways of shipping something the integrator cannot be expected to notice is wrong. The

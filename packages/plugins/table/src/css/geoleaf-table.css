@@ -470,6 +470,25 @@
         padding: 0.5rem;
         font-size: 0.8125rem;
     }
+
+    /* A phone cannot fit six columns in its width: under the fixed layout a 15 % column was
+       narrower than one word, and "Classement" read "Classemen / t". Here the columns take the
+       room their header needs — never less than its longest word, nor than 6rem — and the table
+       scrolls sideways in its wrapper. The declared widths become hints.
+       The cells break anywhere so that only the HEADERS set the widths: rows come and go under
+       the virtual scroll, and columns sized on their content would move while scrolling. */
+    .gl-table-panel__table {
+        table-layout: auto;
+    }
+
+    .gl-table-panel__th {
+        min-width: 6rem;
+        overflow-wrap: break-word;
+    }
+
+    .gl-table-panel__td {
+        overflow-wrap: anywhere;
+    }
 }
 
 /* PLUGINS S10: section 8 (`__empty` / `__loading` / `__error`) removed — the

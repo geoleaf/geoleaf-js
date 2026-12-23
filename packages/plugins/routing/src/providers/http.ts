@@ -64,7 +64,10 @@ export async function fetchRouteJson(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        const res = await fetch(url, { ...init, signal: controller.signal });
+        // `no-store`, after the caller's init so that it cannot be undone: the address or the
+        // body says where the user is and where they go, and the core's service worker keeps
+        // the answers it lets through unless the request says so.
+        const res = await fetch(url, { ...init, cache: "no-store", signal: controller.signal });
         if (!res.ok) {
             const named = classify ? classify(await readErrorBody(res)) : null;
             return named

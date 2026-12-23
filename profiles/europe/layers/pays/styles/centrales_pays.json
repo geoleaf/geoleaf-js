@@ -1,0 +1,21 @@
+{
+    "id": "centrales_pays",
+    "label": "Centrales par pays",
+    "description": "Nombre de centrales de 50 MW et plus de la couche « Centrales électriques » dans chaque pays, compté dans le navigateur par la jointure spatiale.",
+    "style": {
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "nb_centrales",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#f1eef6", "#bdc9e1", "#74a9cf", "#2b8cbe", "#045a8d"],
+        "decimals": 0
+    },
+    "legend": {
+        "label": "Centrales de 50 MW et plus par pays (WRI, 2021)"
+    }
+}

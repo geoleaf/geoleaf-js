@@ -4,14 +4,26 @@ title: studio — l'éditeur de profil dans l'application
 plugin_id: studio
 package: "@geoleaf-plugins/studio"
 statut: stable — se met à jour en même temps que le code qu'il décrit
-verifie_contre: ef5f95d5a
-date: 19 décembre 2026
+verifie_contre: c7c81b440
+date: 22 décembre 2026
 ---
 
 # studio — l'éditeur de profil dans l'application
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/studio` ·
 **Code :** `packages/plugins/studio/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (tests de l'adaptateur de fichiers).** `c7c81b440` : une suite de tests ajoutée sur `adapters/files.ts` ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (dépendances à jour).** `ae21ccafa` : montée de version de dépendances, aucune source du paquet modifiée ; rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (octets hostiles, studio 1.1.5).** `4bf1a64d9` : l'import d'un FlatGeobuf juge l'en-tête entier (§Un fichier importé), libellé `studio.import.badFlatGeobuf`. Le reste, relu, est inchangé.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre (studio 1.1.5).** `96b18f4c9` collatérale : le descripteur de profile-kit, qu'il embarque, décrit `listed` et `listOrder` de `profile.json` ; le code du studio ne change pas. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre (reprise de `main`, studio 1.1.4).** `ef5f95d5a` collatérale : `modules.routing.modes`, `maxHikingDifficulty` et `labelKey` ne sont pas dans la 1.1.3 publiée, ils arrivent avec la 1.1.4. Le code du studio est inchangé.
 
@@ -154,7 +166,7 @@ n'est lu que comme fond de carte, jamais comme source de couche.
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                    |
 | ------------ | ------------------------- |
@@ -457,6 +469,11 @@ Choisi ou déposé, le fichier est routé par ce que la carte lit (`services/imp
 | GPX, KML, KMZ, CSV, TSV, TopoJSON               | Converti en GeoJSON par `file-import`, chargé à la demande ; sans lui chez l'hôte, le studio dit de l'installer |
 | Shapefile, archive, GeoPackage, raster, PMTiles | Refusé, avec la raison ; un fichier raster renvoie à la couche image (§Une couche image) ou au fond de carte    |
 
+- **Un FlatGeobuf est jugé sur son en-tête**, pas sur ses huit premiers octets : un index annoncé sur
+  zéro entité, une taille d'en-tête hors borne ou un en-tête illisible sont refusés avec
+  `studio.import.badFlatGeobuf` (`services/flatgeobuf-header.ts`, copie à l'octet près du contrôle
+  du greffon flatgeobuf — l'égalité est gardée par
+  `packages/core/__tests__/guards/flatgeobuf-header-twin.guard.test.ts`).
 - **Les plafonds se décident avant toute lecture**, sur la taille déclarée par le navigateur :
   `MAX_FILE_BYTES` par fichier et `MAX_PROFILE_BYTES` pour les données du profil
   (`profile-kit/src/assets.ts`). Un fichier converti est mesuré de nouveau : le GeoJSON peut peser plus

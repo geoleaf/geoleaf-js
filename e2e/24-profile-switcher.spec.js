@@ -48,7 +48,12 @@ import { baseURL } from "./helpers/base-url.js";
 // manager is only reachable through the desktop side panel. Below 1440 the
 // control is `display:none` (it goes through the mobile sheet) — measured, not
 // assumed.
+//
+// The bench profile is pinned to `reunion`: the selector lists LISTED profiles only, and the
+// suite's bench profile is not one — the select would then show a profile other than the active
+// one, which is what an unlisted profile is for, not what these tests judge.
 test.use({
+    benchProfile: "reunion",
     baseURL: baseURL("core"),
     serviceWorkers: "block",
     viewport: { width: 1600, height: 900 },
@@ -179,7 +184,7 @@ test.describe("profile-switcher — sélecteur de profil", () => {
         expect(profiles.length).toBeGreaterThanOrEqual(2);
         expect(profiles.every((p) => typeof p.id === "string" && p.id.length > 0)).toBe(true);
         expect(profiles.every((p) => typeof p.displayLabel === "string")).toBe(true);
-        expect(profiles.map((p) => p.id)).toContain("tourism");
+        expect(profiles.map((p) => p.id)).toContain("reunion");
     });
 
     test("le sélecteur est monté en TÊTE du gestionnaire de couches", async ({ page }) => {

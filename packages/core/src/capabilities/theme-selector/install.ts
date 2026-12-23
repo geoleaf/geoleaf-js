@@ -30,7 +30,7 @@
  *
  * The **last** of the 17 in-core capabilities to migrate: it was pulled out of the batch of simple UI capabilities because
  * its DOM facade spans 6 files and its coverage came from a fragile, incidental full-boot
- * path. `__tests__/capabilities/theme-selector/mount.test.js` now mounts the bar
+ * path. `__tests__/capabilities/theme-selector/mount.test.ts` now mounts the bar
  * for real — that deterministic mount coverage was the precondition for this move.
  *
  * ⚠ **The theme ENGINE stays kernel.** Only `GeoLeaf.ThemeSelector` (the switch bar UI)

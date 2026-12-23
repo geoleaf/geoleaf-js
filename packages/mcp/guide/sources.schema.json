@@ -7,8 +7,12 @@
     "additionalProperties": false,
     "required": ["format", "measured", "freshDays", "themes", "studio", "endpoints", "servers"],
     "properties": {
-        "$schema": { "type": "string" },
-        "format": { "const": 1 },
+        "$schema": {
+            "type": "string"
+        },
+        "format": {
+            "const": 1
+        },
         "measured": {
             "description": "The day the entries below were last measured (address answers, CORS, licence).",
             "$ref": "#/definitions/date"
@@ -24,32 +28,69 @@
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "$ref": "#/definitions/id" }
+            "items": {
+                "$ref": "#/definitions/id"
+            }
         },
         "categoryThemes": {
             "description": "The theme each category of the external MCP list is filed under. A category missing here stops the generator.",
             "type": "object",
-            "additionalProperties": { "$ref": "#/definitions/id" }
+            "additionalProperties": {
+                "$ref": "#/definitions/id"
+            }
         },
         "studio": {
             "description": "The metadata of each basemap preset of the studio, by preset id.",
             "type": "object",
-            "additionalProperties": { "$ref": "#/definitions/meta" }
+            "additionalProperties": {
+                "$ref": "#/definitions/meta"
+            }
         },
         "endpoints": {
             "type": "array",
-            "items": { "$ref": "#/definitions/endpoint" }
+            "items": {
+                "$ref": "#/definitions/endpoint"
+            }
         },
         "servers": {
             "type": "array",
-            "items": { "$ref": "#/definitions/server" }
+            "items": {
+                "$ref": "#/definitions/server"
+            }
         }
     },
     "definitions": {
-        "date": { "type": "string", "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$" },
-        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,47}$" },
-        "https": { "type": "string", "pattern": "^https://[^\\s\"'<>`|\\\\]+$", "maxLength": 300 },
-        "extent": { "enum": ["france", "europe", "world"] },
+        "date": {
+            "type": "string",
+            "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+        },
+        "https": {
+            "type": "string",
+            "pattern": "^https://[^\\s\"'<>`|\\\\]+$",
+            "maxLength": 300
+        },
+        "extent": {
+            "enum": ["france", "europe", "world"]
+        },
+        "keywords": {
+            "description": "Words a model may search by (recommend_sources query), lower case, French and English: what the data is about, in the words a request uses.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 24,
+            "uniqueItems": true,
+            "items": {
+                "type": "string",
+                "pattern": "^[\\p{Ll}\\p{N}][\\p{Ll}\\p{N}' -]{1,39}$"
+            }
+        },
+        "overseas": {
+            "description": "Whether the data covers the French overseas departments too, as measured. Required of a direct endpoint or a basemap preset whose extent is france; an MCP server states it only once measured.",
+            "type": "boolean"
+        },
         "meta": {
             "type": "object",
             "additionalProperties": false,
@@ -59,25 +100,51 @@
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,
-                    "items": { "$ref": "#/definitions/id" }
+                    "items": {
+                        "$ref": "#/definitions/id"
+                    }
                 },
-                "extent": { "$ref": "#/definitions/extent" },
+                "extent": {
+                    "$ref": "#/definitions/extent"
+                },
                 "official": {
                     "description": "Published by the producer of the data.",
                     "type": "boolean"
                 },
-                "tried": { "$ref": "#/definitions/date" }
+                "tried": {
+                    "$ref": "#/definitions/date"
+                },
+                "keywords": {
+                    "$ref": "#/definitions/keywords"
+                },
+                "overseas": {
+                    "$ref": "#/definitions/overseas"
+                }
             }
         },
         "endpoint": {
             "type": "object",
             "additionalProperties": false,
-            "if": { "properties": { "format": { "const": "raster-dem" } } },
+            "if": {
+                "properties": {
+                    "format": {
+                        "const": "raster-dem"
+                    }
+                }
+            },
             "then": {
-                "properties": { "encoding": true, "maxZoom": true },
+                "properties": {
+                    "encoding": true,
+                    "maxZoom": true
+                },
                 "required": ["encoding", "maxZoom"]
             },
-            "else": { "properties": { "encoding": false, "maxZoom": false } },
+            "else": {
+                "properties": {
+                    "encoding": false,
+                    "maxZoom": false
+                }
+            },
             "required": [
                 "id",
                 "name",
@@ -90,9 +157,17 @@
                 "official"
             ],
             "properties": {
-                "id": { "$ref": "#/definitions/id" },
-                "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-                "url": { "$ref": "#/definitions/https" },
+                "id": {
+                    "$ref": "#/definitions/id"
+                },
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "url": {
+                    "$ref": "#/definitions/https"
+                },
                 "example": {
                     "description": "One address that answers, for an endpoint whose base needs parameters.",
                     "$ref": "#/definitions/https"
@@ -106,8 +181,12 @@
                         "xyz",
                         "wmts",
                         "style",
-                        "raster-dem"
-                    ]
+                        "raster-dem",
+                        "csv",
+                        "json",
+                        "zip"
+                    ],
+                    "description": "The form of what the address returns: a map service or tiles, or a table or an archive that prepare_data reads (csv, json, zip)."
                 },
                 "encoding": {
                     "description": "How a pixel of an elevation tile writes its altitude.",
@@ -119,17 +198,39 @@
                     "minimum": 0,
                     "maximum": 24
                 },
-                "licence": { "type": "string", "minLength": 1, "maxLength": 120 },
-                "attribution": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "licence": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                },
+                "attribution": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                },
                 "themes": {
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,
-                    "items": { "$ref": "#/definitions/id" }
+                    "items": {
+                        "$ref": "#/definitions/id"
+                    }
                 },
-                "extent": { "$ref": "#/definitions/extent" },
-                "official": { "type": "boolean" },
-                "tried": { "$ref": "#/definitions/date" }
+                "extent": {
+                    "$ref": "#/definitions/extent"
+                },
+                "official": {
+                    "type": "boolean"
+                },
+                "tried": {
+                    "$ref": "#/definitions/date"
+                },
+                "keywords": {
+                    "$ref": "#/definitions/keywords"
+                },
+                "overseas": {
+                    "$ref": "#/definitions/overseas"
+                }
             }
         },
         "server": {
@@ -137,9 +238,17 @@
             "additionalProperties": false,
             "required": ["id", "name", "repo", "licence", "themes", "extent", "official", "auth"],
             "properties": {
-                "id": { "$ref": "#/definitions/id" },
-                "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-                "repo": { "$ref": "#/definitions/https" },
+                "id": {
+                    "$ref": "#/definitions/id"
+                },
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                },
+                "repo": {
+                    "$ref": "#/definitions/https"
+                },
                 "endpoint": {
                     "description": "The hosted address a client joins over HTTP; absent when the server only runs locally.",
                     "$ref": "#/definitions/https"
@@ -154,17 +263,35 @@
                     "minLength": 1,
                     "maxLength": 40
                 },
-                "auth": { "enum": ["none", "key", "token"] },
-                "experimental": { "type": "boolean" },
+                "auth": {
+                    "enum": ["none", "key", "token"]
+                },
+                "experimental": {
+                    "type": "boolean"
+                },
                 "themes": {
                     "type": "array",
                     "minItems": 1,
                     "uniqueItems": true,
-                    "items": { "$ref": "#/definitions/id" }
+                    "items": {
+                        "$ref": "#/definitions/id"
+                    }
                 },
-                "extent": { "$ref": "#/definitions/extent" },
-                "official": { "type": "boolean" },
-                "tried": { "$ref": "#/definitions/date" }
+                "extent": {
+                    "$ref": "#/definitions/extent"
+                },
+                "official": {
+                    "type": "boolean"
+                },
+                "tried": {
+                    "$ref": "#/definitions/date"
+                },
+                "keywords": {
+                    "$ref": "#/definitions/keywords"
+                },
+                "overseas": {
+                    "$ref": "#/definitions/overseas"
+                }
             }
         }
     }

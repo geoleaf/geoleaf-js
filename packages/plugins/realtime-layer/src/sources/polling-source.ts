@@ -18,6 +18,7 @@
  */
 
 import type { IRealtimeSource } from "./i-realtime-source.js";
+import { describeAddress, log } from "../log.js";
 
 /**
  * Fetches a URL at a fixed interval and forwards each response to the handlers.
@@ -153,7 +154,9 @@ export class PollingSource implements IRealtimeSource {
         try {
             const resp = await fetch(url, signal ? { signal } : undefined);
             if (!resp.ok) {
-                console.warn(`[realtime-layer][polling]${tag} ${url} — HTTP ${resp.status}`);
+                log.warn(
+                    `[realtime-layer][polling]${tag} ${describeAddress(url)} — HTTP ${resp.status}`
+                );
                 return false;
             }
             const data = await this._readBody(resp);
@@ -168,14 +171,19 @@ export class PollingSource implements IRealtimeSource {
             if (signal?.aborted) return false;
             this._handler!(data);
             if (isFallback) {
-                console.info(`[realtime-layer][polling] using fallback snapshot ${url}`);
+                log.info(
+                    `[realtime-layer][polling] using fallback snapshot ${describeAddress(url)}`
+                );
             }
             return true;
         } catch (err) {
             // A cancellation is not a transport error: logging it as one
             // would surface a warning at every normal `stop()`.
             if ((err as Error | undefined)?.name === "AbortError") return false;
-            console.warn(`[realtime-layer][polling]${tag} fetch error for ${url}:`, err);
+            log.warn(
+                `[realtime-layer][polling]${tag} fetch error for ${describeAddress(url)}:`,
+                err
+            );
             return false;
         }
     }

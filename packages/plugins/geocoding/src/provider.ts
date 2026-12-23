@@ -63,7 +63,7 @@ export class AddokProvider implements IGeocodingProvider {
             const lon = ((west + east) / 2).toFixed(5);
             url += `&lat=${lat}&lon=${lon}`;
         }
-        return _fetchAndParseGeoJSON(url, { cache: "no-store" });
+        return _fetchAndParseGeoJSON(url);
     }
 }
 
@@ -93,6 +93,8 @@ export class NominatimProvider implements IGeocodingProvider {
         }
         try {
             const res = await fetch(url, {
+                // The address carries what the user typed: see `_fetchAndParseGeoJSON`.
+                cache: "no-store",
                 headers: {
                     "Accept-Language": lang,
                     "User-Agent": "GeoLeaf/2 (https://geoleaf.dev)",
@@ -154,11 +156,15 @@ export class CustomProvider implements IGeocodingProvider {
 /**
  * Fetches `url` and delegates to `_parseGeoJSON`.
  * Returns an empty array on any network or parsing error.
+ *
+ * Always asked with `cache: "no-store"`, whichever the provider: the address carries what the
+ * user typed, and the core's service worker keeps the answers it lets through, keyed by their
+ * address. Only a `no-store` request passes it untouched.
  * @internal
  */
-async function _fetchAndParseGeoJSON(url: string, init?: RequestInit): Promise<GeocodingResult[]> {
+async function _fetchAndParseGeoJSON(url: string): Promise<GeocodingResult[]> {
     try {
-        const res = await fetch(url, init);
+        const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) return [];
         return _parseGeoJSON(await res.json());
     } catch {

@@ -5,7 +5,7 @@
 // map/index.ts) in a real Chromium + MapLibre GL context. The exact
 // shared-store invariants (POIShared/GeoJSONShared/LMShared/ProfileManager reset
 // to empty) are pinned by the unit oracle:
-//   packages/core/__tests__/app/lifecycle-create-destroy-recreate.test.js
+//   packages/core/__tests__/app/lifecycle-create-destroy-recreate.test.ts
 // This E2E confirms the BROWSER-LEVEL outcome the oracle cannot see:
 //   - clean teardown: the MapLibre canvas and POI markers are removed, slot freed;
 //   - clean recreate: exactly one functional map mounts (no visual doubling);

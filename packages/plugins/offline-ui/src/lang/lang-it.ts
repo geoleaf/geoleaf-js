@@ -90,6 +90,8 @@ const langStorageIt: StorageLangDict = {
     "storage.layers.tilesCached": "Tasselli in cache",
     "storage.layers.tilesNotCached": "Tasselli non scaricati",
     "storage.layers.tileCacheDisabled": "Cache dei tasselli disattivata",
+    "storage.layers.notAvailableOffline": "Non disponibile offline",
+    "storage.layers.onlineOnly": "Solo online",
     "storage.layers.noCacheConfig": "Nessuna configurazione di cache",
     "storage.layers.raster": "Raster",
     "storage.geometry.point": "Punto",

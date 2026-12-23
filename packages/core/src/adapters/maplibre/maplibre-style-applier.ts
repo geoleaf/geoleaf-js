@@ -152,7 +152,12 @@ export function applyLayerStyle(
                 );
                 break;
             case "fill-extrusion":
-                paint = toFillExtrusionPaint(flat) as Record<string, unknown>;
+                // Same paint as the creation's: a restyle keyed on rules recolours the volumes.
+                paint = (
+                    _hasRules(rules)
+                        ? styleRulesToPaint(rules, flat, "fill-extrusion", id)
+                        : toFillExtrusionPaint(flat)
+                ) as Record<string, unknown>;
                 break;
             default:
                 continue;

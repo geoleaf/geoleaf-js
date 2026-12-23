@@ -47,6 +47,7 @@ const langTemplatePt = {
     "isochrone.list.empty": "Nenhuma zona apresentada",
     "isochrone.list.clear": "Remover tudo",
     "isochrone.list.row": "{minutes} min · {mode}",
+    "isochrone.list.zone": "Zona a {minutes} min",
     "isochrone.list.color": "Cor — {row}",
     "isochrone.list.opacity": "Transparência — {row}",
     "isochrone.list.hide": "Ocultar — {row}",

@@ -13,7 +13,7 @@
  * engine takes them, and that the labels it PLACES go away above the tilt and come back below
  * it — with a visible subset set on the layer first, as a filter panel would.
  *
- * The profile is `reunion-eclairage`, rewritten on the wire: a radius on `secteurs_eclairage`,
+ * The profile is `reunion`, rewritten on the wire: a radius on `secteurs_eclairage`,
  * a tilt on both styles of `candelabres`, whose labels the default theme shows at boot.
  *
  * ⚠️ WHAT THIS SPEC DOES NOT SEE: the rounded corners drawn. The radius is read back from the
@@ -27,7 +27,7 @@ import { bootMap, selectProfile } from "./helpers/boot.js";
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
-const PROFILE = "reunion-eclairage";
+const PROFILE = "reunion";
 const POLYGON_LAYER = "secteurs_eclairage";
 const LABELLED_LAYER = "candelabres";
 const LABEL_LAYER = `gl-${LABELLED_LAYER}-label-text`;
@@ -44,6 +44,7 @@ async function declareKeys(context) {
     const witness = { bundle: 0 };
     await context.route(`**/profiles/${PROFILE}/profile-bundle.json**`, async (route) => {
         const bundle = await (await route.fetch()).json();
+        bundle.themes.defaultTheme = "eclairage"; // the lighting theme shows the layers judged here
         const docs = bundle.layerStyleDocuments;
         const polygon = docs?.[POLYGON_LAYER]?.defaut;
         const labelled = docs?.[LABELLED_LAYER];

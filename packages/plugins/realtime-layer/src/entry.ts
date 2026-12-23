@@ -11,7 +11,7 @@
  */
 
 import { buildPublicApi } from "./public-api.js";
-import { bootFromProfile, stopAll } from "./realtime-runtime.js";
+import { bootFromProfile, syncLayer, stopAll, syncLoadedLayers } from "./realtime-runtime.js";
 import { registerPluginModule, type GeoLeafHost } from "@geoleaf/host-runtime";
 
 // Re-export extension points for plugin consumers (e.g. @geoleaf-plugins/realtime-positions)
@@ -65,12 +65,45 @@ if (_g.GeoLeaf?.plugins?.register) {
 // host loading this plugin on demand got neither: measured, the feed still polled after the
 // unmount, and twice as often after the next mount. `registerPluginModule` tells the two paths
 // apart (`@geoleaf/host-runtime`); a module registered late is torn down by a core ≥ 3.14.2.
-registerPluginModule({ id: "realtime-layer", destroy: () => stopAll() });
+registerPluginModule({
+    id: "realtime-layer",
+    destroy: () => {
+        _appReady = false;
+        stopAll();
+    },
+});
 
 // ─── Auto-boot: scan layers with data.realtime.enabled: true ─────────────────
 //
 // "geoleaf:app:ready" is dispatched from app/init.ts revealApp() in boot phase 11.
 
+/** The boot scan ran for the running application: later layer events are followed. */
+let _appReady = false;
+
 document.addEventListener("geoleaf:app:ready", () => {
+    _appReady = true;
     bootFromProfile();
+});
+
+// ─── Layers loaded AFTER the boot ─────────────────────────────────────────────
+//
+// The boot scan only sees the layers loaded by then. A layer of another theme, or one switched
+// on later in the layer panel, is loaded on demand: without these two listeners it kept showing
+// its snapshot and its feed never started. A visibility change names a layer that IS in the
+// store; the end of a theme change covers a layer loaded already visible, for which no
+// visibility change is announced. Both are no-ops for a switched-on layer already looked at,
+// and neither runs before the boot scan. The event names stay literals.
+//
+// The same two listeners suspend the feed of a layer switched off — by the user, or by a theme
+// that does not carry it — and resume it when the layer is switched on again: a hidden layer
+// stays in the store, so nothing else would stop its feed.
+
+document.addEventListener("geoleaf:layer:toggle", (e) => {
+    if (!_appReady) return;
+    const layerId = (e as CustomEvent<{ layerId?: unknown } | null>).detail?.layerId;
+    if (typeof layerId === "string") syncLayer(layerId);
+});
+
+document.addEventListener("geoleaf:theme:applied", () => {
+    if (_appReady) syncLoadedLayers();
 });

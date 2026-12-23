@@ -2,6 +2,7 @@
     "id": "tourism",
     "label": "Profil tourisme",
     "displayLabel": "Tourisme",
+    "listed": false,
     "icon": "🏖️",
     "description": "Profil optimisé pour les POI touristiques (hébergements, activités, nature…). Version 1.3.0 avec structure modulaire complète.",
     "version": "1.3.0",

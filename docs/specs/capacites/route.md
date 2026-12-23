@@ -106,7 +106,7 @@ couche**, et un autre que le report en micro-tâche est bien attendu.
 ## Configuration
 
 Bloc `modules.route` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre | Type      | Défaut  | Où c'est lu                                                                                                 |
 | --------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------- |
@@ -118,7 +118,7 @@ Bloc `modules.route` d'un profil. Conformité de cette table au code gardée par
 Le schéma **annonce** `{}`, mais `getRouteConfig()` ne matérialise **que** `enabled` : la clé
 `layers` est absente de l'objet rendu. C'est une divergence **connue et mise en quarantaine** —
 elle figure dans `KNOWN_DEFAULT_DRIFT` de
-`__tests__/capabilities/config-schema-defaults.test.js`, dont l'en-tête explique pourquoi elle est
+`__tests__/capabilities/config-schema-defaults.test.ts`, dont l'en-tête explique pourquoi elle est
 tolérée : le repli est **observationnellement équivalent** aujourd'hui (`config.layers?.[id] ?? null`,
 donc absent ≡ `{}`), mais il est réappliqué à chaque site de lecture au lieu d'être matérialisé une
 fois.

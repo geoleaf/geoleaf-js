@@ -264,7 +264,7 @@ export const OfflineLifecycle = {
      * teardown, and a torn-down capability kept reacting to connectivity changes. It
      * did not ACCUMULATE (a re-`init()` self-heals, `offline-detector.ts`); it
      * simply never let go. Pinned by
-     * `__tests__/capabilities/offline/lifecycle-detector-teardown.test.js`.
+     * `__tests__/capabilities/offline/lifecycle-detector-teardown.test.ts`.
      *
      * Engine teardown proper (closing IndexedDB) remains `Storage.close()`'s business.
      */

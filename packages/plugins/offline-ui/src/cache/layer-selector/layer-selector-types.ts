@@ -96,6 +96,13 @@ interface EventListenerEntry {
     handler: (e?: Event) => void;
 }
 
+/**
+ * What the cache column says of a layer: its entities are stored, they are not, or they never
+ * will be — the preparation does not download a file read by window (`unavailable`), nor a
+ * source read from the network such as a remote image or tiles (`online`).
+ */
+export type LayerCacheState = "cached" | "missing" | "unavailable" | "online";
+
 /** Estimate result for basemap size */
 export interface BasemapSizeEstimate {
     tileCount: number;
@@ -164,6 +171,8 @@ export interface LayerSelectorAPI {
         savedSelection: SavedSelection | null
     ): Promise<void>;
 
+    layerCacheState(layer: LayerLike): Promise<LayerCacheState>;
+    /** Whether the layer's ENTITIES are stored — its configuration alone does not count. */
     isLayerCached(layer: LayerLike): Promise<boolean>;
     isBasemapCached(basemap: BasemapLike): Promise<boolean>;
     refreshCacheIcons(): Promise<void>;

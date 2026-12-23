@@ -40,11 +40,11 @@ describe("@geoleaf-plugins/isochrone — setOverrides", () => {
         });
     });
 
-    it("accepts either field alone, and an empty object", () => {
+    it("accepts an address alone, an empty query alone, and an empty object", () => {
         expect(setOverrides({ endpoint: "https://engine.example" })).toBe(true);
         expect(getOverrides()).toEqual({ endpoint: "https://engine.example" });
-        expect(setOverrides({ query: { token: "t" } })).toBe(true);
-        expect(getOverrides()).toEqual({ query: { token: "t" } });
+        expect(setOverrides({ query: {} })).toBe(true);
+        expect(getOverrides()).toEqual({ query: {} });
         expect(setOverrides({})).toBe(true);
         expect(getOverrides()).toEqual({});
     });
@@ -63,14 +63,14 @@ describe("@geoleaf-plugins/isochrone — setOverrides", () => {
 
     it("copies the query, so a host editing its own object changes nothing here", () => {
         const query = { api_key: "first" };
-        setOverrides({ query });
+        setOverrides({ endpoint: "https://engine.example", query });
         query.api_key = "second";
         expect(getOverrides()?.query).toEqual({ api_key: "first" });
     });
     it("copies a parameter named `__proto__` as a plain key, and reaches no prototype", () => {
         // An own key, as soon as the object comes from `JSON.parse`.
         const query = JSON.parse('{"__proto__":"x","token":"t"}') as Record<string, string>;
-        expect(setOverrides({ query })).toBe(true);
+        expect(setOverrides({ endpoint: "https://engine.example", query })).toBe(true);
         const held = getOverrides()?.query ?? {};
         expect(Object.getPrototypeOf(held)).toBe(Object.prototype);
         expect(Object.keys(held).sort()).toEqual(["__proto__", "token"]);
@@ -92,6 +92,7 @@ describe("@geoleaf-plugins/isochrone — setOverrides refuses, whole", () => {
         ["a null query", { query: null }, "query"],
         ["a parameter that is not a string", { query: { api_key: 42 } }, "query"],
         ["the parameter reserved for the question", { query: { json: "{}" } }, "query"],
+        ["parameters given without an address", { query: { token: "t" } }, "endpoint"],
     ])("refuses %s, and names the field", (_label, input, field) => {
         expect(setOverrides(input)).toBe(false);
         expect(getOverrides()).toBeNull();

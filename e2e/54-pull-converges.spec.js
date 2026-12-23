@@ -4,7 +4,7 @@
  *
  * 🛑 THE DEFECTS THIS SPEC EXISTS FOR, three links of one chain, each proven on the real engine
  * by `packages/core/__tests__/capabilities/offline/pull-converges.test.ts` and
- * `cache-manager-orchestration.test.js`:
+ * `cache-manager-orchestration.test.ts`:
  *
  * 1. the zone drawn in the download window bounded the vector tiles and nothing else — the
  *    entities left as the whole collection, with no `bbox`;

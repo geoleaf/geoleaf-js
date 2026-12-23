@@ -42,7 +42,7 @@ describe("setEngineSettings", () => {
     });
 
     it("`null` efface", () => {
-        setEngineSettings({ query: { api_key: "k" } });
+        setEngineSettings({ endpoint: "https://moteur.example", query: { api_key: "k" } });
         expect(setEngineSettings(null)).toBe(true);
         expect(getEngineSettings()).toBeNull();
     });
@@ -53,10 +53,12 @@ describe("setEngineSettings", () => {
         ["un paramètre non textuel", { query: { api_key: 1 } }],
         ["un paramètre réservé", { query: { steps: "false" } }],
         ["autre chose qu'un objet", "https://moteur.example"],
+        ["des paramètres sans adresse", { query: { api_key: "k" } }],
     ])("🛑 refuse %s, et rien n'est appliqué", (_label, input) => {
-        setEngineSettings({ query: { api_key: "ancienne" } });
+        const before = { endpoint: "https://ancien.example", query: { api_key: "ancienne" } };
+        setEngineSettings(before);
         expect(setEngineSettings(input)).toBe(false);
-        expect(getEngineSettings()).toEqual({ query: { api_key: "ancienne" } });
+        expect(getEngineSettings()).toEqual(before);
     });
 
     it("🛑 un refus nomme le CHAMP, jamais sa valeur", () => {
@@ -78,8 +80,8 @@ describe("l'adresse et la clé arrivent au moteur", () => {
     it("le fournisseur reçoit les paramètres", () => {
         const factory = vi.fn(() => ({ id: "x", attribution: "x", route: vi.fn() }));
         registerProvider("x", factory);
-        setEngineSettings({ query: { api_key: "k" } });
-        createProvider({ provider: "x", endpoint: "https://moteur.example" } as never);
+        setEngineSettings({ endpoint: "https://moteur.example", query: { api_key: "k" } });
+        createProvider({ provider: "x", endpoint: "https://profil.example" } as never);
         expect(factory).toHaveBeenCalledWith("https://moteur.example", { query: { api_key: "k" } });
     });
 

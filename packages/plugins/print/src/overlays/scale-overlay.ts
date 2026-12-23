@@ -10,7 +10,7 @@
 /**
  * Scale bar overlay for the composed print canvas.
  *
- * Picks the largest "round" ground length that fits the allotted width, draws the bar and
+ * Picks the largest "round" ground length that fits the bar (60 mm at most), draws the bar and
  * its two labels, and cites the denominator the print flow locked. The denominator is
  * formatted by {@link formatScaleDenominator} — deliberately NOT `toLocaleString()`,
  * because a printed sheet must read the same as the on-screen scale control (see that
@@ -46,10 +46,14 @@ const GROUND_STEPS_M = [
     100_000,
     200_000,
     500_000,
+    1_000_000,
+    2_000_000,
+    5_000_000,
+    10_000_000,
+    20_000_000,
 ];
 
-/** Target bar width range on paper: 20–60 mm. */
-const BAR_MIN_MM = 20;
+/** Widest the bar gets on paper, in millimetres. Each step doubles or so: the bar stays above 20 mm. */
 const BAR_MAX_MM = 60;
 
 /** Draws a graduated scale bar at the bottom-left of the map zone. */
@@ -61,17 +65,15 @@ export function drawScaleOverlay(
 ): void {
     const pxPerMm = dpi / 25.4;
 
-    // Pick the largest ground length whose paper width falls within [20–60 mm].
+    // Pick the largest ground length that fits the bar. A sheet smaller in scale than the list
+    // reaches (a world map) keeps the LARGEST step and a shorter bar; only a sheet larger in
+    // scale than the first step falls back on it.
     // The list is a non-empty literal, but a plain array cannot say so; the default names the
     // smallest step rather than asserting the read (qualite Q5).
     let chosenGroundM: number = GROUND_STEPS_M[0] ?? SMALLEST_GROUND_STEP_M;
     for (const step of GROUND_STEPS_M) {
-        const barMm = (step / scaleDenominator) * 1000;
-        if (barMm >= BAR_MIN_MM && barMm <= BAR_MAX_MM) {
-            chosenGroundM = step;
-        } else if (barMm > BAR_MAX_MM) {
-            break;
-        }
+        if ((step / scaleDenominator) * 1000 > BAR_MAX_MM) break;
+        chosenGroundM = step;
     }
 
     const barMm = (chosenGroundM / scaleDenominator) * 1000;

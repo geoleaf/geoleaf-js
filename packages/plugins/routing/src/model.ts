@@ -298,7 +298,10 @@ export interface ProviderOptions {
 export interface EngineSettings {
     /** Base address of the engine, `https://` only. Takes precedence over the profile's. */
     readonly endpoint?: string;
-    /** Query parameters every request must carry. */
+    /**
+     * Query parameters every request to `endpoint` must carry. Not empty, it requires `endpoint`:
+     * a key is sent to the address given with it, and to no other.
+     */
     readonly query?: Readonly<Record<string, string>>;
 }
 

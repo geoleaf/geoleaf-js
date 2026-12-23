@@ -1,0 +1,167 @@
+{
+    "id": "unesco",
+    "label": "Patrimoine mondial de l'UNESCO",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Par catégorie",
+                "file": "default.json"
+            },
+            {
+                "id": "peril",
+                "label": "En péril",
+                "file": "peril.json"
+            },
+            {
+                "id": "inscription",
+                "label": "Par date d'inscription",
+                "file": "inscription.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "unesco-biens.geojson",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "UNESCO — Centre du patrimoine mondial"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.etats",
+                "label": "États",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Catégorie",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.inscription",
+                "label": "Inscrit en",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.en_peril",
+                "label": "En péril",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.surface_ha",
+                "label": "Surface (ha)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.lien",
+                "label": "Fiche sur le site de l'UNESCO",
+                "primitive": "string",
+                "widget": "link",
+                "display": {
+                    "surfaces": ["sidepanel"]
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Y aller",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 88,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Bien",
+                "sortable": true,
+                "width": "45%"
+            },
+            {
+                "field": "properties.etats",
+                "label": "États",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.categorie",
+                "label": "Catégorie",
+                "sortable": true,
+                "width": "15%"
+            },
+            {
+                "field": "properties.inscription",
+                "label": "Inscrit en",
+                "sortable": true,
+                "width": "15%",
+                "type": "string"
+            }
+        ],
+        "searchFields": ["properties.nom", "properties.etats"],
+        "defaultSort": {
+            "field": "properties.inscription",
+            "order": "desc"
+        }
+    }
+}

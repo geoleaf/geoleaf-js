@@ -20,6 +20,7 @@
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { installListenerProbe, liveListeners } from "./helpers/listener-probe.js";
+import { routeDefaultTheme } from "./helpers/profiles.js";
 import {
     BOOT_TIMEOUT as TIMEOUT,
     MAP_ID,
@@ -249,8 +250,11 @@ test.describe("71-mount-remount — the application, unmounted and mounted again
     // boot's duration. The two served profiles ship sprites whose symbol ids differ by prefix.
     test("another profile mounted after an unmount: its own sprite, its own icons, its own startup", async ({
         page,
+        context,
     }) => {
         test.setTimeout(180_000);
+        // The lighting theme draws the icons this test judges; the profile opens on another.
+        await routeDefaultTheme(context, "reunion", "eclairage");
         const pageErrors = [];
         page.on("pageerror", (e) => pageErrors.push(e.message));
         await installSignals(page);
@@ -299,7 +303,7 @@ test.describe("71-mount-remount — the application, unmounted and mounted again
         // so its map registers no icon whatever the sprite — only its sprite is judged.
         const runs = [
             { profile: "tourism", own: "tourism-", other: "reunion-", drawsIcons: false },
-            { profile: "reunion-eclairage", own: "reunion-", other: "tourism-", drawsIcons: true },
+            { profile: "reunion", own: "reunion-", other: "tourism-", drawsIcons: true },
             { profile: "tourism", own: "tourism-", other: "reunion-", drawsIcons: false },
         ];
         for (const { profile, own, other, drawsIcons } of runs) {

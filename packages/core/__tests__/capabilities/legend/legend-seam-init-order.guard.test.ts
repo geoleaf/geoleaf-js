@@ -1,7 +1,7 @@
 /**
  * GUARD — the seam's readiness guard, against the REAL Legend module.
  *
- * `__tests__/contracts/legend-seam-esm.test.js` mocks the readiness predicate to cover the
+ * `__tests__/contracts/legend-seam-esm.test.ts` mocks the readiness predicate to cover the
  * seam's branches. It therefore cannot catch the defect this file exists for: the predicate
  * being wired to something that is already true at boot. Here nothing is mocked away from
  * `legend.ts` — `isAvailable()` is asked against the module's actual `_map`.

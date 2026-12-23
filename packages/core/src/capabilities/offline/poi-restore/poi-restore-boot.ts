@@ -19,27 +19,108 @@ import {
 /** Module guard so the boot listeners are attached at most once. */
 let _attached = false;
 
+/** The layer seam the restore writes to, as `restorePendingPois` consumes it. */
+type RestoreLayers = NonNullable<PoiRestoreDeps["layers"]>;
+
 /**
- * Attaches the boot listeners that push offline entities onto their host layers.
+ * Waits between two looks at the layer store for a layer just added, ms — about three seconds
+ * in all. `geoleaf:layer:added` is announced while the layer is BUILT, before the loader
+ * records its features in the store the restore merges into.
+ */
+const STORE_WAITS_MS = [0, 50, 100, 200, 400, 800, 1600] as const;
+
+/** Resolves the layer seam: the injected one, else `GeoLeaf.Layers` off the global namespace. */
+function _layersOf(deps: PoiRestoreDeps): RestoreLayers | undefined {
+    if (deps.layers) return deps.layers;
+    const g = globalThis as { GeoLeaf?: { Layers?: RestoreLayers } };
+    return g.GeoLeaf?.Layers;
+}
+
+/**
+ * Attaches the listeners that push offline entities onto their host layers.
  *
  * Listens on `geoleaf:layers:initial-loaded` (earliest — phase-1 host sources
  * exist) and replays on `geoleaf:app:ready` (net for deferred layers). Both
- * passes are idempotent. Attaches at most once; the returned function detaches.
+ * passes are idempotent.
+ *
+ * A layer loaded LATER — a theme change, a layer switched on — is restored when it loads: each
+ * `geoleaf:layer:added` is answered by one pass limited to that layer, run once the layer store
+ * holds it (looked for over about three seconds, then given up). Layers that become ready
+ * together share one pass, hence one read of the queue.
+ *
+ * Attaches at most once; the returned function detaches.
  *
  * @param deps - Optional injected seams forwarded to {@link restorePendingPois}.
- * @returns A cleanup function that removes the listeners.
+ * @returns A cleanup function that removes the listeners and drops the passes still waiting.
  */
 export function registerPoiRestore(deps: PoiRestoreDeps = {}): () => void {
     if (typeof document === "undefined" || _attached) return () => {};
     _attached = true;
+    let detached = false;
     const run = (): void => {
         void restorePendingPois(deps);
     };
+
+    /** Layers added and not yet seen in the store. */
+    const waiting = new Set<string>();
+    /** Layers the store holds, owed one limited pass. */
+    const ready = new Set<string>();
+    let flushTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const flush = (): void => {
+        flushTimer = undefined;
+        const layers = _layersOf(deps);
+        if (detached || !layers || ready.size === 0) return;
+        const scope = new Set(ready);
+        ready.clear();
+        // Limited to the layers just loaded: the others answer "not there" and are left alone,
+        // so a layer already restored is neither rewritten nor announced again.
+        const scoped: RestoreLayers = {
+            hasLayer: (id) => scope.has(id) && layers.hasLayer(id),
+            mergeFeatures: (id, features) => layers.mergeFeatures(id, features),
+            removeFeature: (id, featureId) => layers.removeFeature(id, featureId),
+        };
+        void restorePendingPois({ ...deps, layers: scoped });
+    };
+
+    const lookFor = (layerId: string, attempt: number): void => {
+        if (detached) return;
+        if (_layersOf(deps)?.hasLayer(layerId)) {
+            waiting.delete(layerId);
+            ready.add(layerId);
+            flushTimer ??= setTimeout(flush, 0);
+            return;
+        }
+        const wait = STORE_WAITS_MS[attempt];
+        if (wait === undefined) {
+            // Never recorded as a feature layer (tiles, raster, a failed load): nothing to restore.
+            waiting.delete(layerId);
+            return;
+        }
+        setTimeout(() => lookFor(layerId, attempt + 1), wait);
+    };
+
+    const onLayerAdded = (event: Event): void => {
+        const layerId = ((event as CustomEvent).detail as { layerId?: unknown } | undefined)
+            ?.layerId;
+        if (typeof layerId !== "string" || layerId.length === 0 || waiting.has(layerId)) return;
+        waiting.add(layerId);
+        // Never judged at the announcement itself: a layer being loaded AGAIN may still be in
+        // the store under its previous collection, which the loader is about to replace.
+        setTimeout(() => lookFor(layerId, 1), STORE_WAITS_MS[0]);
+    };
+
     document.addEventListener("geoleaf:layers:initial-loaded", run);
     document.addEventListener("geoleaf:app:ready", run);
+    document.addEventListener("geoleaf:layer:added", onLayerAdded);
     return () => {
         document.removeEventListener("geoleaf:layers:initial-loaded", run);
         document.removeEventListener("geoleaf:app:ready", run);
+        document.removeEventListener("geoleaf:layer:added", onLayerAdded);
+        detached = true;
+        if (flushTimer !== undefined) clearTimeout(flushTimer);
+        waiting.clear();
+        ready.clear();
         _attached = false;
     };
 }

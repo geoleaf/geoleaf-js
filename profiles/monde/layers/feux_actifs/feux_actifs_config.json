@@ -1,0 +1,113 @@
+{
+    "id": "feux_actifs",
+    "label": "Feux actifs, détections de confiance haute (24 h)",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Feux",
+                "file": "default.json"
+            },
+            {
+                "id": "puissance",
+                "label": "Par puissance",
+                "file": "puissance.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "feux-actifs.geojson",
+        "licence": "Domaine public",
+        "attribution": "NASA FIRMS — NOAA-21 VIIRS, détections du 21/12/2026"
+    },
+    "attributes": {
+        "titleField": "properties.acq_date",
+        "fields": [
+            {
+                "field": "properties.acq_date",
+                "label": "Date de détection",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.heure_utc",
+                "label": "Heure (UTC)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.periode",
+                "label": "Passage",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.frp",
+                "label": "Puissance radiative (MW)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 80,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.acq_date",
+                "label": "Date",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.heure_utc",
+                "label": "Heure (UTC)",
+                "sortable": true,
+                "width": "25%"
+            },
+            {
+                "field": "properties.periode",
+                "label": "Passage",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.frp",
+                "label": "Puissance radiative (MW)",
+                "sortable": true,
+                "width": "30%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.frp",
+            "order": "desc"
+        }
+    }
+}

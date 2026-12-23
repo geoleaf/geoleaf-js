@@ -261,6 +261,8 @@ const langStudioFr = {
         "{n} clé(s) dangereuse(s) (__proto__, constructor, prototype) retirée(s) du fichier.",
     "studio.import.needsMapping":
         "Ce JSON n'est pas du GeoJSON : déclarez un bloc de mapping pour que la carte le lise.",
+    "studio.import.badFlatGeobuf":
+        "Ce fichier .fgb est illisible : son en-tête est coupé ou incohérent.",
     "studio.import.notFlatGeobuf": "Ce fichier .fgb n'est pas un FlatGeobuf.",
     "studio.import.convertFailed": "La conversion n'a produit aucune entité. {detail}",
     "studio.import.converterSaid": "Conversion : {text}",

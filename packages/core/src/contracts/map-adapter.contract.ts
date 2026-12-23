@@ -193,9 +193,31 @@ export interface IMapAdapter {
      * @param id - Unique layer identifier.
      * @param data - GeoJSON data (`FeatureCollection`, `Feature`, or `Geometry`). The adapter
      *   does not validate it: it is handed to the engine's GeoJSON source as it is.
-     * @param options - Optional layer display options.
+     * @param options - Optional layer display options. `options.label` names the layer for a
+     *   reader — see {@link IMapAdapter.getLayerLabel}.
      */
     addGeoJSONLayer(id: string, data: unknown, options?: GeoLeafLayerOptions): void;
+
+    /**
+     * The name a GeoJSON layer was added with — the `label` option of `addGeoJSONLayer`.
+     *
+     * It is what names a layer no profile declares (a zone a plugin computed, an imported file)
+     * wherever layers are listed: without it, such a list can only show the identifier. The
+     * label is forgotten when the layer is removed.
+     *
+     * Optional, like {@link IMapAdapter.setLayerZIndex}: call it as
+     * `adapter.getLayerLabel?.(id) ?? id`, so that an adapter without it — an older core, a test
+     * double — reads as « no label ».
+     *
+     * @param id - Layer identifier.
+     * @returns The label, trimmed; `null` when `id` names no GeoJSON layer of this adapter, or
+     *   the layer was added without a `label` that is a non-blank string.
+     * @since 3.32.0
+     * @example
+     * adapter.addGeoJSONLayer("zone-10", data, { label: "10 min on foot" });
+     * const title = adapter.getLayerLabel?.("zone-10") ?? "zone-10"; // "10 min on foot"
+     */
+    getLayerLabel?(id: string): string | null;
 
     /**
      * Removes the layer identified by `id` from the map and disposes it.

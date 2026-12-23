@@ -1,6 +1,6 @@
 # Profils GeoLeaf — contrat intégrateur
 
-> Version : 1.0.0 · Mise à jour : 2026-06-11
+> Version : 1.1.0 · Mise à jour : 2026-12-22
 > Un profil = un métier ou un client, avec ses données. Référence complète : `docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md`.
 
 ## Arborescence d'un profil (layout v2)
@@ -60,6 +60,44 @@ effet tant que le bundle est présent. Deux échappatoires :
 
 Un profil créé à la main en multi-fichiers (sans bundle) fonctionne nativement — aucun
 script de build n'est nécessaire côté intégrateur.
+
+## Les cinq profils de démonstration
+
+Le dépôt livre cinq profils, que le sélecteur montre dans cet ordre (`listOrder`). Ce sont des
+vitrines du modèle de profil, pas la cible du produit : chacun croise des données publiques
+ouvertes pour montrer ce qu'un profil sait déclarer.
+
+| Profil      | Titre                          | Ce qu'il montre                                                                                              |
+| ----------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `reunion`   | La Réunion — une île verticale | relief et espaces protégés, randonnée, électricité, risques et climat, société, transports, éclairage public |
+| `guyane`    | Guyane — l'Amazonie française  | territoire et accès, démographie de 1968 à 2025, forêt et biodiversité, énergie, espace et tourisme          |
+| `metropole` | La France en transitions       | énergie, mobilités, climat et risques, bâti, territoires, tourisme                                           |
+| `europe`    | L'Europe des transitions       | énergie, climat, économie et société, transport et tourisme, pays par pays                                   |
+| `monde`     | La planète en direct           | séismes et feux en direct, climat, énergie, sites classés, population                                        |
+
+`reunion` est le profil actif (`data.activeProfile`). Les règles que ces cinq profils tiennent, et
+qu'un profil neuf gagne à tenir :
+
+- **Un thème montre un croisement** : deux sources, une table jointe à des contours, ou une série
+  dans le temps. Le thème par défaut reste léger.
+- **Poids** : un profil déployé pèse au plus 20 Mo. Une grosse couche passe en FlatGeobuf ou en
+  tuiles vectorielles ; une table nationale est filtrée à la source.
+- **Direct** : une couche en direct démarre sur un instantané embarqué et passe au direct après le
+  démarrage. Aucune source tierce n'est dans le chemin de démarrage, et une adresse n'est déclarée
+  que si elle répond avec CORS ouvert.
+- **Licences** : chaque couche déclare `data.licence` et `data.attribution`, reprises par le crédit
+  de la carte ; le `LICENSE-DATA.md` du profil les liste couche par couche, avec le millésime, la
+  date d'extraction et les étapes de préparation de chaque instantané. Une donnée dérivée d'une
+  source sous ODbL ou CC BY-SA est publiée sous la même licence.
+- **Aucune donnée personnelle** n'entre dans un profil.
+- **Masquer un profil** : `listed: false` dans son `profile.json` le garde déployé et démarrable,
+  hors de la liste du sélecteur. Le profil actif doit rester listé. `tourism`, le profil du banc de
+  test, est dans ce cas.
+
+Ce que ces profils n'embarquent pas, par choix : la production électrique en direct de la Réunion
+et de la Guyane, le prix au m² à la Réunion, la perte de couvert forestier en Guyane (le fichier
+source ne se lit pas par plages d'octets) et les hébergements de Guyane (source vide pour le
+département).
 
 ## Validation
 

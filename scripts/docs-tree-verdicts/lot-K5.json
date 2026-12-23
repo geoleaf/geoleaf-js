@@ -597,7 +597,7 @@
             "severity": null,
             "description": "Registre in-core des handlers de synchronisation hors-ligne poussés par les plugins de données",
             "confidence": "haute",
-            "rationale": "✅ FERMÉ au STRUCT S8 (26/07/2026) — E5. Était `sync-handler-contract.ts` : registre runtime de handlers de synchro dans `kernel/shared/`, lu par `api/geoleaf.sync.ts:23` et typé dans `global.d.ts:307,312,314`. Le test a suivi (`sync-handler-seam.test.js`). La règle E5 tranche ainsi : un `*-contract.ts` type-only rejoint `contracts/` ; un accesseur runtime gardé RESTE près de son consommateur et prend le nom `*-seam.ts`. Ce fichier est du second type — le renommage dit ce qu'il est, et le distingue des 16 vrais contrats type-only de `core/src/contracts/`, que `check-contracts-pure` garde."
+            "rationale": "✅ FERMÉ au STRUCT S8 (26/07/2026) — E5. Était `sync-handler-contract.ts` : registre runtime de handlers de synchro dans `kernel/shared/`, lu par `api/geoleaf.sync.ts:23` et typé dans `global.d.ts:307,312,314`. Le test a suivi (`sync-handler-seam.test.ts`). La règle E5 tranche ainsi : un `*-contract.ts` type-only rejoint `contracts/` ; un accesseur runtime gardé RESTE près de son consommateur et prend le nom `*-seam.ts`. Ce fichier est du second type — le renommage dit ce qu'il est, et le distingue des 16 vrais contrats type-only de `core/src/contracts/`, que `check-contracts-pure` garde."
         },
         "packages/core/src/kernel/storage": {
             "kind": "dir",

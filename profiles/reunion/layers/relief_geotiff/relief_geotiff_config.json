@@ -1,0 +1,10 @@
+{
+    "id": "relief_geotiff",
+    "label": "Altitude et fonds marins (GeoTIFF)",
+    "zIndex": 5,
+    "plugin": "cog",
+    "_comment": "Image GeoTIFF lue en direct par le greffon `cog` : une tuile d'altitude du jeu Terrain Tiles (zoom 8, EPSG:3857), rendue en niveaux de gris du plus profond au plus haut.",
+    "data": {
+        "url": "https://s3.amazonaws.com/elevation-tiles-prod/geotiff/8/167/143.tif"
+    }
+}

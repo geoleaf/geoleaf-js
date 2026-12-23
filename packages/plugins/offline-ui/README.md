@@ -15,7 +15,11 @@ panel. The engine (IndexedDB, cache, download, sync) lives in `@geoleaf/core`, a
 - **Layer picker** — choose which layers of the profile to take offline, then start and follow
   the download (`GeoLeaf.Storage.CacheManager.cacheProfile`). A basemap whose origin is not
   declared for offline preparation is greyed and says why (core ≥ 3.15.0), and the closing notice
-  names what a download left out
+  names what a download left out. A layer's « Cache » mark is judged on its data file: a layer
+  whose configuration alone is stored reads « not downloaded » (a layer with no file of its own —
+  tiles, a raster service, a live source — keeps the mark of its configuration). A plugin layer
+  read by window (`data.bbox` on a FlatGeobuf file) is greyed, unticked and reads « not available
+  offline »: the preparation downloads whole files only
 - **Synchronisation panel** — the state of the write queue the core holds, and a button to send
   it now
 - **Captures set aside** — one row per motive, with a retry where the core says a retry can work

@@ -304,6 +304,24 @@ export function clearAll(): void {
 }
 
 /**
+ * Erases what this plugin keeps on the device — the step it registers for the host's
+ * `GeoLeaf.Storage.forgetDevice()`.
+ *
+ * The saved collection goes first, with the save still waiting behind its debounce: that part
+ * needs neither the core nor a map, and a drawing put back by a late write would undo the
+ * erasure. Then, when the tool was opened on this page, what it drew — as {@link clearAll}
+ * does.
+ */
+export function forgetMeasures(): void {
+    clearStorage(getMeasureConfig());
+    if (!_menuInitialized) return;
+    _deactivateAll();
+    setActiveTool(null);
+    clearAllOverlays();
+    clearEngineCollection();
+}
+
+/**
  * The menu's « Clear all »: asks first when there is something to erase — one press erased every
  * measure and annotation, without a word. The public {@link clearAll} stays immediate: a
  * program's call, not a user's gesture.

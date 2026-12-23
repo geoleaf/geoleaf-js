@@ -37,7 +37,11 @@ import {
     destroyLayerPicker,
     selectHostFeature,
 } from "./selection/layer-picker.js";
-import { getSelection, clearSelection } from "./selection/selection-state.js";
+import {
+    getSelection,
+    clearSelection,
+    isHostFeatureWithoutIdentity,
+} from "./selection/selection-state.js";
 import { createPersistenceAdapter } from "./persistence/adapter-factory.js";
 import { getPendingCount } from "./persistence/editor-sync-replay.js";
 import { registerSyncHandler, registerBeforeDrainStep } from "./persistence/sync-handler.js";
@@ -258,7 +262,15 @@ function _doDelete(): void {
 }
 
 function _onDelete(): void {
-    if (!getSelection()) return;
+    const snap = getSelection();
+    if (!snap) return;
+    // An entity of a layer, without identity: nothing can address it, so the deletion would
+    // remove the editing copy alone and leave the entity drawn. Said, instead of confirmed
+    // and then dropped in silence.
+    if (isHostFeatureWithoutIdentity(snap)) {
+        _notify("error", _getLabel("editor.error.noFeatureId"));
+        return;
+    }
     if (_cfg?.confirmDelete === false) {
         _doDelete();
         return;

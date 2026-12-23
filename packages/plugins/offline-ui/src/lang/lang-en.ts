@@ -88,6 +88,8 @@ const langStorageEn: StorageLangDict = {
     "storage.layers.tilesCached": "Tiles cached",
     "storage.layers.tilesNotCached": "Tiles not downloaded",
     "storage.layers.tileCacheDisabled": "Tile cache disabled",
+    "storage.layers.notAvailableOffline": "Not available offline",
+    "storage.layers.onlineOnly": "Online only",
     "storage.layers.noCacheConfig": "No cache configuration",
     "storage.layers.raster": "Raster",
     "storage.geometry.point": "Point",

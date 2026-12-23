@@ -432,7 +432,7 @@ afterEach(() => {
 // require()'d source wouldn't otherwise be reloaded. Its comment named "the two
 // B.10 files still require() a source (offline/cache/storage.ts)" as the reason
 // to keep it — but re-verified at Q2.3: zero test files require() a `.ts` source
-// today (storage-helper-validation.test.js, the file the comment pointed at, has
+// today (storage-helper-validation.test.ts, the file the comment pointed at, has
 // used ESM `import` since before this sprint — its own header says so explicitly).
 // The former vi.isolateModules shim it replaced (COUVERTURE S4, B.11) was already
 // removed on the same kind of proof: a probe over the full suite recording zero

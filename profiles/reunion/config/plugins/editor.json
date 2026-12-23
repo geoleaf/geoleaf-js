@@ -1,0 +1,11 @@
+{
+    "_comment": "modules.editor — édition de la couche `hebergements` (points). Aucun `api.baseUrl` : la démonstration n'a pas de serveur d'écriture, les saisies restent dans le navigateur (file locale du moteur hors ligne).",
+    "enabled": true,
+    "showButton": true,
+    "showAddPoi": true,
+    "showExport": true,
+    "defaultLayer": "hebergements",
+    "persistence": {
+        "mode": "auto"
+    }
+}

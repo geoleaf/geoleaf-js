@@ -364,7 +364,7 @@ test.describe("107-connector-pair-session", () => {
         await expect(page.locator(".gc-overlay, .gc-mount")).toHaveCount(0);
         expect(
             await page.evaluate(() => /** @type {any} */ (window).GeoLeaf.Connector.getSession())
-        ).toEqual({ state: "absent", expiresAt: null });
+        ).toEqual({ state: "absent", expiresAt: null, subject: null });
         // A public page still talks to its API, without a token.
         expect(await call(page, "public")).toBe(401);
 
@@ -416,7 +416,7 @@ test.describe("107-connector-pair-session", () => {
             .toHaveLength(1);
         expect(
             await page.evaluate(() => /** @type {any} */ (window).GeoLeaf.Connector.getSession())
-        ).toEqual({ state: "absent", expiresAt: null });
+        ).toEqual({ state: "absent", expiresAt: null, subject: null });
 
         // A reload is how it joins the session.
         await bootWithoutServiceWorker(page);

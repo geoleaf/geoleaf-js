@@ -40,11 +40,41 @@ function _num(value: unknown, min: number, max: number): value is number {
     return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 }
 
+/** Bounds of the zoom steps: their number, and the map's zooms. */
+const ZOOM_STEPS_RANGE = [2, 8] as const;
+const ZOOM_RANGE = [0, 24] as const;
+
+/**
+ * `radiusByZoom` is absent, or two to eight steps with zooms strictly increasing and radii in
+ * the declared bounds.
+ */
+function _zoomStepsValid(steps: unknown): boolean {
+    if (steps === undefined) return true;
+    if (!Array.isArray(steps)) return false;
+    if (steps.length < ZOOM_STEPS_RANGE[0] || steps.length > ZOOM_STEPS_RANGE[1]) return false;
+    let previous = -Infinity;
+    for (const step of steps as unknown[]) {
+        const z = (step as { zoom?: unknown } | null)?.zoom;
+        const r = (step as { maxRadius?: unknown } | null)?.maxRadius;
+        if (!_num(z, ...ZOOM_RANGE) || !_num(r, ...MAX_RADIUS_RANGE) || z <= previous) return false;
+        previous = z;
+    }
+    return true;
+}
+
+/** The smallest radius the largest circle takes: `maxRadius`, or the smallest step's. */
+function _smallestMaxRadius(v: Partial<ProportionalDeclaration>): number {
+    const steps = v.radiusByZoom;
+    if (!steps || steps.length === 0) return v.maxRadius as number;
+    return Math.min(...steps.map((s) => s.maxRadius));
+}
+
 /** Each optional key is absent, or right. */
 function _optionalKeysValid(v: Partial<ProportionalDeclaration>): boolean {
     const hexOk = (c: unknown) => c === undefined || (typeof c === "string" && _HEX.test(c));
+    if (!_zoomStepsValid(v.radiusByZoom)) return false;
     return (
-        (v.minRadius === undefined || _num(v.minRadius, 0, v.maxRadius as number)) &&
+        (v.minRadius === undefined || _num(v.minRadius, 0, _smallestMaxRadius(v))) &&
         (v.maxValue === undefined || _num(v.maxValue, Number.MIN_VALUE, Infinity)) &&
         (v.fillOpacity === undefined || _num(v.fillOpacity, 0, 1)) &&
         (v.strokeWidth === undefined || _num(v.strokeWidth, 0, MAX_STROKE_WIDTH)) &&

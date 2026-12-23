@@ -8,8 +8,8 @@
  * https://geoleaf.dev
  */
 
-import type { FgbBbox, FgbLayerOptions } from "./types.js";
-import { loadAsLayer, loadBboxAsLayer } from "./public-api.js";
+import type { FgbBbox, FgbLayerOptions, FgbLoadResult } from "./types.js";
+import { load, loadAsLayer, loadBbox, loadBboxAsLayer } from "./public-api.js";
 import { readProfilesBasePath } from "@geoleaf/host-runtime";
 
 // ─── Declarative config schema ────────────────────────────────────────────────
@@ -207,4 +207,36 @@ export async function loadLayerFromConfig(config: FgbLayerJsonConfig): Promise<s
     }
 
     return loadAsLayer(url, styledOpts);
+}
+
+// ─── readLayerFromConfig ──────────────────────────────────────────────────────
+
+/**
+ * Serves a layer a profile declares with `"plugin": "flatgeobuf"`, for the core's layer loader.
+ *
+ * The file is READ and its features handed back: the core loads them as a layer of its own, so
+ * the layer sits in the layer store, takes its style from its `styles` block, and is listed by
+ * the legend, the table and the themes like a layer read from a GeoJSON file. A declared `bbox`
+ * narrows the read to that window, through the file's spatial index.
+ *
+ * One case is still drawn by the plugin: `bbox` with `autoRefresh`. Its features change with the
+ * viewport, which a stored layer does not do; it goes through {@link loadLayerFromConfig}, and
+ * the answer is then the id of a layer the core knows nothing else about.
+ *
+ * @param config - Declarative layer configuration, as the core hands it.
+ * @returns The features read, or the id of the layer drawn for a viewport-refreshed window.
+ * @internal
+ */
+export async function readLayerFromConfig(
+    config: FgbLayerJsonConfig
+): Promise<{ data: FgbLoadResult["data"] } | string> {
+    const { data } = config;
+    if (data.bbox && data.autoRefresh) return loadLayerFromConfig(config);
+    const url = resolveProfileUrl(data.url, config._profileId);
+    const options = data.limit !== undefined ? { maxFeatures: data.limit } : {};
+    if (data.bbox) {
+        const [minX, minY, maxX, maxY] = data.bbox;
+        return { data: (await loadBbox(url, { minX, minY, maxX, maxY }, options)).data };
+    }
+    return { data: (await load(url, options)).data };
 }

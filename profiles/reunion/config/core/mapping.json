@@ -1,0 +1,23 @@
+{
+    "gbif": {
+        "description": "Normalise les occurrences de l'API GBIF (enveloppe `results`) en points GeoLeaf.",
+        "source": "https://api.gbif.org/v1/occurrence/search",
+        "mapping": {
+            "id": "key",
+            "title": "species",
+            "description": "scientificName",
+            "location.lat": "decimalLatitude",
+            "location.lng": "decimalLongitude",
+            "attributes.species": "species",
+            "attributes.vernacularName": "vernacularName",
+            "attributes.scientificName": "scientificName",
+            "attributes.family": "family",
+            "attributes.order": "order",
+            "attributes.eventDate": "eventDate",
+            "attributes.iucnRedListCategory": "iucnRedListCategory",
+            "attributes.basisOfRecord": "basisOfRecord",
+            "attributes.datasetName": "datasetName",
+            "attributes.license": "license"
+        }
+    }
+}

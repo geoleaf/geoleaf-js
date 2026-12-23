@@ -1316,6 +1316,27 @@ function totalSizeBytes(dir) {
 }
 
 /**
+ * Orders the profile switcher's list (`data.availableProfiles`).
+ *
+ * Profiles that declare `listOrder` come first, ascending; the others follow, by id. A tie on
+ * `listOrder` also falls back to the id, so the order never depends on how the directory was read.
+ *
+ * ⚠️ `profile-harvest.guard.test.ts` keeps a COPY of this rule and of the `listed` filter (PH-06):
+ * change both together.
+ *
+ * @param {{ id: string }[]} entries - The harvested entries, in any order.
+ * @param {Map<string, number>} listOrders - `listOrder` of the profiles that declare one, by id.
+ * @returns {{ id: string }[]} A new array, ordered.
+ */
+function orderSwitcherProfiles(entries, listOrders) {
+    const rank = (id) => (listOrders.has(id) ? listOrders.get(id) : Number.POSITIVE_INFINITY);
+    // Byte order, as `readdirSync` returned it before `listOrder` existed: a list without any
+    // `listOrder` keeps the order it always had. (Infinity − Infinity is NaN, hence falsy.)
+    const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    return [...entries].sort((a, b) => rank(a.id) - rank(b.id) || byId(a, b));
+}
+
+/**
  * Strips the config files of GATED plugins (config/plugins/<id>.json, profile
  * layout v2) from a deployed profile when the variant does not ship the
  * plugin, and prunes the matching Files.modules entries in the deployed
@@ -1867,6 +1888,10 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
         // from profiles/ the first time someone forgets it. Harvesting from the same
         // loop that copies the profiles makes the two impossible to desynchronise.
         const availableProfiles = [];
+        // `listed: false` keeps a profile deployed and bootable but out of the selector (a test
+        // bench, a profile being written); `listOrder` places the listed ones.
+        const hiddenProfiles = [];
+        const listOrders = new Map();
 
         for (const profileId of profileIds) {
             const profileSrc = path.join(PROFILES, profileId);
@@ -1881,11 +1906,16 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
                 const meta = JSON.parse(
                     fs.readFileSync(path.join(profileSrc, "profile.json"), "utf-8")
                 );
-                availableProfiles.push({
-                    id: profileId,
-                    displayLabel: meta.displayLabel || meta.label || profileId,
-                    ...(meta.icon ? { icon: meta.icon } : {}),
-                });
+                if (meta.listed === false) {
+                    hiddenProfiles.push(profileId);
+                } else {
+                    availableProfiles.push({
+                        id: profileId,
+                        displayLabel: meta.displayLabel || meta.label || profileId,
+                        ...(meta.icon ? { icon: meta.icon } : {}),
+                    });
+                    if (Number.isInteger(meta.listOrder)) listOrders.set(profileId, meta.listOrder);
+                }
             } catch (err) {
                 // Never silent: a profile absent from the list is a profile the user cannot
                 // reach, and nothing else in this pipeline would report it.
@@ -1916,6 +1946,8 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
             }
         }
 
+        const switcherProfiles = orderSwitcherProfiles(availableProfiles, listOrders);
+
         // 6c — Copy & patch root config → profiles/geoleaf.config.json
         log.section("⚙️  Copying root config → profiles/");
         const rootConfig = path.join(PROFILES, "geoleaf.config.json");
@@ -1937,7 +1969,7 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
             // ⚠️ A CONTENT hash, not a build id: a rebuild at identical sources yields the same
             // token, so clients keep their cache.
             const { remote } = patchRootConfig(cfgJson, {
-                availableProfiles,
+                availableProfiles: switcherProfiles,
                 fingerprint: () => profileContentFingerprint(path.join(outDir, "profiles")),
             });
             ensureDir(path.join(outDir, "profiles"));
@@ -1954,9 +1986,19 @@ function main({ fingerprint, patchServiceWorker }, bundleLib) {
                         `contrat (SERVEUR.md §10)`
                 );
             } else {
+                // Never silent: an active profile out of the list boots, but the selector
+                // cannot show it, nor bring the user back to it once they left it.
+                const active = cfgJson.data ? cfgJson.data.activeProfile : undefined;
+                if (active && !switcherProfiles.some((e) => e.id === active)) {
+                    log.err(
+                        `${ROOT_CONFIG_DEPLOY_PATH} : le profil actif « ${active} » n'est pas ` +
+                            `dans la liste du sélecteur (listed: false, ou profil absent)`
+                    );
+                }
                 log.ok(
                     `${ROOT_CONFIG_DEPLOY_PATH} (profilesBasePath → ./profiles, ` +
-                        `${availableProfiles.length} profils récoltés, ` +
+                        `${switcherProfiles.length} profils récoltés, ` +
+                        `${hiddenProfiles.length} masqués, ` +
                         `empreinte ${cfgJson.data ? cfgJson.data.profileVersion : "—"})`
                 );
             }

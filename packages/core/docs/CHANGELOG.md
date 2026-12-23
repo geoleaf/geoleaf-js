@@ -15,6 +15,349 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) — [Semantic V
 
 ---
 
+## [3.32.0] - 2026-12-23
+
+### Added
+
+- **Five demonstration profiles replace the former showcase**: `reunion` (the default), `guyane`,
+  `metropole`, `europe` and `monde`, in that order in the profile switcher. Each crosses open
+  public data — joined tables, time series, live layers started on a shipped snapshot, relief,
+  clusters, circuits — and lists its sources and licences layer by layer in its own data licence file.
+  `profiles/README.md` says what each profile shows and the rules they hold (weight, live layers,
+  licences). `tourism` stays deployed as the test bench, out of the list.
+- **Proportional circles can follow the zoom** (core 3.32.0): a style's `proportional` block takes
+  `radiusByZoom`, two to eight steps `{ "zoom": 6, "maxRadius": 8 }` with increasing zooms. The
+  radius of the largest circle is interpolated linearly between steps and held beyond them, in place
+  of `maxRadius`, so circles readable on a desktop no longer cover each other on a phone at the
+  overall view. The legend draws its circles at the map's zoom and redraws them at the end of every
+  zoom. A block without the key draws as before.
+- **`profile.json` accepts `listed` and `listOrder`** (core 3.32.0; both optional), read when the deploy step
+  harvests the profile switcher's list. `listed: false` keeps a profile deployed and bootable —
+  by the stored choice or the `profile` boot option — but out of the list: a test bench, a profile
+  being written. `listOrder` places a profile in the list, ascending; profiles without it follow, by
+  id, which is the order the list had so far. The active profile must stay listed. The studio
+  (1.1.5) and `@geoleaf/mcp` (0.4.0) carry both keys in their profile description.
+- **The MCP server finds, filters, pivots and links the data a map asks for** (`@geoleaf/mcp`
+  0.4.0). `recommend_sources` searches by words (`query`) and six more themes, and says whether a
+  French endpoint covers the overseas departments. `prepare_data` reads the JSON of an API (nested
+  objects as dotted columns), JSON-stat and a GTFS, and takes six new steps: `filter`, `extract`,
+  `pivot`, `simplify` (contours lighter, neighbours still joined), `clip` and `track` (ordered points
+  into lines), plus `skipRows`; it writes FlatGeobuf, which `add_layer` embeds. `inspect_source`
+  follows CORS along redirections and names the hop that loses it, reads a server that sends back
+  any origin as open, says a 410 means a service that moved, flags a GeoJSON not in WGS 84, and
+  reads the header of a GeoTIFF (size, system, extent, COG or not).
+- **A layer added by code carries a name** (core 3.32.0): `addGeoJSONLayer` takes a `label` option
+  (`GeoLeafLayerOptions.label`), and the adapter gives it back through `getLayerLabel(id)` — an
+  optional member of `IMapAdapter`, `null` for a layer added without one. The list of map entities
+  titles a group with the label its profile declares, else with this one, else with the layer's
+  identifier: a zone a plugin computed or an imported file no longer shows a technical id there.
+- **A COG layer declared in a profile takes a colour table** (`cog` 2.0.1): `colorMap`, the same
+  256-entry `[r, g, b, a]` table as the `addLayer` option, for a single-band image — a relief, a
+  temperature. Each channel is an integer from 0 to 255; a table of another shape fails the
+  profile's validation and the layer is refused at load with a `TypeError` that names it. The
+  layer schema accepts the key on a `plugin: "cog"` layer only.
+
+### Changed
+
+- **Dependencies brought up to date**: MapLibre GL JS 6.23, `terra-draw` 1.41 with its MapLibre
+  adapter 1.5 (`@geoleaf-plugins/editor`), `@turf/*` 7.5.1 (`measure`, `navigation`), `fflate` 0.8.4
+  (`file-import`, `studio`, `@geoleaf/mcp`), `@tmcw/togeojson` 7.1.4, `@modelcontextprotocol/server`
+  2.6. `@geoleaf-plugins/print` 1.4.6 carries the same code as 1.4.5 with the newer `fflate` inside
+  its PDF chunk.
+
+### Fixed
+
+- **A GeoTIFF layer is credited** (`@geoleaf-plugins/cog` 2.1.0). The `data.attribution` and
+  `data.licence` of a declared layer never reached the map's credits; `CogLayerOptions` takes
+  `attribution` and `licence` for a layer added by code. The credit of any raster source is now
+  cleaned before it is set, like every other; the credit of an image goes on its live source,
+  the style specification having no place for it.
+- **A plugin-drawn layer has one row in the layer panel, in its section** (core 3.32.0). It got a
+  second row under a default section, the section being read from a configuration the plugin
+  had built; it now comes from the profile's declaration.
+- **The legend names its indicator from the first screen** (core 3.32.0). At start-up the
+  proportional circles were titled with the raw field name, the field labels arriving only with
+  the next theme change; a plugin-drawn layer without styles no longer logs a warning.
+- **A drawing aid is not listed among the map's entities** (core 3.32.0). The end points a route
+  layer draws appeared as a group named by a raw identifier, full of « unnamed entity ».
+- **A label layer waits for its basemap's font** (core 3.32.0). Created before the basemap's
+  style arrived, it asked the basemap's glyph server for a fallback font it does not serve: one
+  404 per load. A map without any registered basemap keeps the fallback at once.
+- **A printed sheet is drawn at the scale it states** (`@geoleaf-plugins/print` 1.4.6). The
+  camera of the print was aimed with the 256-pixel tile figure where MapLibre's zoom follows
+  512-pixel tiles: the map came out at twice the scale written under it, and the edges of the
+  chosen area fell off the sheet. Measured on three PDFs (ratio 1.9 to 2.2). The scale bar of a
+  small-scale sheet no longer reads « 10 m » either: the steps now reach 20 000 km and the
+  largest that fits is kept. The footer credits what the screen credits — the data layers, not
+  the basemap alone — on as many lines as the band holds.
+- **The app starts offline right after the profile is downloaded** (core 3.32.0). The start asks
+  for the profile's files with a version token the download does not store them under: with the
+  network gone the service worker found nothing and the app said the profile had not been
+  prepared — unless the page had been reloaded online in between. The worker now answers a
+  tokened profile request from the copy kept without the token, when the network fails and only
+  then.
+- **The modules the core loads on demand are kept for offline use** (core 3.32.0). Class breaks,
+  proportional symbols, the join and offline engines are `import()`s no pre-cache list named: a
+  theme never opened online drew flat once offline, with nothing said. They now join the list
+  the worker fetches when a profile or a zone is prepared.
+- **A layer read online is not said to be cached** (`@geoleaf-plugins/offline-ui` 1.8.9). A
+  GeoTIFF, a remote tile service or a live feed without a snapshot was ticked « cached » on the
+  strength of its configuration file alone. It now reads « Online only ».
+- **« Zoom to selection » on a single point stops at street level**
+  (`@geoleaf-plugins/table` 1.2.10). A selection with no extent sent the map to the engine's
+  maximum zoom, past what any basemap serves.
+- **A date without a time is shown as the day it names** (core 3.32.0,
+  `@geoleaf-plugins/table` 1.2.10). `2025-01-09` read « 8 Jan 2025 » west of Greenwich, in the
+  feature card and in the table. An instant still follows the reader's time zone.
+- **Picking a route stop on the map no longer opens the card underneath**
+  (`@geoleaf-plugins/routing` 1.2.1).
+- **« Edit the existing one » answers on an entity without identifier**
+  (`@geoleaf-plugins/editor` 1.7.6). Nothing happened and the pin stayed; the editor now says the
+  entity cannot be edited, and removes the pin in every case.
+- **A hidden live layer stops querying** (`@geoleaf-plugins/realtime-layer` 1.0.15). The feed of
+  a layer switched off by its theme or its switch kept polling; it now pauses, and resumes with
+  an immediate request when the layer is shown again.
+- **Guidance does not zoom past the basemap** (`@geoleaf-plugins/navigation` 1.2.1). The follow
+  zoom is capped at the active basemap's declared maximum: on an image basemap ending at zoom 16
+  the screen turned into a blurred tint.
+- **The measure unit button says what it shows** (`@geoleaf-plugins/measure` 1.0.19). In
+  automatic mode the button reads `~ m` while its accessible name said only "automatic": a voice
+  command naming what is on screen could not reach it (WCAG 2.5.3, Label in Name). The name now
+  carries the shown text.
+- **A capture no longer empties a layer no pull ever reached** (core 3.32.0). On a layer that
+  declares `offline.enabled` without being bound to a server, the first unsent capture filled the
+  layer's local store, and the store was then served in place of the layer's file: one entity on
+  the map, the rest gone at the next load. A store holding unsent work only, with no complete
+  pull, now reads as never pulled — the layer loads from its own source and the pending captures
+  are put back on it. A store holding entities the server knows stays served, and a layer a
+  complete pull left empty still shows empty.
+- **A layer's `configFile` stays under the profile's directory** (core 3.32.0), like `Files.*` and
+  `bundleFile`: a path that climbs out, is absolute or names another host is not fetched, and is
+  reported in the profile load report as a file the server does not have.
+- **"Forget this device" also erases the kept elevation profiles**
+  (`@geoleaf-plugins/elevation-profile` 1.0.2): the altitudes an offline preparation keeps are
+  emptied by `GeoLeaf.Storage.forgetDevice()`, every profile together.
+- **A malformed property no longer keeps the sheet of its feature from opening** (core 3.32.0).
+  A table, a list of reviews or opening hours whose array held `null` — or a number, or a string
+  where an object was expected — made its widget throw, and the popup or the side panel of that
+  feature never opened. Such an element is now passed over: a table row renders empty, a review is
+  left out, a slot is ignored. And a widget that still throws on a value costs its own field only:
+  the field is left out, the rest of the surface is rendered, one warning names the layer and the
+  field.
+- **Flat `map.bounds` no longer stop a profile from loading** (core 3.32.0). The check that warns
+  about a swapped `map.center` read the bounds as two corners without looking: with
+  `"bounds": [-5.5, 5.2]` it threw and the profile did not load. Bounds of any other shape than
+  `[[latMin, lngMin], [latMax, lngMax]]` now produce a warning that says so.
+- **A FlatGeobuf layer a profile declares is a layer like any other** (core 3.32.0,
+  `@geoleaf-plugins/flatgeobuf` 1.1.0, which now requires that core). The plugin drew such a layer
+  by itself and the layer store never held it: no legend entry, no table, no information panel,
+  and no theme could hide it — it stayed on the map from one theme to the next, and a layer of the
+  start theme was read twice. The plugin now reads the file and hands its features to the core,
+  which loads them as its own. A plugin's layer loader (`plugins.registerLayerLoader`) may answer
+  with `{ data }`, a GeoJSON `FeatureCollection`, instead of a layer id; an id still means a layer
+  the plugin drew, which the core knows nothing else about — the case of `loadAsLayer`,
+  `loadBboxAsLayer` and of a declared `bbox` with `autoRefresh`.
+- **A folded legend entry hides all its sections.** A layer whose style both fills its features
+  and draws proportional circles has two sections in its entry: folded, the second one stayed on
+  screen under the header, and the first one's text ran over its title.
+- **An opened legend entry stays open when the legend is redrawn** — a layer shown, a style
+  changed, or the end of a zoom that redraws proportional circles: every rebuild folded back the
+  entry being read.
+- **The values of a proportional legend no longer print over each other.** Two small circles
+  have nearly the same top, and their values were written on the same line; each value now
+  keeps one line of its own, its leader bending down to it.
+- **The « Couches » panel is no longer empty for a configuration without a `ui` block.**
+  `ui.showLayerManager` defaults to `true`, and the toolbar showed the layers button; the layer
+  manager itself was only mounted when a `ui` block existed, so the button opened an empty panel.
+- **A live layer loaded after boot starts its feed** (`realtime-layer` 1.0.15). A layer declaring
+  `data.realtime.enabled` was started only if it was loaded at boot: one shown later — a theme
+  change, the layer switch — kept its embedded snapshot and never asked its source. It now starts
+  when it loads, a feed whose layer left the store stops, and a replayed boot scan no longer opens
+  a second source.
+- **An entry waiting in the local queue is drawn again on a layer loaded after boot.** The restore
+  ran at boot only, on the layers loaded then: a capture made on a layer of another theme stayed
+  in the queue and off the map after a reload. Each layer is now restored when it loads.
+- **"Download the profile" takes join tables and whole-read FlatGeobuf files.** The CSV of a
+  layer's `join` (and of its `recode`) and the `.fgb` a plugin layer names in `data.url` were not
+  enumerated, while their layers were listed as cached. A FlatGeobuf layer read by ranges
+  (`data.bbox`) is still left out.
+- **No tile estimate is shown when the tile cache is off** (`offline-ui` 1.8.9): the zone and
+  corridor lines say "Tile cache disabled" in place of a size nothing would download.
+- **The horizon fill no longer shows on a flat map.** Under a declared `sky`, the upper half of
+  the map container was painted with the horizon colour whatever the view: any place the engine
+  drew nothing — a tile missing or still loading, the surroundings of a globe — showed as a flat
+  block of that colour. The fill is now painted only while the view is tilted by 45° or more.
+- **A legend names its indicator.** A classified section was titled by its method alone
+  ("Quantiles, 5 classes") and proportional circles by the raw field name. Both now carry the
+  style's `legend.label`, else the label the layer declares for the field in `attributes.fields`.
+- **`legendUrl: "auto"` sends `SLD_VERSION`.** A strict WMS 1.3.0 server answered the
+  `GetLegendGraphic` request with an XML error, which the browser refuses to load as an image:
+  the legend entry stayed empty.
+- **The filter panel counts only the layers its active fields concern.** Layers out of every
+  active field's `layers` were counted on both sides ("231 of 1 501" for one entity shown).
+- **A date in a popup, tooltip or side panel follows the application's language** when the field
+  declares no `locale`, instead of the browser's.
+- **A long credit starts folded on a phone.** The compact credit now starts folded when expanded
+  it would take more than 8 % of the map's height (it was a quarter): four lines and more on an
+  ordinary phone. The user's choice still stands once made.
+- **The basemap bar no longer covers the synchronisation strip**, and the secondary theme
+  selector truncates a long label on the right instead of sliding under the main theme bar.
+- **A table column declared `type: "number"` sorts numeric strings as numbers** (`table` 1.2.10),
+  and on a narrow screen a header no longer breaks inside a word: the table scrolls sideways.
+- **Measure labels use the basemap's font** (`measure` 1.0.19). They asked the basemap's glyph
+  server for the engine's default font, which most servers do not have: a 404 per label range.
+- **A cloud-optimised GeoTIFF in Web Mercator sits at its extent** (`cog` 2.0.1). Its bounds were
+  read in the file's unit and passed as degrees, so the image was stretched over the world;
+  `CogInfo.bounds` is now in degrees for EPSG:3857 as well. A file with overviews no longer fails
+  on "The image does not have an affine transformation", and a file in another projected system
+  is refused by a message naming it instead of being drawn wrong.
+- **The elevation profile and the circuit find a line whose feature carries a root `id`**
+  (`routing`, `elevation-profile`): such a line was set aside as "not found".
+- **The editor says why an entity without an identifier cannot be deleted** (`editor` 1.7.6),
+  instead of doing nothing, and a click placing a new point no longer opens the popup of the
+  entity underneath.
+- **The position-share button answers when its configuration is incomplete**
+  (`position-share` 1.2.2): a message on screen, where only the console said so.
+- **An isochrone zone carries a name** (`isochrone` 1.0.7), read by the list of map entities in
+  place of "Unnamed entity".
+- **A route too small to read is brought into view** (`routing` 1.2.1). After a computation the
+  map moved only when the route was out of view: a route between two cities on a map showing a
+  continent was inside the view and a few pixels long. A route whose extent spans less than 64 px
+  on screen is now fitted as well; a route in view and readable still moves nothing.
+- **The « Cache » mark of a layer is judged on its data** (`offline-ui` 1.8.9). A layer whose
+  configuration alone was stored read "cached" and came back empty off the network; the mark now
+  reads the file that holds the layer's entities. A layer with no file of its own — tiles, a
+  raster service, a live source — keeps the mark of its configuration.
+- **A FlatGeobuf layer read by window says it is not available offline** (`offline-ui` 1.8.9). A
+  layer declaring `data.bbox` was offered and ticked in the layer picker, while the preparation
+  downloads whole files only: its row is now greyed, unticked and disabled, and reads "Not
+  available offline".
+- **An entity without an identifier is refused when it is selected** (`editor` 1.7.6). It could
+  be selected, dragged and reshaped: the copy stayed over the original, nothing was written and
+  nothing said so. The select tool now refuses it at the click, with a notice saying it can be
+  neither edited nor deleted.
+- **An isochrone zone is named in the list of map entities** (`isochrone` 1.0.7): its group was
+  titled by the layer's technical identifier, and now reads "10 min zone".
+- **`@geoleaf-plugins/connector` 1.8.0: the suite that keeps a refresh token presented once no
+  longer reads the machine's clock.** Its verdicts hang on the age of a trace, and a host whose
+  wall clock stepped back in the middle of an exchange (a time sync) saw a case inside the
+  declared replay tolerance end its session. The suite now freezes the clock it reads and moves it
+  where a case says time passes. This fix changes no code of the plugin; the package ships its
+  sources, tests included.
+
+### Security
+
+- **A file or a data host can no longer hold the page or exhaust its memory** (core 3.32.0,
+  `@geoleaf-plugins/flatgeobuf` 1.1.0, `cog` 2.1.0, `file-import` 1.1.3, `elevation-profile`
+  1.0.2, `studio` 1.1.5).
+    - **FlatGeobuf**: a file of a few dozen bytes announcing an index over no feature froze the tab.
+      The header is now checked before a byte reaches the library (also in the studio's import),
+      `flatgeobuf` moves to 4.8.0, and a read is cut at `maxBytes` (50 MB, new option). A refusal
+      is a `FgbRefusedError` whose `code` names the reason.
+    - **COG**: a TIFF whose images cite each other exhausted the memory. The chain of images is
+      bounded, a block may not declare more than its pixels need, and Deflate, LZW and PackBits
+      blocks are decoded into an output of their own size. A refusal is a `CogRefusedError`.
+      JPEG, WebP, zstd and LERC blocks are still decoded unbounded.
+    - **Remote GeoJSON and OGC API pages** are read under a byte ceiling (50 MB an answer,
+      `ResponseTooLargeError`). An OGC walk no longer follows a `next` link to another origin
+      than its first request — the headers a layer declares went with it —, never asks an address
+      twice, and stops after 1000 pages or three empty pages in a row; the result is then
+      reported partial.
+    - **Imported GPX, KML and TopoJSON**: names, descriptions and extended data leave the
+      converters as plain text, links other than `http(s)` are dropped, a GPX of any length
+      converts without overflowing the stack, a TopoJSON is bounded in vertices, and warnings
+      are capped.
+    - **Elevation tiles**: a tile is read under a byte ceiling and the size it announces is read
+      from its first bytes, so an image announcing thousands of pixels a side never reaches the
+      decoder. An AVIF elevation tile is no longer read.
+- **A profile from a third party can no longer insert active content, follow the user unseen,
+  or leave its own directory** (core 3.32.0, `@geoleaf-plugins/position-share` 1.3.0, `routing`
+  1.2.1, `isochrone` 1.0.7). ⚠️ Five of these change what an integrator sees.
+    - **Root keys** ⚠️: a profile — its `profile.json` and its section files — now sets only the
+      root keys a profile is made of. Any other root key is ignored and named in a warning. `data`
+      (where profiles load from), `debug`, `logging` and `profiles` belong to the host's boot
+      configuration: a profile carrying them used to overwrite them.
+    - **Profile files**: an entry of `Files`, of `Files.modules`, or `bundleFile` that leaves the
+      profile's directory (`..`, plain or percent-encoded, an absolute path, an address, a
+      backslash) is not requested, and is reported by `geoleaf:profile:failed` as a file the
+      server does not have. At build time, the bundle compiler stops on a named error for a path
+      or a link that leads out of the profile's directory. Data paths of a layer are not bounded.
+    - **Sprite**: a profile's SVG sprite went into the page after an inert parse that removed
+      inline styles only. It now goes through the SVG sanitizer — drawing elements and attributes
+      are kept, the rest is dropped — and is read under a 5 MB ceiling.
+    - **Palette swatch**: a `swatch` is written to one property, so a value carrying `;` no
+      longer sets declarations of its own.
+    - **Write address** ⚠️: a `write.endpoint` carrying a query (`?`) or a fragment (`#`) is
+      refused — the layer is not writable and nothing is sent. The row filter of a delete or an
+      update, glued after a `#`, never left the browser and the request reached the whole
+      collection. Filters are now built through `URL`. **New**:
+      `GeoLeaf.Sync.setWriteOrigins(origins | null)` lets the host's code list the origins the
+      page writes to; without a list every origin is accepted, and the first write leaving the
+      page's own origin is said once in the log.
+    - **Routing and isochrone** ⚠️: `configure({ query })` without `endpoint` is refused
+      (`false`, and a warning). The key was sent to the address the profile names, or to the
+      public engine. Give the address in the same call; the host's parameters now go with the
+      host's address only.
+    - **Position sharing** ⚠️: the address of the `http` transport must start with `https://` and
+      carry no credentials, or the emitter does not start. ⚠️ In `auto` mode the « sharing » badge
+      is shown whatever the profile says: only the host's code hides it, with the new
+      `GeoLeaf.PositionShare.configure({ showBadge: false })`. The identifier is replaced after
+      thirty days (`configure({ clientIdLifetimeMs })` sets another duration), and
+      `clearClientId()` stops the emitter that was sending under it (reason
+      `identifier-cleared`).
+- **On a device several people use, what one person leaves no longer stays for the next** (core
+  3.32.0, `@geoleaf-plugins/connector` 1.8.0, `table` 1.2.10, `realtime-layer` 1.0.15, `geocoding`
+  1.3.4, `routing` 1.2.1, `isochrone` 1.0.7, `position-share` 1.3.0, `measure` 1.0.19). ⚠️ marks what
+  an integrator sees change.
+    - **Sign-out reaches every tab** ⚠️: under the connector's default contract, a sign-out is
+      now told to the other tabs of the application, which drop the token they hold and emit
+      `geoleaf:connector:signed-out` too. A renewed token is written only if the device's
+      database still holds the one it renews: a renewal in flight during a sign-out made in
+      another tab concludes `superseded`, and no longer emits `token-refreshed`.
+    - **A capture leaves under the session that made it** ⚠️: the session reader may name who
+      holds the session — `subject`, an opaque identifier. A capture is stamped with it, and one
+      of a `write.auth: "bearer"` layer stamped for somebody else is not sent: it waits in the
+      queue, counted in the new `heldForOwner` of the pass report and of
+      `geoleaf:offline:outbox-drained`, and leaves when its own session is open again. The
+      connector names the subject in `auth.endpoint` mode — a SHA-256 digest of the identifier
+      typed at sign-in, never the identifier — so `GeoLeaf.Connector.getSession()` returns one
+      more field, `subject` ⚠️. Nothing is held when nobody can be named.
+    - **New — `GeoLeaf.Storage.forgetDevice()`**: erases what GeoLeaf keeps on the device — the
+      offline database, the caches except the application shell's, the display choices, the
+      log's record — and what each plugin registers with
+      `GeoLeaf.Storage.registerForgetStep(id, step)`: the connector ends its session,
+      `position-share` stops sharing and erases its identifier, `measure` erases the saved
+      measures. It refuses while captures wait to be sent, unless `{ discardUnsent: true }`.
+    - **Service worker** ⚠️: the run-time fallback cache no longer keeps an answer of the page's
+      own origin asked with that origin's cookies — the default of `fetch` —, and holds 200
+      entries at most. A same-origin data route that relied on it as an offline fallback is no
+      longer served from it: ask without credentials, or declare the layer for offline use.
+    - **Geocoding, routing, isochrone**: every request is sent with `cache: "no-store"`, so what
+      the user types, where they are and where they go is not kept by the service worker. Only
+      the French address base asked that way before.
+    - **Log** ⚠️: a line is redacted when it is written — the console receives `[redacted]` where
+      the record did, the boot's own log included. An error carrying a secret reaches the console
+      as text, not as an expandable object. Also redacted now: a key in a path segment
+      (`/key/<value>/`), parameters ending in `-key` or `_key`, `appid`, and the value of a
+      `Cookie` or `Set-Cookie` header. An object passed to the log still reaches the console as
+      it is.
+    - **Real-time layers** ⚠️: the plugin writes through `GeoLeaf.Log` instead of the console —
+      its messages follow the host's log level and enter the record — and a feed's address is
+      reduced to its origin and path.
+    - **Table exports** ⚠️: in CSV, a cell or a column name starting with `=`, `+`, `-`, `@`, a
+      tab or a carriage return is written behind an apostrophe, so a spreadsheet does not run it
+      as a formula; a number keeps its sign (`-5`, `+3.2`), a phone number such as `+33 6 12…`
+      is prefixed ⚠️. In KML, a `]]>` no longer closes the description. In KML and GPX, a
+      position that is not made of numbers is left out ⚠️, and a point without one writes no
+      geometry.
+- **PapaParse moves to 5.7.2** (core 3.32.0, `@geoleaf-plugins/file-import` 1.1.3, `@geoleaf/mcp`
+  0.3.2; all three now ask for `^5.7.1`). 5.6.0 parsed a quoted CSV field in quadratic time, so a
+  crafted file could hold the page or the server for long: GHSA-2m3w-6mh6-8j3w, high severity.
+  The core and `file-import` bundle the parser, which reads an imported CSV; the MCP server reads
+  a third party's CSV with it.
+
+---
+
 ## [3.31.2] - 2026-12-21
 
 ### Fixed

@@ -24,7 +24,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { test as base, expect, turnReliefOff } from "./helpers/test.js";
+import { test as base, expect, pinBenchProfile, turnReliefOff } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 import { recordRequests } from "./helpers/offline.js";
@@ -65,7 +65,9 @@ const test = base.extend(
                 ignoreHTTPSErrors: true,
             });
             let cut = false;
+            // Out of the suite's fixture: the relief off and the bench profile pinned here.
             await turnReliefOff(context);
+            await pinBenchProfile(context);
             await serveBasemapTilesLocally(context);
             await serveElevationLocally(context);
             await context.route(

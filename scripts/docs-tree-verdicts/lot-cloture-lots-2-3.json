@@ -36,7 +36,7 @@
             "severity": null,
             "description": "`whenStyleReady` — la seule attente fiable du style d'une carte (prédicat re-testé sur `styledata`, `sourcedata`, `idle`) et la liste de ces événements",
             "confidence": "haute",
-            "rationale": "Extrait du registre des fonds de carte, qui l'avait payé (un seul `styledata` tombe avant la bascule) : la couche en tuiles s'y attend désormais avant de construire sa source, et le registre en lit la même liste. Sous `utils/general/` et non `adapters/maplibre/` : une capacité ne peut pas importer l'adaptateur, et le module ne prend qu'une vue structurelle de la carte, sans import du moteur. Tenu par `__tests__/utils/style-ready.test.ts` et `__tests__/geojson/vector-tiles.test.js`, vu rouge avant le correctif"
+            "rationale": "Extrait du registre des fonds de carte, qui l'avait payé (un seul `styledata` tombe avant la bascule) : la couche en tuiles s'y attend désormais avant de construire sa source, et le registre en lit la même liste. Sous `utils/general/` et non `adapters/maplibre/` : une capacité ne peut pas importer l'adaptateur, et le module ne prend qu'une vue structurelle de la carte, sans import du moteur. Tenu par `__tests__/utils/style-ready.test.ts` et `__tests__/geojson/vector-tiles.test.ts`, vu rouge avant le correctif"
         },
         "packages/plugins/editor/src/selection/selection-keys.ts": {
             "kind": "file",

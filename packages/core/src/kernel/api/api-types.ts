@@ -58,10 +58,25 @@ export interface PluginEntry {
 export type LazyResolver = () => Promise<void>;
 
 /**
- * Async loader registered by a plugin to render declarative `plugin:` layers.
- * Receives the raw layer definition and resolves to the created layer id.
+ * What a plugin layer loader hands back when it has READ a layer rather than drawn it: the
+ * features, for the core to load as a layer of its own. Such a layer enters the layer store and
+ * is styled, listed by the legend, shown and hidden by the themes, like one read from a GeoJSON
+ * file.
  */
-export type PluginLayerLoader = (def: Record<string, unknown>) => Promise<string>;
+export interface PluginLayerData {
+    /** The features read, as a GeoJSON `FeatureCollection`. */
+    data: unknown;
+}
+
+/**
+ * Async loader registered by a plugin to serve declarative `plugin:` layers.
+ * Receives the layer definition and resolves to either of two answers:
+ *
+ * - a {@link PluginLayerData} — the plugin read the features, the core loads the layer;
+ * - a layer id — the plugin drew the layer by itself. The core then knows nothing of it but
+ *   its id: it is in no store, has no legend entry, and no theme can hide it.
+ */
+export type PluginLayerLoader = (def: Record<string, unknown>) => Promise<string | PluginLayerData>;
 
 // ─── Lazy UI descriptors ────────────────────────────────────────────────────────
 

@@ -7,8 +7,11 @@
  * - Style stroke/fill → style properties
  * - Folders → folder property
  * - TimeSpan/TimeStamp → temporal properties
- * - Description HTML → stripped to plain text
+ * - Name, description and extended data → reduced to plain text, whether the description is
+ *   written as text or as HTML (the library then hands it over as an object)
  * - GroundOverlay → warning (not convertible to vector)
+ *
+ * Extended data never takes the place of the name, the description, the folder or the times.
  *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
@@ -16,22 +19,23 @@
 import type { Geometry, FeatureCollection } from "geojson";
 import type { IFileConverter, ConvertResult } from "./i-converter.js";
 import { emptyFC } from "./i-converter.js";
-import { parseXmlDocument, stripMarkup } from "@geoleaf/host-runtime";
+import { isReservedKey, plainTextDeep, toPlainText } from "./third-party-text.js";
+import { parseXmlDocument } from "@geoleaf/host-runtime";
 
 // @tmcw/togeojson — built-in TypeScript typings, zero runtime dependencies
 import { kml as kmlToGeoJSON } from "@tmcw/togeojson";
 
 // ─── Enrichment helpers ───────────────────────────────────────────────────────
 
-/**
- * Strip HTML tags from a description string via a real HTML parse — the core's
- * `GeoLeaf.Security.stripHtml`, under its Trusted Types policy (`stripMarkup`). Unlike a
- * `/<[^>]*>/g` regex it does not leave `<script>` bodies as text, nor break on a `>` inside
- * a quoted attribute value.
- */
-function _stripHtml(html: string): string {
-    return stripMarkup(html).trim();
-}
+/** Properties the converter computes: extended data named like one of them is not copied. */
+const COMPUTED_KEYS: ReadonlySet<string> = new Set([
+    "name",
+    "description",
+    "folder",
+    "timeStart",
+    "timeEnd",
+    "timestamp",
+]);
 
 /** Extract folder path for a Placemark by walking up parent <Folder> elements. */
 function _extractFolderPath(placemark: Element): string | undefined {
@@ -40,7 +44,7 @@ function _extractFolderPath(placemark: Element): string | undefined {
     while (parent) {
         if (parent.tagName === "Folder") {
             const nameEl = parent.getElementsByTagName("name")[0];
-            const name = nameEl?.textContent?.trim();
+            const name = toPlainText(nameEl?.textContent ?? "");
             if (name) parts.unshift(name);
         }
         parent = parent.parentElement;
@@ -58,43 +62,71 @@ function _extractTimeInfo(placemark: Element): {
 
     const timeSpan = placemark.getElementsByTagName("TimeSpan")[0];
     if (timeSpan) {
-        const begin = timeSpan.getElementsByTagName("begin")[0]?.textContent?.trim();
-        const end = timeSpan.getElementsByTagName("end")[0]?.textContent?.trim();
+        const begin = toPlainText(timeSpan.getElementsByTagName("begin")[0]?.textContent ?? "");
+        const end = toPlainText(timeSpan.getElementsByTagName("end")[0]?.textContent ?? "");
         if (begin) result.timeStart = begin;
         if (end) result.timeEnd = end;
     }
 
     const timeStamp = placemark.getElementsByTagName("TimeStamp")[0];
     if (timeStamp) {
-        const when = timeStamp.getElementsByTagName("when")[0]?.textContent?.trim();
+        const when = toPlainText(timeStamp.getElementsByTagName("when")[0]?.textContent ?? "");
         if (when) result.timestamp = when;
     }
 
     return result;
 }
 
-/** Extract ExtendedData key-value pairs. */
-function _extractExtendedData(placemark: Element): Record<string, string> {
-    const props: Record<string, string> = {};
+/** The names the ExtendedData of a Placemark gives its values (`Data` and `SimpleData`). */
+function _extendedDataNames(placemark: Element): Set<string> {
+    const names = new Set<string>();
     const extData = placemark.getElementsByTagName("ExtendedData")[0];
-    if (!extData) return props;
-
-    // SimpleData (within SchemaData)
-    for (const simple of extData.getElementsByTagName("SimpleData")) {
-        const name = simple.getAttribute("name");
-        const val = simple.textContent?.trim();
-        if (name && val) props[name] = val;
+    if (!extData) return names;
+    for (const tag of ["SimpleData", "Data"]) {
+        for (const el of extData.getElementsByTagName(tag)) {
+            const name = el.getAttribute("name");
+            if (name) names.add(name);
+        }
     }
+    return names;
+}
 
-    // Data elements (name + value pattern)
-    for (const dataEl of extData.getElementsByTagName("Data")) {
-        const name = dataEl.getAttribute("name");
-        const valEl = dataEl.getElementsByTagName("value")[0];
-        const val = valEl?.textContent?.trim();
-        if (name && val) props[name] = val;
+/** The text of the first child of `parent` named `tag` — a child, never a descendant. */
+function _ownText(parent: Element, tag: string): string | undefined {
+    for (const child of parent.children) {
+        if (child.localName === tag) return child.textContent ?? "";
     }
+    return undefined;
+}
 
-    return props;
+/**
+ * Brings what the library copied from the file back to plain text, in place.
+ *
+ * The library writes the extended data over the properties it has just read, raw. Here a value
+ * named like a property the converter computes is dropped, the others are reduced to text (and
+ * dropped when nothing is left), and the name and description are read again from the Placemark's
+ * own children. A description the library handed over in its object form ends as text too.
+ */
+function _normaliseProperties(props: Record<string, unknown>, placemark: Element): void {
+    for (const key of _extendedDataNames(placemark)) {
+        if (!Object.hasOwn(props, key)) continue;
+        if (isReservedKey(key) || COMPUTED_KEYS.has(key)) {
+            delete props[key];
+        } else if (typeof props[key] === "string") {
+            const text = toPlainText(props[key]);
+            if (text) props[key] = text;
+            else delete props[key];
+        }
+    }
+    // The two keys are written by name, never through a variable: nothing a file says picks them.
+    const name = _ownText(placemark, "name");
+    if (name !== undefined) props.name = toPlainText(name);
+    else if (Object.hasOwn(props, "name")) props.name = toPlainText(props.name);
+    const description = _ownText(placemark, "description");
+    if (description !== undefined) props.description = toPlainText(description);
+    else if (Object.hasOwn(props, "description")) {
+        props.description = toPlainText(props.description);
+    }
 }
 
 // ─── Main converter ───────────────────────────────────────────────────────────
@@ -102,7 +134,9 @@ function _extractExtendedData(placemark: Element): Record<string, string> {
 /**
  * KML → GeoJSON converter.
  * Uses @tmcw/togeojson for geometry extraction, then enriches with
- * ExtendedData, folders, temporal info, and sanitized descriptions.
+ * ExtendedData, folders, temporal info, and a name and description reduced to plain text.
+ *
+ * Never throws: a file that cannot be read gives an empty collection and a warning.
  */
 export const kmlConverter: IFileConverter = {
     formatName: "KML",
@@ -138,6 +172,15 @@ export const kmlConverter: IFileConverter = {
             // Base conversion via @tmcw/togeojson
             const fc = kmlToGeoJSON(kmlDoc) as FeatureCollection<Geometry>;
 
+            // Everything the library wrote, for EVERY feature, whether or not a placemark is
+            // paired with it below: the library is the one that knows which properties it writes.
+            for (const feature of fc.features) {
+                feature.properties = plainTextDeep(feature.properties ?? {}) as Record<
+                    string,
+                    unknown
+                >;
+            }
+
             // Enrich features with folder paths, temporal info, extended data
             const placemarksArr = [...kmlDoc.getElementsByTagName("Placemark")];
 
@@ -149,6 +192,9 @@ export const kmlConverter: IFileConverter = {
 
                 if (!feature.properties) feature.properties = {};
 
+                // Third-party text first, so that what is computed below has the last word.
+                _normaliseProperties(feature.properties, placemark);
+
                 // Folder path
                 const folder = _extractFolderPath(placemark);
                 if (folder) feature.properties.folder = folder;
@@ -158,15 +204,6 @@ export const kmlConverter: IFileConverter = {
                 if (timeInfo.timeStart) feature.properties.timeStart = timeInfo.timeStart;
                 if (timeInfo.timeEnd) feature.properties.timeEnd = timeInfo.timeEnd;
                 if (timeInfo.timestamp) feature.properties.timestamp = timeInfo.timestamp;
-
-                // ExtendedData
-                const extData = _extractExtendedData(placemark);
-                Object.assign(feature.properties, extData);
-
-                // Sanitize description (strip HTML)
-                if (typeof feature.properties.description === "string") {
-                    feature.properties.description = _stripHtml(feature.properties.description);
-                }
             }
 
             return { data: fc, warnings };

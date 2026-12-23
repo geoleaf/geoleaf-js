@@ -12,19 +12,16 @@
 
 import { Log } from "@geoleaf/host-runtime";
 import { coreConfigGet as configGet } from "@geoleaf/host-runtime";
-import {
-    isAbsoluteHttpUrl,
-    readProfilesBasePath,
-    resolveProfileDataPath,
-} from "@geoleaf/host-runtime";
+import { isAbsoluteHttpUrl, readProfilesBasePath } from "@geoleaf/host-runtime";
 import { DOMSecurity } from "../../utils/core-utils.js";
 import { StorageContract } from "../../shared/storage-contract.js";
 import { updateSelection } from "../selection-writer.js";
 import { estimateVectorZone } from "../../sync/vector-zone-estimate.js";
 import { LS } from "./core.js";
 import { tLabel as t } from "@geoleaf/host-runtime";
-import { beginCacheStatusPass, getCacheStatusOnce } from "./config-cache.js";
-import { renderCacheCell } from "./cache-cell.js";
+import { beginCacheStatusPass, getCacheStatusOnce, getLayerConfig } from "./config-cache.js";
+import { renderLayerCacheCell } from "./cache-cell.js";
+import { layerStoredData, storedDataAddress } from "./layer-stored-data.js";
 import {
     basemapUrlPrefixes,
     matchesBasemap,
@@ -37,6 +34,7 @@ import type {
     SavedSelection,
     VectorZone,
     LayerSelectorAPI,
+    LayerCacheState,
 } from "./layer-selector-types.js";
 
 /**
@@ -290,6 +288,24 @@ Object.assign(LS, {
             checkedCount > 0 && checkedCount < checkboxes.length;
     },
 
+    /**
+     * The state the row of the given layer shows in its cache column.
+     *
+     * A layer read by window is `unavailable` whatever the manifest holds: the preparation
+     * never downloads its file, so no download can turn its mark. For the same reason a layer
+     * read from a network source that is not downloaded — a remote image, tiles, a raster
+     * service, a live feed without a snapshot — is `online`: its stored configuration says
+     * nothing of what it shows.
+     *
+     * @returns `unavailable`, `online`, `cached` or `missing`.
+     */
+    async layerCacheState(this: LayerSelectorAPI, layer: LayerLike): Promise<LayerCacheState> {
+        const stored = layerStoredData(await getLayerConfig(layer));
+        if (stored.kind === "windowed") return "unavailable";
+        if (stored.kind === "online") return "online";
+        return (await this.isLayerCached(layer)) ? "cached" : "missing";
+    },
+
     async isLayerCached(this: LayerSelectorAPI, layer: LayerLike) {
         try {
             const profileId = configGet("data.activeProfile", "") as string;
@@ -305,49 +321,36 @@ Object.assign(LS, {
                 `[LayerSelector] Checking ${layer.id} against ${status.resources.length} cached resources`
             );
 
-            const profilesBasePath = readProfilesBasePath();
+            // 🛑 THE MARK IS JUDGED ON THE DATA, NEVER ON THE CONFIGURATION ALONE. It used to
+            // search both addresses and take either: a layer whose configuration was stored
+            // and whose entities were not read "cached", and came back empty off the network.
+            // And for a layer described by a FILE the data address was not even searched —
+            // `dataFile` is the normalised key, which a raw configuration does not carry.
+            //
+            // The configuration says which file holds the entities (`layerStoredData`); a
+            // layer whose configuration cannot be read falls back on the `dataFile` its
+            // descriptor carries.
+            //
+            // ⚠️ `layer.layerDir` is the one `core.populate()` derives, for a layer described
+            // by a file as for a templated one: without it the address built here is not the
+            // one the preparation wrote, and the mark goes false silently.
+            const profile = { base: readProfilesBasePath(), profileId };
+            const config = await getLayerConfig(layer);
+            const stored = layerStoredData(config ?? { dataFile: layer.dataFile });
+            const dataUrl = storedDataAddress(stored, profile, layer.layerDir);
             const searchUrls: string[] = [];
             // Each address is searched with its `../` twin — the offline cache's own default base
             // sits one level up — unless it is absolute or rooted: those name one place only.
             const withTwin = (url: string): string[] =>
                 isAbsoluteHttpUrl(url) || url.startsWith("/") ? [url] : [url, `../${url}`];
 
-            // 🛑 THIS BLOCK DOES NOT NEED AN `inlineConfig` BRANCH, AND THAT IS
-            // DELIBERATE.
-            //
-            // It was the THIRD site blind to templated layers, but by consequence
-            // and not by cause: `layerDir` and `dataFile` were never set for
-            // them, so `searchUrls` stayed empty and the `return false` below
-            // applied on every pass — the user could download, the icon never
-            // turned green.
-            //
-            // Since `core.populate()` derives both fields for both provenances,
-            // this branch covers both as-is. Adding an
-            // `else if (layer.inlineConfig)` would rebuild the SAME URL a second
-            // time: a structural duplicate and a second place free to diverge
-            // from `resource-enumerator`'s `layers/<id>` convention.
-            //
-            // ⚠️ The counterpart, to know before touching `core.populate()`: this
-            // site no longer has a defence of its own. If the derivation vanishes
-            // there, the cache state goes false again **silently**. That is what
-            // the `templated-layer-selector.guard.test.ts` guard holds — seen red
-            // on this precise point before the fix.
-            if (layer.layerDir && layer.dataFile) {
-                searchUrls.push(
-                    ...withTwin(
-                        resolveProfileDataPath(
-                            layer.dataFile,
-                            profilesBasePath,
-                            profileId,
-                            layer.layerDir
-                        )
-                    )
-                );
-            }
-            if (layer.configFile) {
-                searchUrls.push(
-                    ...withTwin(`${profilesBasePath}/${profileId}/${layer.configFile}`)
-                );
+            if (dataUrl) {
+                searchUrls.push(...withTwin(dataUrl));
+            } else if (config && stored.kind === "none" && layer.configFile) {
+                // Nothing to download that this reading can judge — an empty layer, prepared
+                // raster tiles, pulled entities: its configuration is what its mark reads. A
+                // source read online only (`stored.kind === "online"`) searches nothing.
+                searchUrls.push(...withTwin(`${profile.base}/${profileId}/${layer.configFile}`));
             }
 
             if (searchUrls.length === 0) {
@@ -437,20 +440,12 @@ Object.assign(LS, {
                 const layer = layers.find((l) => l.id === layerId);
                 if (!layer) continue;
 
-                Log.debug(`[LayerSelector] Checking cache status for ${layerId}`);
-                const isCached = await this.isLayerCached(layer);
-                Log.debug(`[LayerSelector] ${layerId} isCached: ${isCached}`);
-
                 const cacheCell = row.querySelector(
                     ".gl-cache-layers__td-cache"
                 ) as HTMLElement | null;
                 if (cacheCell) {
                     DOMSecurity.clearElement(cacheCell);
-                    renderCacheCell(
-                        cacheCell,
-                        isCached ? "cached" : "missing",
-                        isCached ? t("storage.layers.cached") : t("storage.layers.notCached")
-                    );
+                    renderLayerCacheCell(cacheCell, await this.layerCacheState(layer));
                 }
             }
 

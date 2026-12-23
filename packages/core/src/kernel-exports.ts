@@ -89,7 +89,7 @@ export { CONSTANTS } from "./utils/constants/constants.js";
  *
  * The two were once genuinely divergent (12 keys here against 27 there), which meant
  * `import { Utils }` and `GeoLeaf.Utils` silently disagreed about what existed. Shape equality
- * is now the invariant, and it is guarded — see `__tests__/utils/utils-shape.test.js` (KERNEL
+ * is now the invariant, and it is guarded — see `__tests__/utils/utils-shape.test.ts` (KERNEL
  * S14).
  */
 export const Utils = createUtilsNamespace();

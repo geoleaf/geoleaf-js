@@ -1,0 +1,17 @@
+{
+    "_comment": "modules.spatial-join — compte les gîtes, refuges et campings de chaque commune ; le style de `hebergements_communes` lit le compte, recalculé après chaque saisie sur `hebergements`.",
+    "enabled": true,
+    "joins": [
+        {
+            "id": "hebergements-par-commune",
+            "points": "hebergements",
+            "contours": "hebergements_communes",
+            "aggregates": [
+                {
+                    "op": "count",
+                    "as": "nb_hebergements"
+                }
+            ]
+        }
+    ]
+}

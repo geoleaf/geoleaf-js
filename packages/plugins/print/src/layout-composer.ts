@@ -18,7 +18,7 @@
 
 import type { ComposeSlot, EmpriseBbox, PageZones, PrintableAnnotation, Rect } from "./types.js";
 import { getGeoLeaf } from "@geoleaf/host-runtime";
-import { readBasemapCredit } from "./basemap-credit.js";
+import { readMapCredit } from "./basemap-credit.js";
 import { drawScaleOverlay } from "./overlays/scale-overlay.js";
 import { drawNorthArrow } from "./overlays/north-arrow.js";
 import { drawLegendInline } from "./overlays/legend-inline.js";
@@ -163,22 +163,62 @@ function _drawTitleZone(
     ctx.restore();
 }
 
-/** Draws the footer: the credit of the active basemap, then the optional description. */
+/** Line height of the footer, as a multiple of its font size. */
+const FOOTER_LINE_HEIGHT = 1.3;
+
+/**
+ * Breaks `text` into the lines that fit `maxWidth`, `maxLines` at most; what does not fit ends
+ * the last line with an ellipsis. A single word wider than the line is left to the caller's
+ * `maxWidth`.
+ */
+function _wrapFooter(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number,
+    maxLines: number
+): string[] {
+    const lines: string[] = [];
+    let line = "";
+    for (const word of text.split(" ")) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (!line || ctx.measureText(candidate).width <= maxWidth) {
+            line = candidate;
+            continue;
+        }
+        if (lines.length === maxLines - 1) {
+            lines.push(`${line} …`);
+            return lines;
+        }
+        lines.push(line);
+        line = word;
+    }
+    if (line) lines.push(line);
+    return lines;
+}
+
+/**
+ * Draws the footer: the credits the map shows (basemap and data layers), then the optional
+ * description, wrapped on as many lines as the band holds.
+ */
 function _drawFooterZone(
     ctx: CanvasRenderingContext2D,
     rect: { x: number; y: number; widthPx: number; heightPx: number },
     description: string,
     dpi: number
 ): void {
-    const text = [readBasemapCredit(), description].filter(Boolean).join(" — ");
+    const text = [readMapCredit(), description].filter(Boolean).join(" — ");
     if (!text) return;
 
     const fontSize = Math.round(Math.max(7, 2 * (dpi / 25.4)));
+    const lineHeight = fontSize * FOOTER_LINE_HEIGHT;
     ctx.save();
     ctx.font = `${fontSize}px sans-serif`;
     ctx.fillStyle = "#555";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, rect.x, rect.y + rect.heightPx / 2, rect.widthPx);
+    const maxLines = Math.max(1, Math.floor(rect.heightPx / lineHeight));
+    const lines = _wrapFooter(ctx, text, rect.widthPx, maxLines);
+    const top = rect.y + rect.heightPx / 2 - ((lines.length - 1) * lineHeight) / 2;
+    lines.forEach((line, i) => ctx.fillText(line, rect.x, top + i * lineHeight, rect.widthPx));
     ctx.restore();
 }
 

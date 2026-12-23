@@ -22,7 +22,7 @@
             "severity": null,
             "description": "La règle de correspondance texte — accents et casse ignorés, tous les mots dans n'importe quel ordre — partagée par le filtre et la recherche de couches",
             "confidence": "haute",
-            "rationale": "Extraite du prédicat du filtre pour que les mêmes mots trouvent les mêmes entités qu'on filtre la carte ou qu'on la cherche. Sous `utils/` et non `kernel/shared/` : fonction pure sans état, et la règle R.8 (eslint bloc 6ter ter) laisse `utils/` ouvert aux capacités, précédent `utils/geo/haversine.ts`. Tenue par l'arête 5 de `__tests__/capabilities/kernel-reuse.test.js`, vue rougir sur une copie sans NFD"
+            "rationale": "Extraite du prédicat du filtre pour que les mêmes mots trouvent les mêmes entités qu'on filtre la carte ou qu'on la cherche. Sous `utils/` et non `kernel/shared/` : fonction pure sans état, et la règle R.8 (eslint bloc 6ter ter) laisse `utils/` ouvert aux capacités, précédent `utils/geo/haversine.ts`. Tenue par l'arête 5 de `__tests__/capabilities/kernel-reuse.test.ts`, vue rougir sur une copie sans NFD"
         },
         "packages/core/src/utils/geo/geometry-bounds.ts": {
             "kind": "file",

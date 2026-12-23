@@ -23,6 +23,11 @@
  * lives in memory, for minutes: its expiry told a technician that a session good for a month ended
  * before lunch, and a page reloaded off-network — nothing in memory yet — said there was none.
  *
+ * **It also says WHOSE session it is** — `subject`, the digest of the identifier typed at sign-in
+ * (`session-subject.ts`). It is what lets the one that queues captures tell a user's from the
+ * next one's on a shared device. `null` when this plugin does not know: no session, one stored
+ * before the subject existed, or a page without `crypto.subtle`.
+ *
  * ⚠️ **In `getToken` mode it says nothing, and registers nothing.** The host holds the token
  * and alone knows its expiry; it registers its own reader to say it, and a `getToken`
  * configuration never replaces it with one that knows less.
@@ -47,7 +52,14 @@ export interface ConnectorSession {
     readonly state: "valid" | "expired" | "absent";
     /** When it ends, epoch ms — `null` when neither the server nor the host said. */
     readonly expiresAt: number | null;
+    /**
+     * Who holds it: an opaque digest, the same for the same identifier on the same API, compared
+     * and never displayed — never the identifier itself. `null` when it is not known.
+     */
+    readonly subject: string | null;
 }
+
+const ABSENT: ConnectorSession = { state: "absent", expiresAt: null, subject: null };
 
 /** The slot, as this plugin expects it — absent on a core older than 3.11.0. */
 interface SessionSeamHost {
@@ -75,26 +87,28 @@ export async function readSession(
     if (!_holdsSession(config)) return null;
     if (isPairContract(config)) return _readPair(config.baseUrl);
     const stored = await TokenStore.load(config.baseUrl);
-    if (!stored) return { state: "absent", expiresAt: null };
+    if (!stored) return ABSENT;
     return {
         state: stored.expiresAt > Date.now() ? "valid" : "expired",
         expiresAt: stored.expiresAt,
+        subject: stored.subject ?? null,
     };
 }
 
 /** A `"pair"` session: the refresh token's expiry — `null` when neither server nor host said. */
 async function _readPair(baseUrl: string): Promise<ConnectorSession> {
     // Stored by another tab, and not this one's to use: nothing can send a capture from here.
-    if (isAside(baseUrl)) return { state: "absent", expiresAt: null };
+    if (isAside(baseUrl)) return ABSENT;
     const record = await TokenStore.readPairRecord(baseUrl);
     if (!record) {
         // No record — or a database that cannot be read, and then memory is all there is.
-        const held = TokenStore.getTokenSync(baseUrl) !== null;
-        return { state: held ? "valid" : "absent", expiresAt: null };
+        if (TokenStore.getTokenSync(baseUrl) === null) return ABSENT;
+        const subject = (await TokenStore.load(baseUrl))?.subject ?? null;
+        return { state: "valid", expiresAt: null, subject };
     }
     const expiresAt = record.refreshExpiresAt ?? null;
     const valid = expiresAt === null || expiresAt > Date.now();
-    return { state: valid ? "valid" : "expired", expiresAt };
+    return { state: valid ? "valid" : "expired", expiresAt, subject: record.subject ?? null };
 }
 
 /**

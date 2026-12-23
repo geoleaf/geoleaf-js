@@ -183,7 +183,7 @@ describe("magasin `routes`", () => {
         // Rather than forging a window with a fragile delay — a test passing
         // by machine load —, we guard the property where it is true: in the
         // code. The idiom this repo already uses for the same constraint
-        // class, in `sw-core.test.js` ("no `indexedDB.open(` carries a second
+        // class, in `sw-core.test.ts` ("no `indexedDB.open(` carries a second
         // argument"), and for the same reason: no behaviour assertion renders it.
         const source = (await import("../../../src/capabilities/offline/db/routes.ts?raw")).default;
 

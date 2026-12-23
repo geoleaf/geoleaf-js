@@ -15,6 +15,7 @@ import { Log } from "../../../utils/log/index.js";
 import { fetchBounded } from "../../../utils/general/fetch-bounded.js";
 import { layerDataPath } from "../../../utils/general/layer-data-path.js";
 import {
+    isAbsoluteHttpUrl,
     normalizeProfilesBasePath,
     resolveProfileDataPath,
 } from "../../../utils/general/profiles-base-path.js";
@@ -279,6 +280,12 @@ function _keepPullable<T extends { url: string }>(
     }
     return kept;
 }
+
+/**
+ * A plugin layer's `data.url` that a plain request reads whole — a FlatGeobuf file. Any other
+ * format is left to its plugin: nothing here knows how it is read.
+ */
+const WHOLE_FILE_PATTERN = /\.fgb(?:[?#]|$)/i;
 
 const ResourceEnumerator = {
     async enumerateAll(
@@ -633,6 +640,13 @@ const ResourceEnumerator = {
                 };
                 const dataPath = layerDataPath(layerConfig);
                 this._addOptionListResources(resources, layerConfig, layerIdPart, trace);
+                this._addCompanionResources(
+                    resources,
+                    layerConfig,
+                    `${basePath}/${profileId}`,
+                    layerIdPart,
+                    trace
+                );
 
                 if (dataPath && layer.configFile) {
                     const configDir = layer.configFile.substring(
@@ -773,6 +787,13 @@ const ResourceEnumerator = {
     ): void {
         // Before the early return below: a template without a data file may still declare lists.
         this._addOptionListResources(resources, layer.inlineConfig, layerIdPart, trace);
+        this._addCompanionResources(
+            resources,
+            layer.inlineConfig,
+            `${basePath}/${profileId}`,
+            layerIdPart,
+            trace
+        );
         const dataPath = layerDataPath(layer.inlineConfig);
         if (!dataPath || !layer.id) {
             Log.debug(
@@ -836,6 +857,71 @@ const ResourceEnumerator = {
         }
         resources.push(
             ..._keepPullable(lists, `layer ${layerIdPart.layerId ?? "(unnamed)"}`, trace)
+        );
+    },
+
+    /**
+     * Pushes the files a layer reads BESIDE its `data.file`, which the data path above does not
+     * see: the tables of its `join` (the joined one and its `recode` correspondence), and the
+     * FlatGeobuf file a plugin layer names in `data.url`.
+     *
+     * 🛑 A layer was listed as prepared and came back without them: neither file was ever
+     * enumerated, and a resource not enumerated is not a resource in failure.
+     *
+     * Only what a plain request reads WHOLE is pushed — that is what a copy can answer off the
+     * network. A file read by byte ranges (a `data.bbox` on the layer, a cloud-optimised image)
+     * is left out: a whole copy does not answer a ranged read.
+     *
+     * A table's URL is resolved against the page, as the join resolves it; the plugin file
+     * against the profile folder, as `data.url` is documented. Each is judged on its origin
+     * ({@link _keepPullable}).
+     *
+     * 🛑 **Called from BOTH branches**, for the reason `_addStyleResources` is.
+     *
+     * @param resources - List under construction, mutated.
+     * @param layerConfig - The layer's configuration, raw.
+     * @param profileRoot - URL prefix of the profile folder, no trailing slash.
+     * @param layerIdPart - `{layerId}` object part, or empty.
+     * @param trace - The preparation trace, completed with what was refused.
+     * @private
+     */
+    _addCompanionResources(
+        resources: CacheResource[],
+        layerConfig: unknown,
+        profileRoot: string,
+        layerIdPart: { layerId?: string },
+        trace?: TilePreparationTrace
+    ): void {
+        if (!layerConfig || typeof layerConfig !== "object") return;
+        type Table = { table?: { url?: unknown } } | undefined;
+        const config = layerConfig as {
+            plugin?: unknown;
+            data?: { url?: unknown; bbox?: unknown };
+            join?: Table & { recode?: Table };
+        };
+        const files: CacheResource[] = [];
+        for (const url of [config.join?.table?.url, config.join?.recode?.table?.url]) {
+            if (typeof url === "string" && url.length > 0) {
+                files.push({ url, type: "data", priority: 3, ...layerIdPart });
+            }
+        }
+        const file = config.data?.url;
+        if (
+            typeof config.plugin === "string" &&
+            typeof file === "string" &&
+            WHOLE_FILE_PATTERN.test(file) &&
+            !config.data?.bbox
+        ) {
+            const rooted = isAbsoluteHttpUrl(file) || file.startsWith("/");
+            files.push({
+                url: rooted ? file : `${profileRoot}/${file}`,
+                type: "binary",
+                priority: 3,
+                ...layerIdPart,
+            });
+        }
+        resources.push(
+            ..._keepPullable(files, `layer ${layerIdPart.layerId ?? "(unnamed)"}`, trace)
         );
     },
 

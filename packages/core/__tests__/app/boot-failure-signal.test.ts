@@ -10,7 +10,7 @@
  *
  * ## The harness
  *
- * It mirrors `boot-core.test.js`: collaborators are injected, no `GeoLeaf.*` namespace is
+ * It mirrors `boot-core.test.ts`: collaborators are injected, no `GeoLeaf.*` namespace is
  * stood up. What it adds is the DOM the default screen needs (`#gl-loader`) and listeners on
  * the two signals.
  */

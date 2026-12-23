@@ -1,6 +1,6 @@
 {
     "_comment": "Chemins morts CONNUS dans les renvois de `docs/guides/` et `docs/reference/`, figés par `audit-report-freshness.cjs --source guides --gate`. Clé = `<fichier citant>→<chemin cité>`. Le gate rougit sur une entrée ABSENTE d'ici (GUIDES-PATHS-01) ET sur une entrée d'ici qui n'existe plus (GUIDES-PATHS-02) : la baseline ne peut que RÉTRÉCIR. Régénérer via `--update-baseline` après avoir corrigé un lot.",
-    "generatedCount": 61,
+    "generatedCount": 59,
     "paths": [
         "docs/guides/core/DEVELOPER_GUIDE.md→DEMO_SYSTEM_GUIDE.md",
         "docs/guides/core/DEVELOPER_GUIDE.md→DEMO_SYSTEM_GUIDE_perime.md",
@@ -32,7 +32,6 @@
         "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md→config/plugins/addpoi.json",
         "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md→config/plugins/editor.json",
         "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md→config/plugins/measure.json",
-        "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md→config/plugins/print.json",
         "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md→dist/geoleaf-cog.plugin.js",
         "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md→dist/geoleaf-file-import.plugin.js",
         "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md→dist/geoleaf-flatgeobuf.plugin.js",
@@ -52,7 +51,6 @@
         "docs/reference/inventaire_config_parametres.md→config/plugins/editor.json",
         "docs/reference/inventaire_config_parametres.md→config/plugins/geolocation.json",
         "docs/reference/inventaire_config_parametres.md→config/plugins/permalink.json",
-        "docs/reference/inventaire_config_parametres.md→config/plugins/print.json",
         "docs/reference/inventaire_config_parametres.md→config/plugins/scale.json",
         "docs/reference/inventaire_config_parametres.md→flatgeobuf/entry.ts",
         "docs/reference/inventaire_config_parametres.md→geojson/clustering.ts",

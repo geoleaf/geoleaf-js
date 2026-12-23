@@ -6,7 +6,7 @@
  * `ModuleRegistry.init` runs the topological order with one `await` per module and no catch: the
  * first `init()` that throws rejects the whole call, and every module after it is skipped —
  * including the ones that do not depend on it. The contract (`IModuleRegistry.init`) promises
- * exactly that, and `module-registry.test.js` pins it, so the change is ADDITIVE: an
+ * exactly that, and `module-registry.test.ts` pins it, so the change is ADDITIVE: an
  * `onModuleError` option lets the caller keep going, and without it nothing moves.
  *
  * Each « continue » case was seen RED on the registry before the option existed. The two others

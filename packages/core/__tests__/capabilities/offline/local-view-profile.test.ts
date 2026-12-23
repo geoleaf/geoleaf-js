@@ -270,7 +270,10 @@ describe("une saisie locale ne se dessine que sous SON profil", () => {
             expect(titles(collection)).toEqual(["Saisi sous A"]);
         });
 
+        // ⚠️ Both controls seed the cache of a pull first: a store holding unsent work only
+        // reads as never pulled, whoever the work belongs to (`unsent-work-only-store.test.ts`).
         it("témoin : une entité que B a aussi éditée reste dessinée sous B", async () => {
+            await seedSynced();
             const { localId } = await capture("Saisi sous A");
             activate(PROFILE_B);
             await applyEdit({
@@ -282,17 +285,18 @@ describe("une saisie locale ne se dessine que sous SON profil", () => {
 
             const collection = await IndexedDB.getLayerFeatureCollection("sites");
 
-            expect(titles(collection)).toEqual(["Repris sous B"]);
+            expect(titles(collection).sort()).toEqual(["Entité tirée", "Repris sous B"]);
         });
 
         it("témoin : une saisie sans profil (antérieure à 3.18.0) est rendue partout", async () => {
+            await seedSynced();
             await capture("Saisi avant le champ");
             await stripProfiles();
             activate(PROFILE_B);
 
             const collection = await IndexedDB.getLayerFeatureCollection("sites");
 
-            expect(titles(collection)).toEqual(["Saisi avant le champ"]);
+            expect(titles(collection).sort()).toEqual(["Entité tirée", "Saisi avant le champ"]);
         });
     });
 });

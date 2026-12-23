@@ -1,0 +1,122 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 3.2,
+        "fillColor": "#9ca3af",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 0.5
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "filiere",
+                "operator": "==",
+                "value": "Charbon"
+            },
+            "label": "Charbon",
+            "style": {
+                "fillColor": "#3f3f46"
+            },
+            "legend": {
+                "label": "Charbon",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "filiere",
+                "operator": "==",
+                "value": "Gaz"
+            },
+            "label": "Gaz",
+            "style": {
+                "fillColor": "#f59e0b"
+            },
+            "legend": {
+                "label": "Gaz",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "filiere",
+                "operator": "==",
+                "value": "Nucléaire"
+            },
+            "label": "Nucléaire",
+            "style": {
+                "fillColor": "#a855f7"
+            },
+            "legend": {
+                "label": "Nucléaire",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "filiere",
+                "operator": "==",
+                "value": "Hydraulique"
+            },
+            "label": "Hydraulique",
+            "style": {
+                "fillColor": "#0284c7"
+            },
+            "legend": {
+                "label": "Hydraulique",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "filiere",
+                "operator": "==",
+                "value": "Fioul"
+            },
+            "label": "Fioul",
+            "style": {
+                "fillColor": "#78350f"
+            },
+            "legend": {
+                "label": "Fioul",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "filiere",
+                "operator": "==",
+                "value": "Éolien"
+            },
+            "label": "Éolien",
+            "style": {
+                "fillColor": "#22c55e"
+            },
+            "legend": {
+                "label": "Éolien",
+                "order": 6
+            }
+        },
+        {
+            "when": {
+                "field": "filiere",
+                "operator": "==",
+                "value": "Solaire"
+            },
+            "label": "Solaire",
+            "style": {
+                "fillColor": "#facc15"
+            },
+            "legend": {
+                "label": "Solaire",
+                "order": 7
+            }
+        }
+    ],
+    "legend": {
+        "label": "Filière (en gris, autres)"
+    }
+}

@@ -36,7 +36,32 @@ async function boot(page) {
 test.describe("[a11y][keyboard] consult an entity", () => {
     test("toolbar → list → entity → its surface → back to the entry", async ({ page }) => {
         test.setTimeout(90_000);
+        // The list is built from what the view holds, and the earthquakes layer boots from a
+        // local snapshot, then polls the live feed once the map is up. Let through, the feed
+        // decided the verdict: on 2026-12-21 its earthquakes in view were all grouped, the first
+        // entry that is not a group was a province — a layer that opens no surface — and Enter
+        // opened nothing; a run fast enough to read the list before the feed still held the
+        // snapshot, and passed. A list that changes is also rebuilt, under the entry holding
+        // the focus. Cut off, the poll falls back to the same snapshot, and the list is read
+        // only once that fallback has come: the same entries on every run.
+        let cut = 0;
+        let fellBack = 0;
+        await page.route("https://earthquake.usgs.gov/**", (route) => {
+            cut += 1;
+            return route.abort();
+        });
+        page.on("response", (response) => {
+            if (cut > 0 && response.url().includes("epicentres_seismes_snapshot.geojson")) {
+                fellBack += 1;
+            }
+        });
         await boot(page);
+        await expect
+            .poll(() => fellBack, {
+                message: "the live earthquake feed was cut and the layer fell back to its snapshot",
+                timeout: 15_000,
+            })
+            .toBeGreaterThan(0);
 
         // 1. The toolbar action is reached with Tab and named.
         const action = page.getByRole("button", { name: LIST_NAME }).first();

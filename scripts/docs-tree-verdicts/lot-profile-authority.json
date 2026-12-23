@@ -1,0 +1,63 @@
+{
+    "schemaVersion": 2,
+    "lot": "profile-authority",
+    "scope": "Modules neufs qui bornent ce qu'un profil peut décider",
+    "verdicts": {
+        "packages/core/src/kernel/config/profile-authority.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Ce qu'un profil peut décider : les clés racine qu'il pose et les fichiers qu'il demande",
+            "confidence": "haute",
+            "rationale": "Le chargeur recopiait toute clé racine du profil dans la configuration et joignait tout chemin `Files` à l'adresse du profil. La liste des clés et le juge de chemin sont lus par le chargeur et par l'application du profil, d'où un module à part à côté d'eux sous `kernel/config/`."
+        },
+        "packages/core/src/capabilities/offline/write/write-address.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Jugement de l'adresse d'écriture d'une couche et construction de ses requêtes filtrées",
+            "confidence": "haute",
+            "rationale": "Le filtre d'une requête d'écriture était concaténé à l'adresse du profil : une requête ou un fragment déjà présents le faisaient disparaître. Le juge est commun au moteur d'envoi et à la relecture des conflits, d'où un module à part dans leur dossier."
+        },
+        "packages/core/src/kernel/shared/write-origins-seam.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Couture portant la liste des origines vers lesquelles la page peut écrire",
+            "confidence": "haute",
+            "rationale": "La liste est posée par la façade `Sync` et lue par la capacité hors ligne : la règle d'import interdit à l'une d'importer l'autre, et le suffixe `-seam` sous `kernel/shared/` est la forme prévue pour cet état partagé."
+        },
+        "packages/plugins/position-share/src/host-settings.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Réglages que seul le code de l'hôte peut poser : badge et durée de vie de l'identifiant",
+            "confidence": "haute",
+            "rationale": "La configuration du greffon vient du profil, qui est une donnée. Ce qui ne doit pas dépendre d'elle demande un canal distinct, tenu dans un module à part pour que la lecture du profil ne puisse pas l'écrire."
+        }
+    }
+}

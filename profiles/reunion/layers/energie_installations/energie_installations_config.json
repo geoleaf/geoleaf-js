@@ -1,0 +1,112 @@
+{
+    "id": "energie_installations",
+    "label": "Puissance de production installée",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "communes-energie.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — Admin Express, via geo.api.gouv.fr · EDF SEI — registre des installations"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/reunion/layers/energie_installations/data/installations.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "puissance_kw": {
+                "column": "puissance_kw",
+                "type": "number",
+                "kind": "count"
+            },
+            "installations": {
+                "column": "installations",
+                "type": "number",
+                "kind": "count"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.puissance_kw",
+                "label": "Puissance installée (kW)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.installations",
+                "label": "Installations",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "sortable": true,
+                "width": "50%"
+            },
+            {
+                "field": "properties.puissance_kw",
+                "label": "Puissance (kW)",
+                "sortable": true,
+                "width": "25%",
+                "type": "number"
+            },
+            {
+                "field": "properties.installations",
+                "label": "Installations",
+                "sortable": true,
+                "width": "25%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.puissance_kw",
+            "order": "desc"
+        }
+    }
+}

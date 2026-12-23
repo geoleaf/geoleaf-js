@@ -8,7 +8,7 @@
  * stayed on the map. Seen at the recette on `armoires`, labelled for the test: half the cabinets
  * filtered out, every label still drawn.
  *
- * The profile is `reunion-eclairage`, rewritten on the wire: a label, bounded in tilt, on the
+ * The profile is `reunion`, rewritten on the wire: a label, bounded in tilt, on the
  * style of `armoires` (points, not clustered, an id on every feature). The bound must survive the
  * composition — it lives in the label layer's own filter.
  */
@@ -19,7 +19,7 @@ import { bootMap, selectProfile } from "./helpers/boot.js";
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
-const PROFILE = "reunion-eclairage";
+const PROFILE = "reunion";
 const LAYER = "armoires";
 const LABEL_LAYER = `gl-${LAYER}-label-text`;
 const MAX_PITCH = 45;
@@ -34,6 +34,7 @@ async function labelCabinets(context) {
     const witness = { bundle: 0 };
     await context.route(`**/profiles/${PROFILE}/profile-bundle.json**`, async (route) => {
         const bundle = await (await route.fetch()).json();
+        bundle.themes.defaultTheme = "eclairage"; // the lighting theme shows the layers judged here
         const doc = bundle.layerStyleDocuments?.[LAYER];
         const style = doc && Object.values(doc)[0];
         if (!style) throw new Error("le profil ne porte plus le style visé : la spec ne mord plus");

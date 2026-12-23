@@ -73,7 +73,7 @@ import { ThemeLoader } from "../kernel/themes/theme-loader.js";
 // which mocks `ThemeApplierCore`. The `import "…"` form makes the anchoring
 // explicit instead of leaving it to depend on a readerless global write.
 //
-// Guarded by `__tests__/themes/theme-applier-patching.contract.test.js`.
+// Guarded by `__tests__/themes/theme-applier-patching.contract.test.ts`.
 import "../kernel/themes/theme-applier/deferred.js";
 import "../kernel/themes/theme-applier/ui-sync.js";
 import "../kernel/themes/theme-applier/visibility.js";

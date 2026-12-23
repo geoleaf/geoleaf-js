@@ -23,6 +23,12 @@
 
 import { getLog } from "../../utils/general/di-accessors.js";
 import type { GeoJSONFeature } from "./geojson-types.js";
+import {
+    DEFAULT_MAX_RESPONSE_BYTES,
+    ResponseTooLargeError,
+    readJsonWithin,
+    readTextWithin,
+} from "./response-ceiling.js";
 
 /** A FeatureCollection accumulated from Worker chunks. */
 interface FetchedFeatureCollection {
@@ -89,6 +95,8 @@ interface WorkerMessage {
     total?: number;
     text?: string;
     message?: string;
+    /** Set on an `error` whose cause is an answer cut at its byte ceiling. */
+    tooLarge?: { url: string; limit: number };
 }
 
 /** Per-URL request headers a plugin attaches to the worker's requests — plain, cloneable data. */
@@ -388,7 +396,12 @@ function _onMessage(event: MessageEvent) {
         case "error":
             if (entry) {
                 _state.pending.delete(layerId);
-                entry.reject(new Error(msg.message));
+                // An answer cut at its byte ceiling keeps its name across the thread boundary.
+                entry.reject(
+                    msg.tooLarge
+                        ? new ResponseTooLargeError(msg.tooLarge.url, msg.tooLarge.limit)
+                        : new Error(msg.message)
+                );
                 _resetIdleTimer();
             } else {
                 getLog().warn("[WorkerManager] Worker error without layerId:", msg.message);
@@ -462,7 +475,7 @@ function _mainThreadFetch(url: string, layerId: string): Promise<unknown> {
             if (!response.ok) {
                 throw new Error("HTTP " + response.status + " for " + url);
             }
-            return response.json();
+            return readJsonWithin(response, url);
         })
         .then(function (data: unknown) {
             // Normaliser
@@ -492,7 +505,7 @@ function _mainThreadFetchText(url: string): Promise<string> {
     const signal = _mainThreadSignal();
     return fetch(url, signal ? { signal } : undefined).then(function (response) {
         if (!response.ok) throw new Error("HTTP " + response.status + " for " + url);
-        return response.text();
+        return readTextWithin(response, url);
     });
 }
 
@@ -568,6 +581,7 @@ const WorkerManager = {
                     url: absoluteUrl,
                     layerId: layerId,
                     chunkSize: options.chunkSize || DEFAULT_CHUNK_SIZE,
+                    maxBytes: DEFAULT_MAX_RESPONSE_BYTES,
                     headers: headers,
                 });
                 _resetIdleTimer();
@@ -621,6 +635,7 @@ const WorkerManager = {
                     type: "fetch-text",
                     url: absoluteUrl,
                     layerId: layerId,
+                    maxBytes: DEFAULT_MAX_RESPONSE_BYTES,
                     headers: headers,
                 });
                 _resetIdleTimer();

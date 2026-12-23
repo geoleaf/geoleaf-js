@@ -17,6 +17,11 @@ export interface FgbBbox {
 export interface FgbLoadOptions {
     /** Maximum number of features to accumulate (anti-DoS). Default: 100 000. */
     maxFeatures?: number;
+    /**
+     * Most bytes one load may read (anti-DoS), all byte ranges of a bbox load added up. A file
+     * that passes it is refused with a `FgbRefusedError`. Default: 52 428 800 (50 MB).
+     */
+    maxBytes?: number;
     /** AbortSignal for cooperative cancellation. */
     signal?: AbortSignal;
     /** Callback invoked with the FGB header metadata after deserialization starts. */

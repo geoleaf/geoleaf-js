@@ -117,8 +117,15 @@ function _cycleAreaUnit(): void {
 function _syncUnitBtn(btn: HTMLButtonElement | null, type: UnitButtonType): void {
     if (!btn) return;
     const unit = type === "dist" ? _units.distance : _units.area;
-    btn.textContent = unitButtonText(type, unit);
-    btn.dataset.tooltip = unitButtonName(type, unit);
+    const text = unitButtonText(type, unit);
+    const name = unitButtonName(type, unit);
+    btn.textContent = text;
+    // The accessible name must contain the text the button shows (WCAG 2.5.3, "Label in
+    // Name"): a voice command says what is read on screen. A fixed unit is already in its
+    // name; the automatic mode shows "~ m", which the word "automatic" does not carry. Joined
+    // by a comma, not in parentheses: an accessibility checker reads a name without its
+    // parentheticals, and would not find the shown text in one.
+    btn.dataset.tooltip = name.includes(text) ? name : `${name}, ${text}`;
     btn.setAttribute("aria-label", btn.dataset.tooltip);
     // Cycled from the keyboard, the button keeps the focus: its shown tooltip follows.
     refreshTooltip(btn);

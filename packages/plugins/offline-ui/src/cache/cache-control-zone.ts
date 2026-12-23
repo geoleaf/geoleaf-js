@@ -317,6 +317,13 @@ const CORRIDOR_MIN_ZOOM = 12;
  * @param btn  The button, whose label carries the refusal if any.
  */
 async function applyCorridor(self: CacheControlState, btn: HTMLButtonElement): Promise<void> {
+    // A corridor is a set of tiles: with the tile cache off none is fetched, and none is promised.
+    if (!tileCacheEnabled()) {
+        if (self._zoneEstimateEl) {
+            self._zoneEstimateEl.textContent = t("storage.layers.tileCacheDisabled");
+        }
+        return;
+    }
     const ceiling = currentCeiling(self);
     const quota = await remainingQuota();
     const outcome = await proposeCorridor(
@@ -414,10 +421,19 @@ function zoneFeedsABasemap(): boolean {
 }
 
 /**
+ * Whether the preparation downloads tiles at all — the profile's
+ * `modules.offline.cache.enableTileCache`, the flag the core reads before it enumerates any.
+ */
+function tileCacheEnabled(): boolean {
+    return configGet<unknown>("modules.offline.cache.enableTileCache", true) !== false;
+}
+
+/**
  * Renders the bbox summary + size estimate.
  *
  * 🛑 No basemap fed by the zone, no tile estimate: the preparation fetches none, and
  * « ~1.10 GB (38409 tiles) » was announced for 18 MB downloaded. The reason is said instead.
+ * The same holds when the tile cache is switched off: no tile is fetched, whatever the basemaps.
  */
 function renderZone(self: CacheControlState, zone: VectorZone): void {
     if (self._zoneSummaryEl) {
@@ -428,7 +444,9 @@ function renderZone(self: CacheControlState, zone: VectorZone): void {
                 `E ${b.east.toFixed(3)}, W ${b.west.toFixed(3)} · ${zoomSpan(zone.cacheMinZoom, zone.cacheMaxZoom)}`
         );
     }
-    if (self._zoneEstimateEl && !zoneFeedsABasemap()) {
+    if (self._zoneEstimateEl && !tileCacheEnabled()) {
+        self._zoneEstimateEl.textContent = t("storage.layers.tileCacheDisabled");
+    } else if (self._zoneEstimateEl && !zoneFeedsABasemap()) {
         self._zoneEstimateEl.textContent = t("storage.zone.noOfflineBasemap");
     } else if (self._zoneEstimateEl) {
         const { tiles, bytes, skippedZooms, capped } = estimateVectorZone(zone);

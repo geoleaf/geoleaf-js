@@ -1,7 +1,11 @@
 {
     "schemaVersion": 2,
     "lot": "C5",
-    "scope": ["packages/core/src/capabilities/legend", "packages/core/src/capabilities/permalink"],
+    "scope": [
+        "packages/core/src/capabilities/legend",
+        "packages/core/src/capabilities/permalink",
+        "packages/core/src/capabilities/legend/legend-open-entries.ts"
+    ],
     "verdicts": {
         "packages/core/src/capabilities/legend": {
             "kind": "dir",
@@ -113,7 +117,7 @@
             "severity": null,
             "description": "Membrane runtime gardée au-dessus de la façade Legend : isAvailable, loadLayerLegend et setLayerVisibility, appelée par le kernel sans dépendre du cycle d'init de la légende",
             "confidence": "haute",
-            "rationale": "✅ FERMÉ au STRUCT S8 (26/07/2026) — E5. Était `legend-contract.ts` : accesseur runtime vers la capacité legend, 2 consommateurs (`kernel/themes/theme-applier/ui-sync.ts:11`, `kernel/layer-manager/style-selector.ts:11`). Son homonyme type-only `contracts/legend.contract.ts` existe et reste — c'est précisément l'ambiguïté que le suffixe lève. Le test a suivi (`legend-seam-esm.test.js`). La règle E5 tranche ainsi : un `*-contract.ts` type-only rejoint `contracts/` ; un accesseur runtime gardé RESTE près de son consommateur et prend le nom `*-seam.ts`. Ce fichier est du second type — le renommage dit ce qu'il est, et le distingue des 16 vrais contrats type-only de `core/src/contracts/`, que `check-contracts-pure` garde."
+            "rationale": "✅ FERMÉ au STRUCT S8 (26/07/2026) — E5. Était `legend-contract.ts` : accesseur runtime vers la capacité legend, 2 consommateurs (`kernel/themes/theme-applier/ui-sync.ts:11`, `kernel/layer-manager/style-selector.ts:11`). Son homonyme type-only `contracts/legend.contract.ts` existe et reste — c'est précisément l'ambiguïté que le suffixe lève. Le test a suivi (`legend-seam-esm.test.ts`). La règle E5 tranche ainsi : un `*-contract.ts` type-only rejoint `contracts/` ; un accesseur runtime gardé RESTE près de son consommateur et prend le nom `*-seam.ts`. Ce fichier est du second type — le renommage dit ce qu'il est, et le distingue des 16 vrais contrats type-only de `core/src/contracts/`, que `check-contracts-pure` garde."
         },
         "packages/core/src/capabilities/legend/legend-control.ts": {
             "kind": "file",
@@ -548,6 +552,20 @@
             "description": "Surface de types publique de share : interface ShareApi décrivant la façade montée sur GeoLeaf.Share",
             "confidence": "haute",
             "rationale": "25 LOC, 1 export, 1 importeur (public-api.ts) ; déjà à la forme normative de T5 §5 pour un dossier nommé (types.ts), contrairement aux hubs permalink-types.ts et legend-types.ts du même lot"
+        },
+        "packages/core/src/capabilities/legend/legend-open-entries.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Les entrées de la légende que l'utilisateur a ouvertes, gardées d'une reconstruction à l'autre",
+            "confidence": "haute",
+            "rationale": "Chaque reconstruction redessine les entrées repliées ; la fin d'un zoom qui redessine des cercles en déclenche une. L'état tient dans un module à part, écrit par le rendu (l'état réel du clic) et lu par la légende, parce que `toggleAccordion`, publique, est documentée comme sans effet."
         }
     }
 }

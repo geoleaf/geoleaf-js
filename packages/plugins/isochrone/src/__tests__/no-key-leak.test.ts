@@ -98,7 +98,9 @@ describe("@geoleaf-plugins/isochrone — the key travels to the engine", () => {
         const api = buildPublicApi();
         register("keyed", "© Test data");
         withProfileBranch({ provider: "keyed", endpoint: "https://engine.example" });
-        expect(api.configure({ query: { api_key: SENTINEL } })).toBe(true);
+        expect(
+            api.configure({ endpoint: "https://engine.example", query: { api_key: SENTINEL } })
+        ).toBe(true);
         api.getProvider();
         expect(built[0]?.options.query).toEqual({ api_key: SENTINEL });
     });
@@ -109,7 +111,7 @@ describe("@geoleaf-plugins/isochrone — and it shows nowhere else", () => {
         const api = buildPublicApi();
         register("keyed", "© Test data");
         withProfileBranch({ provider: "keyed", endpoint: "https://engine.example" });
-        api.configure({ query: { api_key: SENTINEL } });
+        api.configure({ endpoint: "https://engine.example", query: { api_key: SENTINEL } });
         expect(everythingShown(api.getProvider(), api.getConfig())).not.toContain(SENTINEL);
     });
 
@@ -117,7 +119,7 @@ describe("@geoleaf-plugins/isochrone — and it shows nowhere else", () => {
         const api = buildPublicApi();
         register("uncredited", "   ");
         withProfileBranch({ provider: "uncredited", endpoint: "https://engine.example" });
-        api.configure({ query: { api_key: SENTINEL } });
+        api.configure({ endpoint: "https://engine.example", query: { api_key: SENTINEL } });
         expect(api.getProvider()).toBeNull();
         expect(logged).toHaveLength(1);
         expect(everythingShown()).not.toContain(SENTINEL);
@@ -139,7 +141,7 @@ describe("@geoleaf-plugins/isochrone — and it shows nowhere else", () => {
     it("never reaches the console directly, whatever happened above", () => {
         const api = buildPublicApi();
         api.configure({ endpoint: `http://engine.example/?api_key=${SENTINEL}` });
-        api.configure({ query: { api_key: SENTINEL } });
+        api.configure({ endpoint: "https://engine.example", query: { api_key: SENTINEL } });
         api.getProvider();
         expect(printed).toEqual([]);
     });
@@ -164,7 +166,10 @@ describe("@geoleaf-plugins/isochrone — through a request to the engine", () =>
                 return respond(url);
             })
         );
-        buildPublicApi().configure({ query: { api_key: SENTINEL } });
+        buildPublicApi().configure({
+            endpoint: "https://engine.example",
+            query: { api_key: SENTINEL },
+        });
         return createProvider()?.isochrone({
             origin: [55.4504, -20.8823],
             mode: "car",

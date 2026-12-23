@@ -63,3 +63,48 @@ describe("layer-config — `defaultVisible` and `cluster`, the FlatGeobuf plugin
         expect(validate({ id: "snap", plugin: "other", defaultVisible: false })).toBe(false);
     });
 });
+
+/**
+ * The root key the COG plugin's loader reads: the colour table of a single-band image, the same
+ * 256 entries `GeoLeaf.COG.addLayer()` takes. Admitted for a layer of that plugin ONLY, and
+ * described down to the channel, so that a table the plugin would refuse at load fails the
+ * profile's validation first.
+ */
+describe("layer-config — `colorMap`, the COG plugin's key", () => {
+    const table = (): unknown[] => Array.from({ length: 256 }, (_, i) => [i, i, i, 255]);
+    const withEntry = (index: number, entry: unknown): unknown[] => {
+        const out = table();
+        out[index] = entry;
+        return out;
+    };
+    const cog = (colorMap: unknown) => ({
+        id: "relief",
+        plugin: "cog",
+        data: { url: "https://example.com/relief.tif" },
+        colorMap,
+    });
+
+    it("accepts 256 entries of four integers from 0 to 255 on a layer of the plugin", () => {
+        expect(validate(cog(table()))).toBe(true);
+    });
+
+    it("refuses a table of another length", () => {
+        expect(validate(cog(table().slice(1)))).toBe(false);
+        expect(validate(cog([...table(), [0, 0, 0, 255]]))).toBe(false);
+        expect(validate(cog("viridis"))).toBe(false);
+    });
+
+    it("refuses an entry that is not four integers from 0 to 255", () => {
+        expect(validate(cog(withEntry(0, [0, 0, 0])))).toBe(false);
+        expect(validate(cog(withEntry(0, [0, 0, 0, 255, 0])))).toBe(false);
+        expect(validate(cog(withEntry(128, [0, 256, 0, 255])))).toBe(false);
+        expect(validate(cog(withEntry(128, [0, -1, 0, 255])))).toBe(false);
+        expect(validate(cog(withEntry(255, [0, 0.5, 0, 255])))).toBe(false);
+        expect(validate(cog(withEntry(255, "#ffffff")))).toBe(false);
+    });
+
+    it("refuses it on a layer of another kind — nothing reads it there", () => {
+        expect(validate({ id: "snap", colorMap: table() })).toBe(false);
+        expect(validate({ id: "snap", plugin: "flatgeobuf", colorMap: table() })).toBe(false);
+    });
+});

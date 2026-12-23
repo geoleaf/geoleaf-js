@@ -5,7 +5,7 @@
  * Pure translation only — no map, no mock engine. Three objects, three homes: whether
  * the KERNEL chose the diff path lives in `geojson/layers-public-api-diff.test.ts`;
  * whether the ADAPTER wires it to a live source lives in
- * `maplibre-adapter-layers.test.js`, which already owns a faithful engine double;
+ * `maplibre-adapter-layers.test.ts`, which already owns a faithful engine double;
  * whether the SHAPE handed to the engine is right lives here.
  */
 import { describe, expect, it } from "vitest";

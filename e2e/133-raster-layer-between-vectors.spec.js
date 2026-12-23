@@ -2,8 +2,8 @@
 /**
  * 133 — A RASTER LAYER STACKS BETWEEN VECTOR LAYERS, AND STAYS THERE
  *
- * The `statistiques` demonstration profile declares a tiled layer (`data.raster`) at a rank between
- * two vector layers. What only the delivered bundle in a real engine establishes:
+ * The `metropole` demonstration profile declares a WMS layer (`data.raster`, the shrink-swell clay
+ * hazard) at a rank between two vector layers: the departments under it, the railway lines above. What only the delivered bundle in a real engine establishes:
  *
  * - the raster sub-layer is drawn between the two layers' sub-layers, under the points of interest;
  * - the themes show and hide it like any layer;
@@ -12,9 +12,9 @@
  * - the layer manager's slider sets its opacity on the map;
  * - the legend shows the image the layer declares.
  *
- * The tile server is answered locally (`context.route`): its address is the profile's, the tile is
- * a stub — the subject is where the layer sits, not what the server draws. The route is laid after
- * the basemaps' one, which answers the same host: the later route is tried first.
+ * The WMS server is answered locally (`context.route`): its host is the profile's, the image is a
+ * stub — the subject is where the layer sits, not what the server draws. The same route answers
+ * the legend image the layer declares on that host.
  */
 
 import { readFileSync } from "node:fs";
@@ -26,10 +26,10 @@ import { armAppReadyWitness, selectProfile, waitAppReadyWitness } from "./helper
 
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
-const PROFILE = "statistiques";
-const RASTER = "relief_estompage";
-const BELOW = "departements_pauvrete";
-const ABOVE = "departements_population";
+const PROFILE = "metropole";
+const RASTER = "argiles";
+const BELOW = "departements";
+const ABOVE = "reseau_ferre";
 const RASTER_SUB = `gl-${RASTER}-raster`;
 /** The opacity the profile declares, which the layer manager's slider starts from. */
 const DECLARED_OPACITY = JSON.parse(
@@ -43,8 +43,8 @@ const DECLARED_OPACITY = JSON.parse(
         "utf8"
     )
 ).data.raster.opacity;
-/** The layer's tiles: the profile's hillshade, on the host of the basemaps. */
-const RASTER_TILES = "/Elevation/World_Hillshade/";
+/** The layer's WMS host, as the profile declares it. */
+const RASTER_HOST = "www.georisques.gouv.fr";
 const VECTOR_KEY = "e2e-vector";
 const STYLE_PATH = "/__e2e__/raster-layer-vector-style.json";
 const STYLE_NAME = "e2e-raster-layer-fixture";
@@ -160,7 +160,7 @@ test.describe("133 — a raster layer between vector layers", () => {
     }) => {
         let rasterServed = 0;
         await context.route(
-            (url) => url.pathname.includes(RASTER_TILES),
+            (url) => url.hostname === RASTER_HOST,
             (route) => {
                 rasterServed += 1;
                 return route.fulfill({ status: 200, contentType: "image/png", body: TILE });
@@ -176,13 +176,16 @@ test.describe("133 — a raster layer between vector layers", () => {
         await page.goto("/");
         await waitAppReadyWitness(page, WAIT_MS);
 
-        // 1. The themes: hidden on the world, shown on France, with the layer below it.
-        await setTheme(page, "france");
+        // 1. The themes: shown on the clay theme, with the layer below it; hidden on energy.
+        await setTheme(page, "risques-argiles");
         await waitRasterVisibility(page, "visible");
-        await setTheme(page, "monde");
+        await setTheme(page, "energie");
         await waitRasterVisibility(page, "none");
-        // The population theme loads the layer above it: the three are now in the engine.
-        await setTheme(page, "population");
+        // The mobility theme loads the layer above it; back on the clay theme, the three are in
+        // the engine.
+        await setTheme(page, "mobilites");
+        await waitRasterVisibility(page, "none");
+        await setTheme(page, "risques-argiles");
         await waitRasterVisibility(page, "visible");
         await page.waitForFunction(
             (above) =>
@@ -269,7 +272,7 @@ test.describe("133 — a raster layer between vector layers", () => {
             RASTER
         );
         expect(legend?.type).toBe("image");
-        expect(String(legend?.url)).toMatch(/relief_estompage\/legend\.svg$/);
+        expect(String(legend?.url)).toMatch(/REQUEST=GetLegendGraphic.*LAYER=ALEARG_REALISE$/);
 
         expect(pageErrors, `exceptions non rattrapées : ${pageErrors.join(" | ")}`).toEqual([]);
     });

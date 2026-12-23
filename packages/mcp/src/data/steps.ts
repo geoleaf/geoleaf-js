@@ -15,7 +15,11 @@
  * - `points` — a CSV with a latitude and a longitude becomes point features;
  * - `wkt` — a CSV whose column holds `POINT(lon lat)` becomes point features;
  * - `coordinates` — a CSV whose column holds `[lon, lat]` (France's charging-point schema) too;
- * - `join` — the columns of a second table, by a shared key (the table is read by the tool).
+ * - `join` — the columns of a second table, by a shared key (the table is read by the tool);
+ * - `filter`, `extract`, `pivot` — rows kept by a test, a code cut out of a cell, a long series
+ *   made wide (see `steps-rows.ts`);
+ * - `simplify`, `clip`, `track` — contours made lighter with neighbours kept joined, features of a
+ *   box, points joined into lines (see `steps-geometry.ts`).
  */
 
 import { z } from "zod";
@@ -49,6 +53,9 @@ const name = z
     // A column named `__proto__` would be written as such into the prepared GeoJSON.
     .refine((n) => !isUnsafeKey(n), { message: "this name is reserved" });
 
+/** A value a filter compares a cell with: text, or a number. */
+const value = z.union([z.string().max(256), z.number()]);
+
 /** The steps, as a client writes them. */
 export const stepSchema = z.discriminatedUnion("op", [
     z.object({ op: z.literal("keep"), columns: z.array(name).min(1).max(100) }),
@@ -81,6 +88,76 @@ export const stepSchema = z.discriminatedUnion("op", [
         on: z.object({ left: name, right: name }),
         columns: z.array(name).max(100).optional().describe("The columns brought; all by default."),
         delimiter: z.string().length(1).optional(),
+    }),
+    z.object({
+        op: z.literal("filter"),
+        column: name,
+        equals: value.optional().describe("Keep the rows whose cell is this value."),
+        in: z.array(value).min(1).max(1000).optional().describe("…or one of these values."),
+        min: z.number().optional().describe("…or a number at least this (with or without max)."),
+        max: z.number().optional().describe("…or a number at most this."),
+        not: z.boolean().optional().describe("Drop the rows the test selects, instead."),
+    }),
+    z.object({
+        op: z.literal("extract"),
+        column: name,
+        after: z
+            .string()
+            .min(1)
+            .max(8)
+            .optional()
+            .describe(
+                "Keep what follows the first occurrence of this text: FR_LFPG after _ → LFPG."
+            ),
+        from: z.number().int().min(0).max(256).optional().describe("Then a slice, from 0."),
+        length: z.number().int().min(1).max(256).optional(),
+        pad: z
+            .number()
+            .int()
+            .min(2)
+            .max(16)
+            .optional()
+            .describe("Then zeros in front up to this length: 1001 → 01001 with 5."),
+        to: name.optional().describe("A new column for the result; the column itself when absent."),
+    }),
+    z.object({
+        op: z.literal("pivot"),
+        index: name.describe("One row per value of this column (a place)."),
+        columns: name.describe("One column per value of this one (a year)."),
+        values: name.describe("The value written in each new column."),
+        prefix: z
+            .string()
+            .max(32)
+            .optional()
+            .describe("Before each new column's name: y gives y2021."),
+    }),
+    z.object({
+        op: z.literal("simplify"),
+        tolerance: z
+            .number()
+            .min(1)
+            .max(10_000)
+            .describe(
+                "Metres: a vertex goes when its triangle with its neighbours is under tolerance² m². Neighbouring polygons stay joined. 20 to 100 for towns."
+            ),
+    }),
+    z.object({
+        op: z.literal("clip"),
+        bbox: z
+            .tuple([
+                z.number().min(-180).max(180),
+                z.number().min(-90).max(90),
+                z.number().min(-180).max(180),
+                z.number().min(-90).max(90),
+            ])
+            .describe("West, south, east, north: features meeting the box are kept, whole."),
+    }),
+    z.object({
+        op: z.literal("track"),
+        by: name.describe("One line per value of this column (a storm, a route)."),
+        order: name.describe(
+            "The points of a line in the order of this column (a date, a sequence)."
+        ),
     }),
 ]);
 

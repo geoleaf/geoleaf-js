@@ -1,0 +1,13 @@
+{
+    "_comment": "modules.position-share — le bouton est offert, l'émission n'est pas lancée au démarrage (`enabled: false`, mode `manual`). Aucun serveur n'est déclaré : le canal `positions` attend un transport WebSocket que la démonstration ne branche pas.",
+    "enabled": false,
+    "mode": "manual",
+    "transport": "websocket",
+    "channel": "positions",
+    "intervalMs": 30000,
+    "minDistanceM": 10,
+    "showButton": true,
+    "receive": {
+        "enabled": false
+    }
+}

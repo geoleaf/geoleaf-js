@@ -12,7 +12,7 @@
  * layer search (`GeoLeaf.Layers.search`, it FINDS what matches). Kept here, below both, so a
  * feature the filter shows can never be missed by the search for the same words — two
  * matchers drift, and the drift is invisible to both suites. Held by the edge 5 of
- * `__tests__/capabilities/kernel-reuse.test.js`.
+ * `__tests__/capabilities/kernel-reuse.test.ts`.
  *
  * The rule: diacritics and case are ignored (`recif` matches `Récif`), the query is split on
  * whitespace, and a text matches when it contains EVERY term, in any order (`gilles récif`

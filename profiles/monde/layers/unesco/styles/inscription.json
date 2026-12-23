@@ -1,0 +1,92 @@
+{
+    "id": "inscription",
+    "style": {
+        "shape": "circle",
+        "radius": 3.4,
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 0.6,
+        "fillColor": "#9ca3af"
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "inscription",
+                "operator": "between",
+                "value": [1978, 1989.5]
+            },
+            "label": "1978-1989",
+            "style": {
+                "fillColor": "#fde68a"
+            },
+            "legend": {
+                "label": "1978-1989",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "inscription",
+                "operator": "between",
+                "value": [1990, 1999.5]
+            },
+            "label": "1990-1999",
+            "style": {
+                "fillColor": "#fbbf24"
+            },
+            "legend": {
+                "label": "1990-1999",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "inscription",
+                "operator": "between",
+                "value": [2000, 2009.5]
+            },
+            "label": "2000-2009",
+            "style": {
+                "fillColor": "#f97316"
+            },
+            "legend": {
+                "label": "2000-2009",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "inscription",
+                "operator": "between",
+                "value": [2010, 2019.5]
+            },
+            "label": "2010-2019",
+            "style": {
+                "fillColor": "#c2410c"
+            },
+            "legend": {
+                "label": "2010-2019",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "inscription",
+                "operator": "between",
+                "value": [2020, 2099.5]
+            },
+            "label": "2020 et après",
+            "style": {
+                "fillColor": "#7c2d12"
+            },
+            "legend": {
+                "label": "2020 et après",
+                "order": 5
+            }
+        }
+    ],
+    "legend": {
+        "label": "Décennie d'inscription"
+    }
+}

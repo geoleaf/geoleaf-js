@@ -1,0 +1,108 @@
+{
+    "id": "cyclones",
+    "label": "Trajectoires des cyclones (2023-2026)",
+    "zIndex": 50,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "cyclones.geojson",
+        "licence": "Domaine public (NOAA)",
+        "attribution": "NOAA NCEI — IBTrACS v04r01"
+    },
+    "attributes": {
+        "titleField": "properties.NAME",
+        "fields": [
+            {
+                "field": "properties.NAME",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.SEASON",
+                "label": "Saison",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.ISO_TIME",
+                "label": "Entrée dans la zone (UTC)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.REUNION_WIND",
+                "label": "Vent à l'entrée, CMRS de La Réunion (nœuds)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.NAME",
+                "label": "Nom",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.SEASON",
+                "label": "Saison",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.ISO_TIME",
+                "label": "Entrée dans la zone (UTC)",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.REUNION_WIND",
+                "label": "Vent à l'entrée (nœuds)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.SEASON",
+            "order": "desc"
+        }
+    }
+}

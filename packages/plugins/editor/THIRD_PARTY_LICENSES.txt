@@ -6,11 +6,11 @@ of the source files the bundle took from it — and of the original sources thei
 source maps carry —, which minification strips. Generated from the bundle's source maps
 by scripts/gen-third-party-licenses.cjs — do not edit.
 
-  - terra-draw 1.32.3 (MIT)
-  - terra-draw-maplibre-gl-adapter 1.4.1 (MIT)
+  - terra-draw 1.41.0 (MIT)
+  - terra-draw-maplibre-gl-adapter 1.5.0 (MIT)
 
 ==============================================================================
-terra-draw 1.32.3 — MIT
+terra-draw 1.41.0 — MIT
 ==============================================================================
 
 (terra-draw ships no license file. What follows is the standard text of the license its package.json declares, MIT, with its declared author as the holder.)
@@ -51,11 +51,11 @@ SOFTWARE.
 // Adapted from the @turf/bearing module which is MIT Licensed
 // https://github.com/Turfjs/turf/tree/master/packages/turf-bearing
 
-// Adapted from @turf/line-slice-along module which is MIT licensed
-// https://github.com/Turfjs/turf/blob/master/packages/turf-line-slice-along/index.ts
-
 // nearestPointOnLine is adapted from the @turf/midpoint which is MIT Licensed
 // https://github.com/Turfjs/turf/tree/master/packages/turf-nearest-point-on-line
+
+// Adapted from @turf/line-slice-along module which is MIT licensed
+// https://github.com/Turfjs/turf/blob/master/packages/turf-line-slice-along/index.ts
 
 // Based on Turf.js Rhumb Bearing module which is MIT Licensed
 // https://github.com/Turfjs/turf/blob/master/packages/turf-rhumb-bearing/index.ts
@@ -90,7 +90,7 @@ SOFTWARE.
 // In turn adapted from NASA: https://dataverse.jpl.nasa.gov/file.xhtml?fileId=47998&version=2.0
 
 ==============================================================================
-terra-draw-maplibre-gl-adapter 1.4.1 — MIT
+terra-draw-maplibre-gl-adapter 1.5.0 — MIT
 ==============================================================================
 
 (terra-draw-maplibre-gl-adapter ships no license file. What follows is the standard text of the license its package.json declares, MIT, with its declared author as the holder.)

@@ -1,0 +1,116 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "zone-001",
+      "properties": {
+        "id": "zone-001",
+        "nom": "Zone d'étude A — Atlantique Nord",
+        "categorie": "Océan",
+        "description": "Rectangle de démonstration posé sur la dorsale médio-atlantique."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -45,
+              35
+            ],
+            [
+              -25,
+              35
+            ],
+            [
+              -25,
+              50
+            ],
+            [
+              -45,
+              50
+            ],
+            [
+              -45,
+              35
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "zone-002",
+      "properties": {
+        "id": "zone-002",
+        "nom": "Zone d'étude B — Sahel central",
+        "categorie": "Terre",
+        "description": "Rectangle de démonstration posé sur la bande sahélienne."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0,
+              11
+            ],
+            [
+              20,
+              11
+            ],
+            [
+              20,
+              18
+            ],
+            [
+              0,
+              18
+            ],
+            [
+              0,
+              11
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "zone-003",
+      "properties": {
+        "id": "zone-003",
+        "nom": "Zone d'étude C — Ceinture de feu, Japon",
+        "categorie": "Côte",
+        "description": "Rectangle de démonstration posé sur l'archipel japonais."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              128,
+              30
+            ],
+            [
+              146,
+              30
+            ],
+            [
+              146,
+              46
+            ],
+            [
+              128,
+              46
+            ],
+            [
+              128,
+              30
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

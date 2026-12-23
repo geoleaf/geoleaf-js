@@ -1,0 +1,968 @@
+{
+    "defaultTheme": "energie",
+    "config": {
+        "primaryThemes": {
+            "enabled": true,
+            "position": "top-map"
+        },
+        "secondaryThemes": {
+            "enabled": true,
+            "showNavigationButtons": true,
+            "position": "top-layermanager",
+            "placeholder": "Une autre carte…"
+        }
+    },
+    "themes": [
+        {
+            "id": "energie",
+            "label": "Énergie",
+            "type": "primary",
+            "icon": "⚡",
+            "description": "L'électricité consommée par habitant, département par département, et les points de recharge publics pour les véhicules",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "energie"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "mobilites",
+            "label": "Mobilités",
+            "type": "primary",
+            "icon": "🚆",
+            "description": "Le réseau ferré exploité et les 2 792 gares de voyageurs, à la mesure de leur fréquentation en 2025 : Paris-Nord en tête, 263 millions de voyageurs",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "reseau_ferre",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "gares",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "risques",
+            "label": "Climat et risques",
+            "type": "primary",
+            "icon": "🌊",
+            "description": "Les arrêtés de catastrophe naturelle pris pour chaque commune depuis 1982, cumulés par département : inondations, sécheresse, mouvements de terrain",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "arretes"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "bati",
+            "label": "Bâti",
+            "type": "primary",
+            "icon": "🏙️",
+            "description": "Les 3 498 bâtiments de la Presqu'île de Lyon (1er et 2e arrondissements) en volume, à leur hauteur, colorés par leur étiquette énergétique ; inclinez la carte pour les voir en 3D",
+            "view": {
+                "center": [45.7605, 4.8335],
+                "zoom": 15
+            },
+            "layers": [
+                {
+                    "id": "bati",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoires",
+            "label": "Territoires",
+            "type": "primary",
+            "icon": "🏘️",
+            "description": "Le niveau de vie médian de chaque département en 2023, de 21 250 euros en Seine-Saint-Denis à 33 790 dans les Hauts-de-Seine (Insee, Filosofi)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "revenu"
+                },
+                {
+                    "id": "communes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme",
+            "label": "Tourisme",
+            "type": "primary",
+            "icon": "🏨",
+            "description": "119 641 hébergements touristiques déclarés à DATAtourisme, soit 16 pour 10 000 habitants dans le département médian ; hôtels et campings en agrégats. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "hebergements"
+                },
+                {
+                    "id": "hotels",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "campings",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "chambres_hotes",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "hebergements_collectifs",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-logements",
+            "label": "Électricité des logements",
+            "type": "secondary",
+            "icon": "🏠",
+            "description": "Électricité consommée par les logements en 2024, rapportée à la population du département (Agence ORE, Insee)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "logements"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "energie-recharge",
+            "label": "Recharge des véhicules",
+            "type": "secondary",
+            "icon": "🔌",
+            "description": "Points de recharge publics pour 10 000 habitants, et les stations, rapides ou non",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "recharge"
+                },
+                {
+                    "id": "bornes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "production",
+            "label": "Produire ou importer",
+            "type": "secondary",
+            "icon": "🏭",
+            "description": "Ce que chaque région produisait, rapporté à ce qu'elle consommait, le 21 décembre 2026 à 13 h (RTE, éCO2mix)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "regions",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "production-renouvelable",
+            "label": "Production renouvelable",
+            "type": "secondary",
+            "icon": "🌱",
+            "description": "Part de l'éolien, du solaire, de l'hydraulique et des bioénergies dans la production, le 21/12/2026 à 13 h",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "regions",
+                    "visible": true,
+                    "style": "renouvelable"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "production-nucleaire",
+            "label": "Production nucléaire",
+            "type": "secondary",
+            "icon": "⚛️",
+            "description": "Part du nucléaire dans la production de chaque région, le 21/12/2026 à 13 h",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "regions",
+                    "visible": true,
+                    "style": "nucleaire"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "production-eolien",
+            "label": "Production éolienne",
+            "type": "secondary",
+            "icon": "🌬️",
+            "description": "Part de l'éolien dans la production de chaque région, le 21/12/2026 à 13 h",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "regions",
+                    "visible": true,
+                    "style": "eolien"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "production-solaire",
+            "label": "Production solaire",
+            "type": "secondary",
+            "icon": "☀️",
+            "description": "Part du solaire dans la production de chaque région, le 21/12/2026 à 13 h",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "regions",
+                    "visible": true,
+                    "style": "solaire"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "production-hydraulique",
+            "label": "Production hydraulique",
+            "type": "secondary",
+            "icon": "💧",
+            "description": "Part de l'hydraulique dans la production de chaque région, le 21/12/2026 à 13 h",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "regions",
+                    "visible": true,
+                    "style": "hydraulique"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "mobilite-voiture",
+            "label": "Aller au travail en voiture",
+            "type": "secondary",
+            "icon": "🚗",
+            "description": "Part de la voiture dans les trajets domicile-travail, par département (Insee, recensement 2023)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "voiture"
+                },
+                {
+                    "id": "reseau_ferre",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "mobilite-transports-commun",
+            "label": "Aller au travail en transports en commun",
+            "type": "secondary",
+            "icon": "🚌",
+            "description": "Part des transports en commun dans les trajets domicile-travail (Insee, recensement 2023)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "transports_commun"
+                },
+                {
+                    "id": "reseau_ferre",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "mobilite-velo",
+            "label": "Aller au travail à vélo",
+            "type": "secondary",
+            "icon": "🚲",
+            "description": "Part du vélo dans les trajets domicile-travail (Insee, recensement 2023)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "velo"
+                },
+                {
+                    "id": "reseau_ferre",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "mobilite-marche",
+            "label": "Aller au travail à pied",
+            "type": "secondary",
+            "icon": "🚶",
+            "description": "Part de la marche dans les trajets domicile-travail (Insee, recensement 2023)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "marche"
+                },
+                {
+                    "id": "reseau_ferre",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "risques-inondation",
+            "label": "Inondations reconnues",
+            "type": "secondary",
+            "icon": "🌧️",
+            "description": "Les arrêtés de catastrophe naturelle pour inondation, par département, et la dernière hauteur d'eau mesurée aux stations hydrométriques, lue en direct sur Hub'Eau toutes les cinq minutes",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "inondation"
+                },
+                {
+                    "id": "niveaux_eau",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "stations_hydro",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "risques-secheresse",
+            "label": "Sécheresse reconnue",
+            "type": "secondary",
+            "icon": "🏜️",
+            "description": "Arrêtés « sécheresse » (retrait-gonflement des argiles) par commune depuis 1982, cumulés par département (Géorisques, Gaspar)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "secheresse"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "risques-argiles",
+            "label": "Sols argileux",
+            "type": "secondary",
+            "icon": "🧱",
+            "description": "L'exposition des sols au retrait-gonflement des argiles, de faible à forte (BRGM, Géorisques) ; la carte nationale du BRGM se dessine du zoom 5 au zoom 10, la carte détaillée au-delà",
+            "view": {
+                "center": [46.6, 2.4],
+                "zoom": 5
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "argiles",
+                    "visible": true
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "risques-air",
+            "label": "Qualité de l'air du jour",
+            "type": "secondary",
+            "icon": "🌫️",
+            "description": "L'indice ATMO le plus fréquent dans les communes de chaque département, le 22 décembre 2026 (instantané)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "air"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoires-pauvrete",
+            "label": "Pauvreté",
+            "type": "secondary",
+            "icon": "📉",
+            "description": "Taux de pauvreté en 2023, au seuil de 60 % du niveau de vie médian (Insee, Filosofi)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "pauvrete"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoires-maisons",
+            "label": "Prix des maisons",
+            "type": "secondary",
+            "icon": "🏡",
+            "description": "Prix médian d'une maison au m², ventes publiées par DVF (DGFiP) ; l'Alsace-Moselle n'y est pas (livre foncier)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "immobilier"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "territoires-appartements",
+            "label": "Prix des appartements",
+            "type": "secondary",
+            "icon": "🏢",
+            "description": "Prix médian d'un appartement au m², ventes publiées par DVF (DGFiP) ; l'Alsace-Moselle n'y est pas (livre foncier)",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "immobilier_appartement"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "bati-periode",
+            "label": "Âge des bâtiments",
+            "type": "secondary",
+            "icon": "🏛️",
+            "description": "Période de construction des bâtiments de la Presqu'île de Lyon (BDNB)",
+            "view": {
+                "center": [45.7605, 4.8335],
+                "zoom": 15
+            },
+            "layers": [
+                {
+                    "id": "bati",
+                    "visible": true,
+                    "style": "periode"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "bati-usage",
+            "label": "Usage des bâtiments",
+            "type": "secondary",
+            "icon": "🏢",
+            "description": "Usage principal des bâtiments de la Presqu'île de Lyon : logements, bureaux et commerces (BDNB)",
+            "view": {
+                "center": [45.7605, 4.8335],
+                "zoom": 15
+            },
+            "layers": [
+                {
+                    "id": "bati",
+                    "visible": true,
+                    "style": "usage"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-hotels",
+            "label": "Hôtels",
+            "type": "secondary",
+            "icon": "🛎️",
+            "description": "12 488 hôtels et hôtels-restaurants déclarés à DATAtourisme, en agrégats, sur le nombre d'hébergements par habitant. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "hebergements"
+                },
+                {
+                    "id": "hotels",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "campings",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "chambres_hotes",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "hebergements_collectifs",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-chambres-hotes",
+            "label": "Chambres d'hôtes",
+            "type": "secondary",
+            "icon": "🛏️",
+            "description": "12 727 chambres d'hôtes déclarées à DATAtourisme. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "hebergements"
+                },
+                {
+                    "id": "hotels",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "campings",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "chambres_hotes",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "hebergements_collectifs",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-collectifs",
+            "label": "Hébergements collectifs",
+            "type": "secondary",
+            "icon": "🏕️",
+            "description": "5 417 villages et centres de vacances, gîtes d'étape et de groupe déclarés à DATAtourisme. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "hebergements"
+                },
+                {
+                    "id": "hotels",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "campings",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "chambres_hotes",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "hebergements_collectifs",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-campings",
+            "label": "Campings comptés sur la carte",
+            "type": "secondary",
+            "icon": "⛺",
+            "description": "Les campings et aires de camping-car de la couche, comptés département par département par la jointure spatiale. La couche est modifiable : un point ajouté, déplacé ou supprimé change le compte de son département.",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "campings_carte"
+                },
+                {
+                    "id": "campings",
+                    "visible": true,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        },
+        {
+            "id": "tourisme-meubles",
+            "label": "Meublés et gîtes",
+            "type": "secondary",
+            "icon": "🏡",
+            "description": "79 528 meublés de tourisme et gîtes déclarés à DATAtourisme, comptés par département : ils sont trop nombreux pour être montrés un à un. La carte montre ce que les comités et offices de tourisme ont versé à DATAtourisme, et la couverture est inégale : un seul hébergement déclaré dans les Hautes-Pyrénées, 20 en Corse-du-Sud, 67 dans le Gers.",
+            "view": {
+                "bounds": [
+                    [41.3, -5.3],
+                    [51.2, 9.7]
+                ]
+            },
+            "layers": [
+                {
+                    "id": "departements",
+                    "visible": true,
+                    "style": "meubles"
+                },
+                {
+                    "id": "hotels",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "campings",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "chambres_hotes",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "hebergements_collectifs",
+                    "visible": false,
+                    "style": "default"
+                },
+                {
+                    "id": "routing-route",
+                    "visible": true,
+                    "style": "default"
+                }
+            ]
+        }
+    ]
+}

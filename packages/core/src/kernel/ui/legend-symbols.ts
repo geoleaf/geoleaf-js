@@ -339,6 +339,27 @@ const _LEADER = 10;
  */
 const _TOP_ROOM = 6;
 
+/** Least distance between two values of a proportional legend, in pixels (an 11 px line). */
+const _ROW_GAP = 11;
+
+/**
+ * Where each value of a proportional legend is written: level with its circle's top, unless the
+ * value above it is too close — two small circles have nearly the same top, and their values
+ * would print over each other. Taken from the highest top down, each value keeps at least one
+ * line under the previous one; the order of the input is kept.
+ */
+function _valueRows(tops: readonly number[]): number[] {
+    const order = tops.map((top, i) => ({ top, i })).sort((a, b) => a.top - b.top);
+    const rows: number[] = new Array<number>(tops.length).fill(0);
+    let previous = -Infinity;
+    for (const { top, i } of order) {
+        const row = Math.max(top, previous + _ROW_GAP);
+        rows[i] = row;
+        previous = row;
+    }
+    return rows;
+}
+
 function _svgChild(parent: Element, tag: string, attrs: Record<string, string | number>): Element {
     const el = document.createElementNS(_SVG_NS, tag);
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
@@ -355,14 +376,19 @@ function _renderProportionalSymbol(container: HTMLElement, config: SymbolConfig)
     const circles = config.circles ?? [];
     const big = Math.max(...circles.map((c) => c.radius), 1);
     const chars = Math.max(...circles.map((c) => c.label.length), 1);
-    const height = Math.ceil(big * 2 + 2 + _TOP_ROOM);
+    const base = Math.ceil(big * 2 + 2 + _TOP_ROOM);
     const textX = big * 2 + 1 + _LEADER;
+    const tops = circles.map((c) => base - 1 - c.radius * 2);
+    const rows = _valueRows(tops);
+    // A value pushed below the baseline needs the drawing to grow under it.
+    const height = Math.max(base, Math.ceil(Math.max(...rows, 0) + 4 + 3));
     const svg = document.createElementNS(_SVG_NS, "svg");
     svg.setAttribute("class", "gl-legend__proportional");
     svg.setAttribute("width", String(Math.ceil(textX + 4 + chars * 6.5)));
     svg.setAttribute("height", String(height));
-    for (const c of circles) {
-        const top = height - 1 - c.radius * 2;
+    circles.forEach((c, i) => {
+        const top = tops[i] ?? 0;
+        const row = rows[i] ?? top;
         _svgChild(svg, "circle", {
             cx: big + 1,
             cy: top + c.radius,
@@ -371,9 +397,11 @@ function _renderProportionalSymbol(container: HTMLElement, config: SymbolConfig)
             "fill-opacity": config.fillOpacity ?? 0.6,
             stroke: config.color ?? "#ffffff",
         });
-        _svgChild(svg, "line", { x1: big + 1, y1: top, x2: textX, y2: top });
-        _svgChild(svg, "text", { x: textX + 3, y: top + 4 }).textContent = c.label;
-    }
+        // The leader leaves the circle's top and, when its value had to move down, bends to it.
+        const points = [`${big + 1},${top}`, `${textX - 4},${top}`, `${textX},${row}`];
+        _svgChild(svg, "polyline", { points: points.join(" "), fill: "none" });
+        _svgChild(svg, "text", { x: textX + 3, y: row + 4 }).textContent = c.label;
+    });
     container.parentElement?.classList.add("gl-legend__item--proportional");
     container.appendChild(svg);
     return svg;

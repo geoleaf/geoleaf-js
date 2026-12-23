@@ -25,11 +25,13 @@
  * ask for: at most 640 px wide the credit is expanded at load and folds at the first drag; wider,
  * it always stays expanded.
  *
- * One rule is the core's own: a credit that expanded would take more than a quarter of the map's
- * height starts folded behind its button. The corner controls and the mobile toolbar are lifted
- * by the expanded credit's height; on a 320 × 256 px map (a page zoomed to 400 %) four lines of
- * credit left the toolbar 2 px high, its buttons out of reach. Once the user has folded or
- * unfolded the credit, their choice stands.
+ * One rule is the core's own: a credit that expanded would take more than 8 % of the map's
+ * height — more than three lines on an ordinary phone — starts folded behind its button, which
+ * opens it. The corner controls and the mobile toolbar are lifted by the expanded credit's
+ * height; on a 320 × 256 px map (a page zoomed to 400 %) four lines of credit left the toolbar
+ * 2 px high, its buttons out of reach, and on a phone a map crediting many layers opened with
+ * up to a quarter of its height under the credits. Once the user has folded or unfolded the
+ * credit, their choice stands.
  *
  * Read through the engine's public API only — the layer order, each layer's source, zoom range
  * and visibility, each source's `attribution`, the terrain — so an engine upgrade within the
@@ -43,8 +45,11 @@ import { trackMapCleanup } from "./maplibre-event-subscriptions.js";
 /** Below or at this container width, the credit folds at the first drag (the engine's threshold). */
 const COMPACT_MAX_WIDTH_PX = 640;
 
-/** Above this share of the map's height, an expanded compact credit starts folded. */
-const MAX_HEIGHT_SHARE = 0.25;
+/**
+ * Above this share of the map's height, an expanded compact credit starts folded: 67 px of a
+ * map 844 px high, which three lines of credit (64 px) fit in and four (84 px) do not.
+ */
+const MAX_HEIGHT_SHARE = 0.08;
 
 /** The engine's English label, used when the dictionary has none. */
 const TOGGLE_FALLBACK = "Toggle attribution";

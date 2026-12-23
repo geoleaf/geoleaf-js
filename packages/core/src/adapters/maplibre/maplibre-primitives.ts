@@ -491,8 +491,11 @@ function _place(ctx: SubLayerCtx, type: SubLayerType, spec: MaplibreLayerSpec): 
 function _addPolygonSubLayers(ctx: SubLayerCtx, cfgGeom: string | undefined): SubLayerType[] {
     const { map, id, sourceId, flat, layoutBase, zoomProps, options } = ctx;
     if (cfgGeom === "fill-extrusion") {
-        // fill-extrusion: extruded 3D polygons
-        const extPaint = toFillExtrusionPaint(flat);
+        // fill-extrusion: extruded 3D polygons. Rules colour the volumes as they colour a fill:
+        // without them, every building of a style keyed on a class drew in the base colour.
+        const extPaint = options?.styleRules?.length
+            ? styleRulesToPaint(options.styleRules, flat, "fill-extrusion", id)
+            : toFillExtrusionPaint(flat);
         const placedExtrusion = _place(ctx, "fill-extrusion", {
             id: toSubLayerId(id, "fill-extrusion"),
             type: "fill-extrusion",

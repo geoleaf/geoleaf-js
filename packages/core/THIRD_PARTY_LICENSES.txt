@@ -6,15 +6,15 @@ of the source files the bundle took from it — and of the original sources thei
 source maps carry —, which minification strips. Generated from the bundle's source maps
 by scripts/gen-third-party-licenses.cjs — do not edit.
 
-  - fflate 0.8.3 (MIT)
-  - papaparse 5.6.0 (MIT)
+  - fflate 0.8.4 (MIT)
+  - papaparse 5.7.2 (MIT)
   - pmtiles 4.5.0 (BSD-3-Clause)
   - polylabel 2.1.0 (ISC)
   - qrcode-generator 2.0.4 (MIT)
   - tinyqueue 3.0.0 (ISC)
 
 ==============================================================================
-fflate 0.8.3 — MIT
+fflate 0.8.4 — MIT
 ==============================================================================
 
 MIT License
@@ -40,7 +40,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-papaparse 5.6.0 — MIT
+papaparse 5.7.2 — MIT
 ==============================================================================
 
 The MIT License (MIT)
@@ -68,7 +68,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 /* @license
 Papa Parse
-v5.6.0
+v5.7.2
 https://github.com/mholt/PapaParse
 License: MIT
 */

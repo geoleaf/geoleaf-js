@@ -27,18 +27,23 @@ import { registerStaleAction as _registerStaleAction } from "./stale-tracking.js
 /**
  * The `GeoLeaf.RealtimeLayer` surface — starting and stopping per-layer feeds.
  *
- * Layers declaring `data.realtime.enabled: true` are started at boot; the methods here exist
- * for the opt-in case and for tearing a feed down.
+ * Layers declaring `data.realtime.enabled: true` are started at boot, or when they are loaded
+ * later (theme change, layer switched on); the methods here exist for the opt-in case and for
+ * tearing a feed down.
  */
 export interface RealtimeLayerPublicAPI {
     /**
      * Start real-time updates for a layer.
-     * Called automatically at boot for all layers with `data.realtime.enabled: true`.
+     * Called automatically for all layers with `data.realtime.enabled: true`, at boot or once
+     * the layer is loaded.
      * Can be called manually for layers with `enabled: false` (opt-in).
      */
     start(layerId: string): void;
 
-    /** Stop real-time updates for a specific layer. */
+    /**
+     * Stop real-time updates for a specific layer. It is not started again on its own before
+     * the next boot, or before the layer is removed and loaded again.
+     */
     stop(layerId: string): void;
 
     /** Stop all active realtime layers. */

@@ -86,7 +86,7 @@ function mountOutbox(list: Entry[] | null, localRecords?: LocalRecord[]): void {
         },
     };
     // ⚠️ `StorageContract.DB` is a read-only ACCESSOR — `init()` is its only
-    // write point, and that is what `push-engine.test.js` does. Writing the
+    // write point, and that is what `push-engine.test.ts` does. Writing the
     // property directly throws "Cannot set property DB".
     const db =
         list === null
@@ -133,7 +133,7 @@ beforeEach(() => {
 afterEach(() => {
     // 🛑 `StorageContract.init()` writes a module SINGLETON: without this
     // reset, this suite's fake store outlives its file and gets read by the
-    // next ones. Found by getting it wrong — `offline-engine-entry.test.js`
+    // next ones. Found by getting it wrong — `offline-engine-entry.test.ts`
     // passed in isolation and broke under the full suite, which looked
     // exactly like a regression of my code.
     (StorageContract as unknown as { init: (m: unknown) => void }).init({

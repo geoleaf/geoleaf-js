@@ -31,6 +31,22 @@ interface PriceLike {
 /** A single table row: a map of column key → cell value. */
 type TableRow = Record<string, unknown>;
 
+/**
+ * Reports whether an element of a remote array is an object whose keys can be read.
+ *
+ * Every array a widget walks comes from a layer the application does not control: an element may
+ * be `null`, a number or a string where an object was declared. Reading a key of `null` throws.
+ *
+ * @param value - One element, of any shape.
+ * @returns `true` for a non-null, non-array object.
+ * @example
+ * isRecordElement({ open: "09:00" }); // → true
+ * isRecordElement(null); // → false
+ */
+export function isRecordElement(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** Structural view of a review entry rendered by {@link renderReviews}. */
 interface ReviewLike {
     /** Display name of the review author; defaults to `"Anonyme"`. */
@@ -286,7 +302,8 @@ export function renderList(_config: RenderField, value: unknown): HTMLElement | 
 /**
  * Normalizes table data. When the rows are plain strings and exactly two
  * columns are configured, each string is split on the first matching separator
- * into a two-key row object; otherwise the data is returned unchanged.
+ * into a two-key row object; otherwise the data is returned unchanged. An element that is not a
+ * string is passed through as it is — the body builder renders it as an empty row.
  */
 function normalizeTableData(data: unknown[], config: RenderField): unknown[] {
     if (data.length === 0 || typeof data[0] !== "string") return data;
@@ -295,8 +312,9 @@ function normalizeTableData(data: unknown[], config: RenderField): unknown[] {
     const [keyCol, valCol] = columns;
     if (!keyCol || !valCol) return data;
     const separators = [" : ", ": ", " – ", "–", " - ", "-"];
-    return data.map((str): TableRow => {
-        const text = str as string;
+    return data.map((item): unknown => {
+        if (typeof item !== "string") return item;
+        const text = item;
         for (const sep of separators) {
             // head/tail rather than parts[0] + slice(1): the split is the same, and both
             // halves come out typed (qualite Q5).
@@ -340,7 +358,10 @@ function buildDataTableHeader(
     table.appendChild(thead);
 }
 
-/** Builds the `<tbody>` of a data table, applying the border inline styles. */
+/**
+ * Builds the `<tbody>` of a data table, applying the border inline styles. A row that is not an
+ * object (`null`, a number, an unsplit string) keeps its place and renders with empty cells.
+ */
 function buildDataTableBody(
     table: HTMLElement,
     config: RenderField,
@@ -351,7 +372,7 @@ function buildDataTableBody(
     const columns = config.columns;
     const tbody = document.createElement("tbody");
     tableData.forEach((rawRow, rowIndex) => {
-        const row = rawRow as TableRow;
+        const row: TableRow = isRecordElement(rawRow) ? rawRow : {};
         const tr = document.createElement("tr");
         if (columns) {
             columns.forEach((col: TableColumn, colIndex: number) => {
@@ -506,7 +527,8 @@ export function renderRating(config: RenderField, value: unknown): HTMLElement |
  *
  * @param config Field configuration (`maxCount` caps the number of reviews).
  * @param value Already-resolved array of reviews.
- * @returns The rendered element, or `null` when the value is not an array.
+ * @returns The rendered element, or `null` when the value is not an array. An element that is not
+ *   an object is left out.
  */
 export function renderReviews(config: RenderField, value: unknown): HTMLElement | null {
     if (!value || !Array.isArray(value)) return null;
@@ -514,8 +536,8 @@ export function renderReviews(config: RenderField, value: unknown): HTMLElement 
     const div = el("div", "gl-poi-reviews");
 
     const maxCount = (config.maxCount as number) || 5;
-    value.slice(0, maxCount).forEach((rawReview) => {
-        const review = rawReview as ReviewLike;
+    const reviews: ReviewLike[] = value.filter(isRecordElement);
+    reviews.slice(0, maxCount).forEach((review) => {
         const reviewDiv = el("div", "gl-poi-review");
         reviewDiv.style.borderLeft = "3px solid var(--gl-color-accent-soft)";
         reviewDiv.style.paddingLeft = "12px";

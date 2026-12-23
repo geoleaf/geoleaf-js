@@ -10,7 +10,10 @@
 export interface CogInfo {
     /** Source URL of the COG file. */
     url: string;
-    /** Geographic bounding box [west, south, east, north] in WGS84 degrees. */
+    /**
+     * Bounding box [west, south, east, north] in WGS84 degrees, for a file in a geographic
+     * system or in Web Mercator (EPSG:3857). For any other system, in the units of the file.
+     */
     bounds: [number, number, number, number];
     /** Image width in pixels (at full resolution). */
     width: number;
@@ -33,8 +36,8 @@ export interface CogLoadOptions {
     /** AbortSignal to cancel in-flight fetch requests. */
     signal?: AbortSignal;
     /**
-     * Maximum bytes allowed per HTTP range request.
-     * Prevents memory exhaustion on very large COGs.
+     * Most bytes one raster read may take: the decoded pixels its dimensions announce, and the
+     * compressed blocks it fetches. Prevents memory exhaustion on very large COGs.
      * @default 52428800 (50 MB)
      */
     maxBytes?: number;
@@ -88,6 +91,17 @@ export interface CogLayerOptions extends CogLoadOptions {
      * Defaults to the layer id.
      */
     label?: string;
+    /**
+     * Credit of the data, shown in the map's attribution while the layer is drawn, when the
+     * image becomes a layer of the GeoLeaf map. HTML allowed: the core keeps text, inline
+     * formatting and http(s) links, and drops the rest. Ignored on any other map.
+     */
+    attribution?: string;
+    /**
+     * Licence of the data, shown after the credit (« credit · licence »), when the image becomes
+     * a layer of the GeoLeaf map. Ignored on any other map.
+     */
+    licence?: string;
 }
 
 /**
@@ -124,7 +138,7 @@ export interface CogRasterData {
     width: number;
     /** Height of the decoded raster window. */
     height: number;
-    /** Geographic bounding box used for this raster window. */
+    /** Bounding box of the image, [west, south, east, north] in WGS84 degrees. */
     bounds: [number, number, number, number];
 }
 

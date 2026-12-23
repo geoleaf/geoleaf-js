@@ -47,6 +47,9 @@ function wmsLegendUrl(source: RasterLegendSource): string | null {
         SERVICE: "WMS",
         REQUEST: "GetLegendGraphic",
         VERSION: source.version ?? _DEFAULT_WMS_VERSION,
+        // Required by the SLD profile of WMS 1.3.0, ignored by older servers: without it a
+        // strict server answers an XML error, which the browser refuses to load as an image.
+        SLD_VERSION: "1.1.0",
         FORMAT: "image/png",
         LAYER: layer,
     });

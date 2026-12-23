@@ -285,6 +285,54 @@ describe("createFollowCamera", () => {
         expect(easeTo.mock.calls[1]![0].duration).toBe(400);
     });
 
+    // Guidance held 17.5 over a raster basemap that serves tiles down to 16: the engine
+    // stretched the last level, and the screen was a blurred flat tint.
+    describe("le zoom de suivi ne dépasse pas ce que le fond actif sert", () => {
+        /** The zoom of the move a fix produces, over a basemap of this definition. */
+        const zoomOver = (definition: unknown): unknown => {
+            const easeTo = vi.fn();
+            getNativeMapMock.mockReturnValue({ easeTo });
+            getGeoLeafMock.mockReturnValue({ Baselayers: { getActiveLayer: () => definition } });
+            createFollowCamera(CAM).follow([55, -21], 90, 1);
+            return easeTo.mock.calls[0]![0].zoom;
+        };
+
+        afterEach(() => getGeoLeafMock.mockReset());
+
+        it("un fond qui déclare un zoom maximal plus bas borne le suivi", () => {
+            expect(zoomOver({ maxZoom: 16 })).toBe(16);
+            // The legacy option bag a provider preset carries.
+            expect(zoomOver({ options: { maxZoom: 17 } })).toBe(17);
+        });
+
+        it("un fond plus profond, ou qui ne déclare rien, laisse le zoom du profil", () => {
+            expect(zoomOver({ maxZoom: 19 })).toBe(CAM.zoom);
+            expect(zoomOver({ style: "https://example.test/style.json" })).toBe(CAM.zoom);
+            expect(zoomOver({ maxZoom: "16" })).toBe(CAM.zoom);
+            expect(zoomOver(null)).toBe(CAM.zoom);
+        });
+
+        it("le fond est relu à chaque relevé : un changement de fond en route est suivi", () => {
+            const easeTo = vi.fn();
+            getNativeMapMock.mockReturnValue({ easeTo });
+            let definition: unknown = { maxZoom: 16 };
+            getGeoLeafMock.mockReturnValue({ Baselayers: { getActiveLayer: () => definition } });
+            const camera = createFollowCamera(CAM);
+            camera.follow([55, -21], 90, 1);
+            definition = { maxZoom: 18 };
+            camera.follow([55, -21], 90, 1);
+            expect(easeTo.mock.calls.map(([m]) => m.zoom)).toEqual([16, CAM.zoom]);
+        });
+
+        it("sans hôte, le zoom du profil est tenu", () => {
+            const easeTo = vi.fn();
+            getNativeMapMock.mockReturnValue({ easeTo });
+            getGeoLeafMock.mockReturnValue(undefined);
+            createFollowCamera(CAM).follow([55, -21], 90, 1);
+            expect(easeTo.mock.calls[0]![0].zoom).toBe(CAM.zoom);
+        });
+    });
+
     it("rend la carte à plat et plein nord", () => {
         const easeTo = vi.fn();
         getNativeMapMock.mockReturnValue({ easeTo });

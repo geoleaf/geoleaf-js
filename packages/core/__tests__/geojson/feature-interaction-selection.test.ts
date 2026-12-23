@@ -1,7 +1,7 @@
 /**
  * WHICH sub-layers receive which gesture.
  *
- * A file distinct from `feature-interaction-events.test.js`, which carries
+ * A file distinct from `feature-interaction-events.test.ts`, which carries
  * the other question: *what* a handler dispatches once triggered. Here the
  * payload is never looked at, only the **selection** — the defect's subject.
  *

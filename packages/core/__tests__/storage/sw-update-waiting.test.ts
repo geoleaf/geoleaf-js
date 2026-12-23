@@ -1,7 +1,7 @@
 /**
  * A new service worker WAITS, and the page is told — the page half of the consent.
  *
- * `sw-core.js` no longer takes the page at an update (`sw-core.test.js`, block `install`).
+ * `sw-core.js` no longer takes the page at an update (`sw-core.test.ts`, block `install`).
  * A worker that waits and says nothing waits for every tab to be closed: this module is what
  * says it — `geoleaf:sw:update-waiting`, `isUpdateWaiting()` — and what carries the gesture
  * back, `applyUpdate()`.
@@ -396,7 +396,7 @@ describe("an activation that comes long after the gesture", () => {
     });
 });
 
-// An update whose pre-cache failed rejects its install (`sw-core.test.js`): the browser discards
+// An update whose pre-cache failed rejects its install (`sw-core.test.ts`): the browser discards
 // it. Nothing is offered — and the page says so in its log, since nothing else will: a file
 // missing for good from the pre-cache list would otherwise hold every update back in silence.
 describe("an update that fails to install", () => {

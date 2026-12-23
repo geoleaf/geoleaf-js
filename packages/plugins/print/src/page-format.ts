@@ -29,8 +29,13 @@ import { getPrintConfig } from "./config.js";
 /** Earth radius used for Web Mercator projection (EPSG:3857). */
 export const R_EARTH = 6_378_137;
 
-/** Ground resolution (m/px) at zoom 0, equator — matches scale-utils.ts line 51. */
-export const METERS_PER_PIXEL_AT_ZOOM_0 = 156543.04;
+/**
+ * Ground resolution (m/px) at zoom 0 on the equator, for MapLibre's zoom: `2·π·R_EARTH / 512`.
+ * MapLibre's zoom levels follow 512-px tiles. The 256-px figure of raster tile servers
+ * (156543.04) aimed the camera one zoom level too close: the sheet was drawn at twice the scale
+ * its own bar and denominator stated. Same value as the core's scale maths.
+ */
+export const METERS_PER_PIXEL_AT_ZOOM_0 = (2 * Math.PI * R_EARTH) / 512;
 
 /** Title band height (mm) when a title is present. */
 const TITLE_HEIGHT_MM = 14;
@@ -235,7 +240,7 @@ export function computeBbox(
  * Mirrors the inverse of calculateMapScale (scale-utils.ts).
  *
  * metersPerPixelTarget = scaleDenominator × 0.0254 / printDpi
- * zoom = log₂(156543.04 × cos(lat) / metersPerPixelTarget)
+ * zoom = log₂(METERS_PER_PIXEL_AT_ZOOM_0 × cos(lat) / metersPerPixelTarget)
  *
  * Lives here rather than next to the off-screen renderer: it is pure projection
  * maths, and both the one-shot capture and the preview modal need it — the modal

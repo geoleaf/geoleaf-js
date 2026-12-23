@@ -434,14 +434,16 @@ describe("étiquettes — posées hors du registre, reconstruites à chaque remp
         Labels.destroy();
     });
 
-    it("🔴 au boot, les étiquettes posées pendant le téléchargement du style sont reconstruites dans sa police", async () => {
+    it("🔴 au boot, les étiquettes demandées pendant le téléchargement du style attendent sa police", async () => {
         engine.setLoaded(false);
         bootWithDefault({ type: "maplibre", style: STYLE_URL });
         await settleSources();
         await createLayerNow("late");
-        // Built against the empty boot style: no symbol layer to read a font from.
-        const built = await labelNow("late");
-        expect(built.layout?.["text-font"]).not.toEqual(["Arrivée Sans"]);
+        // Asked against the empty boot style: no basemap to read a font from. A label layer
+        // built then named a font nobody chose, and the incoming style's glyph server was
+        // asked for it — a 404 on each load. Nothing is drawn until the basemap is there.
+        await Labels.enableLabels("late", { enabled: true, labelId: "name" }, true);
+        expect(labelLayerOf("late"), "posée sans fond, donc sans police lue").toBeUndefined();
 
         engine.deliver(labelledStyle("vector", ["Arrivée Sans"]));
 
@@ -489,6 +491,11 @@ describe("étiquettes — posées hors du registre, reconstruites à chaque remp
 
         const after = engine.style();
         expect(after.sources[BASEMAP_SOURCE_ID], "le fond raster n'a pas été posé").toBeDefined();
+        // The empty style lands first (`style.load`), and the raster basemap is drawn into it
+        // afterwards: the labels wait for it, and are built at the `styledata` the engine emits
+        // for the layer just added — which this engine double does not emit by itself.
+        engine.fire("styledata", { dataType: "style" });
+        await Promise.resolve();
         expect(
             labelLayerOf("late"),
             "gl-late-label-text a été effacée par la bascule"

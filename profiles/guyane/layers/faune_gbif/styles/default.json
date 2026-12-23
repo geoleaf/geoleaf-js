@@ -1,0 +1,127 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#757575",
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "weight": 1,
+        "radius": 5
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Panthera onca"
+            },
+            "label": "Jaguar (Panthera onca)",
+            "style": {
+                "fillColor": "#f9a825",
+                "color": "#ffffff"
+            },
+            "legend": {
+                "label": "Jaguar (Panthera onca)",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Tapirus terrestris"
+            },
+            "label": "Tapir du Brésil (Tapirus terrestris)",
+            "style": {
+                "fillColor": "#6d4c41",
+                "color": "#ffffff"
+            },
+            "legend": {
+                "label": "Tapir du Brésil (Tapirus terrestris)",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Pteronura brasiliensis"
+            },
+            "label": "Loutre géante (Pteronura brasiliensis)",
+            "style": {
+                "fillColor": "#00838f",
+                "color": "#ffffff"
+            },
+            "legend": {
+                "label": "Loutre géante (Pteronura brasiliensis)",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Harpia harpyja"
+            },
+            "label": "Harpie féroce (Harpia harpyja)",
+            "style": {
+                "fillColor": "#455a64",
+                "color": "#ffffff"
+            },
+            "legend": {
+                "label": "Harpie féroce (Harpia harpyja)",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Ara macao"
+            },
+            "label": "Ara rouge (Ara macao)",
+            "style": {
+                "fillColor": "#c62828",
+                "color": "#ffffff"
+            },
+            "legend": {
+                "label": "Ara rouge (Ara macao)",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Rupicola rupicola"
+            },
+            "label": "Coq-de-roche orange (Rupicola rupicola)",
+            "style": {
+                "fillColor": "#ef6c00",
+                "color": "#ffffff"
+            },
+            "legend": {
+                "label": "Coq-de-roche orange (Rupicola rupicola)",
+                "order": 6
+            }
+        },
+        {
+            "when": {
+                "field": "species",
+                "operator": "==",
+                "value": "Melanosuchus niger"
+            },
+            "label": "Caïman noir (Melanosuchus niger)",
+            "style": {
+                "fillColor": "#1b5e20",
+                "color": "#ffffff"
+            },
+            "legend": {
+                "label": "Caïman noir (Melanosuchus niger)",
+                "order": 7
+            }
+        }
+    ],
+    "legend": {
+        "label": "Faune emblématique observée (GBIF)"
+    }
+}

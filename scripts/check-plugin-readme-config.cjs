@@ -16,7 +16,7 @@
  * ## The oracle, and why it is the config interface
  *
  * Plugins do not carry a `configSchema` — that concept belongs to core capabilities, and
- * `doc-capability-config.guard.test.js` already holds those. What a plugin carries is a
+ * `doc-capability-config.guard.test.ts` already holds those. What a plugin carries is a
  * TypeScript interface describing its profile configuration, either declared in
  * `src/config.ts` or imported there from `./types`. That interface IS the contract: it is
  * what `getPluginConfig()` returns. Nothing validates a profile against it — no plugin

@@ -18,7 +18,12 @@ here, this table having already sat a whole major behind (it read `2.x` while th
 
 ### Contact
 
-Send your report to: **contact@geoleaf.dev**
+Preferred channel: **GitHub private vulnerability reporting** — the "Report a vulnerability"
+button of the repository's
+[Security tab](https://github.com/geoleaf/geoleaf-js/security/advisories/new). The report stays
+private between you and the maintainers until a fix is published.
+
+Alternatively, send your report to: **contact@geoleaf.dev**
 
 Include in your report:
 
@@ -43,12 +48,14 @@ We follow a **coordinated disclosure** model. We ask that you give us reasonable
 
 This policy covers the whole `GeoLeaf-Js` monorepo — every package it publishes to npmjs:
 
-| Package                | Scope                                                    |
-| ---------------------- | -------------------------------------------------------- |
-| `@geoleaf/core`        | The engine — `packages/core/src/`                        |
-| `@geoleaf-plugins/*`   | All published plugins                                    |
-| `@geoleaf/*` libraries | Shared libraries (`field-renderer`, `host-runtime`)      |
-| Build pipeline         | `scripts/`, `.github/workflows/`, deployment build chain |
+| Package                   | Scope                                                                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@geoleaf/core`           | The engine — `packages/core/src/`                                                                                                                                                  |
+| `@geoleaf-plugins/*`      | All published plugins                                                                                                                                                              |
+| `@geoleaf/field-renderer` | The published shared library. The other libraries of `packages/libs/` are private and ship **inside** the packages that use them: report against the package that carries the flaw |
+| `@geoleaf/mcp`            | The MCP server — `packages/mcp/`. A Node program that runs on the user's machine, reads and writes one folder, calls the network and serves a local preview                        |
+| Claude plugin             | `integrations/claude-plugin/` and the marketplace manifest that serves it                                                                                                          |
+| Build pipeline            | `scripts/`, `.github/workflows/`, deployment build chain                                                                                                                           |
 
 ### In scope
 
@@ -58,13 +65,25 @@ This policy covers the whole `GeoLeaf-Js` monorepo — every package it publishe
 - URL validation bypass allowing dangerous protocol execution
 - Dependency vulnerabilities with direct exploit paths
 
+For the MCP server and the Claude plugin, which run in Node on the user's machine:
+
+- Reading or writing outside the folder the server was started on
+- Making the server, or the preview page it serves, reach a private or local network address
+- Command or code execution through a tool argument, a profile file or a data file
+- Disclosure of the HTTP token, of a key carried by an address, or of a file's content
+- Third-party text (data values, file names, profile content) returned to the model without
+  being cleaned and quoted, so that it can pass for an instruction
+- Bypass of the local HTTP transport or of the preview server (token, `Origin`, `Host`)
+- A file that hangs the server or exhausts its memory when it is inspected or prepared
+
 ### Out of scope
 
 - Vulnerabilities in MapLibre GL or other peer dependencies (please report to those projects directly)
 - Issues that require physical access to the user's device
 - Social engineering attacks
-- Issues in outdated, unsupported versions (any majeure below the current one)
-- Denial of service attacks against a deployed instance
+- Issues in outdated, unsupported versions (any major below the current one)
+- Denial of service attacks against a deployed instance (a file that hangs the MCP server is in scope, see above)
+- A language model that follows an instruction its own user typed: the server enforces its limits whatever the model asks, and that enforcement is what is in scope
 
 ## Security Architecture
 

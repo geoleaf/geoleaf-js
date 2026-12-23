@@ -17,9 +17,10 @@
  */
 "use strict";
 
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const registry = require("./lib/packages.cjs");
 const { alreadyPublished } = require("./lib/npm-registry.cjs");
+const { publishTarget } = require("./lib/publish-target.cjs");
 
 // Identified by npm NAME, not by workspace path. A name is the stable
 // identity of a package: ARCHI S10 moves these directories under `packages/plugins/`
@@ -194,11 +195,12 @@ for (const workspace of PUBLISHED_PLUGINS) {
     // 🔗 `--ignore-scripts` — the measured motive is written ONCE, beside the same
     // flag in `publish-one.cjs`. Read it before removing this: the build becomes the
     // caller's responsibility, and the tarball's content depends on it.
-    const cmd = dryRun
-        ? `npm publish --workspace=${workspace} --access public --ignore-scripts --dry-run`
-        : `npm publish --workspace=${workspace} --access public --ignore-scripts`;
     try {
-        execSync(cmd, { stdio: "inherit" });
+        // The workspace, or the tarball a previous job packed when `GEOLEAF_TARBALLS` names
+        // their directory. A refused tarball throws here and counts as a failed package.
+        const args = ["publish", ...publishTarget(workspace, version), "--access", "public"];
+        args.push("--ignore-scripts", ...(dryRun ? ["--dry-run"] : []));
+        execFileSync("npm", args, { stdio: "inherit" });
         console.log(`✓ ${workspace} published.`);
         published++;
     } catch (err) {

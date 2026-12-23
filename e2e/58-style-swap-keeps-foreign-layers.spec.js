@@ -34,6 +34,7 @@ import { fileURLToPath } from "node:url";
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { armAppReadyWitness, selectProfile, waitAppReadyWitness } from "./helpers/boot.js";
+import { routeDefaultTheme } from "./helpers/profiles.js";
 import { serveBasemapTilesLocally } from "./helpers/basemap.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,7 +42,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // deploy-full: the only variant that ships the COG plugin and the editor.
 test.use({ baseURL: baseURL("full"), serviceWorkers: "block" });
 
-const PROFILE = "reunion-eclairage";
+const PROFILE = "reunion";
 const RASTER_KEY = "street";
 const VECTOR_KEY = "e2e-vector";
 const STYLE_PATH = "/__e2e__/swap-vector-style.json";
@@ -202,6 +203,7 @@ test("un changement de style garde les étiquettes, la mesure, le COG et le trac
     await serveBasemapTilesLocally(context);
     await routeCog(context);
     await context.route(`**${STYLE_PATH}*`, (route) => route.fulfill({ json: FIXTURE_STYLE }));
+    await routeDefaultTheme(context, PROFILE, "eclairage", RASTER_KEY);
     await selectProfile(page, PROFILE);
     await armAppReadyWitness(page);
     await page.goto("/");

@@ -122,6 +122,8 @@ const lang_pt: Record<string, string> = {
     "editor.error.permissionDenied": "Permissão recusada.",
     "editor.error.conflict": "Conflito de versão detetado.",
     "editor.error.minVertices": "Número mínimo de vértices atingido.",
+    "editor.error.noFeatureId":
+        "Esta entidade não tem identificador: não pode ser modificada nem eliminada.",
 
     // Aria / accessibility
     "editor.aria.closeMenu": "Fechar o menu de edição",

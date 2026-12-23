@@ -321,7 +321,7 @@ const SEAMS = [
                 // exclusive-mode flag on the engine map. `git diff` renders those three members
                 // and their comments only (10 lines added); the three paired functions did not
                 // move, and the host stays narrower than the core. Targeted re-pin, this one hash.
-                hash: "c5437815c68632c6fdea2e6788df21d0b1780184cc5e041e1316492d30fa3e1c",
+                hash: "dae166c26bec20bc6ddae1d7cf56ea1acfbb14cfea2f888e9e7037231c72882c",
             },
         ],
     },

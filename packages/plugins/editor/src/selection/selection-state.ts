@@ -52,3 +52,19 @@ export function clearSelection(): void {
 export function getSelection(): SelectionSnapshot | null {
     return _current;
 }
+
+/**
+ * Whether a selection is an entity of a host layer that carries no identity.
+ *
+ * Such an entity cannot be addressed on its layer: it can neither be hidden while it is edited
+ * nor removed, and no write can name it. A shape drawn in this session and not yet saved is
+ * not one: it belongs to no layer yet (`layerId` is empty).
+ *
+ * @param snap - The selection.
+ * @returns `true` for a host entity without identity.
+ * @example
+ * const refused = isHostFeatureWithoutIdentity(snap); // true: nothing can be written for it
+ */
+export function isHostFeatureWithoutIdentity(snap: SelectionSnapshot): boolean {
+    return snap.layerId !== "" && snap.featureId === "";
+}

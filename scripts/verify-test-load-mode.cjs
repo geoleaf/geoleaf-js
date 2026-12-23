@@ -37,7 +37,7 @@
  * ⚠️ **The bare shape was invisible to this gate for a long while** (2026-07-22).
  * Measured then: 22 sites in `plugin-addpoi` and `plugin-storage`, of which **8
  * loaded real core source** — and one whole test file,
- * `cache-workflow-cross.integration.test.js`, used ONLY bare specifiers, hence
+ * `cache-workflow-cross.integration.test.ts`, used ONLY bare specifiers, hence
  * appeared in no inventory. The baseline under-counted with nothing saying so.
  *
  * ⚠️ **That is what explains the gap with the plan's numbers** (186 files /
@@ -62,7 +62,7 @@
  * at runtime.
  *
  * ⚠️ This limit carried "no site of that shape has been observed". **That was
- * false**: `geojson/geojson-core.test.js` loops over **9 core source modules**
+ * false**: `geojson/geojson-core.test.ts` loops over **9 core source modules**
  * through `` require(`../../src/kernel/${subModule}`) ``. Nine misattribution sites
  * neither the baseline nor the triage named. They are still unresolved — the loop
  * would have to be evaluated — but they are now **counted and shown**, the only
@@ -70,7 +70,7 @@
  * reload-conversion batches.
  *
  * `createRequire()` and `module.require()`: verified repo-wide since. A single site,
- * `guards/prototype-pollution-sinks.guard.test.js`, and it loads a `.cjs` — a
+ * `guards/prototype-pollution-sinks.guard.test.ts`, and it loads a `.cjs` — a
  * genuinely CommonJS module, hence no skewed attribution.
  *
  * Usage :
@@ -192,7 +192,7 @@ function analyse() {
                     // ⚠️ `isolateModules` counts with `resetModules`. It does the
                     // same work — reload a module into a fresh registry — and thus
                     // belongs to the reload batch, not the mechanical conversions.
-                    // Without it, `api/api-extended.test.js` came out "mechanical"
+                    // Without it, `api/api-extended.test.ts` came out "mechanical"
                     // while its 3 sites live inside
                     // `vi.isolateModules(() => require(…))`: an over-optimistic
                     // classification, on the side that costs dearly.
@@ -270,7 +270,7 @@ function printDashboard(a) {
     );
     if (a.dynamicRequires.length) {
         // ⚠️ NEVER silence this count. These sites do load measured sources —
-        // `geojson-core.test.js` loops 9 of them — but their specifier only exists at
+        // `geojson-core.test.ts` loops 9 of them — but their specifier only exists at
         // runtime, so neither the baseline nor the triage can name them. Showing them
         // is the only way they do not slip back under the radar.
         console.log(

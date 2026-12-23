@@ -1,0 +1,120 @@
+{
+    "id": "ren_2024",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "ren_2024",
+                "operator": "==",
+                "value": null
+            },
+            "label": "Sans donnée",
+            "style": {
+                "fillColor": "#cccccc"
+            },
+            "legend": {
+                "label": "Sans donnée",
+                "order": 7
+            }
+        },
+        {
+            "when": {
+                "field": "ren_2024",
+                "operator": "between",
+                "value": [90, 1000000000000]
+            },
+            "label": "90 % et plus",
+            "style": {
+                "fillColor": "#006d2c"
+            },
+            "legend": {
+                "label": "90 % et plus",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "ren_2024",
+                "operator": "between",
+                "value": [75, 90]
+            },
+            "label": "75 – 90 %",
+            "style": {
+                "fillColor": "#31a354"
+            },
+            "legend": {
+                "label": "75 – 90 %",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "ren_2024",
+                "operator": "between",
+                "value": [50, 75]
+            },
+            "label": "50 – 75 %",
+            "style": {
+                "fillColor": "#74c476"
+            },
+            "legend": {
+                "label": "50 – 75 %",
+                "order": 3
+            }
+        },
+        {
+            "when": {
+                "field": "ren_2024",
+                "operator": "between",
+                "value": [25, 50]
+            },
+            "label": "25 – 50 %",
+            "style": {
+                "fillColor": "#a1d99b"
+            },
+            "legend": {
+                "label": "25 – 50 %",
+                "order": 4
+            }
+        },
+        {
+            "when": {
+                "field": "ren_2024",
+                "operator": "between",
+                "value": [10, 25]
+            },
+            "label": "10 – 25 %",
+            "style": {
+                "fillColor": "#c7e9c0"
+            },
+            "legend": {
+                "label": "10 – 25 %",
+                "order": 5
+            }
+        },
+        {
+            "when": {
+                "field": "ren_2024",
+                "operator": "between",
+                "value": [0, 10]
+            },
+            "label": "0 – 10 %",
+            "style": {
+                "fillColor": "#f7fcf5"
+            },
+            "legend": {
+                "label": "0 – 10 %",
+                "order": 6
+            }
+        }
+    ],
+    "legend": {
+        "label": "Part des renouvelables dans l'électricité en 2024 (%)"
+    }
+}

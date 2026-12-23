@@ -5,7 +5,7 @@
  * (`_addBasemapResources`). As long as no shipped profile sets that flag, the
  * branch is gated by a key nobody declares: the filter returns an empty list,
  * the whole basemap caching path is unreachable from a real profile, and **no
- * unit test sees it** — those of `resource-enumerator.test.js` mount their
+ * unit test sees it** — those of `resource-enumerator.test.ts` mount their
  * own synthetic `__basemaps`, so they would stay green on a repo where no
  * profile declares anything any more.
  *

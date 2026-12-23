@@ -295,7 +295,7 @@
             "severity": null,
             "description": "Cliquet anti-pollution de prototype : recense les écritures à clé dynamique et exige garde canonique, entrée d'allowlist justifiée ou baseline",
             "confidence": "haute",
-            "rationale": "434 LOC, câblé en pre-commit, CI et ci-local, avec sa baseline et un test de garde dédié (packages/core/__tests__/guards/prototype-pollution-sinks.guard.test.js). Mécanise la question posée à un relecteur par docs/security/SECURITY_CONTRACT.md §5."
+            "rationale": "434 LOC, câblé en pre-commit, CI et ci-local, avec sa baseline et un test de garde dédié (packages/core/__tests__/guards/prototype-pollution-sinks.guard.test.ts). Mécanise la question posée à un relecteur par docs/security/SECURITY_CONTRACT.md §5."
         },
         "scripts/check-example-bundle.cjs": {
             "kind": "file",
@@ -701,7 +701,7 @@
             "severity": null,
             "description": "Vérifications d'artefact après build : présence et forme des fichiers de dist/, appuyées sur la mesure de charge de boot",
             "confidence": "haute",
-            "rationale": "75 LOC, appelé par ci.yml:144, ci-local et npm run smoke-test, et référencé par packages/core/__tests__/bundle.test.js. À noter pour la colonne description : c'est le seul script du lot dont l'inventaire gelé rapporte documented:true avec pour résumé « eslint-disable no-console » — il n'a en fait aucun en-tête de module, le détecteur a pris la directive ESLint pour de la prose."
+            "rationale": "75 LOC, appelé par ci.yml:144, ci-local et npm run smoke-test, et référencé par packages/core/__tests__/bundle.test.ts. À noter pour la colonne description : c'est le seul script du lot dont l'inventaire gelé rapporte documented:true avec pour résumé « eslint-disable no-console » — il n'a en fait aucun en-tête de module, le détecteur a pris la directive ESLint pour de la prose."
         },
         "scripts/typecheck-docs-examples.cjs": {
             "kind": "file",
@@ -1192,7 +1192,7 @@
             "severity": null,
             "description": "Store ESM des configs de couches du profil actif — état partagé sorti du namespace public",
             "confidence": "haute",
-            "rationale": "67 LOC, 3 consommateurs (`globals/globals.geojson.ts` écrivain via le seam `_loaderDeps`, `kernel/geojson/layer-manager/integration.ts` et `capabilities/legend/lifecycle.ts` lecteurs). Créé à l'API publique S4.3e : `_allLayerConfigs` transitait par `globalThis.GeoLeaf` sans être une façade — rien de public ne l'exposait, aucun plugin ne le lisait, aucun type ne le déclarait — et surtout la clé était HORS des trois oracles, parce qu'elle n'est écrite qu'au chargement d'un profil. On pouvait donc la renommer chez l'écrivain ou chez un lecteur en gardant une suite VERTE sur un core cassé, le seul symptôme étant un `Log.warn` et une légende vide. Le baril `kernel/shared/index.ts` ne ré-exporte QUE le lecteur : la frontière R.8 n'a besoin que de lui, et ouvrir l'écriture aux capacités pour zéro appelant est ce que knip a signalé. Gardé par `__tests__/geojson/layer-configs-state.contract.test.js`, vu rouge en débranchant le lecteur (9 tests)."
+            "rationale": "67 LOC, 3 consommateurs (`globals/globals.geojson.ts` écrivain via le seam `_loaderDeps`, `kernel/geojson/layer-manager/integration.ts` et `capabilities/legend/lifecycle.ts` lecteurs). Créé à l'API publique S4.3e : `_allLayerConfigs` transitait par `globalThis.GeoLeaf` sans être une façade — rien de public ne l'exposait, aucun plugin ne le lisait, aucun type ne le déclarait — et surtout la clé était HORS des trois oracles, parce qu'elle n'est écrite qu'au chargement d'un profil. On pouvait donc la renommer chez l'écrivain ou chez un lecteur en gardant une suite VERTE sur un core cassé, le seul symptôme étant un `Log.warn` et une légende vide. Le baril `kernel/shared/index.ts` ne ré-exporte QUE le lecteur : la frontière R.8 n'a besoin que de lui, et ouvrir l'écriture aux capacités pour zéro appelant est ce que knip a signalé. Gardé par `__tests__/geojson/layer-configs-state.contract.test.ts`, vu rouge en débranchant le lecteur (9 tests)."
         },
         "packages/core/src/kernel/api/module-catalog.ts": {
             "kind": "file",

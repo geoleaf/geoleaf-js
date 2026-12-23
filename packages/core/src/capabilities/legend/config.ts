@@ -48,7 +48,7 @@ const DEFAULTS: Omit<LegendModuleConfig, "title"> = {
  * Was the English literal `"Legend"` until B.24/B.38 surfaced it: the schema advertised no
  * default at all, so a French interface served an English title to all six locales and
  * nothing failed. The key exists in the six dictionaries and is enforced by
- * `__tests__/i18n/requested-keys-exist.test.js`.
+ * `__tests__/i18n/requested-keys-exist.test.ts`.
  */
 function _defaultTitle(): string {
     return getLabel("ui.legend.title");

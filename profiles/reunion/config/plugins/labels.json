@@ -1,0 +1,4 @@
+{
+    "_comment": "modules.labels — étiquettes de carte ; le texte de chaque couche se règle dans son style (`label`) ou son bloc `labels`.",
+    "enabled": true
+}

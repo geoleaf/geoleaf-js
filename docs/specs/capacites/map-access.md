@@ -4,14 +4,18 @@ title: map-access — l'accès clavier à la carte
 capability_id: map-access
 package: "@geoleaf/core"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5f2a18cb2
-date: 19 décembre 2026
+verifie_contre: fc9fa171e
+date: 23 décembre 2026
 ---
 
 # map-access — l'accès clavier à la carte
 
 **Type :** capacité in-core · **Code :** `packages/core/src/capabilities/map-access/` ·
 **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : un calque sans définition ni libellé d'adaptateur n'est pas listé (`isListedLayer`). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (nom d'une couche ajoutée par code, core 3.32.0).** `3eac37c7b` : le titre d'un groupe vient du profil, sinon du libellé donné à l'ajout de la couche (`getLayerLabel` de l'adaptateur), sinon de l'identifiant (§Le libellé d'une entité, §Ce que la capacité demande à l'adaptateur). Le reste de la capacité est inchangé.
 
 > ⚠️ **Ce que l'estampille du 19/12/2026 couvre (hauteur de la liste, core 3.29.1).** `5f2a18cb2` : la hauteur maximale de la liste retire le crédit de la carte (§La liste des entités, Hauteur). Le reste de la capacité est inchangé.
 
@@ -142,8 +146,28 @@ déjà choisi de montrer :
 
 Un champ se lit **comme la recherche le lit** : depuis la racine de l'entité (`properties.place`),
 puis sous ses propriétés (`place`) — les profils écrivent les deux formes. Sans aucun des quatre,
-l'entrée se nomme « Entité sans nom N », N étant son rang dans sa couche. Le nom d'une couche est son
-`label`, à défaut son identifiant.
+l'entrée se nomme « Entité sans nom N », N étant son rang dans sa couche.
+
+Le nom d'une couche, titre de son groupe, se lit dans cet ordre (`layerLabel`, `profile-seam.ts`) :
+
+1. le `label` que le profil déclare pour elle ;
+2. pour une couche qu'aucun profil ne déclare (une zone calculée par un greffon, un fichier
+   importé), le libellé donné à son ajout — option `label` d'`addGeoJSONLayer`, relue par
+   `IMapAdapter.getLayerLabel` (3.32.0) ;
+3. son identifiant.
+
+Le libellé donné à l'ajout est un texte brut, dans la langue de l'interface au moment de l'ajout :
+il n'est pas retraduit ensuite. Tenu par `__tests__/capabilities/map-access/profile-seam.test.ts`.
+
+**Un calque sans définition ni libellé n'est pas listé** (`isListedLayer`, `profile-seam.ts`, appelé
+par `panel/feature-list.ts`). Une couche de la carte est une couche dont GeoLeaf tient une
+définition (celle d'un profil, ou d'une création par `GeoLeaf.Layers`), ou une couche que du code a
+dessinée sous un libellé (`IMapAdapter.getLayerLabel` non nul). Ce qui est dessiné directement sur la
+carte sans l'un ni l'autre est une aide au dessin d'une autre couche — les marqueurs aux extrémités
+d'un itinéraire — et ses objets ne sont pas des entités : listés, ils formaient un groupe titré par
+un identifiant brut, rempli d'« Entité sans nom ». Quand la question ne peut pas être posée — pas de
+`GeoLeaf.GeoJSON.getLayerConfig`, ou un adaptateur sans `getLayerLabel` —, tout est listé. Tenu par
+`__tests__/capabilities/map-access/feature-list.test.ts` et le même `profile-seam.test.ts`.
 
 ### Ouvrir une entité par son identifiant
 
@@ -230,7 +254,7 @@ système (texte au nord, grisé au sud) plutôt que de laisser un bouton vide (3
 ## Configuration
 
 Bloc `modules.map-access` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre   | Type      | Défaut | Où c'est lu                                                                                    |
 | ----------- | --------- | ------ | ---------------------------------------------------------------------------------------------- |
@@ -265,9 +289,10 @@ lisent dans TypeDoc ; les membres :
 
 La lecture du rendu passe par `IMapAdapter` (ADR-01 de [`CDC_kernel.md`](../CDC_kernel.md)), jamais
 par l'accès natif : `queryRenderedEntities`, `getClusterExpansionZoom`, `getBearing`, `getPitch`,
-`resetNorthPitch`, `panBy`. Ces membres sont **optionnels** au contrat : sans les deux premiers, la
-liste est vide ; sans `getBearing`, pas de boussole ; sans `panBy`, le pointeur déplace la carte
-en projetant le centre.
+`resetNorthPitch`, `panBy`, `getLayerLabel`. Ces membres sont **optionnels** au contrat : sans les
+deux premiers, la liste est vide ; sans `getBearing`, pas de boussole ; sans `panBy`, le pointeur
+déplace la carte en projetant le centre ; sans `getLayerLabel`, une couche que le profil ne déclare
+pas garde son identifiant pour titre, et aucun calque n'est écarté de la liste.
 
 ### Événements
 

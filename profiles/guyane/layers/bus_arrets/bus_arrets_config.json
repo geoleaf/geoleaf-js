@@ -1,0 +1,66 @@
+{
+    "id": "bus_arrets",
+    "label": "Arrêts Agglobus",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "agglobus-arrets.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "CACL — réseau Agglobus (GTFS), via transport.data.gouv.fr"
+    },
+    "attributes": {
+        "titleField": "properties.stop_name",
+        "fields": [
+            {
+                "field": "properties.stop_name",
+                "label": "Arrêt",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 75,
+    "geometry": "point",
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 40,
+        "disableClusteringAtZoom": 14
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.stop_name",
+                "label": "Arrêt",
+                "sortable": true,
+                "width": "70%"
+            },
+            {
+                "field": "properties.stop_id",
+                "label": "Identifiant",
+                "sortable": true,
+                "width": "30%"
+            }
+        ],
+        "searchFields": ["properties.stop_name"],
+        "defaultSort": {
+            "field": "properties.stop_name",
+            "order": "asc"
+        }
+    }
+}

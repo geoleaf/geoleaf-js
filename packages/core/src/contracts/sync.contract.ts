@@ -350,6 +350,22 @@ export interface OutboxEntry {
      * the field is optional, so no upgrade rewrites the entries already queued.
      */
     readonly profileId?: string;
+    /**
+     * Who captured it — the {@link WriteSession.subject} the session reader named when the
+     * edit was made. The drain sends it only under that same subject.
+     *
+     * On a device several people use, the queue outlives a sign-out. Without this field, what
+     * one person captured off-network left with the token of whoever signed in next, and the
+     * server recorded it as that second person's work.
+     *
+     * ⚠️ **Absent means nobody could be named** — no session reader, a reader that names no
+     * subject, or a capture queued before the field existed. Such an entry keeps the former
+     * behaviour and leaves under whichever session is open: holding it would strand field
+     * work on every page whose host authenticates by its own means. An entry that absorbs a
+     * later edit of the same entity keeps the owner of its first capture — the payload still
+     * carries that person's unsent work. The database schema does not change.
+     */
+    readonly owner?: string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -737,7 +753,7 @@ export type DataOriginRole = "layerData" | "tiles" | "sprites" | "glyphs" | "api
  * 🛑 So the invariant is not weakened, it is **delimited**: silence refuses caching of DATA;
  * the application shell is not data. Enforced in `kernel/storage/sw-core.js` (`routeRequest`),
  * which is a standalone worker and cannot import this file — the parity is held by the source
- * guard in `__tests__/storage/sw-core.test.js`.
+ * guard in `__tests__/storage/sw-core.test.ts`.
  *
  * The offline PREPARATION (`prefetch`) reads the same delimitation from the other side, and **a
  * declaration prevails**. Left undeclared, the application's own origin is prepared — the
@@ -982,6 +998,17 @@ export interface WriteSession {
     readonly state: "valid" | "expired" | "absent";
     /** When the token expires, epoch ms — `null` when the holder does not know. */
     readonly expiresAt: number | null;
+    /**
+     * WHO holds the session — an opaque identifier, stable for one person across their
+     * sign-ins on this device, and never shown. Optional: `null` or absent means the holder
+     * of the token cannot say, and then nothing is stamped and nothing is held.
+     *
+     * The core compares it and stores it, nothing more: a capture is stamped with it
+     * ({@link OutboxEntry.owner}), and one stamped for somebody else stays queued. It should
+     * not be a name or an address — a digest serves as well, and stays in the device's
+     * database for as long as the capture waits.
+     */
+    readonly subject?: string | null;
 }
 
 /**

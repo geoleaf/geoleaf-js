@@ -4,14 +4,24 @@ title: routing — le calcul d'itinéraire, utilisable sans le guidage
 plugin_id: routing
 package: "@geoleaf-plugins/routing"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 89103ff66
-date: 20 décembre 2026
+verifie_contre: fc9fa171e
+date: 23 décembre 2026
 ---
 
 # routing — le calcul d'itinéraire, utilisable sans le guidage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/routing` ·
 **Code :** `packages/plugins/routing/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : le choix sur la carte prend le mode exclusif du cœur. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (routing 1.2.1).** `26553969d` : `configure()` refuse une `query` non vide donnée sans `endpoint`, et les paramètres de l'hôte n'accompagnent que l'adresse de l'hôte (§API publique). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (tracé illisible recadré, routing 1.2.1).** `3eac37c7b` : un tracé dans la vue mais trop petit pour être lu est recadré comme s'il en était sorti (§Le cadrage après calcul). Le plafond de taille du greffon est relevé le même jour, sur décision de l'éditeur ; il se lit avec son motif dans `scripts/check-bundle-size.cjs`, la fiche ne le recopie pas. La version est celle de l'estampille précédente, sans publication entre les deux. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre — routing 1.2.1.** `d8166d826` ne touche du paquet que sa version : il embarque la recherche de ligne de `@geoleaf/host-runtime`, qui retrouve désormais une ligne dont seule la Feature porte un `id` racine (le circuit la disait introuvable). Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, routing 1.2.0).** `f7cc3010f` : « Y aller » vise le départ de la ligne recousue et le nomme, les phrases de refus viennent d'une règle, plus d'une table. `89103ff66` : le bouton départage deux circuits superposés, une seule fabrique de bouton. Relu et inchangé : le reste.
 
@@ -86,7 +96,7 @@ ferait payer le runtime de guidage à tous ceux qui ne veulent que la distance.
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                                       |
 | ------------ | -------------------------------------------- |
@@ -151,6 +161,14 @@ aucun paramètre : `endpoint` + `/route` rendait une URL fausse dès qu'une clé
 plugin ne joignait aucun moteur protégé. Le contrat est celui de `GeoLeaf.Isochrone.configure()`,
 tout ou rien, et un refus nomme le champ sans jamais citer sa valeur. Le fournisseur reçoit ces
 paramètres en second argument de sa fabrique.
+
+🛑 **Une clé va à l'adresse donnée avec elle, ou nulle part (1.2.1).** `configure({ query })` sans
+`endpoint` était accepté, et les paramètres partaient alors vers l'adresse que nomme le profil, ou
+vers le moteur public par défaut. Une `query` non vide sans `endpoint` dans le même appel est
+désormais refusée — `false`, un avertissement qui nomme `query` et `endpoint`, le réglage précédent
+gardé (`engine-settings.ts`) —, et `createProvider` ne remet les paramètres de l'hôte au
+fournisseur que si l'adresse résolue est celle que l'hôte a donnée (`provider.ts`). Un hôte qui ne
+passait qu'une clé donne l'adresse dans le même appel.
 
 ⚠️ Le registre reste une **porte** : un intégrateur y branche un moteur que ce paquet ne connaît
 pas. S'il enregistre sous un id déjà pris, il remplace — c'est la raison d'être de la porte.
@@ -554,6 +572,16 @@ personne n'a demandée**, et l'utilisateur n'a aucune idée de ce qu'il a fait p
 le vider annulerait son signal sans arrêter son mode. Et la durée de vie du mode appartient au
 **contrôleur**, pas au panneau — lui seul peut le terminer après que le panneau a disparu.
 
+**Le mode tient le mode exclusif du cœur.** Le clic qui pose une étape tombe sur ce qui est dessiné
+à cet endroit : sans un mot au cœur, la couche sous le pointeur ouvrait sa fiche pour ce même clic,
+et elle restait ouverte par-dessus l'itinéraire. Tant que le mode est vivant, il entre dans le mode
+exclusif par `enterExclusiveMode` de `host-runtime`, sans curseur — la croix est celle de son
+module : le cœur n'ouvre aucune fiche au clic et laisse le curseur au survol. Sur un adaptateur qui
+n'offre pas le mode, le choix sur la carte marche comme avant. 🛑 Le mode est rendu **une fois le
+clic entièrement traité** (micro-tâche), pas dans la sortie : celle-ci s'exécute pendant le clic, et
+le moteur a encore des écouteurs à appeler pour lui — celui de la couche sous le pointeur. Il n'est
+pas rendu si le choix sur la carte a été repris entre-temps.
+
 ### Pourquoi `geocoding` n'est pas une dépendance
 
 Le CDC appelle cette intégration **optionnelle**, et la seule façon dont « optionnelle » veut dire
@@ -580,6 +608,12 @@ instance locale : code 171 pour un point trop loin de toute route, 154 au-delà 
 que le moteur accepte. Lus comme un simple échec HTTP, ces cas arrivaient à l'utilisateur sous la phrase d'une
 clé refusée. `fetchRouteJson` accepte donc un `classify` qui lit le corps de l'erreur, et
 `providers/valhalla.ts` y nomme ces réponses : `no-route` pour 170, 171 et 442.
+
+🛑 **Une demande d'itinéraire n'est gardée par aucun cache du navigateur (1.2.1).**
+`fetchRouteJson` envoie toute requête en `cache: "no-store"`, posé APRÈS l'`init` de l'appelant
+pour qu'il ne puisse pas le défaire : son adresse ou son corps dit où l'utilisateur est et où il
+va, et le service worker du core garde les réponses qu'il laisse passer. Le cache de
+`route-cache.ts`, en mémoire de la page, n'est pas concerné.
 
 🛑 **154 et 155 (hors de la zone couverte) sont `out-of-reach`, pas `no-route` (1.2.0).** Le moteur
 refuse de chercher : il ne dit rien des chemins. Confondus avec une absence de chemin, ils faisaient
@@ -991,7 +1025,7 @@ cesserait d'étiqueter **en silence** — d'où un test qui lit la propriété q
 plutôt que de la répéter. De même, retirer la clé `enabled` fait refuser `_hasConfigLabel` : rien ne
 s'affiche, **sans erreur**, ce qui est le pire des deux échecs. Vu rouge sur les deux mutations.
 
-## Le cadrage après calcul — la carte bouge SEULEMENT si le tracé n'est pas déjà là
+## Le cadrage après calcul — la carte bouge SEULEMENT si le tracé n'est pas déjà là, lisible
 
 `src/fit-route.ts`, appelé par `show()` après une publication **réussie**.
 
@@ -1007,6 +1041,24 @@ oubli. Trois autres règles étaient sur la table :
 **Lire la géométrie répond sans demander à personne** : si le tracé est déjà à l'écran, bouger est
 du bruit ; s'il n'y est pas, ne pas bouger laisse une carte vide. Il n'y a pas de préférence, il y a
 un fait.
+
+🛑 **« À l'écran » a un plancher : un tracé dans la vue mais illisible est recadré aussi.** Un
+itinéraire calculé entre deux villes sur une carte qui montre un continent est dans la vue et long
+de quelques pixels : l'utilisateur a demandé un tracé et n'en voit aucun. Quand les deux coins de
+l'emprise du tracé (étapes et ligne) se projettent à moins de 64 px l'un de l'autre
+(`READABLE_SPAN_PX`), le tracé est cadré comme s'il était hors de la vue. Un tracé dans la vue
+**et** lisible ne déplace toujours rien.
+
+- **Le seuil est bas exprès** : un peu plus que la marge du cadrage (48 px), à peu près la place de
+  deux marqueurs d'étape côte à côte. Qui a dézoomé sur une région garde sa vue tant que le tracé
+  en traverse encore un dixième de la largeur d'un téléphone.
+- **Un tracé sans étendue n'est jamais « trop petit »** — une seule étape, ou des étapes au même
+  endroit : aucun zoom n'allonge un point, et le cadrer jetterait la caméra à son zoom le plus
+  proche.
+- **Sans projection, le seuil ne s'applique pas** : une carte qui ne sait pas projeter est jugée
+  sur sa seule vue géographique, et ce qui ne se mesure pas n'est pas recadré pour sa taille.
+
+Tenu par `src/__tests__/fit-route.test.ts`.
 
 ⚠️ **Aucune marge de confort dans le test d'inclusion.** Un tracé qui touche le bord de la vue EST à
 l'écran, et inventer une marge rendrait la règle imprévisible depuis ce qu'on voit.

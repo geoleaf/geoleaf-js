@@ -34,6 +34,8 @@ import { getLegendConfig } from "./config.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { LEGEND_TAXONOMY_REF } from "./constants.js";
 import { rasterLegendData } from "./legend-raster.js";
+import { rescaleProportionalLegend } from "./legend-proportional.js";
+import { fieldLabelsOf, legendIndicators } from "./legend-indicator.js";
 import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
 import { resolvedClasses, resolvedProportional } from "../../kernel/shared/index.js";
 import {
@@ -42,6 +44,7 @@ import {
     showLoadingOverlay as _showLoadingOverlay,
 } from "./legend-overlay.js";
 import type { LegendControlLike, LegendData } from "./types.js";
+import { forgetOpenLegendEntries, isLegendEntryOpen } from "./legend-open-entries.js";
 import { geometryFamily, layerGeometry } from "../../kernel/config/index.js";
 
 // The global `GeoLeaf` namespace shape is declared canonically in `src/global.d.ts`.
@@ -58,7 +61,11 @@ interface LegendInitOptions {
 
 interface ProfileConfig {
     id?: string;
-    layers?: { id: string; configFile?: string }[];
+    /**
+     * The layers as the profile declares them. A bundled profile carries each layer's whole
+     * definition here — `attributes` and `plugin` among it.
+     */
+    layers?: ({ id: string; configFile?: string } & LayerConfigForLegend)[];
 }
 
 interface LayerInfo {
@@ -69,6 +76,8 @@ interface LayerInfo {
     order: number;
     geometryType: string;
     configFile?: string;
+    /** The labels the layer declares for its fields: what a legend section names its indicator with. */
+    fieldLabels?: Record<string, string>;
 }
 
 let _map: unknown = null;
@@ -146,6 +155,47 @@ function _normalizeGeometryType(rawGeometry: string | undefined): string {
     return geometryFamily(rawGeometry) ?? "point";
 }
 
+/** The `zoomend` handler that redraws the circles whose size follows the zoom, while bound. */
+let _zoomHandler: (() => void) | null = null;
+
+type ZoomableMap = {
+    getZoom?: () => number;
+    on?: (event: string, handler: () => void) => void;
+    off?: (event: string, handler: () => void) => void;
+};
+
+/** The map's zoom, or `undefined` when the map gives none. */
+function _mapZoom(): number | undefined {
+    const zoom = (_map as ZoomableMap | null)?.getZoom?.();
+    return typeof zoom === "number" && Number.isFinite(zoom) ? zoom : undefined;
+}
+
+/**
+ * Proportional circles may follow the zoom (`radiusByZoom`): at the end of every zoom their
+ * legend circles are redrawn at the map's new zoom — a legend drawn once would tell another
+ * size than the map from the first zoom on. Legends without such circles change nothing.
+ */
+function _attachZoomListener(): void {
+    const map = _map as ZoomableMap | null;
+    if (_zoomHandler || typeof map?.on !== "function") return;
+    _zoomHandler = () => {
+        const zoom = _mapZoom();
+        if (zoom === undefined) return;
+        let changed = false;
+        _allLayers.forEach((data) => {
+            if (data.legendData && rescaleProportionalLegend(data.legendData, zoom)) changed = true;
+        });
+        if (changed) _scheduleRebuild();
+    };
+    map.on("zoomend", _zoomHandler);
+}
+
+function _detachZoomListener(): void {
+    const map = _map as ZoomableMap | null;
+    if (_zoomHandler && typeof map?.off === "function") map.off("zoomend", _zoomHandler);
+    _zoomHandler = null;
+}
+
 function _scheduleRebuild(): void {
     if (_rebuildTimer) {
         clearTimeout(_rebuildTimer);
@@ -164,6 +214,63 @@ interface LayerConfigForLegend {
     _layerDirectory?: string;
     styles?: { directory?: string; available?: { id: string; file?: string }[]; default?: string };
     showIconsOnMap?: boolean;
+    attributes?: { fields?: { field?: unknown; label?: unknown }[] };
+    /** Id of the plugin that draws the layer, when one does. */
+    plugin?: string;
+}
+
+/**
+ * The layer's own declaration in the active profile, or `undefined`.
+ *
+ * What `loadLayerLegend` receives is not always the whole definition: at boot it is the
+ * projection the layer manager lists its rows from, which carries neither `attributes` nor
+ * `plugin`. Both are read from the declaration when the caller's config has none — measured,
+ * a legend titled its circles with the raw field name until a theme switch handed over the
+ * loaded layer's full definition.
+ */
+function _declaredLayer(layerId: string): LayerConfigForLegend | undefined {
+    return _profileConfig?.layers?.find((layer) => layer.id === layerId);
+}
+
+/**
+ * Whether a layer is drawn by a plugin and declares no style: the plugin draws it its own way
+ * (a decoded image, for one), no style file was ever to be written, and the legend has nothing
+ * to read. Such a layer gets no entry and no warning — like a raster layer that names no legend
+ * image. A plugin-drawn layer that does declare `styles` is read like any other.
+ *
+ * @param layerConfig - The config the legend was asked with.
+ * @param declared - The layer's declaration in the profile, when it has one.
+ */
+function _isUnstyledPluginLayer(
+    layerConfig: LayerConfigForLegend,
+    declared: LayerConfigForLegend | undefined
+): boolean {
+    const plugin = layerConfig.plugin ?? declared?.plugin;
+    return typeof plugin === "string" && plugin !== "" && !layerConfig.styles;
+}
+
+/** Says that a layer has no style to draw a legend from — a warning, unless a plugin draws it. */
+function _reportNoStyle(
+    layerId: string,
+    layerConfig: LayerConfigForLegend,
+    declared: LayerConfigForLegend | undefined
+): void {
+    if (_isUnstyledPluginLayer(layerConfig, declared)) {
+        Log?.debug(`[Legend] Layer ${layerId} is drawn by a plugin, without a style`);
+        return;
+    }
+    Log?.warn(`[Legend] Style configuration missing for ${layerId}`);
+}
+
+/**
+ * The layer's field labels: those of the config the legend was asked with, else — when that
+ * config carries no `attributes` — those of the layer's declaration in the profile.
+ */
+function _fieldLabels(
+    layerConfig: LayerConfigForLegend,
+    declared: LayerConfigForLegend | undefined
+): Record<string, string> {
+    return fieldLabelsOf(layerConfig.attributes ? layerConfig : (declared ?? layerConfig));
 }
 
 function _resolveProfileConfig(Config: GeoLeafGlobal["Config"]): ProfileConfig | null {
@@ -224,7 +331,7 @@ function _updateLegendContent(
         legendsArray.push({
             layerId,
             label: data.label,
-            collapsed: true,
+            collapsed: !isLegendEntryOpen(layerId),
             order: data.order,
             visible: true,
             sections: data.legendData.sections ?? [],
@@ -290,18 +397,30 @@ function _resolveLayerGeometryType(
 /**
  * A graduated style's document carries a `classes` block, not the rules computed from it on the
  * layer's values: the legend draws the last resolution the kernel kept, and titles its section
- * with the method. Before the layer resolved it, the document is drawn as it is. Its
- * `proportional` block, if any, is put on its resolved scale the same way.
+ * with the indicator and the method (« Share of walkers (%) — Quantiles, 5 classes »), or the
+ * method alone when nothing names the indicator. Before the layer resolved it, the document is
+ * drawn as it is. Its `proportional` block, if any, is put on its resolved scale the same way,
+ * and its indicator is named beside it.
  */
 function _withResolvedClasses(
     layerId: string,
-    styleData: Record<string, unknown>
+    styleData: Record<string, unknown>,
+    fieldLabels: Record<string, string> = {}
 ): Record<string, unknown> {
-    const withScale = _withResolvedProportional(layerId, styleData);
+    const indicators = legendIndicators(styleData, fieldLabels);
+    const scaled = _withResolvedProportional(layerId, styleData);
+    const withScale =
+        indicators.proportional !== undefined && scaled.proportional !== undefined
+            ? { ...scaled, legendProportionalLabel: indicators.proportional }
+            : scaled;
     if (withScale.classes === undefined) return withScale;
     const resolved = resolvedClasses(layerId, withScale.classes);
     if (!resolved) return withScale;
-    return { ...withScale, styleRules: resolved.rules, legendSectionTitle: resolved.title };
+    const title =
+        indicators.classes !== undefined
+            ? `${indicators.classes} — ${resolved.title}`
+            : resolved.title;
+    return { ...withScale, styleRules: resolved.rules, legendSectionTitle: title };
 }
 
 /**
@@ -335,12 +454,15 @@ function _applyStyleToLegend(
     // the generator's static import never observed) — so the legend used the
     // profile-global default. Call the generator directly (identical behaviour).
     const legendData = Generator.generateLegendFromStyle(
-        _withResolvedClasses(layerId, styleData),
+        _withResolvedClasses(layerId, styleData, layerInfo.fieldLabels),
         layerInfo.geometryType,
         _taxonomyData
     ) as LegendData | null;
 
-    if (legendData) _setLegendData(layerId, layerInfo, legendData);
+    if (!legendData) return;
+    const zoom = _mapZoom();
+    if (zoom !== undefined) rescaleProportionalLegend(legendData, zoom);
+    _setLegendData(layerId, layerInfo, legendData);
 }
 
 function _setLegendData(layerId: string, layerInfo: LayerInfo, legendData: LegendData): void {
@@ -383,6 +505,7 @@ const LegendModule = {
         }
 
         _map = mapInstance;
+        _attachZoomListener();
 
         const Config = _getGeoLeaf().Config;
         if (Config && typeof Config.get === "function") {
@@ -492,7 +615,10 @@ const LegendModule = {
      *
      * @param layerId - Layer whose legend is being loaded.
      * @param styleId - Style whose legend file to read, e.g. `"default"`.
-     * @param layerConfig - The layer's config, source of the legend file location.
+     * @param layerConfig - The layer's config, source of the legend file location. What it does
+     *   not carry of the layer's field labels (`attributes`) and of its `plugin` is read from
+     *   the layer's declaration in the active profile. A layer a plugin draws without a style
+     *   gets no entry, and no warning.
      *
      * @example
      * ```js
@@ -523,6 +649,8 @@ const LegendModule = {
         Log?.debug(`[Legend] SVG sprite requested for layer ${layerId}`);
 
         layerInfo.label = layerConfig.label ?? layerId;
+        const declared = _declaredLayer(layerId);
+        layerInfo.fieldLabels = _fieldLabels(layerConfig, declared);
         // A raster layer has no style: its legend is an image, or nothing.
         const rasterLegend = rasterLegendData(layerConfig, layerInfo.label);
         if (rasterLegend !== undefined) {
@@ -538,7 +666,7 @@ const LegendModule = {
         const stylePath = _resolveStyleFilePath(profileId, layerDir, layerConfig, styleId);
 
         if (!stylePath) {
-            Log?.warn(`[Legend] Style configuration missing for ${layerId}`);
+            _reportNoStyle(layerId, layerConfig, declared);
             return;
         }
 
@@ -772,6 +900,8 @@ const LegendModule = {
         _control = null;
         _readyEmitted = false;
         _allLayers.clear();
+        forgetOpenLegendEntries();
+        _detachZoomListener();
         _map = null;
         _options = {};
         _profileConfig = null;

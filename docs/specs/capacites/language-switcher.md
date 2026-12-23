@@ -90,7 +90,7 @@ une série dédiée à **l'ordre de résolution de `initI18n()`** et un test qui
 ## Configuration
 
 Bloc `modules.language-switcher` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre   | Type      | Défaut   | Où c'est lu                                                                                                  |
 | ----------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------ |

@@ -32,7 +32,7 @@ export interface DemTile {
  * Widest tile accepted. The widest in use is 512; a host answering far more would cost a
  * profile its memory.
  */
-const MAX_TILE_SIZE = 1024;
+export const MAX_TILE_SIZE = 1024;
 
 /**
  * Reads the altitudes of a tile.

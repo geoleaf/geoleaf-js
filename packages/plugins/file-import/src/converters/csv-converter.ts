@@ -10,8 +10,8 @@
  */
 import Papa from "papaparse";
 import type { Feature, Geometry, Point } from "geojson";
-import type { IFileConverter, ConvertResult } from "./i-converter.js";
-import { emptyFC } from "./i-converter.js";
+import type { IFileConverter, ConvertResult, WarningSink } from "./i-converter.js";
+import { boundedWarnings, emptyFC, isLatLon } from "./i-converter.js";
 
 // ─── Column detection heuristics ──────────────────────────────────────────────
 
@@ -73,7 +73,7 @@ function _parseWktPoint(wkt: string): Point | null {
     if (!match) return null;
     const x = parseFloat(match[1] ?? "");
     const y = parseFloat(match[2] ?? "");
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    if (!isLatLon(y, x)) return null;
     const z = match[3] ? parseFloat(match[3]) : undefined;
     const coordinates = z != null && Number.isFinite(z) ? [x, y, z] : [x, y];
     return { type: "Point", coordinates };
@@ -95,12 +95,12 @@ function _buildRowGeometry(
     row: Record<string, string>,
     geoCols: GeoColumns,
     rowIndex: number,
-    warnings: string[]
+    warnings: WarningSink
 ): Geometry | null {
     if (geoCols.type === "latlng") {
         const lat = parseFloat(row[geoCols.latCol!] ?? "");
         const lng = parseFloat(row[geoCols.lngCol!] ?? "");
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        if (!isLatLon(lat, lng)) {
             warnings.push(`Row ${rowIndex + 1}: invalid coordinates, skipped`);
             return null;
         }
@@ -146,6 +146,9 @@ function _buildRowProperties(
  * CSV/TSV → GeoJSON converter.
  * Auto-detects delimiter via PapaParse, detects lat/lng or WKT columns,
  * builds Point features with all other columns as properties.
+ *
+ * Never throws. A row whose latitude or longitude is not a number inside the globe is skipped
+ * with a warning. At most `MAX_WARNINGS` warnings are returned, then one line counting the others.
  */
 export const csvConverter: IFileConverter = {
     formatName: "CSV",
@@ -157,7 +160,7 @@ export const csvConverter: IFileConverter = {
             return { data: emptyFC(), warnings: ["Empty CSV input"] };
         }
 
-        const warnings: string[] = [];
+        const warnings = boundedWarnings();
 
         try {
             const parsed = Papa.parse<Record<string, string>>(csvString, {
@@ -202,7 +205,7 @@ export const csvConverter: IFileConverter = {
                 });
             }
 
-            return { data: { type: "FeatureCollection", features }, warnings };
+            return { data: { type: "FeatureCollection", features }, warnings: warnings.list() };
         } catch (err) {
             return {
                 data: emptyFC(),

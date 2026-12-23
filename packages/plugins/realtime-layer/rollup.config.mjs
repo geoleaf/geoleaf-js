@@ -39,6 +39,10 @@ export default {
             // name, while the host page imports it with a version token: two URLs, two module
             // instances, and a file the server pins for a year without a token to bust it.
             if (/[\\/]host-runtime[\\/]/.test(id)) return "runtime";
+            // The plugin's log is shared too, and the decoder writes to it: left unassigned,
+            // it followed the decoder into `gtfs-rt`, and the entry — which logs as well —
+            // then imported the whole protobuf graph statically, at boot.
+            if (/[\\/]src[\\/]log\.ts$/.test(id)) return "runtime";
         },
     },
     // @geoleaf/core is never bundled — loaded separately by the host page

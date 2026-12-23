@@ -7,7 +7,7 @@
  * developer tools, nothing a technician saw could be reported. The log now keeps a record of
  * recent entries (`utils/log/log-record.ts`) — warnings and errors always, debug only when the
  * level asks for it — fed by `Log`, by the boot's `AppLog` and by the global `error` /
- * `unhandledrejection` events, and read back REDACTED.
+ * `unhandledrejection` events, and REDACTED as each entry is recorded.
  *
  * Every case loads fresh modules (`vi.resetModules`): the record is module state.
  */
@@ -79,7 +79,7 @@ describe("Log — the ring of recent entries", () => {
         expect(message).not.toContain("Jane");
     });
 
-    it("redacts secrets when entries are read", () => {
+    it("hands back redacted entries", () => {
         logger.Log.warn("[X] GET https://tiles.example.test/a.png?access_token=s3cr3t");
 
         const [message] = messages();

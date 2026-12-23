@@ -1,0 +1,45 @@
+{
+    "_comment": "Filtres : recherche de texte sur les noms des couches de points et de lignes, proximité, et catégories des sites (taxonomie `sites-cat`).",
+    "enabled": true,
+    "title": "Filtrer",
+    "fields": [
+        {
+            "id": "searchText",
+            "kind": "text",
+            "label": "Recherche textuelle",
+            "placeholder": "Musée, sentier, arrêt, espèce…",
+            "searchFields": [
+                "properties.nom",
+                "properties.toponyme",
+                "properties.stop_name",
+                "properties.species",
+                "properties.vernacularName",
+                "properties.nature"
+            ]
+        },
+        {
+            "id": "proximity",
+            "kind": "proximity",
+            "label": "Recherche par proximité",
+            "radiusMin": 1,
+            "radiusMax": 100,
+            "radiusStep": 1,
+            "radiusDefault": 10,
+            "buttonLabel": "Activer",
+            "instructionText": "Cliquez sur la carte pour définir le point central"
+        },
+        {
+            "id": "categories",
+            "kind": "taxonomy",
+            "taxonomyRef": "sites-cat",
+            "label": "Catégories de sites",
+            "field": "categorie",
+            "subField": "nature",
+            "layers": ["sites"]
+        }
+    ],
+    "actions": {
+        "applyLabel": "Appliquer",
+        "resetLabel": "Réinitialiser"
+    }
+}

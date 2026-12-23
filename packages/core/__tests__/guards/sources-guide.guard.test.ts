@@ -78,6 +78,7 @@ function sources(overrides: Record<string, unknown> = {}): Record<string, unknow
                 attribution: "© Example",
                 themes: ["boundaries"],
                 extent: "france",
+                overseas: true,
                 official: true,
                 tried: "2026-12-15",
             },
@@ -282,6 +283,18 @@ describe("sources guide — refusals and determinism", () => {
         const two = lib.buildGuide(sources(), PROVIDERS, b).guide;
         expect(lib.renderJson(one)).toBe(lib.renderJson(two));
         expect(lib.renderMarkdown(one)).toBe(lib.renderMarkdown(two));
+    });
+
+    it("refuses a French endpoint that does not say whether it covers the overseas departments", () => {
+        const silent = sources();
+        const endpoints = silent["endpoints"] as Array<Record<string, unknown>>;
+        const { overseas: _dropped, ...rest } = endpoints[0] ?? {};
+        silent["endpoints"] = [rest];
+        expect(lib.buildGuide(silent, PROVIDERS, snapshot([])).errors.join("\n")).toMatch(
+            /contours: extent france without overseas/
+        );
+        // A server says it only once measured: it is not held to it.
+        expect(lib.buildGuide(sources(), PROVIDERS, snapshot([])).errors).toEqual([]);
     });
 
     it("refuses a health file without a check date", () => {

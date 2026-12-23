@@ -1,0 +1,89 @@
+{
+    "layers": [
+        {
+            "id": "pays",
+            "configFile": "layers/pays/pays_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "seismes",
+            "configFile": "layers/seismes/seismes_config.json",
+            "layerManagerId": "data-direct"
+        },
+        {
+            "id": "feux_actifs",
+            "configFile": "layers/feux_actifs/feux_actifs_config.json",
+            "layerManagerId": "data-direct"
+        },
+        {
+            "id": "cyclones",
+            "configFile": "layers/cyclones/cyclones_config.json",
+            "layerManagerId": "data-climat"
+        },
+        {
+            "id": "centrales",
+            "configFile": "layers/centrales/centrales_config.json",
+            "layerManagerId": "data-climat"
+        },
+        {
+            "id": "unesco",
+            "configFile": "layers/unesco/unesco_config.json",
+            "layerManagerId": "data-lieux"
+        },
+        {
+            "id": "aeroports",
+            "configFile": "layers/aeroports/aeroports_config.json",
+            "layerManagerId": "data-lieux"
+        },
+        {
+            "id": "pays_esperance_vie",
+            "configFile": "layers/pays_esperance_vie/pays_esperance_vie_config.json",
+            "layerManagerId": "data-pays"
+        },
+        {
+            "id": "plaques",
+            "configFile": "layers/plaques/plaques_config.json",
+            "layerManagerId": "data-direct"
+        },
+        {
+            "id": "carnet",
+            "configFile": "layers/carnet/carnet_config.json",
+            "layerManagerId": "data-atelier"
+        },
+        {
+            "id": "zones_etude",
+            "configFile": "layers/zones_etude/zones_etude_config.json",
+            "layerManagerId": "data-atelier"
+        },
+        {
+            "id": "sentiers",
+            "configFile": "layers/sentiers/sentiers_config.json",
+            "layerManagerId": "data-atelier"
+        },
+        {
+            "id": "villes",
+            "configFile": "layers/villes/villes_config.json",
+            "layerManagerId": "data-atelier"
+        },
+        {
+            "id": "routing-route",
+            "configFile": "layers/routing-route/routing-route_config.json",
+            "layerManagerId": "data-atelier"
+        },
+        {
+            "id": "geolignes",
+            "configFile": "layers/geolignes/geolignes_config.json",
+            "layerManagerId": "data-images"
+        },
+        {
+            "id": "temperature_mer",
+            "configFile": "layers/temperature_mer/temperature_mer_config.json",
+            "layerManagerId": "data-images"
+        },
+        {
+            "id": "relief_annapurna",
+            "configFile": "layers/relief_annapurna/relief_annapurna_config.json",
+            "layerManagerId": "data-images"
+        }
+    ]
+}

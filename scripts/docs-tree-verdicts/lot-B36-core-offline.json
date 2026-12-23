@@ -214,7 +214,7 @@
             "severity": null,
             "description": "(en-tête absent — répertoire)",
             "confidence": "haute",
-            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.js`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme."
+            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.ts`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme."
         },
         "packages/core/src/capabilities/offline/ui/css": {
             "kind": "dir",
@@ -228,7 +228,7 @@
             "severity": null,
             "description": "(en-tête absent — répertoire)",
             "confidence": "haute",
-            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.js`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme. Le CSS est une FEUILLE et non du style en ligne : l'app livrée sert `style-src 'self'` sans `'unsafe-inline'`, contrainte gardée par `e2e/18-security.spec.js`."
+            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.ts`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme. Le CSS est une FEUILLE et non du style en ligne : l'app livrée sert `style-src 'self'` sans `'unsafe-inline'`, contrainte gardée par `e2e/18-security.spec.js`."
         },
         "packages/core/src/capabilities/offline/ui/css/sync-banner.css": {
             "kind": "file",
@@ -242,7 +242,7 @@
             "severity": null,
             "description": "Feuille du bandeau de synchronisation — tokens `--gl-*`, cible tactile 44 px.",
             "confidence": "haute",
-            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.js`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme. ⚠️ Le badge de connectivité voisin se construit, lui, par `applyCssText` ; celui-ci ne le peut pas et ne doit pas être « simplifié » ainsi plus tard."
+            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.ts`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme. ⚠️ Le badge de connectivité voisin se construit, lui, par `applyCssText` ; celui-ci ne le peut pas et ne doit pas être « simplifié » ainsi plus tard."
         },
         "packages/core/src/capabilities/offline/ui/sync-banner.ts": {
             "kind": "file",
@@ -256,7 +256,7 @@
             "severity": null,
             "description": "A permanent strip saying what is still owed to the server.",
             "confidence": "haute",
-            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.js`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme."
+            "rationale": "Bandeau de synchronisation permanent, livré par R7 le 05/09/2026 : le deuxième axe du produit — une journée sans réseau — n'avait aucune représentation permanente dans le chrome DU CORE. Un compteur vivant existait, dans le menu flottant du plugin `editor`, donc il partait avec lui. Emplacement contraint : `ui/` est déclaré dans `ENGINE_DIRS` de `frontier.guard.test.ts`, ce qui met le module dans le chunk différé (il lit l'outbox, il appartient là où l'outbox vit) et l'autorise à importer `write/push-engine.js`. Le nom dit la surface, pas le mécanisme."
         },
         "packages/core/src/capabilities/offline/write": {
             "kind": "dir",
@@ -298,7 +298,7 @@
             "severity": null,
             "description": "QUAND l'outbox est drainé — les quatre déclencheurs in-core (R7, 05/09/2026).",
             "confidence": "haute",
-            "rationale": "Le moteur de drain (`push-engine.ts`) a toujours été in-core ; son seul déclencheur automatique vivait dans `@geoleaf-plugins/editor`, si bien qu'une application sans ce plugin ne vidait jamais sa file. Ce fichier reprend le déclenchement : `online` natif, `visibilitychange`, l'initialisation du stockage (l'armement lui-même) et un tic périodique qui rend effectif le recul exponentiel posé par R1. Emplacement contraint et non choisi : `write/` est déjà dans `ENGINE_DIRS` de `frontier.guard.test.js`, donc le fichier est hors de la clôture statique du boot (hors budget) ET peut importer `push-engine.js` directement — un fichier à la racine de la capacité aurait l'inverse des deux. Le nom dit le sujet : les déclencheurs, pas le drain."
+            "rationale": "Le moteur de drain (`push-engine.ts`) a toujours été in-core ; son seul déclencheur automatique vivait dans `@geoleaf-plugins/editor`, si bien qu'une application sans ce plugin ne vidait jamais sa file. Ce fichier reprend le déclenchement : `online` natif, `visibilitychange`, l'initialisation du stockage (l'armement lui-même) et un tic périodique qui rend effectif le recul exponentiel posé par R1. Emplacement contraint et non choisi : `write/` est déjà dans `ENGINE_DIRS` de `frontier.guard.test.ts`, donc le fichier est hors de la clôture statique du boot (hors budget) ET peut importer `push-engine.js` directement — un fichier à la racine de la capacité aurait l'inverse des deux. Le nom dit le sujet : les déclencheurs, pas le drain."
         },
         "packages/core/src/capabilities/offline/write/push-engine.ts": {
             "kind": "file",

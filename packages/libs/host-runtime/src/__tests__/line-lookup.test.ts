@@ -71,6 +71,17 @@ describe("findLine — a feature without an identifier", () => {
         });
     });
 
+    it("finds a line whose only identifier is at the root of the feature", () => {
+        // The map promotes `properties.id` alone: a root `id` never reaches the click.
+        features = [line(NORTH, { id: 1 }), line(SOUTH, { id: 2, properties: { name: "S" } })];
+        const at = { lng: 6.01, lat: 45.0005 };
+        expect(findLine({ layerId: "l", featureId: null, lngLat: at })).toEqual({
+            ok: true,
+            feature: features[1],
+            parts: [SOUTH],
+        });
+    });
+
     it("🛑 does not guess in a layer mixing lines and points", () => {
         features = [line(SOUTH), { geometry: { type: "Point", coordinates: [6.01, 45] } }];
         const at = { lng: 6.01, lat: 45 };

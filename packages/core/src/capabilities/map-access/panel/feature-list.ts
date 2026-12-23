@@ -8,8 +8,9 @@
 /**
  * Map-access capability — the list of the entities drawn in the view.
  *
- * A named region over the map: a search field, a status line, then one group per layer
- * whose entries are buttons. Activating an entity opens its info surface the way a click
+ * A named region over the map: a search field, a status line, then one group per layer of the
+ * map whose entries are buttons — a drawing aid of another layer (the markers at the ends of a
+ * route) has no group. Activating an entity opens its info surface the way a click
  * would, the focus coming back to the entry when the surface closes; activating a cluster
  * zooms until it splits, and the list follows.
  *
@@ -32,7 +33,7 @@ import { getLabel } from "../../../utils/i18n/i18n.js";
 import { getMapAccessConfig } from "../config.js";
 import { getMapAdapter } from "../map-ref.js";
 import { openFeature } from "../open-feature.js";
-import { layerLabel, titleOf } from "../profile-seam.js";
+import { isListedLayer, layerLabel, titleOf } from "../profile-seam.js";
 import { buildEntityList, type EntityEntry, type EntityListModel } from "./entity-groups.js";
 import { renderGroups, renderStatus } from "./feature-list-dom.js";
 import { wireEntryHover } from "./entry-hover.js";
@@ -123,9 +124,17 @@ function _buildShell(): Pick<ListState, "root" | "search" | "status" | "groups">
     return { root, search, status, groups };
 }
 
-/** Reads the model for the current view. */
+/**
+ * Reads the model for the current view: the entities of the layers of the map, without those
+ * of a drawing aid nobody named (`isListedLayer`).
+ */
 function _model(state: ListState): EntityListModel {
-    const entities = state.adapter.queryRenderedEntities?.() ?? [];
+    const listed = new Map<string, boolean>();
+    const entities = (state.adapter.queryRenderedEntities?.() ?? []).filter((entity) => {
+        let keep = listed.get(entity.layerId);
+        if (keep === undefined) listed.set(entity.layerId, (keep = isListedLayer(entity.layerId)));
+        return keep;
+    });
     return buildEntityList(entities, LABELLING, state.search.value, getMapAccessConfig().maxListed);
 }
 

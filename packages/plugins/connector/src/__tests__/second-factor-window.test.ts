@@ -151,7 +151,9 @@ describe("le second temps de la fenêtre", () => {
         expect(PairSessions.establish).toHaveBeenCalledWith(
             BASE,
             { accessToken: "at-1", refreshToken: "rt-1", expiresIn: 900 },
-            expect.any(Object)
+            expect.any(Object),
+            // The subject of the FIRST step: the second carries no identifier.
+            expect.stringMatching(/^[0-9a-f]{64}$/)
         );
         expect(events.map((e) => e.type)).toEqual(["geoleaf:connector:authenticated"]);
         expect(byId("gc-login-form")).toBeNull();

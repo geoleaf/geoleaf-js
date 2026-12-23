@@ -6,13 +6,13 @@ of the source files the bundle took from it — and of the original sources thei
 source maps carry —, which minification strips. Generated from the bundle's source maps
 by scripts/gen-third-party-licenses.cjs — do not edit.
 
-  - @tmcw/togeojson 7.1.2 (BSD-2-Clause)
-  - fflate 0.8.3 (MIT)
-  - papaparse 5.6.0 (MIT)
+  - @tmcw/togeojson 7.1.4 (BSD-2-Clause)
+  - fflate 0.8.4 (MIT)
+  - papaparse 5.7.2 (MIT)
   - topojson-client 3.1.0 (ISC)
 
 ==============================================================================
-@tmcw/togeojson 7.1.2 — BSD-2-Clause
+@tmcw/togeojson 7.1.4 — BSD-2-Clause
 ==============================================================================
 
 Copyright (c) 2019 Tom MacWright, Mapbox All rights reserved.
@@ -26,7 +26,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-fflate 0.8.3 — MIT
+fflate 0.8.4 — MIT
 ==============================================================================
 
 MIT License
@@ -52,7 +52,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-papaparse 5.6.0 — MIT
+papaparse 5.7.2 — MIT
 ==============================================================================
 
 The MIT License (MIT)
@@ -80,7 +80,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 /* @license
 Papa Parse
-v5.6.0
+v5.7.2
 https://github.com/mholt/PapaParse
 License: MIT
 */

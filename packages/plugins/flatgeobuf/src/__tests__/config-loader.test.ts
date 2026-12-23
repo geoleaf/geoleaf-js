@@ -3,18 +3,20 @@
  * Declarative JSON config parser: loadLayerFromConfig.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { loadLayerFromConfig } from "../config-loader.js";
+import { loadLayerFromConfig, readLayerFromConfig } from "../config-loader.js";
 import type { FgbLayerJsonConfig } from "../config-loader.js";
 
 // ─── Mock public-api ──────────────────────────────────────────────────────────
 
 vi.mock("../public-api.js", () => ({
+    load: vi.fn(),
+    loadBbox: vi.fn(),
     loadAsLayer: vi.fn().mockResolvedValue("layer-id"),
     loadBboxAsLayer: vi.fn().mockResolvedValue("layer-id"),
 }));
 
 // Import mocks after vi.mock() declaration
-import { loadAsLayer, loadBboxAsLayer } from "../public-api.js";
+import { load, loadBbox, loadAsLayer, loadBboxAsLayer } from "../public-api.js";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -297,5 +299,59 @@ describe("a declarative layer — its address and its style", () => {
             })
         );
         vi.unstubAllGlobals();
+    });
+});
+
+// ─── readLayerFromConfig — what the core's layer loader is served ─────────────
+
+describe("readLayerFromConfig", () => {
+    const collection = { type: "FeatureCollection" as const, features: [] };
+    const read = { data: collection, featureCount: 0, truncated: false };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(load).mockResolvedValue(read as never);
+        vi.mocked(loadBbox).mockResolvedValue(read as never);
+    });
+
+    it("hands back the features of the whole file, and draws nothing", async () => {
+        const out = await readLayerFromConfig(
+            makeConfig({ data: { url: "https://example.com/data.fgb", limit: 500 } })
+        );
+
+        expect(out).toEqual({ data: collection });
+        expect(load).toHaveBeenCalledWith("https://example.com/data.fgb", { maxFeatures: 500 });
+        expect(loadAsLayer).not.toHaveBeenCalled();
+        expect(loadBboxAsLayer).not.toHaveBeenCalled();
+    });
+
+    it("reads a declared window through the spatial index", async () => {
+        const out = await readLayerFromConfig(
+            makeConfig({ data: { url: "https://example.com/data.fgb", bbox: [1, 2, 3, 4] } })
+        );
+
+        expect(out).toEqual({ data: collection });
+        expect(loadBbox).toHaveBeenCalledWith(
+            "https://example.com/data.fgb",
+            { minX: 1, minY: 2, maxX: 3, maxY: 4 },
+            {}
+        );
+        expect(load).not.toHaveBeenCalled();
+    });
+
+    it("leaves a viewport-refreshed window to the plugin, and answers with its layer id", async () => {
+        const out = await readLayerFromConfig(
+            makeConfig({
+                data: {
+                    url: "https://example.com/data.fgb",
+                    bbox: [1, 2, 3, 4],
+                    autoRefresh: true,
+                },
+            })
+        );
+
+        expect(out).toBe("layer-id");
+        expect(loadBboxAsLayer).toHaveBeenCalledOnce();
+        expect(loadBbox).not.toHaveBeenCalled();
     });
 });

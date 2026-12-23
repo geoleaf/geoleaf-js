@@ -1,0 +1,19 @@
+{
+    "id": "marche",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "part_marche",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#feedde", "#fdbe85", "#fd8d3c", "#e6550d", "#a63603"]
+    },
+    "legend": {
+        "label": "Part de la marche dans les trajets domicile-travail, 2023 (%)"
+    }
+}

@@ -13,13 +13,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Waypoint } from "../model.js";
 
-const { getNativeMapMock, searchMock } = vi.hoisted(() => ({
+const { getNativeMapMock, searchMock, exclusive } = vi.hoisted(() => ({
     getNativeMapMock: vi.fn(),
     searchMock: vi.fn(),
+    /** The exclusive-mode calls made on the host seam, in order. */
+    exclusive: [] as [string, unknown][],
 }));
 vi.mock("@geoleaf/host-runtime", () => ({
     coreConfigGet: () => ({}),
     getNativeMap: () => getNativeMapMock(),
+    enterExclusiveMode: (map: unknown) => exclusive.push(["enter", map]),
+    exitExclusiveMode: (map: unknown) => exclusive.push(["exit", map]),
     Log: { warn: () => {}, error: () => {}, info: () => {} },
 }));
 
@@ -116,6 +120,7 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
         on = vi.fn();
         off = vi.fn();
         getNativeMapMock.mockReturnValue({ on, off, getCanvas: () => canvas });
+        exclusive.length = 0;
     });
 
     /**
@@ -175,6 +180,58 @@ describe("pickWaypointOnMap — ce qui compte est la SORTIE, pas l'entrée", () 
         handler()({});
         expect(picked).toHaveLength(0);
         expect(mode.active).toBe(true);
+    });
+
+    // The click that placed a stop also opened the sheet of the feature under it: the mode set
+    // a crosshair and listened to the click, but never told the core that a tool held the map.
+    describe("le clic qui pose l'étape n'ouvre pas la fiche du dessous", () => {
+        const kinds = (): string[] => exclusive.map(([kind]) => kind);
+        const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
+        beforeEach(async () => {
+            // The cases above leave their modes attached: Escape ends every one of them, so
+            // that the calls counted below are this case's alone.
+            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+            await settle();
+            exclusive.length = 0;
+        });
+
+        it("tient le mode exclusif jusqu'à la fin du clic, puis le rend", async () => {
+            const map = getNativeMapMock();
+            pickWaypointOnMap(() => {});
+            expect(exclusive).toEqual([["enter", map]]);
+
+            handler()({ lngLat: { lng: 55.4, lat: -21.1 } });
+            // Still held INSIDE the tap: a layer's own click listener runs after this one.
+            expect(kinds()).toEqual(["enter"]);
+            await settle();
+            expect(exclusive).toEqual([
+                ["enter", map],
+                ["exit", map],
+            ]);
+        });
+
+        it("Échap rend le mode ; un mode repris aussitôt le garde", async () => {
+            pickWaypointOnMap(() => {});
+            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+            await settle();
+            expect(kinds()).toEqual(["enter", "exit"]);
+
+            exclusive.length = 0;
+            const first = pickWaypointOnMap(() => {});
+            first.stop();
+            const second = pickWaypointOnMap(() => {});
+            await settle();
+            expect(kinds()).toEqual(["enter", "enter"]);
+            second.stop();
+            await settle();
+        });
+
+        it("sans carte, aucun mode n'est pris", () => {
+            getNativeMapMock.mockReturnValue(undefined);
+            pickWaypointOnMap(() => {});
+            expect(exclusive).toEqual([]);
+        });
     });
 
     it("🛑 sans carte, le mode est INERTE et le dit", () => {

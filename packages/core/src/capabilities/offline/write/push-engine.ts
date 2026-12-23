@@ -54,6 +54,7 @@ import { markerOf, readServerVersion, recordConflict } from "./conflict-store.js
 import { clearRestoredStatus } from "../poi-restore/poi-restore.js";
 import { isUnsafeKey } from "../../../utils/general/object-path-guard.js";
 import { authMark, type MarkedRequestInit } from "./write-auth-mark.js";
+import { filteredUrl, judgeWriteAddress } from "./write-address.js";
 import type {
     FeatureRecord,
     OutboxEntry,
@@ -287,6 +288,16 @@ interface PushReport {
      * back.
      */
     readonly heldForSession: number;
+    /**
+     * Captures of a `write.auth: "bearer"` layer that the pass walked past because they were
+     * made under ANOTHER session: their {@link OutboxEntry.owner} is not the subject the
+     * session reader names now.
+     *
+     * As for `heldForSession`, nothing was sent, counted or spent: each stays `pending` and
+     * leaves on the first pass run under the session that made it. Always `0` when the reader
+     * names no subject, and for captures that carry no owner.
+     */
+    readonly heldForOwner: number;
     readonly pushed: number;
     readonly failed: number;
     /** Entries the server already knew — a 409 on the client identity. */
@@ -314,6 +325,7 @@ interface PushOutcome {
 
 /** Write target resolved from the layer declaration. */
 interface WriteTarget {
+    /** The judged address (`judgeWriteAddress`): absolute, without query nor fragment. */
     readonly endpoint: string;
     readonly dialect: "rest" | "collection";
     readonly geometryProperty: string;
@@ -471,9 +483,10 @@ async function reconcileByClientId(
     record: FeatureRecord,
     target: WriteTarget
 ): Promise<{ serverId?: string; missing?: boolean; unavailable?: boolean }> {
-    const url =
-        `${target.endpoint}?${CLIENT_ID_PROPERTY}=eq.${encodeURIComponent(String(record.localId))}` +
-        "&select=id";
+    const url = filteredUrl(target.endpoint, [
+        [CLIENT_ID_PROPERTY, `eq.${String(record.localId)}`],
+        ["select", "id"],
+    ]);
     let response: Response;
     try {
         const init: MarkedRequestInit = {
@@ -515,7 +528,8 @@ async function reconcileByClientId(
  * first form can be right.
  *
  * @param layerId - Targeted layer.
- * @returns The target, or `null` when the layer declares no usable one.
+ * @returns The target, or `null` when the layer declares no usable one — no enabled `write`
+ *   block, no `endpoint`, or an endpoint `judgeWriteAddress` refuses (said in the log).
  */
 function resolveWriteTarget(layerId: string): WriteTarget | null {
     const config = coreProfileLayerConfig(layerId);
@@ -531,8 +545,21 @@ function resolveWriteTarget(layerId: string): WriteTarget | null {
           }
         | undefined;
     if (write?.enabled !== true || !write.endpoint) return null;
+    // 🛑 JUDGED BEFORE ANYTHING IS BUILT ON IT. An endpoint carrying a `#` or a `?` would take
+    // the row filter of a DELETE or a PATCH into its fragment or behind its own parameters,
+    // and the request would reach the whole collection. Refused by name: the layer is not
+    // writable, nothing is sent. ⚠️ The address itself is not logged — its query may hold a key.
+    const address = judgeWriteAddress(write.endpoint);
+    if (!address.ok) {
+        Log.warn(
+            `[Offline.Push] layer "${layerId}" — its \`write.endpoint\` is refused (${address.reason}): ` +
+                "an endpoint is an http(s) address without query nor fragment, on an origin the host " +
+                "lets the page write to. Nothing is sent."
+        );
+        return null;
+    }
     return {
-        endpoint: write.endpoint,
+        endpoint: address.href,
         // Only the two values the contract knows: anything else is not relayed, so an
         // interceptor never has to judge a word nobody defined.
         auth: write.auth === "bearer" || write.auth === "none" ? write.auth : null,
@@ -597,7 +624,7 @@ function buildRequest(
     target: WriteTarget,
     conditional = true
 ): { url: string; init: MarkedRequestInit } {
-    const identified = `${target.endpoint}?id=eq.${encodeURIComponent(String(record.serverId))}`;
+    const filters: Array<readonly [string, string]> = [["id", `eq.${String(record.serverId)}`]];
     // 🛑 THE BASE MARKER BECOMES A FILTER, AND THAT IS WHAT MAKES THE CONFLICT
     // DETECTABLE. Measured against real PostgREST: a `PATCH` filtered on a STALE
     // `updated_at` yields **200 with an EMPTY array** — zero rows touched, so someone
@@ -605,13 +632,14 @@ function buildRequest(
     // piece: the contract says the gain is not the outcome but that the conflict
     // becomes OBSERVABLE.
     //
-    // ⚠️ `encodeURIComponent` is not decorative: the `+` of an ISO timestamp's
+    // ⚠️ The encoding done by `filteredUrl` is not decorative: the `+` of an ISO timestamp's
     // timezone must be encoded, otherwise PostgREST reads it as a space and yields
     // `400 invalid input syntax for type timestamp`. Also measured.
-    const guarded =
-        conditional && entry.baseVersion
-            ? `${identified}&${target.versionProperty}=eq.${encodeURIComponent(entry.baseVersion.value)}`
-            : identified;
+    if (conditional && entry.baseVersion) {
+        filters.push([target.versionProperty, `eq.${entry.baseVersion.value}`]);
+    }
+    // 🛑 Built through the URL's own query, never glued as text: see `write-address.ts`.
+    const guarded = filteredUrl(target.endpoint, filters);
     const headers: Record<string, string> = {
         "Content-Type": "application/json",
         // The server returns the created row: that is where the `serverId` comes
@@ -1183,7 +1211,7 @@ async function _stampLastSync(db: typeof StorageContract.DB): Promise<void> {
  * ⚠️ Guarded on the EXISTENCE of `document`, the very guard `cache/storage.ts` uses:
  * this engine also runs where there is none (worker, prerender, the Service Worker
  * context sharing these modules), and an unguarded emitter takes the whole drain down
- * with it. Pinned by `__tests__/capabilities/offline/dom-event-guards.test.js`.
+ * with it. Pinned by `__tests__/capabilities/offline/dom-event-guards.test.ts`.
  *
  * @param report - The tally the pass just produced.
  */
@@ -1199,6 +1227,7 @@ function _announceDrained(report: PushReport): void {
                 conflicts: report.conflicts,
                 haltedBy: report.haltedBy,
                 heldForSession: report.heldForSession,
+                heldForOwner: report.heldForOwner,
             },
         })
     );
@@ -1333,6 +1362,83 @@ async function heldForSession(
     return true;
 }
 
+/** What a pass remembers of who may send what. */
+interface OwnerPass {
+    /** The subject the reader named — `undefined` until asked, `null` when it names nobody. */
+    subject: string | null | undefined;
+    /** Entities one capture of which was held: their later captures wait behind it. */
+    readonly entities: Set<string>;
+    /** Whether the pass has already said it holds captures. */
+    said: boolean;
+}
+
+/**
+ * Whether an entry ready to leave must stay queued because another session made it — its
+ * layer declares `write.auth: "bearer"`, it carries an owner, and the session reader names a
+ * different subject.
+ *
+ * The subject is asked ONCE per pass, and only when a capture carries an owner: a queue of
+ * captures nobody stamped costs the reader nothing. A reader that names nobody holds nothing.
+ *
+ * 🛑 **An entity's captures stay in order.** Once one is held, every later capture of the same
+ * entity in the pass is held too, whoever made it: sending the second person's update ahead
+ * of the first person's creation would address a row the server does not have yet.
+ *
+ * @param entry - The queue entry.
+ * @param prepared - What `prepareSend` resolved for it.
+ * @param pass - The pass's memory.
+ * @returns `true` when nothing must be sent.
+ */
+async function heldForItsOwner(
+    entry: OutboxEntry,
+    prepared: Awaited<ReturnType<typeof prepareSend>>,
+    pass: OwnerPass
+): Promise<boolean> {
+    if (!prepared.ok || prepared.target.auth !== "bearer") return false;
+    const entity = `${entry.layerId}\u0000${entry.localId}`;
+    if (pass.entities.has(entity)) return true;
+    if (entry.owner === undefined) return false;
+    if (pass.subject === undefined) pass.subject = await SessionReaderContract.subject();
+    if (pass.subject === null || pass.subject === entry.owner) return false;
+    pass.entities.add(entity);
+    if (!pass.said) {
+        pass.said = true;
+        Log.info(
+            `[Offline.Push] ${entry.id} — captured under another session; it stays queued until that session is open again.`
+        );
+    }
+    return true;
+}
+
+/**
+ * Why an entry ready to leave stays queued, if it does — for want of a session first, then
+ * for the session that made it.
+ *
+ * @param entry - The queue entry.
+ * @param prepared - What `prepareSend` resolved for it.
+ * @param pass - The pass's memory of the session.
+ * @param owners - The pass's memory of who may send what.
+ * @returns `"session"`, `"owner"`, or `null` when it may leave.
+ */
+async function heldBack(
+    entry: OutboxEntry,
+    prepared: Awaited<ReturnType<typeof prepareSend>>,
+    pass: { absent: boolean },
+    owners: OwnerPass
+): Promise<"session" | "owner" | null> {
+    if (await heldForSession(entry, prepared, pass)) return "session";
+    if (await heldForItsOwner(entry, prepared, owners)) return "owner";
+    return null;
+}
+
+/** The part of the pass's log line that says what was held, empty when nothing was. */
+function _heldClause(held: { session: number; owner: number }): string {
+    return (
+        (held.session > 0 ? `, ${held.session} held for want of a session` : "") +
+        (held.owner > 0 ? `, ${held.owner} held for the session that made them` : "")
+    );
+}
+
 /**
  * What an entry the server accepted leaves behind: the record settled, the followers
  * rebased, the queue entry gone.
@@ -1380,6 +1486,7 @@ async function _drainOnce(): Promise<PushReport> {
         attempted: 0,
         haltedBy: null,
         heldForSession: 0,
+        heldForOwner: 0,
         deferred: 0,
         pushed: 0,
         failed: 0,
@@ -1451,8 +1558,9 @@ async function _drainOnce(): Promise<PushReport> {
     // avoid.
     let attempted = 0;
     let haltedBy: "authRequired" | null = null;
-    let held = 0;
+    const held = { session: 0, owner: 0 };
     const pass = { absent: false };
+    const owners: OwnerPass = { subject: undefined, entities: new Set(), said: false };
 
     for (const entry of pending) {
         const prepared = await prepareSend(entry, features);
@@ -1472,8 +1580,13 @@ async function _drainOnce(): Promise<PushReport> {
         // until a person acts, because each pass costs a request and a capture set aside.
         // This one costs neither — so the triggers keep running, and the first pass after
         // the session is back sends, whoever holds the token and however it came back.
-        if (await heldForSession(entry, prepared, pass)) {
-            held += 1;
+        //
+        // 🛑 A capture made under ANOTHER session waits for its own. Same regime — walked
+        // past, nothing sent, nothing spent — and for the same layers: a layer that sends no
+        // token records nobody's name.
+        const why = await heldBack(entry, prepared, pass, owners);
+        if (why !== null) {
+            held[why] += 1;
             continue;
         }
         attempted += 1;
@@ -1540,9 +1653,9 @@ async function _drainOnce(): Promise<PushReport> {
     Log.info(
         `[Offline.Push] ${pushed} pushed, ${failed} to retry, ${conflicts} conflict(s) settled` +
             (deferred > 0 ? `, ${deferred} deferred` : "") +
-            (held > 0 ? `, ${held} held for want of a session` : "") +
+            _heldClause(held) +
             (haltedBy
-                ? `, HALTED (${haltedBy}) — ${pending.length - attempted - held} not attempted.`
+                ? `, HALTED (${haltedBy}) — ${pending.length - attempted - held.session - held.owner} not attempted.`
                 : ".")
     );
     if (pushed > 0) await _stampLastSync(db);
@@ -1550,7 +1663,8 @@ async function _drainOnce(): Promise<PushReport> {
     const report: PushReport = {
         attempted,
         haltedBy,
-        heldForSession: held,
+        heldForSession: held.session,
+        heldForOwner: held.owner,
         deferred,
         pushed,
         failed,

@@ -3,7 +3,7 @@
  *
  * Shared by the gate that confronts the integrator guide to the configuration inventory
  * (`check-doc-config-defaults.cjs`) and by the guard that confronts the inventory to the
- * capabilities' own `configSchema` (`doc-capability-config.guard.test.js`): two instruments
+ * capabilities' own `configSchema` (`doc-capability-config.guard.test.ts`): two instruments
  * that read the same column must read it with the same grammar, or a cell one of them takes
  * for a literal is prose to the other and the two verdicts stop meaning the same thing.
  *

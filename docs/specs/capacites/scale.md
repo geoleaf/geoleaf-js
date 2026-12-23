@@ -103,7 +103,7 @@ Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/scale/
 ## Configuration
 
 Bloc `modules.scale` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre              | Type      | Défaut         | Où c'est lu                                                                                   |
 | ---------------------- | --------- | -------------- | --------------------------------------------------------------------------------------------- |
@@ -264,7 +264,7 @@ grep -rl 'scale-utils\.js' packages/core/src --include=*.ts
 ```
 
 Et la source unique **porte désormais ses vérificateurs**, ce que cette section ne disait pas :
-`packages/core/__tests__/capabilities/kernel-reuse.test.js` recalcule chaque valeur attendue **avec**
+`packages/core/__tests__/capabilities/kernel-reuse.test.ts` recalcule chaque valeur attendue **avec**
 la primitive partagée, donc toute re-fork numérique rougit quelle que soit son écriture ; et un bloc
 `no-restricted-syntax` d'`eslint.config.mjs` interdit la copie littérale de la constante de Mercator
 (`156543.03392` et sa forme arrondie), en nommant le symbole à importer. Ni `knip` ni la sonde

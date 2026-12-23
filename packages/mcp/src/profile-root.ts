@@ -265,8 +265,8 @@ export const PREPARED_DIR = "_prepared";
 /** The folder `export_profile` writes in, one sub-folder per profile. */
 export const EXPORT_DIR = "_export";
 
-/** A prepared file's name: a short safe name, and one of the two formats prepared. */
-const PREPARED_NAME = /^([a-z0-9][a-z0-9_-]{0,63})\.(geojson|csv)$/;
+/** A prepared file's name: a short safe name, and one of the three formats prepared. */
+const PREPARED_NAME = /^([a-z0-9][a-z0-9_-]{0,63})\.(geojson|fgb|csv)$/;
 
 /**
  * Checks the name of a prepared file.
@@ -281,7 +281,7 @@ export function preparedName(name: string): string {
     if (stem === undefined || !isIdentifier(stem)) {
         throw new RootError(
             "unsafe-path",
-            "Not a prepared file name: a short name ending in .geojson or .csv.",
+            "Not a prepared file name: a short name ending in .geojson, .fgb or .csv.",
             name
         );
     }

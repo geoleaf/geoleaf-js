@@ -49,7 +49,7 @@ Le changement d'API publique qui accompagne cette RFC (les deux rapports console
 
 - Spec : §1 (ligne « Plugin »), §4 (contrat d'enregistrement et son exemple), §7.
 - Vérificateur : `PC-03` ne demande plus que `version`, `label`, `healthCheck`.
-- Tests : les blocs de `packages/core/__tests__/api/plugin-registry.test.js` couvrant les deux rapports sont remplacés par un bloc `reportPlugins()`, augmenté d'un test de non-régression sur le double comptage. Deux tests de `packages/core/__tests__/api/boot-info.test.js` sont corrigés, dont un dont l'intitulé annonçait une assertion qu'il ne faisait pas.
+- Tests : les blocs de `packages/core/__tests__/api/plugin-registry.test.ts` couvrant les deux rapports sont remplacés par un bloc `reportPlugins()`, augmenté d'un test de non-régression sur le double comptage. Deux tests de `packages/core/__tests__/api/boot-info.test.ts` sont corrigés, dont un dont l'intitulé annonçait une assertion qu'il ne faisait pas.
 
 ## Décision
 

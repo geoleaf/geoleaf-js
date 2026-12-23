@@ -5,7 +5,7 @@
  * ## Pourquoi ce helper existe
  *
  * Two guards read the same interface, and for symmetric questions:
- * `plugin-namespace-declared.guard.test.js` verifies that every namespace
+ * `plugin-namespace-declared.guard.test.ts` verifies that every namespace
  * WRITTEN by a plugin is declared there;
  * `namespace-local-views.guard.test.js` verifies that every member READ by
  * a local view is declared there. Two copies of a reader drift, and the

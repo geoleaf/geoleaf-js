@@ -328,7 +328,7 @@ export async function applyEdit(input: EditInput): Promise<EditReport> {
     // kind of change an indicator must not miss.
     //
     // ⚠️ Guarded on the EXISTENCE of `document`, like every other emitter of this engine
-    // (`__tests__/capabilities/offline/dom-event-guards.test.js`): it also runs where
+    // (`__tests__/capabilities/offline/dom-event-guards.test.ts`): it also runs where
     // there is none.
     if (typeof document !== "undefined") {
         document.dispatchEvent(

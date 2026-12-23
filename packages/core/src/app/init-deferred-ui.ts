@@ -57,7 +57,9 @@ export function setupDeferredUIPanels({
         _pm("geoleaf:init:deferredUI:start");
         // Layer manager (legend now mounts on app:ready via LegendLifecycle)
         const layerManagerInit = asFn(member(GeoLeaf.LayerManager, "init"));
-        if (cfg.ui && cfg.ui.showLayerManager !== false && layerManagerInit) {
+        // Default true, as the boot features read it: a profile without a `ui` block still has
+        // the toolbar's layers button, which must not open an empty panel.
+        if (cfg.ui?.showLayerManager !== false && layerManagerInit) {
             try {
                 layerManagerInit.call(GeoLeaf.LayerManager, {
                     map: map,

@@ -19,7 +19,7 @@
  *     present on the machine since June, made 8 E2E specs green here and red there —
  *     for months, with nothing able to show it;
  *   • **its `node_modules` is accreted** by successive `npm install`s, not rebuilt;
- *   • **`process.env.CI` is absent** — yet `log.test.js` has a `test.skipIf(CI)` that
+ *   • **`process.env.CI` is absent** — yet `log.test.ts` has a `test.skipIf(CI)` that
  *     CHANGES the measured coverage, and `playwright.config.js` changes `retries`
  *     and `forbidOnly`;
  *   • **the timezone differs** — `new Date(2026, 6, 23)` is not the same instant

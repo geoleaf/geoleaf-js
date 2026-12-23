@@ -38,22 +38,32 @@ const { Core } = await import("../../../src/api/geoleaf.core.js");
 
 type Handler = () => void;
 
-/** A native engine that records its `style.load` subscriptions and can emit the event. */
+/** A native engine that records its `style.load` and `styledata` subscriptions and can emit both. */
 function nativeMap() {
     const handlers = new Set<Handler>();
+    const dataHandlers = new Set<Handler>();
+    const of = (event: string) =>
+        event === "style.load" ? handlers : event === "styledata" ? dataHandlers : null;
     return {
         on: vi.fn((event: string, handler: Handler) => {
-            if (event === "style.load") handlers.add(handler);
+            of(event)?.add(handler);
         }),
         off: vi.fn((event: string, handler: Handler) => {
-            if (event === "style.load") handlers.delete(handler);
+            of(event)?.delete(handler);
         }),
         /** What a `setStyle` does once the incoming style is in place. */
         emitStyleLoad(): void {
             for (const handler of [...handlers]) handler();
         },
+        /** What any change of the style does: a layer added, a basemap drawn in place. */
+        emitStyleData(): void {
+            for (const handler of [...dataHandlers]) handler();
+        },
         subscribed(): number {
             return handlers.size;
+        },
+        dataSubscribed(): number {
+            return dataHandlers.size;
         },
     };
 }
@@ -157,6 +167,87 @@ describe("étiquettes — reconstruites quand le style de la carte est remplacé
 
         await expect(Labels.enableLabels("ly-a", {}, true)).resolves.toBeUndefined();
         expect(() => Labels.destroy()).not.toThrow();
+        setMap(null);
+    });
+});
+
+/**
+ * The renderer creates no label layer while the map's style holds no basemap: it has no font to
+ * read (`label-renderer.ts`). A vector basemap ends that wait by `style.load`; a raster one is
+ * drawn in place and emits none — only `styledata`. Without the retry below, the labels of a
+ * profile whose default basemap is a raster one would wait until the first zoom.
+ */
+describe("étiquettes — en attente du fond pour lire leur police", () => {
+    it("🔴 une couche différée est retentée à chaque styledata, jusqu'à sa création", async () => {
+        const native = nativeMap();
+        setMap(adapterOver(native));
+        createSymbolLayer.mockReturnValue(false);
+        await Labels.enableLabels("ly-a", {}, true);
+        expect(createSymbolLayer).toHaveBeenCalledTimes(1);
+        expect(native.dataSubscribed()).toBe(1);
+
+        // The style changed, still without a basemap: asked again, still waiting.
+        // 🔴 Never inside the event: the engine emits it mid-frame, and a layer added there is
+        // drawn before it is evaluated (mutation: retry called in the handler).
+        native.emitStyleData();
+        native.emitStyleData();
+        expect(createSymbolLayer).toHaveBeenCalledTimes(1);
+        await Promise.resolve();
+        expect(createSymbolLayer).toHaveBeenCalledTimes(2);
+        expect(native.dataSubscribed()).toBe(1);
+
+        // The basemap is there: created, and the wait is over.
+        createSymbolLayer.mockReturnValue(true);
+        native.emitStyleData();
+        await Promise.resolve();
+        expect(createSymbolLayer).toHaveBeenCalledTimes(3);
+        expect(native.dataSubscribed()).toBe(0);
+
+        native.emitStyleData();
+        await Promise.resolve();
+        expect(createSymbolLayer).toHaveBeenCalledTimes(3);
+        createSymbolLayer.mockReset();
+        setMap(null);
+    });
+
+    it("une couche créée du premier coup n'écoute pas styledata", async () => {
+        const native = nativeMap();
+        setMap(adapterOver(native));
+        createSymbolLayer.mockReturnValue(true);
+        await Labels.enableLabels("ly-a", {}, true);
+        expect(native.dataSubscribed()).toBe(0);
+        createSymbolLayer.mockReset();
+        setMap(null);
+    });
+
+    it("une couche éteinte pendant l'attente n'est pas retentée", async () => {
+        const native = nativeMap();
+        setMap(adapterOver(native));
+        createSymbolLayer.mockReturnValue(false);
+        await Labels.enableLabels("ly-a", {}, true);
+        Labels.disableLabels("ly-a");
+        createSymbolLayer.mockClear();
+
+        native.emitStyleData();
+        await Promise.resolve();
+
+        expect(createSymbolLayer).not.toHaveBeenCalled();
+        expect(native.dataSubscribed()).toBe(0);
+        createSymbolLayer.mockReset();
+        setMap(null);
+    });
+
+    it("🔴 destroy() relâche styledata", async () => {
+        const native = nativeMap();
+        setMap(adapterOver(native));
+        createSymbolLayer.mockReturnValue(false);
+        await Labels.enableLabels("ly-a", {}, true);
+        expect(native.dataSubscribed()).toBe(1);
+
+        Labels.destroy();
+
+        expect(native.dataSubscribed()).toBe(0);
+        createSymbolLayer.mockReset();
         setMap(null);
     });
 });

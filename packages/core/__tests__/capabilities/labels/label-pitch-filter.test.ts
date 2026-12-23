@@ -20,7 +20,8 @@ const nativeMap = {
         addedLayer = spec;
     },
     setFilter: vi.fn(),
-    getStyle: () => ({ layers: [] }),
+    // A basemap that names no font: the renderer draws no label over a style without one.
+    getStyle: () => ({ layers: [{ id: "__basemap__", type: "raster" }] }),
 };
 const mapAdapter = {
     getNativeMap: () => nativeMap,

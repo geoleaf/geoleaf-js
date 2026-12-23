@@ -409,7 +409,7 @@ export interface LoaderDependencies {
      */
     getPluginLayerLoader?(
         pluginId: string
-    ): ((def: Record<string, unknown>) => Promise<string>) | undefined;
+    ): ((def: Record<string, unknown>) => Promise<string | { data: unknown }>) | undefined;
     /**
      * Loads the plugin backing `pluginId` when it is registered lazily and not yet loaded;
      * resolves immediately otherwise. Never throws for an unknown id — a layer declaring a

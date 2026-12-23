@@ -17,6 +17,7 @@ import { setSelection } from "./selection-state.js";
 import { MODE_POINT, MODE_POLYLINE, MODE_POLYGON } from "../drawing/mode-names.js";
 import { getEditableLayers } from "../config.js";
 import { resolveFeatureId } from "../feature-id.js";
+import { _notify, _getLabel } from "../internal.js";
 import { getGeoLeaf, isExclusiveMode, Log } from "@geoleaf/host-runtime";
 
 // ---------------------------------------------------------------------------
@@ -123,12 +124,21 @@ function _handleClick(adapter: TerraDrawAdapterInstance, e: EditorMapMouseEvent)
     // the two fixes are independent, and the proofs only turn red when both are gone.
     const featureId = resolveFeatureId(hit);
 
+    // 🛑 AN ENTITY WITHOUT IDENTITY IS REFUSED HERE, where the edit is engaged — not after the
+    // move. Nothing can address it on its layer: its original cannot be hidden, and no write
+    // can name it. Loaded all the same, it could be dragged, reshaped, deselected: the copy
+    // stayed over the original, nothing was written, and nothing said so. Deleting it was
+    // already refused with these words; every other write on it now is, at the first click.
+    if (!featureId) {
+        _notify("error", _getLabel("editor.error.noFeatureId"));
+        return;
+    }
+
     // Prefer the SOURCE geometry over the one `queryRenderedFeatures` handed back: the
     // latter is what MapLibre rasterised, clipped to roughly 1.5 tile. Editing that copy and
     // saving it truncates the feature in the store, and the truncated shape is perfectly
     // valid — so nothing downstream can catch it.
-    const sourceGeom = featureId ? _sourceGeometry(layerId, featureId) : null;
-    const geom = sourceGeom ?? hit.geometry;
+    const geom = _sourceGeometry(layerId, featureId) ?? hit.geometry;
 
     _loadForEditing(adapter, layerId, featureId, geom, hit.properties);
 }
@@ -139,7 +149,7 @@ function _handleClick(adapter: TerraDrawAdapterInstance, e: EditorMapMouseEvent)
  *
  * @param adapter    - The armed Terra Draw adapter.
  * @param layerId    - Profile layer the feature belongs to.
- * @param featureId  - Identity resolved by {@link resolveFeatureId}; may be `""`.
+ * @param featureId  - Identity resolved by {@link resolveFeatureId}, never empty.
  * @param geom       - Geometry to make editable (source when readable, tile otherwise).
  * @param properties - Properties carried onto the Terra Draw copy.
  * @returns whether the feature was loaded and selected.
@@ -184,7 +194,7 @@ function _loadForEditing(
     });
 
     // Hide the host original so only the editable Terra Draw copy is shown
-    // (fixes the S8 visual duplication). No-op when the feature has no id.
+    // (fixes the S8 visual duplication).
     _hooks?.onHostFeatureSelected?.(layerId, featureId);
 
     // Arms the select mode and highlights the feature.

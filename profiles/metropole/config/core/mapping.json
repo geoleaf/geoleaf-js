@@ -1,0 +1,19 @@
+{
+    "hubeau-stations": {
+        "description": "Référentiel des stations hydrométriques de Hub'Eau (enveloppe {data: […]}, champs plats) vers la forme POI de GeoLeaf.",
+        "source": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations",
+        "mapping": {
+            "id": "code_station",
+            "title": "libelle_station",
+            "description": "libelle_cours_eau",
+            "location.lat": "latitude_station",
+            "location.lng": "longitude_station",
+            "attributes.code_station": "code_station",
+            "attributes.libelle_station": "libelle_station",
+            "attributes.cours_eau": "libelle_cours_eau",
+            "attributes.commune": "libelle_commune",
+            "attributes.departement": "code_departement",
+            "attributes.ouverture": "date_ouverture_station"
+        }
+    }
+}

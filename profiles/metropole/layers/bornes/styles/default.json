@@ -1,0 +1,49 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#1c7ed6",
+        "fillOpacity": 0.85,
+        "color": "#ffffff",
+        "weight": 0.6,
+        "radius": 3.5
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "rapide",
+                "operator": "==",
+                "value": "oui"
+            },
+            "label": "Recharge rapide (50 kW et plus)",
+            "style": {
+                "fillColor": "#d9480f",
+                "color": "#ffffff",
+                "radius": 5
+            },
+            "legend": {
+                "label": "Recharge rapide (50 kW et plus)",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "rapide",
+                "operator": "==",
+                "value": "non"
+            },
+            "label": "Recharge normale",
+            "style": {
+                "fillColor": "#1c7ed6",
+                "color": "#ffffff",
+                "radius": 3.5
+            },
+            "legend": {
+                "label": "Recharge normale",
+                "order": 2
+            }
+        }
+    ],
+    "legend": {
+        "label": "Stations de recharge publiques"
+    }
+}

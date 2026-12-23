@@ -116,12 +116,21 @@ describe("prepare_data", () => {
         });
     });
 
-    it("reads a JSON array as JSON, and says it is not a table", async () => {
+    it("reads an API's [page, rows] as a table, and says when JSON holds none", async () => {
         const url = "https://data.test/api?format=json";
-        const out = await prepareData(
+        const read = await prepareData(
             root,
             { url, steps: [], output: "x.csv" },
             fakeFetcher({ [url]: { body: '[{"page":1,"pages":352},[{"country":{"id":"FR"}}]]' } })
+        );
+        expect(read).toMatchObject({ ok: true, data: { rows: 1 } });
+        expect(await readFile(join(root, "_prepared", "x.csv"), "utf8")).toMatch(
+            /^country\.id\r?\nFR/
+        );
+        const out = await prepareData(
+            root,
+            { url, steps: [], output: "y.csv" },
+            fakeFetcher({ [url]: { body: '[{"page":1,"pages":352},[1,2]]' } })
         );
         expect(out).toMatchObject({
             ok: false,

@@ -9,7 +9,9 @@
  * RealtimeManager — orchestrates realtime layer sources.
  *
  * - Scans all loaded GeoLeaf layer configs for `data.realtime.enabled: true`
- *   at boot time.
+ *   at boot time, then again whenever a layer is loaded later (theme change,
+ *   layer switched on), and stops the feed of a layer that is no longer loaded.
+ * - Suspends the feed of a layer switched off, and resumes it when switched on again.
  * - Instantiates sources and decoders via the factories.
  * - Manages `start()` / `stop()` lifecycle per layer.
  * - Reports status via `getStatus()`.
@@ -29,12 +31,14 @@ import { JsonDecoder } from "./decoders/json-decoder.js";
 import { applyUpdates } from "./layer-updater.js";
 import { startTracking, stopTracking, getStaleCount } from "./stale-tracking.js";
 import { resolveProfileUrl } from "./url-resolver.js";
+import { log } from "./log.js";
 
 // ── GeoLeaf API surface used by this module ───────────────────────────────────
 
 interface GeoLeafAPI {
     GeoJSON?: {
-        getAllLayers(): Array<{ id: string }>;
+        /** `visible` is the layer's switch (user or theme), not what a zoom range paints. */
+        getAllLayers(): Array<{ id: string; visible?: boolean }>;
         getLayerData(id: string): { config?: Record<string, unknown> } | null;
     };
     Config?: {
@@ -110,6 +114,9 @@ _decoderRegistry.set("json", new JsonDecoder());
 
 const _active = new Map<string, ActiveEntry>();
 
+/** Layers whose decoder is still being loaded: started, not yet in `_active`. */
+const _starting = new Set<string>();
+
 /**
  * Extract the `realtime` block from a layer config, supporting both the
  * canonical profile schema (`config.data.realtime`) and the legacy/flat
@@ -138,18 +145,18 @@ export function registerDecoder(name: string, decoder: IDecoder): void {
  * If already active, this is a no-op.
  */
 export function start(layerId: string): void {
-    if (_active.has(layerId)) return;
+    if (_active.has(layerId) || _starting.has(layerId)) return;
 
     const GeoJSON = _g.GeoLeaf?.GeoJSON;
     if (!GeoJSON) {
-        console.warn(`[realtime-layer] GeoLeaf.GeoJSON not available — cannot start "${layerId}"`);
+        log.warn(`[realtime-layer] GeoLeaf.GeoJSON not available — cannot start "${layerId}"`);
         return;
     }
 
     const layerData = GeoJSON.getLayerData(layerId);
     const rawConfig = _extractRealtime(layerData?.config);
     if (!rawConfig) {
-        console.warn(`[realtime-layer] No data.realtime config found for layer "${layerId}"`);
+        log.warn(`[realtime-layer] No data.realtime config found for layer "${layerId}"`);
         return;
     }
 
@@ -157,7 +164,7 @@ export function start(layerId: string): void {
     try {
         config = validateRealtimeConfig(rawConfig, layerId);
     } catch (err) {
-        console.error(String(err));
+        log.error(String(err));
         return;
     }
 
@@ -165,8 +172,13 @@ export function start(layerId: string): void {
     _startEntry(layerId, config);
 }
 
-/** Stop real-time updates for a single layer. */
+/**
+ * Stop real-time updates for a single layer. A feed suspended because its layer is switched
+ * off is not resumed either.
+ */
 export function stop(layerId: string): void {
+    _suspended.delete(layerId);
+    _starting.delete(layerId);
     const entry = _active.get(layerId);
     if (!entry) return;
     entry.source.stop();
@@ -177,8 +189,9 @@ export function stop(layerId: string): void {
     _active.delete(layerId);
 }
 
-/** Stop all active realtime layers. */
+/** Stop all active realtime layers, and forget the suspended ones. */
 export function stopAll(): void {
+    _suspended.clear();
     for (const layerId of Array.from(_active.keys())) {
         stop(layerId);
     }
@@ -199,40 +212,114 @@ export function getStatus(layerId: string): RealtimeStatus {
 }
 
 /**
- * Called at boot — scans all layers for `data.realtime.enabled: true` and
- * starts sources automatically.
+ * Layers the automatic start has already looked at since the last boot scan. A layer is
+ * started on its own ONCE per boot: a feed stopped by hand (`stop()`) is not started again by
+ * the next visibility change, and a config refused once is not reported at every toggle.
+ */
+const _autoStarted = new Set<string>();
+
+/**
+ * Layers whose feed was running when they were switched off: stopped, and started again as
+ * soon as they are switched on. A feed stopped by hand is not in here.
+ */
+const _suspended = new Set<string>();
+
+type GeoJSONApi = NonNullable<GeoLeafAPI["GeoJSON"]>;
+
+/**
+ * Brings ONE loaded layer's feed in line with its switch. Switched off (by the user or by a
+ * theme — a zoom range does not switch a layer off): a running feed is stopped and remembered.
+ * Otherwise: a remembered feed is started again, any other layer goes through the automatic
+ * start. A core that reports no switch leaves every layer to the automatic start.
+ */
+function _follow(id: string, visible: boolean | undefined, GeoJSON: GeoJSONApi): void {
+    if (visible === false) {
+        if (!_active.has(id) && !_starting.has(id)) return;
+        stop(id);
+        _suspended.add(id);
+    } else if (_suspended.delete(id)) start(id);
+    else _autoStart(id, GeoJSON);
+}
+
+/** Start one loaded layer if it declares `enabled: true` — at most once per boot scan. */
+function _autoStart(id: string, GeoJSON: GeoJSONApi): void {
+    if (_autoStarted.has(id)) return;
+    const layerData = GeoJSON.getLayerData(id);
+    // Not in the store: nothing is remembered, it is looked at again once loaded.
+    if (!layerData) return;
+    _autoStarted.add(id);
+    if (_active.has(id) || _starting.has(id)) return;
+
+    const rawRealtime = _extractRealtime(layerData.config);
+    if (!rawRealtime || typeof rawRealtime !== "object") return;
+    const rt = rawRealtime as Record<string, unknown>;
+    // RT-03: `enabled` is a boolean. A string `"true"` used to switch the layer off without
+    // a word — said now, the layer staying off.
+    if (rt["enabled"] !== undefined && typeof rt["enabled"] !== "boolean") {
+        log.warn(
+            `[realtime-layer] "${id}": data.realtime.enabled must be a boolean, got ` +
+                `${JSON.stringify(rt["enabled"])} — the layer is not started.`
+        );
+        return;
+    }
+    if (rt["enabled"] !== true) return;
+
+    let config: RealtimeConfig;
+    try {
+        config = validateRealtimeConfig(rawRealtime, id);
+    } catch (err) {
+        log.error(String(err));
+        return;
+    }
+    config = _resolveConfigUrls(config, _profileIdOf(layerData.config));
+    _startEntry(id, config);
+}
+
+/** Stop the feeds of layers that left the store, and forget those layers. */
+function _stopUnloaded(GeoJSON: GeoJSONApi): void {
+    for (const id of new Set([..._autoStarted, ..._active.keys()])) {
+        if (GeoJSON.getLayerData(id)) continue;
+        stop(id);
+        _autoStarted.delete(id);
+    }
+}
+
+/**
+ * Called at boot — scans all loaded layers for `data.realtime.enabled: true` and starts the
+ * sources of those that are switched on (see {@link syncLoadedLayers} for the others). A layer
+ * whose feed is already running is left alone: calling this twice does not start a second
+ * source. A feed stopped by hand since the previous scan is started again.
  */
 export function bootFromProfile(): void {
+    _autoStarted.clear();
+    syncLoadedLayers();
+}
+
+/**
+ * Brings the feeds in line with the layers loaded NOW: starts every loaded, switched-on layer
+ * declaring `data.realtime.enabled: true` that has not been looked at since the boot scan,
+ * stops the feed of every layer that is no longer loaded, suspends the feed of every layer
+ * switched off and resumes it — with a request at once — when the layer is switched on again.
+ * A feed stopped by hand stays stopped.
+ */
+export function syncLoadedLayers(): void {
     const GeoJSON = _g.GeoLeaf?.GeoJSON;
     if (!GeoJSON) return;
+    _stopUnloaded(GeoJSON);
+    for (const { id, visible } of GeoJSON.getAllLayers()) _follow(id, visible, GeoJSON);
+}
 
-    const layers = GeoJSON.getAllLayers();
-    for (const { id } of layers) {
-        const layerData = GeoJSON.getLayerData(id);
-        const rawRealtime = _extractRealtime(layerData?.config);
-        if (!rawRealtime || typeof rawRealtime !== "object") continue;
-        const rt = rawRealtime as Record<string, unknown>;
-        // RT-03: `enabled` is a boolean. A string `"true"` used to switch the layer off without
-        // a word — said now, the layer staying off.
-        if (rt["enabled"] !== undefined && typeof rt["enabled"] !== "boolean") {
-            console.warn(
-                `[realtime-layer] "${id}": data.realtime.enabled must be a boolean, got ` +
-                    `${JSON.stringify(rt["enabled"])} — the layer is not started.`
-            );
-            continue;
-        }
-        if (rt["enabled"] !== true) continue;
-
-        let config: RealtimeConfig;
-        try {
-            config = validateRealtimeConfig(rawRealtime, id);
-        } catch (err) {
-            console.error(String(err));
-            continue;
-        }
-        config = _resolveConfigUrls(config, _profileIdOf(layerData?.config));
-        _startEntry(id, config);
-    }
+/**
+ * Same as {@link syncLoadedLayers} for ONE layer — the one an event just named: its feed is
+ * suspended if the layer is switched off, resumed or started if it is switched on. Does nothing
+ * for a layer that is not loaded, or that is switched on and was already looked at or does not
+ * enable realtime.
+ */
+export function syncLayer(layerId: string): void {
+    const GeoJSON = _g.GeoLeaf?.GeoJSON;
+    if (!GeoJSON) return;
+    const visible = GeoJSON.getAllLayers().find((l) => l.id === layerId)?.visible;
+    _follow(layerId, visible, GeoJSON);
 }
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
@@ -254,13 +341,17 @@ function _startEntry(layerId: string, config: RealtimeConfig): void {
     // resulting CSP `wasm-eval` violation, off the boot path. The decoder is
     // cached under "gtfs-rt" so subsequent layers reuse it (existing behaviour).
     if (config.decoder === "gtfs-rt") {
-        void _loadGtfsRtDecoder(config).then((decoder) => {
-            _decoderRegistry.set("gtfs-rt", decoder);
-            _wire(layerId, config, decoder);
-        });
+        _starting.add(layerId);
+        void _loadGtfsRtDecoder(config)
+            .then((decoder) => {
+                _decoderRegistry.set("gtfs-rt", decoder);
+                // Stopped while the decoder was loading: the feed is not opened after all.
+                if (_starting.has(layerId)) _wire(layerId, config, decoder);
+            })
+            .finally(() => _starting.delete(layerId));
         return;
     }
-    console.error(
+    log.error(
         `[realtime-layer] "${layerId}": unknown decoder "${config.decoder}". ` +
             `Register it with GeoLeaf.RealtimeLayer.registerDecoder() before boot.`
     );
@@ -282,7 +373,7 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
     try {
         source = createSource(config, layerId);
     } catch (err) {
-        console.error(String(err));
+        log.error(String(err));
         return;
     }
 
@@ -301,6 +392,12 @@ function _wire(layerId: string, config: RealtimeConfig, decoder: IDecoder): void
     const targetLayerId = resolveTargetLayerId(config, layerId);
 
     source.onData((rawData) => {
+        // The layer left the store (removed, or its application unmounted): nothing listens to
+        // this feed any more, and no event says so — the feed stops itself here.
+        if (_g.GeoLeaf?.GeoJSON && !_g.GeoLeaf.GeoJSON.getLayerData(layerId)) {
+            stop(layerId);
+            return;
+        }
         const updates = decoder.decode(rawData);
         if (!updates.length) return;
         entry.lastUpdateAt = Date.now();

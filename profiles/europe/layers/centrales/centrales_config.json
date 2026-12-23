@@ -1,0 +1,136 @@
+{
+    "id": "centrales",
+    "label": "Centrales électriques",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Filière",
+                "file": "default.json"
+            },
+            {
+                "id": "puissance",
+                "label": "Puissance",
+                "file": "puissance.json"
+            },
+            {
+                "id": "points",
+                "label": "Points discrets",
+                "file": "points.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "centrales.geojson",
+        "licence": "CC BY 4.0",
+        "attribution": "WRI — Global Power Plant Database v1.3 (2021)"
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.filiere",
+                "label": "Filière",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.puissance_mw",
+                "label": "Puissance (MW)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.mise_en_service",
+                "label": "Mise en service",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nom",
+                "label": "Itinéraire",
+                "primitive": "string",
+                "widget": "action",
+                "options": {
+                    "actionId": "routing.destination",
+                    "labelKey": "routing.action.destination",
+                    "requiresPlugin": "routing",
+                    "payloadFields": ["nom"]
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"]
+                }
+            }
+        ]
+    },
+    "zIndex": 80,
+    "geometry": "point",
+    "showIconsOnMap": false,
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Centrale",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.filiere",
+                "label": "Filière",
+                "sortable": true,
+                "width": "20%"
+            },
+            {
+                "field": "properties.puissance_mw",
+                "label": "Puissance (MW)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.mise_en_service",
+                "label": "Mise en service",
+                "sortable": true,
+                "width": "20%"
+            }
+        ],
+        "searchFields": ["properties.nom"],
+        "defaultSort": {
+            "field": "properties.puissance_mw",
+            "order": "desc"
+        }
+    }
+}

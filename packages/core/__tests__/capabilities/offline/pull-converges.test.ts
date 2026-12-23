@@ -129,7 +129,7 @@ beforeEach(async () => {
     };
     vi.stubGlobal("GeoLeaf", { Config: { getActiveProfile: () => ({ layers: [layer] }) } });
     // `close()` and not `_db = null` — the facade caches its sub-modules against the
-    // connection that created them (`push-engine.test.js`).
+    // connection that created them (`push-engine.test.ts`).
     IndexedDB.close();
     IndexedDB._dbName = DB_NAME;
     await IndexedDB.init();
@@ -317,7 +317,10 @@ describe("une entité supprimée côté serveur quitte l'appareil", () => {
         expect(await readAll("features")).toHaveLength(5);
     });
 
-    test("le même curseur est suivi dans un profil qui ne déclare rien — la règle ne mord pas", async () => {
+    // The walk's own rule: a cursor naming another host is not followed, whatever the profile
+    // declares. It used to be followed when the profile declared no header — the pages then
+    // came from a host the profile never named.
+    test("le même curseur est refusé aussi dans un profil qui ne déclare rien — la première page reste acquise", async () => {
         serveSource([row(1), row(2), row(3)], 2);
         const served = globalThis.fetch as unknown as (u: unknown) => Promise<any>;
         vi.stubGlobal(
@@ -338,8 +341,8 @@ describe("une entité supprimée côté serveur quitte l'appareil", () => {
 
         const report = await pullLayer("sites");
 
-        expect(report.cursorRefused).toBe(false);
-        expect(report.written).toBe(3);
+        expect(report.cursorRefused).toBe(true);
+        expect(report.written).toBe(2);
     });
 
     test("un rapatriement EN ÉCHEC ne retire rien", async () => {

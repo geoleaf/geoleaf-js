@@ -43,7 +43,7 @@
             "severity": null,
             "description": "Point d'entrée : monte le namespace, enregistre le manifeste, déclare le créneau de barre d'outils et diffère le câblage de boot",
             "confidence": "haute",
-            "rationale": "112 LOC. N5 : `entry.ts` appartient au gabarit de plugin (13 homonymes déclarés), donc `ok`. Le montage s'écrit `.PositionShare = buildPublicApi()` littéralement — forme exigée par les regex de `doc-plugin-manifest.guard.test.js:211` et `plugin-namespace-declared.guard.test.js:78`."
+            "rationale": "112 LOC. N5 : `entry.ts` appartient au gabarit de plugin (13 homonymes déclarés), donc `ok`. Le montage s'écrit `.PositionShare = buildPublicApi()` littéralement — forme exigée par les regex de `doc-plugin-manifest.guard.test.ts:250` et `plugin-namespace-declared.guard.test.ts:78`."
         },
         "packages/plugins/position-share/src/public-api.ts": {
             "kind": "file",

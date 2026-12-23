@@ -102,26 +102,26 @@ const CORE_TYPES = path.join(CORE_DIR, "dist", "types");
  */
 const ENROLMENT_REDS = [
     {
-        file: "plugin-namespace-declared.guard.test.js",
+        file: "plugin-namespace-declared.guard.test.ts",
         title: "chaque namespace monté est déclaré côté core",
         phrase: "monte `GeoLeaf.",
         step: 9,
         mustBite: true,
     },
     {
-        file: "plugin-namespace-declared.guard.test.js",
+        file: "plugin-namespace-declared.guard.test.ts",
         title: "chaque namespace monté est typé par son greffon",
         phrase: "la fixture consommateur",
         step: 10,
     },
     {
-        file: "doc-capability-config.guard.test.js",
+        file: "doc-capability-config.guard.test.ts",
         title: "chaque défaut de `DEFAULTS` a sa ligne d'inventaire",
         phrase: "sans ligne d'inventaire",
         step: 12,
     },
     {
-        file: "doc-capability-config.guard.test.js",
+        file: "doc-capability-config.guard.test.ts",
         title: "la fiche du greffon annonce chaque défaut",
         phrase: "aucune ligne de défaut lue dans",
         step: 12,

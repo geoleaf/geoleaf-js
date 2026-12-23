@@ -1,0 +1,82 @@
+{
+    "_comment": "The capability owns the point SYMBOL of the accommodation layers: one glyph per value of `type`. No `marker`: the layer styles keep their colours.",
+    "enabled": true,
+    "icons": {
+        "spriteUrl": "../profiles/metropole/icons/sprite_metropole.svg",
+        "symbolPrefix": "metropole-heb-",
+        "defaultIcon": "lit"
+    },
+    "render": {
+        "popup": {
+            "showIconCategory": true,
+            "colorBadges": false
+        },
+        "sidepanel": {
+            "showIconCategory": true,
+            "colorBadges": false
+        }
+    },
+    "layers": {
+        "hotels": {
+            "use": "hebergement"
+        },
+        "campings": {
+            "use": "hebergement"
+        },
+        "hebergements_collectifs": {
+            "use": "hebergement"
+        }
+    },
+    "taxonomies": {
+        "hebergement": {
+            "categoryField": "type",
+            "categories": {
+                "Hôtel": {
+                    "svgId": "lit",
+                    "iconColor": "#ffffff",
+                    "label": "Hôtel"
+                },
+                "Hôtel-restaurant": {
+                    "svgId": "couvert",
+                    "iconColor": "#ffffff",
+                    "label": "Hôtel-restaurant"
+                },
+                "Camping": {
+                    "svgId": "tente",
+                    "iconColor": "#ffffff",
+                    "label": "Camping"
+                },
+                "Aire de camping-car": {
+                    "svgId": "camping-car",
+                    "iconColor": "#ffffff",
+                    "label": "Aire de camping-car"
+                },
+                "Parc résidentiel de loisirs": {
+                    "svgId": "chalet",
+                    "iconColor": "#ffffff",
+                    "label": "Parc résidentiel de loisirs"
+                },
+                "Gîte d'étape ou de groupe": {
+                    "svgId": "sac",
+                    "iconColor": "#ffffff",
+                    "label": "Gîte d'étape ou de groupe"
+                },
+                "Village vacances": {
+                    "svgId": "chalet",
+                    "iconColor": "#ffffff",
+                    "label": "Village vacances"
+                },
+                "Hébergement collectif": {
+                    "svgId": "groupe",
+                    "iconColor": "#ffffff",
+                    "label": "Hébergement collectif"
+                },
+                "Centre de vacances": {
+                    "svgId": "groupe",
+                    "iconColor": "#ffffff",
+                    "label": "Centre de vacances"
+                }
+            }
+        }
+    }
+}

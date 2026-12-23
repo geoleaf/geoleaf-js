@@ -15,7 +15,7 @@
  * ⚠️ Class names are string LITERALS, never composed — purgecss scans statically.
  */
 
-import { domCreate, applyCssText } from "../../utils/general/dom-helpers.js";
+import { domCreate } from "../../utils/general/dom-helpers.js";
 import { getLabel } from "../../utils/i18n/i18n.js";
 import { getPalettes } from "./config.js";
 import { applyPalette, getPalette } from "./palette-engine.js";
@@ -54,10 +54,12 @@ function _buildPopover(): HTMLElement {
         item.dataset.glPalette = palette.id;
 
         const dot = domCreate("span", PALETTE_SWATCH_CLASS, item);
-        // Per-property CSSOM write: NOT subject to the CSP `style-src` directive, unlike
-        // a `style` attribute (security roadmap B.5). The swatch colour is config data,
-        // so it cannot live in the stylesheet.
-        applyCssText(dot, `background:${palette.swatch}`);
+        // The swatch is config data, so it cannot live in the stylesheet — and it is written
+        // to ONE property: a colour and nothing else. Joined into a declaration list, a
+        // swatch carrying `;` set any property it liked (a full-screen layer, an image
+        // fetched from a host of its choice). A value that is not a colour is ignored by the
+        // CSSOM. A per-property write is not subject to the CSP `style-src` directive.
+        dot.style.backgroundColor = palette.swatch;
 
         const text = domCreate("span", "", item);
         text.textContent = palette.label; // textContent: the label is data

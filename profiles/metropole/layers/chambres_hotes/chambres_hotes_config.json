@@ -1,0 +1,81 @@
+{
+    "id": "chambres_hotes",
+    "label": "Chambres d'hôtes",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "chambres_hotes.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "DATAtourisme (ADN Tourisme), extraction du 22/12/2026"
+    },
+    "attributes": {
+        "titleField": "properties.commune",
+        "fields": [
+            {
+                "field": "properties.commune",
+                "label": "commune",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.classement",
+                "label": "Classement",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "geometry": "point",
+    "zIndex": 80,
+    "clustering": {
+        "enabled": true,
+        "maxClusterRadius": 50,
+        "disableClusteringAtZoom": 11,
+        "style": {
+            "steps": [
+                {
+                    "from": 0,
+                    "fillColor": "#be185d",
+                    "radius": 12
+                },
+                {
+                    "from": 50,
+                    "fillColor": "#be185d",
+                    "radius": 18
+                },
+                {
+                    "from": 500,
+                    "fillColor": "#be185d",
+                    "radius": 26
+                }
+            ],
+            "fillOpacity": 0.85,
+            "color": "#ffffff",
+            "weight": 2,
+            "label": {
+                "color": "#ffffff"
+            }
+        }
+    }
+}

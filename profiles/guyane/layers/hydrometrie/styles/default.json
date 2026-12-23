@@ -1,0 +1,27 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#0277bd",
+        "fillOpacity": 0.95,
+        "color": "#ffffff",
+        "weight": 2,
+        "radius": 7
+    },
+    "label": {
+        "enabled": true,
+        "field": "resultat_obs",
+        "visibleByDefault": false,
+        "color": "#01579b",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        },
+        "font": {
+            "sizePt": 9
+        }
+    },
+    "legend": {
+        "label": "Station hydrométrique (hauteur d'eau en mm)"
+    }
+}

@@ -114,10 +114,10 @@ Les tests qui couvrent ces lignes ne sont pas tous sous
 `packages/core/__tests__/capabilities/permalink/` — on y trouve bien un fichier dédié à l'encodage
 UTF-8 compact, un au durcissement de la liste blanche et un aux couches montrées hors thème, mais
 l'analyse d'URL, la synchronisation, l'injection et l'installeur sont éprouvés ailleurs :
-`packages/core/__tests__/ui/permalink.test.js`,
-`packages/core/__tests__/ui/permalink-sync.test.js`,
-`packages/core/__tests__/security/permalink-injection.test.js` et
-`packages/core/__tests__/capabilities/permalink-share-installer.test.js`. Le périmètre se mesure, il
+`packages/core/__tests__/ui/permalink.test.ts`,
+`packages/core/__tests__/ui/permalink-sync.test.ts`,
+`packages/core/__tests__/security/permalink-injection.test.ts` et
+`packages/core/__tests__/capabilities/permalink-share-installer.test.ts`. Le périmètre se mesure, il
 ne se recopie pas : `git ls-files 'packages/core/__tests__/*' | grep -i permalink`.
 
 ---
@@ -125,7 +125,7 @@ ne se recopie pas : `git ls-files 'packages/core/__tests__/*' | grep -i permalin
 ## Configuration
 
 Bloc `modules.permalink` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre | Type      | Défaut                                                                   | Où c'est lu                                                                                                                                                                                                                                        |
 | --------- | --------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,7 +136,7 @@ Bloc `modules.permalink` d'un profil. Conformité de cette table au code gardée
 
 ⚠️ **`fields` est en divergence CONNUE et quarantainée.** Le schéma annonce le jeu complet ; le
 lecteur `getPermalinkConfig()` ne matérialise que `enabled` et `mode`. C'est l'entrée
-`permalink.fields` de `KNOWN_DEFAULT_DRIFT` (`packages/core/__tests__/capabilities/config-schema-defaults.test.js`), que le test-garde
+`permalink.fields` de `KNOWN_DEFAULT_DRIFT` (`packages/core/__tests__/capabilities/config-schema-defaults.test.ts`), que le test-garde
 de cette fiche **lit à sa source** au lieu de la recopier — le jour où la divergence est soldée, la
 vérification reprend ici sans qu'on y touche.
 

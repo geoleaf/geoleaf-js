@@ -115,8 +115,8 @@ de la capacité qui porte le gros. `packages/core/__tests__/capabilities/toast-r
 que le lecteur de configuration et le cycle de vie — conteneur créé ou emprunté, enregistrement
 auprès de la primitive, gate d'opt-out, toasts de boot, `_reset()`. Tout le comportement du renderer
 lui-même — file prioritaire, deux budgets, éviction, animations, bouton de fermeture et son
-écouteur, `getStatus()` — est éprouvé par `packages/core/__tests__/ui/notifications.test.js` et
-`packages/core/__tests__/ui/notifications-branches-deep.test.js`. Côté navigateur :
+écouteur, `getStatus()` — est éprouvé par `packages/core/__tests__/ui/notifications.test.ts` et
+`packages/core/__tests__/ui/notifications-branches-deep.test.ts`. Côté navigateur :
 `e2e/vn-toasts.spec.js`.
 
 ⚠️ **Ne pas déduire la couverture du nom du répertoire** : la version précédente de cette phrase ne
@@ -132,7 +132,7 @@ grep -c "it(" packages/core/__tests__/capabilities/toast-renderer/*.js packages/
 ## Configuration
 
 Bloc `modules.toast-renderer` d'un profil. Conformité de cette table au code gardée par
-`__tests__/guards/doc-capability-config.guard.test.js`.
+`__tests__/guards/doc-capability-config.guard.test.ts`.
 
 | Paramètre          | Type      | Défaut | Où c'est lu                                                                                                                  |
 | ------------------ | --------- | ------ | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -250,7 +250,7 @@ qui porte le post-mortem — et les sept membres sont désormais posés par `set
 au lieu de jeter. C'est ce qui fait de `GeoLeaf.UI.Notifications` / `UI.show*` une **quatrième voie**
 vers le même singleton, avec exactement le comportement de la troisième ligne du tableau ci-dessus.
 
-📌 **Ce que le correctif a rendu vérifiable** : `packages/core/__tests__/ui/b60-notifications-mounted.test.js`
+📌 **Ce que le correctif a rendu vérifiable** : `packages/core/__tests__/ui/b60-notifications-mounted.test.ts`
 éprouve les trois états dans cet ordre — l'état de départ (rien monté), le montage **sans** écrivain
 de `_UINotifications` (le cas qui distingue un vrai montage d'une simple ré-exposition de la
 capacité), puis la délégation effective quand la capacité est là. Le deuxième est le cœur : c'est

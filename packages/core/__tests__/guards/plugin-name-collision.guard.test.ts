@@ -57,7 +57,7 @@ const PLUGIN_REGISTRY_SRC = path.join(REPO, "packages/core/src/kernel/api/plugin
  *
  * Read rather than copied: a copy diverges, and the guard would then certify
  * a list the runtime no longer uses. Same pattern as `KNOWN_DEFAULT_DRIFT`
- * in `capabilities/config-schema-defaults.test.js`, which reads its
+ * in `capabilities/config-schema-defaults.test.ts`, which reads its
  * neighbour instead of duplicating it.
  *
  * Not exported from the module: `check-orphan-exports.cjs` excludes

@@ -100,12 +100,12 @@ describe("resolveProfileLayers — confronté au profil RÉEL, lu sur le disque"
     // forbids it by name, and a self-agreeing fixture proves nothing. The
     // list follows the SHIPPED profiles — those `build-deploy.cjs` harvests,
     // hence outside the `_` prefix.
-    // 📌 `reunion-eclairage` had left this list during the public switch,
+    // 📌 A shipped profile once left this list during the public switch,
     // then came back: the removal left a single shipped profile, which
     // deprived the demo of its profile selector and the repo of its only
     // offline vector basemap. The `it.each` form stays, so a new shipped
     // profile enters without a rewrite.
-    it.each(["tourism", "reunion-eclairage"])(
+    it.each(["tourism", "reunion"])(
         "%s — toutes ses couches sont résolues, templatées comprises",
         async (profile) => {
             const file = layersFileOf(profile);

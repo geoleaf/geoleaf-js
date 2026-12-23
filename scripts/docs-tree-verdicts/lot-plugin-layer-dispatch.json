@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "plugin-layer-dispatch",
+    "scope": ["packages/core/src/kernel/geojson/loader/plugin-layer-dispatch.ts"],
+    "verdicts": {
+        "packages/core/src/kernel/geojson/loader/plugin-layer-dispatch.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Remise d'une couche `plugin:` au chargeur que son greffon a enregistré ; des entités rendues repartent par le chemin ordinaire",
+            "confidence": "haute",
+            "rationale": "Extrait de `single-layer.ts`, au plafond de taille, comme `layer-enrichment.ts` et `style-classes.ts`. Rangé sous `loader/` avec son seul appelant ; il tient aussi le partage d'un chargement en vol, que le boot et le thème de départ demandent ensemble."
+        }
+    }
+}

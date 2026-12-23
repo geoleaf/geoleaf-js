@@ -1,0 +1,120 @@
+{
+    "id": "niveaux_eau",
+    "label": "Hauteurs d'eau en direct",
+    "zIndex": 74,
+    "geometry": "point",
+    "data": {
+        "directory": "data",
+        "file": "niveaux-eau-snapshot.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "Hub'Eau — hydrométrie en temps réel (Schapi, OFB)",
+        "realtime": {
+            "enabled": true,
+            "source": "polling",
+            "url": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?grandeur_hydro=H&size=1500&sort=desc&format=geojson&fields=code_station,date_obs,resultat_obs,libelle_statut,longitude,latitude",
+            "intervalMs": 300000,
+            "decoder": "json",
+            "updateMode": "upsert",
+            "idField": "code_station",
+            "fallbackUrl": "layers/niveaux_eau/data/niveaux-eau-snapshot.geojson"
+        }
+    },
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Dernière mesure",
+                "file": "default.json"
+            }
+        ]
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.code_station",
+                "label": "Station",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.resultat_obs",
+                "label": "Hauteur (mm)",
+                "sortable": true,
+                "width": "20%",
+                "type": "number"
+            },
+            {
+                "field": "properties.date_obs",
+                "label": "Mesurée le (UTC)",
+                "sortable": true,
+                "width": "30%"
+            },
+            {
+                "field": "properties.libelle_statut",
+                "label": "Statut",
+                "sortable": true,
+                "width": "20%"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.date_obs",
+            "order": "desc"
+        }
+    },
+    "attributes": {
+        "titleField": "properties.code_station",
+        "fields": [
+            {
+                "field": "properties.code_station",
+                "label": "Station",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.resultat_obs",
+                "label": "Hauteur d'eau (mm, à l'échelle de la station)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.date_obs",
+                "label": "Mesurée le (UTC)",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.libelle_statut",
+                "label": "Statut de la mesure",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    }
+}

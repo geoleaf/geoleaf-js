@@ -819,7 +819,7 @@ const showCacheButton = cfg?.ui?.showCacheButton !== false;
 
 **Tests:**
 
-- `packages/plugins/offline-ui/src/__tests__/cache-button.test.js` — `ButtonControl.init()` returns `null` when `showCacheButton` is `false`, and the real control otherwise.
+- `packages/plugins/offline-ui/src/__tests__/cache-button.test.ts` — `ButtonControl.init()` returns `null` when `showCacheButton` is `false`, and the real control otherwise.
 
 ---
 

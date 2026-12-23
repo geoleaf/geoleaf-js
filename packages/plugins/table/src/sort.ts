@@ -21,16 +21,37 @@ function isEmptyCell(value: unknown): boolean {
 }
 
 /**
+ * The number a cell compares as, or `null` when it compares as text: a number always, a
+ * numeric string only in a column declared numeric.
+ */
+function asNumber(value: unknown, numeric: boolean): number | null {
+    if (typeof value === "number") return Number.isNaN(value) ? null : value;
+    if (!numeric || typeof value !== "string" || value.trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isNaN(parsed) ? null : parsed;
+}
+
+/**
  * Sorts `cachedData` in place according to `sortState`.
  *
  * Empty values (`null`, `undefined`, `""`) stay LAST whatever the direction: they are not « the
  * largest » values, they are none. A joined field is often empty (no table row), and a
  * descending sort used to open on a block of « — » rows.
+ *
+ * Two numbers compare as numbers. With `numeric` — a column declared `type: "number"` — two
+ * numeric strings do too: a source that stores « 118 » and « 15 » as text still sorts 15 first.
+ * Any other pair compares as text.
+ *
+ * @param cachedData - The rows, reordered in place.
+ * @param sortState - Field and direction; a null field or direction leaves the order alone.
+ * @param getNestedValue - Reads the sorted field of a row.
+ * @param numeric - Whether the sorted column is declared numeric.
  */
 export function sortInPlace(
     cachedData: unknown[],
     sortState: SortState,
-    getNestedValue: (obj: unknown, path: string) => unknown
+    getNestedValue: (obj: unknown, path: string) => unknown,
+    numeric = false
 ): void {
     if (!sortState.field || !sortState.direction) return;
 
@@ -44,12 +65,10 @@ export function sortInPlace(
         const emptyB = isEmptyCell(valB);
         if (emptyA || emptyB) return Number(emptyA) - Number(emptyB);
 
-        let result: number;
-        if (typeof valA === "number" && typeof valB === "number") {
-            result = valA - valB;
-        } else {
-            result = String(valA).localeCompare(String(valB));
-        }
+        const numA = asNumber(valA, numeric);
+        const numB = asNumber(valB, numeric);
+        const result =
+            numA !== null && numB !== null ? numA - numB : String(valA).localeCompare(String(valB));
 
         return direction === "asc" ? result : -result;
     });

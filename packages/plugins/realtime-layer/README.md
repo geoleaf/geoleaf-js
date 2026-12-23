@@ -25,8 +25,9 @@ npm install @geoleaf-plugins/realtime-layer
 ## What the plugin does on its own
 
 The plugin **bootstraps from the profile**. On `geoleaf:app:ready` it scans the layers and starts a
-stream for each one whose configuration carries `data.realtime.enabled: true`. In the common case
-there is nothing to call.
+stream for each one whose configuration carries `data.realtime.enabled: true`. A layer loaded later
+— a theme change, the layer switch — starts when it loads, and a stream whose layer is gone stops.
+In the common case there is nothing to call.
 
 The public API exists for the two other cases: starting a layer declared `enabled: false` (opt-in),
 and stopping a stream.
@@ -68,16 +69,21 @@ GeoLeaf.RealtimeLayer.stop("bus-positions");
 GeoLeaf.RealtimeLayer.stopAll();
 ```
 
-| Member                               | Role                                                                       |
-| ------------------------------------ | -------------------------------------------------------------------------- |
-| `start(layerId)`                     | Starts a layer's stream. Called automatically at boot when `enabled: true` |
-| `stop(layerId)`                      | Stops a layer's stream                                                     |
-| `stopAll()`                          | Stops every active stream                                                  |
-| `getStatus(layerId)`                 | Returns `{ active, source, lastUpdateAt, staleCount }`                     |
-| `registerDecoder(name, decoder)`     | Registers a decoder — **before `GeoLeaf.boot()`**                          |
-| `registerStaleAction(name, handler)` | Registers a stale-feature action — **before `GeoLeaf.boot()`**             |
-| `version`                            | Plugin version                                                             |
+| Member                               | Role                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `start(layerId)`                     | Starts a layer's stream. Called automatically when the layer loads, if `enabled: true` |
+| `stop(layerId)`                      | Stops a layer's stream                                                                 |
+| `stopAll()`                          | Stops every active stream                                                              |
+| `getStatus(layerId)`                 | Returns `{ active, source, lastUpdateAt, staleCount }`                                 |
+| `registerDecoder(name, decoder)`     | Registers a decoder — **before `GeoLeaf.boot()`**                                      |
+| `registerStaleAction(name, handler)` | Registers a stale-feature action — **before `GeoLeaf.boot()`**                         |
+| `version`                            | Plugin version                                                                         |
 
+> **Log (1.0.15)** — the plugin writes through `GeoLeaf.Log`, not the console: its messages
+> follow the host's log level (under `"error"`, its warnings are not shown), are redacted and
+> enter `GeoLeaf.Log.getEntries()`. Without a host log they go to the console. Either way, a
+> feed's address is reduced to its origin and path — no query, no fragment, no credentials.
+>
 > **Warning** — `active: true` does not mean data is arriving. A polling source whose endpoint is
 > unreachable stays active with a frozen `lastUpdateAt`. Read the two fields together.
 >
@@ -93,7 +99,7 @@ does not bring down the rest of the profile.
 
 | Key              | Type                                        | Default    | Role                                                                 |
 | ---------------- | ------------------------------------------- | ---------- | -------------------------------------------------------------------- |
-| `enabled`        | `boolean`                                   | —          | **Required.** Automatic start at boot                                |
+| `enabled`        | `boolean`                                   | —          | **Required.** Automatic start when the layer loads                   |
 | `source`         | `"polling" \| "websocket" \| "sse"`         | —          | **Required.** Transport                                              |
 | `decoder`        | `string`                                    | —          | **Required.** Built in: `"json"`, `"gtfs-rt"`, plus registered ones  |
 | `updateMode`     | `"upsert" \| "replace" \| "merge"`          | `"upsert"` | How decoded features are applied to the layer                        |

@@ -193,7 +193,7 @@ describe("storeImageLocally — la mise de côté", () => {
     // stub that stored whatever it was handed. The engine builds the record field by field
     // and writes the pending flag and the timestamp itself: the plugin's were never read, and
     // its view of the store, declared locally, let them through. The flag being a NUMBER is
-    // the engine's contract, locked on its side (`images-idb-keys.test.js`).
+    // the engine's contract, locked on its side (`images-idb-keys.test.ts`).
     it("ne passe que ce que le magasin lit — ni drapeau d'envoi, ni horodatage", async () => {
         mountCore();
         await storeImageLocally(imageFile(), "/api/up");

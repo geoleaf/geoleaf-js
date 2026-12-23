@@ -199,6 +199,10 @@ export interface MeasureMap {
     addSource(id: string, source: { type: "geojson"; data: GeoJSON.FeatureCollection }): void;
     getLayer(id: string): unknown;
     addLayer(layer: Record<string, unknown>): void;
+    /** The current style — read for the font stack its own symbol layers ask for. */
+    getStyle?():
+        { layers?: ReadonlyArray<{ type?: string; layout?: Record<string, unknown> }> } | undefined;
+    setLayoutProperty?(layerId: string, name: string, value: unknown): void;
     dragPan?: { enable?(): void; disable?(): void };
     doubleClickZoom?: { enable?(): void; disable?(): void };
     /** Moves the camera — used by the GPS tool when no core control centres the map. */

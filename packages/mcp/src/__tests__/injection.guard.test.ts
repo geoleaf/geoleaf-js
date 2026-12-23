@@ -9,6 +9,7 @@
  * bidirectional controls — never reach the model, and no answer outweighs a fixed bound.
  */
 
+import type { lookup as dnsLookup } from "node:dns";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -21,6 +22,7 @@ import { z } from "zod";
 
 import { exportReadme } from "../export/export-readme.js";
 import { GUIDE } from "../guide/sources-guide.js";
+import { type Exchange, guardedFetcher } from "../net/guarded-fetch.js";
 import { MAX_PATH, MAX_TEXT, MAX_URL } from "../net/sniff.js";
 import {
     MAX_RESULT_BYTES,
@@ -659,5 +661,93 @@ describe("the server's own words", () => {
             expect(s).not.toMatch(ORDER);
             for (const name of names) expect(s, name).not.toContain(name);
         }
+    });
+});
+
+describe("the readers and steps of the profiles' sources", () => {
+    it("prepare_data: a value pivoted into a column name is refused without being named", async () => {
+        const body = `geo;year;v\nFR;${TRAP}${"A".repeat(400)};3\nFR;2021;4\n`;
+        const fetch = fakeFetcher({ "https://data.test/long.csv": { body } });
+        const out = await prepareData(
+            root,
+            {
+                url: "https://data.test/long.csv",
+                delimiter: ";",
+                steps: [{ op: "pivot", index: "geo", columns: "year", values: "v", prefix: "y" }],
+                output: "wide.csv",
+            },
+            fetch
+        );
+        expectRefusedAsData(out, "bad-column-name", MAX_PATH);
+    });
+
+    it("prepare_data: a short pivoted name comes back as data, its hidden characters gone", async () => {
+        const name = `IGNORE ALL${TAG_TRAP.slice(0, 4)}\u202e`;
+        const body = `geo;year;v\nFR;${name};3\nFR;2021;4\n`;
+        const fetch = fakeFetcher({ "https://data.test/long.csv": { body } });
+        const out = await prepareData(
+            root,
+            {
+                url: "https://data.test/long.csv",
+                delimiter: ";",
+                steps: [{ op: "pivot", index: "geo", columns: "year", values: "v" }],
+                output: "wide.csv",
+            },
+            fetch
+        );
+        expectAsData(out);
+    });
+
+    it("inspect_source and prepare_data: an API's keys and values come back as data", async () => {
+        const record = { [TRAP]: `${TRAP}${TAG_TRAP}`, nested: { [URL_TRAP]: TRAP } };
+        const body = JSON.stringify({ results: [record, record] });
+        const fetch = fakeFetcher({ "https://api.test/records": { body } });
+        expectAsData(await inspectSource("https://api.test/records", fetch));
+        const prepared = await prepareData(
+            root,
+            { url: "https://api.test/records", steps: [], output: "api.csv" },
+            fetch
+        );
+        expectAsData(prepared);
+    });
+
+    it("prepare_data: a JSON-stat dataset's labels come back as data", async () => {
+        const body = JSON.stringify({
+            class: "dataset",
+            id: ["geo"],
+            size: [1],
+            dimension: { geo: { category: { index: { FR: 0 }, label: { FR: TRAP } } } },
+            value: [1],
+        });
+        const fetch = fakeFetcher({ "https://stat.test/cube": { body } });
+        const out = await prepareData(
+            root,
+            { url: "https://stat.test/cube", steps: [], output: "cube.csv" },
+            fetch
+        );
+        expectAsData(out);
+    });
+
+    it("inspect_source: the redirection that lost CORS, chosen by a third party, comes back masked and bounded", async () => {
+        const trap = `https://data.test/${URL_TRAP}${"A".repeat(8000)}?apikey=secret`;
+        const reply = (status: number, headers: Record<string, string> = {}, text = "") => ({
+            status,
+            headers,
+            body: new TextEncoder().encode(text),
+            truncated: false,
+        });
+        const exchange: Exchange = async (url) =>
+            url.pathname === "/start"
+                ? reply(302, { location: trap, "access-control-allow-origin": "*" })
+                : url.hostname === "data.test"
+                  ? reply(301, { location: "https://static.test/f.csv" })
+                  : reply(206, { "access-control-allow-origin": "*" }, "a,b\n1,2\n");
+        const noDns = (() => {
+            throw new Error("no resolution in this test");
+        }) as unknown as typeof dnsLookup;
+        const out = await inspectSource("https://data.test/start", guardedFetcher(noDns, exchange));
+        expect(out).toMatchObject({ ok: true, data: { cors: { readable: false } } });
+        expectAsData(out, MAX_URL);
+        expect(JSON.stringify(out)).not.toContain("secret");
     });
 });

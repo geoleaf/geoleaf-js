@@ -105,6 +105,32 @@ describe("the nested circles", () => {
         // A value's glyphs rise about 8 px above its baseline, drawn 4 px under the line.
         expect(Math.min(...tops)).toBeGreaterThanOrEqual(5);
     });
+
+    it("keeps the values of near circles apart, each leader still starting at its circle's top", () => {
+        const symbol = document.createElement("div");
+        document.createElement("div").appendChild(symbol);
+        // The two small circles' tops are 2 px apart: their values would print over each other.
+        const circles = [
+            { value: 100_000, radius: 30, label: "100 000" },
+            { value: 20_000, radius: 4, label: "20 000" },
+            { value: 10_000, radius: 3, label: "10 000" },
+        ];
+        _LegendSymbols.renderSymbol(symbol, { symbol: { type: "proportional", circles } } as never);
+        const ys = [...symbol.querySelectorAll("text")].map((t) => Number(t.getAttribute("y")));
+        const sorted = [...ys].sort((a, b) => a - b);
+        for (let i = 1; i < sorted.length; i++) {
+            expect(sorted[i]! - sorted[i - 1]!).toBeGreaterThanOrEqual(11);
+        }
+        const height = Number(symbol.querySelector("svg")?.getAttribute("height"));
+        expect(Math.max(...ys)).toBeLessThanOrEqual(height);
+        const tops = [...symbol.querySelectorAll("circle")].map(
+            (c) => Number(c.getAttribute("cy")) - Number(c.getAttribute("r"))
+        );
+        const starts = [...symbol.querySelectorAll("polyline")].map((p) =>
+            Number(p.getAttribute("points")?.split(" ")[0]?.split(",")[1])
+        );
+        expect(starts).toEqual(tops);
+    });
 });
 
 describe("the legend reading a style document", () => {

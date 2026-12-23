@@ -1,0 +1,11 @@
+{
+    "_comment": "No write server: the editable layers keep their edits on the device (offline capability).",
+    "enabled": true,
+    "showButton": true,
+    "showAddPoi": true,
+    "showExport": true,
+    "defaultLayer": "carnet",
+    "persistence": {
+        "mode": "auto"
+    }
+}

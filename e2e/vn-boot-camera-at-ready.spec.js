@@ -12,7 +12,7 @@
  * the zoom set at the announcement was read back at the profile's framing.
  *
  * The unit half — the order of the reveal's steps — is
- * `packages/core/__tests__/app/init-reveal.test.js`.
+ * `packages/core/__tests__/app/init-reveal.test.ts`.
  */
 
 import { test, expect } from "./helpers/test.js";

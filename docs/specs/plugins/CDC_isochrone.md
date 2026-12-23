@@ -4,14 +4,26 @@ title: isochrone — les zones atteignables depuis un point, demandées à un mo
 plugin_id: isochrone
 package: "@geoleaf-plugins/isochrone"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 5354098d3
-date: 11 décembre 2026
+verifie_contre: 0ded85168
+date: 22 décembre 2026
 ---
 
 # isochrone — les zones atteignables depuis un point, demandées à un moteur de routage
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/isochrone` ·
 **Code :** `packages/plugins/isochrone/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici dans d'autres fiches, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (réunion de deux lignes de travail).** `0ded85168` réunit dans le sujet deux séries de changements menées à part, chacune décrite par son paragraphe ci-dessous ; aucune ne défait l'autre. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (clé liée à son adresse, isochrone 1.0.7).** `26553969d` : `configure()` refuse une `query` non vide donnée sans `endpoint`, et les paramètres de l'hôte n'accompagnent que l'adresse de l'hôte (§Les réglages d'exécution). Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — isochrone 1.0.7. `3eac37c7b` : la couche d'une zone est ajoutée avec un libellé, « Zone à 10 min » (clé `isochrone.list.zone`), que la liste des entités de la carte prend pour titre de son groupe (§La liaison). La version est celle de l'estampille précédente, sans publication entre les deux. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — isochrone 1.0.7. `01a956792` : l'entité d'une zone porte une propriété `name`, le libellé de sa ligne dans la fenêtre (§La liaison). La version est celle de l'estampille précédente, sans publication entre les deux. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre** — isochrone 1.0.7. `31071be50` ne touche du sujet qu'un commentaire de `src/entry.ts` : la citation de la garde des manifestes, passée de `.js` à `.ts`. La version est celle de l'estampille précédente, sans publication entre les deux. Le code ne change pas.
+
+> ⚠️ **Ce que l'estampille du 21/12/2026 couvre** — isochrone 1.0.7. `5fac634b7` ne touche du sujet que des commentaires : les citations de suites de test passées de `.js` à `.ts`, dans `src/entry.ts`, d'où la version. Le code ne change pas.
 
 > ⚠️ **Ce que l'estampille du 11/12/2026 couvre** — isochrone 1.0.6. `5354098d3` : l'écoute de l'action de barre d'outils passe par `onToolbarAction` de `@geoleaf/host-runtime` (1.3.0) au lieu d'un `document.addEventListener` écrit dans le greffon ; même filtre, même effet, abonnement au chargement. Le reste n'a pas été re-mesuré.
 
@@ -70,7 +82,7 @@ réouverture, dans [`docs/reference/ETUDES_MOTEURS_ROUTAGE.md`](../../reference/
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                       |
 | ------------ | ---------------------------- |
@@ -134,8 +146,8 @@ porte un exemple commenté, sans clé.
 
 🛑 **Le montage s'écrit `.Isochrone = buildPublicApi()` LITTÉRALEMENT, sur une seule instruction.**
 Deux gardes du cœur lisent `src/entry.ts` comme du texte et reconnaissent cette forme par
-expression régulière — `doc-plugin-manifest.guard.test.js` et
-`plugin-namespace-declared.guard.test.js`. Garder la façade dans une variable locale puis affecter
+expression régulière — `doc-plugin-manifest.guard.test.ts` et
+`plugin-namespace-declared.guard.test.ts`. Garder la façade dans une variable locale puis affecter
 la variable n'est reconnu par aucune des deux : le plugin se lit alors comme un plugin qui ne
 monte rien. L'écouteur d'action appelle donc le module de domaine directement, sans relire le
 namespace.
@@ -151,21 +163,21 @@ chargement, et le démontage passe par le registre des modules du cœur — c'es
 
 La façade (`src/public-api.ts`) ne fait que déléguer.
 
-| Méthode                                   | Rôle                                                                                                                                                                                                   |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `getConfig()`                             | La configuration fusionnée et validée                                                                                                                                                                  |
-| `configure(overrides)`                    | L'adresse du moteur et les paramètres de requête, pour les calculs suivants. Remplace le réglage précédent **en entier** ; `null` l'efface ; rend `false` et n'applique rien si une valeur est refusée |
-| `registerProvider(id, factory)`           | Enregistre un moteur ; un même nom remplace le précédent                                                                                                                                               |
-| `getProvider()`                           | Nom et crédit du moteur que le prochain calcul utiliserait, ou `null`                                                                                                                                  |
-| `open(anchor?)`                           | Ouvre la fenêtre — une seule —, à côté de `anchor` s'il est donné, et ferme celle des autres outils flottants. Rend `false` si le profil l'a désactivé, `true` une fois ouverte                        |
-| `close()`                                 | Ferme la fenêtre et quitte le pointage. Les zones restent, et un calcul en cours aboutit. Sans effet si elle n'est pas ouverte                                                                         |
-| `compute({ origin, mode?, minutes? })`    | Calcule les zones depuis `origin` (`[lon, lat]`) et les pose en haut de la pile ; mode et durées par défaut ceux du profil. Rend les identifiants créés, haut d'abord, ou le motif du refus            |
-| `getLayers()`                             | Instantané de la pile, ligne du haut en premier. Des copies                                                                                                                                            |
-| `setLayerStyle(id, { color?, opacity? })` | Couleur `#rrggbb` ou opacité du fond, de 0 à 1. `false` pour un identifiant inconnu ou une valeur refusée, et rien ne change                                                                           |
-| `setLayerVisible(id, visible)`            | Masque ou affiche ; une zone masquée garde sa place                                                                                                                                                    |
-| `moveLayer(id, toIndex)`                  | Place une zone à un rang de la liste, `0` en haut — sur la carte aussi, sans nouvelle requête                                                                                                          |
-| `removeLayer(id)`                         | Retire une zone ; le marqueur part avec la dernière zone de son origine                                                                                                                                |
-| `clear()`                                 | Retire toutes les zones, les marqueurs et le crédit                                                                                                                                                    |
+| Méthode                                   | Rôle                                                                                                                                                                                                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getConfig()`                             | La configuration fusionnée et validée                                                                                                                                                                                                                    |
+| `configure(overrides)`                    | L'adresse du moteur et les paramètres de requête, pour les calculs suivants. Remplace le réglage précédent **en entier** ; `null` l'efface ; rend `false` et n'applique rien si une valeur est refusée, ou si une `query` non vide vient sans `endpoint` |
+| `registerProvider(id, factory)`           | Enregistre un moteur ; un même nom remplace le précédent                                                                                                                                                                                                 |
+| `getProvider()`                           | Nom et crédit du moteur que le prochain calcul utiliserait, ou `null`                                                                                                                                                                                    |
+| `open(anchor?)`                           | Ouvre la fenêtre — une seule —, à côté de `anchor` s'il est donné, et ferme celle des autres outils flottants. Rend `false` si le profil l'a désactivé, `true` une fois ouverte                                                                          |
+| `close()`                                 | Ferme la fenêtre et quitte le pointage. Les zones restent, et un calcul en cours aboutit. Sans effet si elle n'est pas ouverte                                                                                                                           |
+| `compute({ origin, mode?, minutes? })`    | Calcule les zones depuis `origin` (`[lon, lat]`) et les pose en haut de la pile ; mode et durées par défaut ceux du profil. Rend les identifiants créés, haut d'abord, ou le motif du refus                                                              |
+| `getLayers()`                             | Instantané de la pile, ligne du haut en premier. Des copies                                                                                                                                                                                              |
+| `setLayerStyle(id, { color?, opacity? })` | Couleur `#rrggbb` ou opacité du fond, de 0 à 1. `false` pour un identifiant inconnu ou une valeur refusée, et rien ne change                                                                                                                             |
+| `setLayerVisible(id, visible)`            | Masque ou affiche ; une zone masquée garde sa place                                                                                                                                                                                                      |
+| `moveLayer(id, toIndex)`                  | Place une zone à un rang de la liste, `0` en haut — sur la carte aussi, sans nouvelle requête                                                                                                                                                            |
+| `removeLayer(id)`                         | Retire une zone ; le marqueur part avec la dernière zone de son origine                                                                                                                                                                                  |
+| `clear()`                                 | Retire toutes les zones, les marqueurs et le crédit                                                                                                                                                                                                      |
 
 Les membres de pile rendent `false` pour un identifiant inconnu ; aucun n'émet d'événement. Le
 pointage n'a pas de membre : seule la fenêtre le déclenche. La surface publiée fait foi dans
@@ -223,7 +235,11 @@ l'a peut-être pas produite — une affirmation fausse, pire qu'une absence.
   réglage en vigueur reste tel qu'il était. Un `configure()` appliqué à moitié enverrait une clé
   à une adresse que l'hôte n'a jamais voulue.
 - **Refusés** : une adresse que la règle ci-dessus refuse ; un paramètre dont la valeur n'est pas
-  une chaîne ; un paramètre nommé `json`, réservé à la question.
+  une chaîne ; un paramètre nommé `json`, réservé à la question ; des paramètres non vides sans
+  `endpoint` dans le même appel.
+- **Une clé va à l'adresse donnée avec elle, ou nulle part.** Des paramètres sans adresse
+  partaient vers celle que nomme le profil, ou vers le moteur public. `createProvider` ne les remet
+  au fournisseur que si l'adresse résolue est celle que l'hôte a donnée (`src/provider.ts`).
 - **Un refus nomme le champ, jamais sa valeur.** La valeur est l'endroit où se trouve la clé.
 - **Il survit à un démontage de l'application**, pas à un rechargement : l'hôte qui a obtenu une
   clé par sa propre session ne la remet pas à chaque remontage, et rien n'est stocké.
@@ -308,7 +324,9 @@ nombres. Une annulation ne l'est pas : l'utilisateur l'a demandée.
 
 ### Le transport — un seul contrôleur pour le délai et l'annulation
 
-`src/providers/http.ts`. Le paquet a son propre transport, et ce n'est pas un doublon : la
+`src/providers/http.ts` — qui envoie toute requête en `cache: "no-store"` depuis 1.0.7 : l'adresse
+porte le point choisi par l'utilisateur, et le service worker du core garde les réponses qu'il
+laisse passer. Le paquet a son propre transport, et ce n'est pas un doublon : la
 primitive de délai de la bibliothèque interne (`packages/libs/host-runtime/src/http.ts`)
 **remplace** le signal qu'on lui passe par le sien, donc elle ne peut pas porter l'annulation de
 l'utilisateur. Ici un seul `AbortController` sert les deux — le minuteur l'interrompt, le signal
@@ -406,6 +424,16 @@ structurelle locale : la description de l'adaptateur du runtime d'hôte ne type 
 qu'il appelle. Un adaptateur auquel il en manque un se lit comme « aucune carte ». **Aucun accès à
 la carte native.**
 
+- **L'entité d'une zone porte sa durée et un nom** (1.0.7) : `minutes`, et `name` — le libellé de sa
+  ligne dans la fenêtre (`rowLabel`, clé `isochrone.list.row`), dans la langue active au moment
+  où la zone est dessinée. C'est ce qu'une liste des entités de la carte prend pour titre ; sans
+  lui, la zone n'y avait pas de nom.
+- **La couche d'une zone porte un libellé** (1.0.7) : elle est ajoutée avec l'option `label`
+  d'`addGeoJSONLayer`, « Zone à 10 min » (`zoneLabel`, clé `isochrone.list.zone`, six langues),
+  dans la langue active au moment où la zone est dessinée. La liste des entités de la carte en
+  fait le titre du groupe de la zone, à la place de son identifiant. Un cœur qui ne connaît pas
+  l'option (avant 3.32.0) l'ignore : le groupe garde l'identifiant. Tenu par
+  `src/__tests__/map-binding.test.ts`.
 - 🛑 **Le style est toujours passé ENTIER** — couleur, contour, opacités : l'adaptateur reconstruit
   la peinture de ce qu'il reçoit, et un style partiel rend les couleurs au gris. Le contour reste
   opaque, seule l'opacité du fond se règle.

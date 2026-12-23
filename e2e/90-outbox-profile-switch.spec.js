@@ -12,7 +12,7 @@
  * The unit suite (`outbox-profile-routing.test.ts`) proves each seam; it cannot prove that
  * the reload carries the stamp across.
  *
- * ⚠️ The second profile is MADE homonymous here: `reunion-eclairage` ships no `sites_rosario`
+ * ⚠️ The second profile is MADE homonymous here: `reunion` ships no `sites_rosario`
  * layer and keeps its offline engine off, so its bundle is rewritten on the wire to switch the
  * engine on and declare the layer, writing to an endpoint this spec owns. The rewrite is witnessed twice — the route counts its interceptions, and the
  * page must expose the injected target — or the spec would pass on a profile that never had
@@ -28,7 +28,7 @@ import { armDrainWitness, waitEngineArmed } from "./helpers/boot.js";
 const ORIGIN = baseURL("core");
 const LAYER = "sites_rosario";
 const PROFILE_A = "tourism";
-const PROFILE_B = "reunion-eclairage";
+const PROFILE_B = "reunion";
 /** Profile A's endpoint: refused on the wire, so the capture stays queued. */
 const HOST_A = "https://e2e-profil-a.invalid";
 /** Profile B's endpoint: owned by this spec, every request to it is counted. */

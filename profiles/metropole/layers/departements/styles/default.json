@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#dfe6ee",
+        "fillOpacity": 0.2,
+        "color": "#ffffff",
+        "weight": 1
+    },
+    "legend": {
+        "label": "Limite de département"
+    }
+}

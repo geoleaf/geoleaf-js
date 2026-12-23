@@ -23,7 +23,8 @@ import type {
 
 import { createElement } from "../../utils/dom-helpers.js";
 import { tLabel as t } from "@geoleaf/host-runtime";
-import { renderCacheCell } from "./cache-cell.js";
+import { renderCacheCell, renderLayerCacheCell } from "./cache-cell.js";
+import { layerStoredData } from "./layer-stored-data.js";
 import { StorageContract } from "../../shared/storage-contract.js";
 
 /**
@@ -131,9 +132,21 @@ Object.assign(LS, {
         const row = createElement("tr", "gl-cache-layers__row", tbody);
         const layerId = layer.id ?? "";
 
+        // 🛑 A LAYER READ BY WINDOW IS SAID UNAVAILABLE HERE, not found empty off the network.
+        // The preparation downloads whole files only; this row used to be offered, ticked,
+        // and its layer came back with nothing. The switched-off profile cache comes first:
+        // with it nothing is prepared at all, and that is what the row says.
+        const windowed =
+            profileCacheEnabled && layerStoredData(await getLayerConfig(layer)).kind === "windowed";
+        const blocked = !profileCacheEnabled || windowed;
+
         if (!profileCacheEnabled) {
             row.style.opacity = "0.5";
             row.title = t("storage.layers.profileCacheOff");
+        } else if (windowed) {
+            row.style.opacity = "0.5";
+            row.title = t("storage.layers.notAvailableOffline");
+            row.dataset.offlineUnavailable = "windowed";
         }
 
         const td1 = createElement("td", "gl-cache-layers__td-checkbox", row);
@@ -147,7 +160,8 @@ Object.assign(LS, {
         // `aria-label` alone, the box had a label no sighted user could read (RGAA 11.1.3).
         checkbox.setAttribute("aria-labelledby", `geoleaf-cache-layer-name-${layerId}`);
 
-        if (!profileCacheEnabled) {
+        if (blocked) {
+            // Unticked whatever a selection saved earlier says: it may predate this rule.
             checkbox.disabled = true;
             checkbox.checked = false;
         } else {
@@ -259,14 +273,10 @@ Object.assign(LS, {
 
         const td6 = createElement("td", "gl-cache-layers__td-cache", row);
         td6.style.textAlign = "center";
-        const isCached = await this.isLayerCached(layer);
-        renderCacheCell(
-            td6,
-            isCached ? "cached" : "missing",
-            isCached ? t("storage.layers.cached") : t("storage.layers.notCached")
-        );
+        const cacheState = await this.layerCacheState(layer);
+        renderLayerCacheCell(td6, cacheState);
 
-        if (Log) Log.debug(`[LayerSelector] Layer ${layerId}: isCached=${isCached}`);
+        if (Log) Log.debug(`[LayerSelector] Layer ${layerId}: cache state ${cacheState}`);
     },
 
     async createBasemapRow(
@@ -352,7 +362,14 @@ Object.assign(LS, {
         td5.textContent = "~";
         td5.title = "";
 
-        if (basemap.offlineBounds && basemap.cacheMinZoom != null && basemap.cacheMaxZoom != null) {
+        // No estimate with the tile cache off: the row already says nothing will be prepared.
+        if (!tileCacheEnabled) {
+            td5.textContent = "-";
+        } else if (
+            basemap.offlineBounds &&
+            basemap.cacheMinZoom != null &&
+            basemap.cacheMaxZoom != null
+        ) {
             Log?.debug(`[LayerSelector] Estimating size for basemap ${basemapId}:`, basemap);
             const estimate = this.estimateBasemapSize(basemap);
             Log?.debug(

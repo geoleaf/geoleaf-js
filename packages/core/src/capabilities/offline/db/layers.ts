@@ -485,7 +485,7 @@ const LayersDB: LayersDBInstance = {
         const size = compressionResult.storedSize;
         // Coercion point: `metadata.contentLength` arrives as the raw header STRING (or
         // null). The record field is a number, and downstream budget sums depend on it —
-        // pinned end-to-end by `__tests__/capabilities/offline/content-length-persistence.test.js`.
+        // pinned end-to-end by `__tests__/capabilities/offline/content-length-persistence.test.ts`.
         const contentLength =
             metadata.contentLength != null
                 ? Number.parseInt(String(metadata.contentLength), 10)

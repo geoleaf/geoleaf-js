@@ -27,7 +27,7 @@
  * ⚠️ **The bare shape was invisible to both scripts for a long while.** Measured on
  * 07-22: 22 bare sites in `plugin-addpoi` and `plugin-storage`, of which **7 load real
  * core source** — hence 7 misattribution sites the baseline did not count, and one whole
- * test file (`cache-workflow-cross.integration.test.js`) absent from the inventory
+ * test file (`cache-workflow-cross.integration.test.ts`) absent from the inventory
  * because it uses ONLY bare specifiers.
  *
  * ## Accepted limit
@@ -38,7 +38,7 @@
  * written limit beats an asserted exhaustiveness.
  *
  * Nor does it distinguish a code `require()` from a `require()` quoted **in a comment**
- * — `storage-helper-validation.test.js` contains one. Behaviour carried over verbatim
+ * — `storage-helper-validation.test.ts` contains one. Behaviour carried over verbatim
  * from the original gate, whose count it reproduces to the unit (276 relative sites):
  * fixing it would move the baseline, which is a decision, not an implementation detail.
  */
@@ -351,7 +351,7 @@ const REQUIRE_RE = /require\(\s*(['"])([^'"]+)\1\s*\)/;
  * Captures a `require(`…${x}…`)` — a specifier BUILT at runtime.
  *
  * ⚠️ This shape was declared "known limit, no site observed". **That was false**:
- * `geojson/geojson-core.test.js` loops over 9 core source modules through
+ * `geojson/geojson-core.test.ts` loops over 9 core source modules through
  * `` require(`../../src/kernel/${subModule}`) ``. Nine misattribution sites no inventory
  * counted — neither the baseline nor the triage.
  *

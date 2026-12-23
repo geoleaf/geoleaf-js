@@ -1,7 +1,7 @@
 /**
  * Config-contract B3 — `ui.showPanelThemeToggle`, resolved per value.
  *
- * ⚠️ This cannot live in `s11-ui-flags-init.test.js`: that harness mocks `init-features.js`
+ * ⚠️ This cannot live in `s11-ui-flags-init.test.ts`: that harness mocks `init-features.js`
  * WHOLESALE, so `_buildDesktopPanelOptions` never runs there. And that builder is not
  * exported. The only honest observation surface is therefore the real `initUIPanels`, with
  * `GeoLeaf.UI.initDesktopPanel` spied — assert the bag it receives.

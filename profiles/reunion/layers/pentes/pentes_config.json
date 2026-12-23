@@ -1,0 +1,16 @@
+{
+    "id": "pentes",
+    "label": "Carte des pentes (IGN)",
+    "zIndex": 10,
+    "data": {
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — carte des pentes",
+        "raster": {
+            "kind": "wmts",
+            "getCapabilitiesUrl": "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities",
+            "layer": "GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN",
+            "tileMatrixSet": "PM",
+            "format": "image/png"
+        }
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "id": "default",
+    "style": {
+        "color": "#0369a1",
+        "opacity": 0.9,
+        "weight": 2.5
+    },
+    "legend": {
+        "label": "Fleuve"
+    }
+}

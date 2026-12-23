@@ -159,6 +159,18 @@
             "default": false,
             "description": "FlatGeobuf layers only (`plugin: \"flatgeobuf\"`): point clustering on or off. Read by the plugin's loader, and by nothing else — the schema refuses the key on any other layer, where clustering is the `clustering` object. The plugin does not read `clustering`."
         },
+        "colorMap": {
+            "type": "array",
+            "minItems": 256,
+            "maxItems": 256,
+            "items": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+            },
+            "description": "COG layers only (`plugin: \"cog\"`): colour table of a single-band image — 256 entries `[r, g, b, a]`, each channel an integer from 0 to 255. The lowest value of the image takes entry 0, the highest entry 255. Absent: greyscale. Read by the plugin's loader, and by nothing else — the schema refuses the key on any other layer."
+        },
         "type": {
             "type": "string",
             "description": "Optional layer type tag."
@@ -1533,6 +1545,17 @@
             }
         },
         {
+            "$comment": "`colorMap` is the COG plugin's own key: its loader reads it, no other does. Declared at the root for the reason `defaultVisible` and `cluster` are, and confined the same way. The cases live in `packages/core/__tests__/config/layer-show-in-layer-manager-schema.test.ts`.",
+            "if": {
+                "type": "object",
+                "required": ["plugin"],
+                "properties": { "plugin": { "const": "cog" } }
+            },
+            "else": {
+                "properties": { "colorMap": false }
+            }
+        },
+        {
             "$comment": "`mixed` is a geometry only a VECTOR-TILE layer can mean: the adapter builds a fill, a line and a circle sub-layer over one source-layer. Anywhere else it names no geometry family, so the legend, the editor and the offline selector would have nothing to read. The `if` asks for a tile block that names its URL — without `tilesUrl` the layer falls back to GeoJSON — and `required` at each level is what keeps a layer WITHOUT a tile block from matching vacuously. The cases live in `packages/core/__tests__/config/layer-geometry-mixed-schema.test.ts`.",
             "if": {
                 "type": "object",
@@ -1559,7 +1582,7 @@
             }
         },
         {
-            "$comment": "A field in edition obliges its layer to declare BOTH its editability (`edition.update: true`) and its write target (`write`). Pure schema, no script: `required` in the `if` is what stops a layer WITHOUT attributes from matching vacuously. Anchored on `update` and NOT on `create`, deliberately: `edit` on an attribute describes modifying an EXISTING value, so anchoring on `create` would let a layer that can only create declare fields it will never be able to edit. The repository's profiles only exercise the positive case; the negative ones live in `packages/core/__tests__/config/attributes-opposability.test.js`.",
+            "$comment": "A field in edition obliges its layer to declare BOTH its editability (`edition.update: true`) and its write target (`write`). Pure schema, no script: `required` in the `if` is what stops a layer WITHOUT attributes from matching vacuously. Anchored on `update` and NOT on `create`, deliberately: `edit` on an attribute describes modifying an EXISTING value, so anchoring on `create` would let a layer that can only create declare fields it will never be able to edit. The repository's profiles only exercise the positive case; the negative ones live in `packages/core/__tests__/config/attributes-opposability.test.ts`.",
             "if": {
                 "type": "object",
                 "required": ["attributes"],

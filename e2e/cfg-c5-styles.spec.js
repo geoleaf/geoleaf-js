@@ -127,7 +127,7 @@ test.describe("cfg-c5 — styles/{style}.json (état map/DOM réel)", () => {
     // REALLY shipped for styleRules is `styleRulesToPaint` →
     // adapters/maplibre/maplibre-style-applier.ts → native MapLibre
     // expression (case/match/step). Per-operator semantics stay covered under
-    // Node by __tests__/config/s14-style-rules-operators.test.js; here only
+    // Node by __tests__/config/s14-style-rules-operators.test.ts; here only
     // the last link is confirmed: loaded config → native paint.
     test("styleRules: couleurs du profil retrouvées dans le paint data-driven natif", async ({
         page,

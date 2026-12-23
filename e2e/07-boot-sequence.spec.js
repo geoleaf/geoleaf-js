@@ -1,7 +1,7 @@
 // @ts-check
 // E2E: 07-boot-sequence — boot lifecycle, perf marks, deferred modules, coverage
 
-import { test, expect } from "./helpers/test.js";
+import { test, expect, pinBenchProfile } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
 import { collectCoverage } from "./helpers/coverage.js";
 import { captureConsole } from "./helpers/boot.js";
@@ -197,9 +197,12 @@ test.describe("07-boot-sequence", () => {
 
 // Collect coverage data after all tests
 // ⚠️ This page comes from `browser.newPage()`, outside the suite's fixture: it boots with the
-// demo's relief ON, as a real boot does — which is what a coverage of the boot must measure.
+// demo's relief ON, as a real boot does — which is what a coverage of the boot must measure. The
+// bench profile is pinned all the same: the coverage is compared from run to run, and a move of
+// the demo's default profile must not pass for a change of the boot.
 test.afterAll(async ({ browser }) => {
     const page = await browser.newPage();
+    await pinBenchProfile(page.context());
     await page.addInitScript(() => {
         window.__GEOLEAF_PERF__ = true;
     });

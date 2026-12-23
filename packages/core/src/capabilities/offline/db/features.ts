@@ -20,7 +20,7 @@
  * names exactly one store (`const STORE = "layers"`), so the hard rule of the contract —
  * "anything holding unsynchronised local work is `never`" — holds without depending on any
  * field being written correctly. That is the strongest available form of the guarantee, and
- * the store-name assertion of `schema-v4.test.js` is what keeps it true.
+ * the store-name assertion of `schema-v4.test.ts` is what keeps it true.
  *
  * ⚠️ That last sentence used to name `features-eviction.guard.test.js`. **No such file
  * has ever existed** — a citation that pointed at nothing, in the paragraph explaining why the

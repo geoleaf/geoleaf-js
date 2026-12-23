@@ -1,0 +1,165 @@
+{
+    "_comment": "Taxonomie des sites à visiter : la catégorie (`categorie`) donne le disque et le pictogramme, la nature (`nature`) le précise. Les clés sont les valeurs de la donnée, telles qu'écrites.",
+    "enabled": true,
+    "icons": {
+        "spriteUrl": "../profiles/guyane/icons/sprite_guyane.svg",
+        "symbolPrefix": "guyane-poi-cat-"
+    },
+    "render": {
+        "popup": {
+            "showIconCategory": true,
+            "showIconSubcategory": true,
+            "colorBadges": true
+        },
+        "tooltip": {
+            "showIconCategory": true,
+            "showIconSubcategory": false
+        },
+        "sidepanel": {
+            "showIconCategory": true,
+            "showIconSubcategory": true,
+            "colorBadges": true
+        }
+    },
+    "layers": {
+        "sites": {
+            "use": "sites-cat"
+        }
+    },
+    "taxonomies": {
+        "sites-cat": {
+            "categoryField": "categorie",
+            "subCategoryField": "nature",
+            "categories": {
+                "Espace": {
+                    "svgId": "espace",
+                    "iconColor": "#e8eaf6",
+                    "marker": {
+                        "fill": "#283593",
+                        "stroke": "#1a237e",
+                        "strokeWidth": 2
+                    },
+                    "label": "Espace",
+                    "subcategories": {
+                        "Centre de recherche": {
+                            "svgId": "espace",
+                            "label": "Centre de recherche"
+                        },
+                        "Divers industriel": {
+                            "svgId": "espace",
+                            "label": "Divers industriel"
+                        }
+                    }
+                },
+                "Musée et patrimoine": {
+                    "svgId": "musee",
+                    "iconColor": "#efebe9",
+                    "marker": {
+                        "fill": "#8e4b2b",
+                        "stroke": "#5d2f18",
+                        "strokeWidth": 2
+                    },
+                    "label": "Musée et patrimoine",
+                    "subcategories": {
+                        "Musée": {
+                            "svgId": "musee",
+                            "label": "Musée"
+                        },
+                        "Ecomusée": {
+                            "svgId": "musee",
+                            "label": "Ecomusée"
+                        },
+                        "Monument": {
+                            "svgId": "monument",
+                            "label": "Monument"
+                        },
+                        "Mémorial": {
+                            "svgId": "monument",
+                            "label": "Mémorial"
+                        },
+                        "Statue": {
+                            "svgId": "monument",
+                            "label": "Statue"
+                        },
+                        "Vestige archéologique": {
+                            "svgId": "vestige",
+                            "label": "Vestige archéologique"
+                        }
+                    }
+                },
+                "Nature": {
+                    "svgId": "nature",
+                    "iconColor": "#e8f5e9",
+                    "marker": {
+                        "fill": "#2e7d32",
+                        "stroke": "#1b5e20",
+                        "strokeWidth": 2
+                    },
+                    "label": "Nature",
+                    "subcategories": {
+                        "Maison du parc national": {
+                            "svgId": "maison",
+                            "label": "Maison du parc national"
+                        },
+                        "Maison de la réserve": {
+                            "svgId": "maison",
+                            "label": "Maison de la réserve"
+                        },
+                        "Maison du parc naturel régional": {
+                            "svgId": "maison",
+                            "label": "Maison du parc naturel régional"
+                        },
+                        "Point de vue": {
+                            "svgId": "vue",
+                            "label": "Point de vue"
+                        },
+                        "Sentier botanique": {
+                            "svgId": "nature",
+                            "label": "Sentier botanique"
+                        },
+                        "Sentier de découverte": {
+                            "svgId": "nature",
+                            "label": "Sentier de découverte"
+                        },
+                        "Parc zoologique": {
+                            "svgId": "nature",
+                            "label": "Parc zoologique"
+                        },
+                        "Baignade surveillée": {
+                            "svgId": "eau",
+                            "label": "Baignade surveillée"
+                        },
+                        "Base nautique": {
+                            "svgId": "eau",
+                            "label": "Base nautique"
+                        },
+                        "Camping": {
+                            "svgId": "camping",
+                            "label": "Camping"
+                        }
+                    }
+                },
+                "Information touristique": {
+                    "svgId": "info",
+                    "iconColor": "#e0f7fa",
+                    "marker": {
+                        "fill": "#00838f",
+                        "stroke": "#005662",
+                        "strokeWidth": 2
+                    },
+                    "label": "Information touristique",
+                    "subcategories": {
+                        "Office de tourisme": {
+                            "svgId": "info",
+                            "label": "Office de tourisme"
+                        },
+                        "Point d'information touristique": {
+                            "svgId": "info",
+                            "label": "Point d'information touristique"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

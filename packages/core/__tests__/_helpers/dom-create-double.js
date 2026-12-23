@@ -8,12 +8,12 @@
  *
  * | file                                  | divergence                                  |
  * | ------------------------------------- | ------------------------------------------- |
- * | `label-button-visibility.test.js`     | ignored every argument, always a bare button |
- * | `label-button-manager.test.js`        | dropped `parent` — **nothing was appended**  |
- * | `geolocation.test.js`                 | collapsed every tag to `div` except `a`      |
- * | `map-branches.test.js`                | `tag \|\| "div"` — the real one throws       |
- * | `theme-selector.test.js`              | same fallback                                |
- * | `coverage-modules-ui-controls.test.js`| accepted an array of classes                 |
+ * | `label-button-visibility.test.ts`     | ignored every argument, always a bare button |
+ * | `label-button-manager.test.ts`        | dropped `parent` — **nothing was appended**  |
+ * | `geolocation.test.ts`                 | collapsed every tag to `div` except `a`      |
+ * | `map-branches.test.ts`                | `tag \|\| "div"` — the real one throws       |
+ * | `theme-selector.test.ts`              | same fallback                                |
+ * | `coverage-modules-ui-controls.test.ts`| accepted an array of classes                 |
  *
  * A stub is not a neutral convenience: it is what the assertions actually run
  * against. A component relying on `parent` insertion was, under two of these,
@@ -25,14 +25,14 @@
  * extending it** (it handles none of `textContent` / `attributes` / `dataset` /
  * `on*`). The moment its signature changes, seven independent copies would go
  * stale silently and keep passing against the old shape. With one double, the
- * equivalence suite (`__tests__/utils/dom-create-double.test.js`) fails the build
+ * equivalence suite (`__tests__/utils/dom-create-double.test.ts`) fails the build
  * and points at the single place to update.
  *
  * ⚠️ Keep this a faithful mirror. If you need different behaviour for one test,
  * override it locally in that test — do not weaken this file.
  *
  * @see `packages/core/src/modules/utils/general/dom-helpers.ts` — the original
- * @see `__tests__/utils/dom-create.test.js` — the original's own unit suite
+ * @see `__tests__/utils/dom-create.test.ts` — the original's own unit suite
  */
 
 /**

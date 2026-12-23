@@ -40,14 +40,24 @@ export function hostLayerFactory(map: unknown): CreateLayer | null {
     return typeof create === "function" ? (create as CreateLayer) : null;
 }
 
+/** A non-blank text, as declared; `undefined` for anything else. */
+function _text(value: unknown): string | undefined {
+    return typeof value === "string" && value.trim() !== "" ? value : undefined;
+}
+
 /**
  * Creates the decoded image as a raster layer of the GeoLeaf map.
+ *
+ * The credit and the licence go in the definition's `data` block, where every layer of the
+ * map declares them: the core shows them in the map's attribution while the layer is drawn,
+ * and cleans the credit on the way. They are handed as declared, never as markup of this
+ * plugin's making.
  *
  * @param create - The factory {@link hostLayerFactory} returned.
  * @param layerId - The layer id.
  * @param url - The image URL (`geoleaf-cog://…` or `data:`).
  * @param bounds - Geographic bounds `[west, south, east, north]` in WGS84.
- * @param opts - Opacity, rank and label.
+ * @param opts - Opacity, rank, label, credit and licence.
  * @throws {Error} When the core did not create the layer.
  */
 export async function createHostImageLayer(
@@ -55,9 +65,11 @@ export async function createHostImageLayer(
     layerId: string,
     url: string,
     bounds: [number, number, number, number],
-    opts: Pick<CogLayerOptions, "opacity" | "zIndex" | "label">
+    opts: Pick<CogLayerOptions, "opacity" | "zIndex" | "label" | "attribution" | "licence">
 ): Promise<void> {
     const [west, south, east, north] = bounds;
+    const attribution = _text(opts.attribution);
+    const licence = _text(opts.licence);
     const created = await create({
         id: layerId,
         label: opts.label ?? layerId,
@@ -74,6 +86,8 @@ export async function createHostImageLayer(
                 ],
                 opacity: opts.opacity ?? 1,
             },
+            ...(attribution !== undefined && { attribution }),
+            ...(licence !== undefined && { licence }),
         },
     });
     if (!created) throw new Error(`[GeoLeaf COG] The core did not create layer "${layerId}".`);

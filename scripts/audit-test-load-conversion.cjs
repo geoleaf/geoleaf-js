@@ -539,7 +539,7 @@ function moduleState(file, pkg) {
  * hoisting) vs **habit** `require()`" — yet in this repo `require()`
  * bypasses nothing: the core's `setup.js` intercepts `Module._load` and
  * **serves** the factories to the `require()`s. Proven: on
- * `config/config-loaders.test.js`, neutralising the `vi.mock()`s turns 6
+ * `config/config-loaders.test.ts`, neutralising the `vi.mock()`s turns 6
  * tests out of 6 red **before** conversion. The mock was already in force.
  *
  * The useful question is thus not an intention but a specifier
@@ -567,7 +567,7 @@ function mockTargets(tf, src, pkg) {
  * closing over a module `const` thus executes **before that `const`
  * exists**. The deferred `require()` masked the defect by calling the
  * factory late. Measured by converting
- * `config/config-loaders.test.js`'s head `require()` to `import`:
+ * `config/config-loaders.test.ts`'s head `require()` to `import`:
  *
  *     ReferenceError: Cannot access 'mockLog' before initialization
  *
@@ -668,8 +668,8 @@ function hoistCaptures(file, src) {
  * count".» The ADR writes it in black and white — the second of its four
  * triage limits — and one batch held three cases at once:
  * `api/geoleaf-api.test.js` installs `globalThis.GeoLeaf._APIController`
- * before loading, `ui/ui-api.test.js` sets `_g.GeoLeaf._UITheme`, and
- * `ui/desktop-panel-branches.test.js` redefines `window.matchMedia`. All
+ * before loading, `ui/ui-api.test.ts` sets `_g.GeoLeaf._UITheme`, and
+ * `ui/desktop-panel-branches.test.ts` redefines `window.matchMedia`. All
  * three modules read that environment **at load**: a static `import`,
  * hoisting above, would load before the environment exists.
  *
@@ -846,7 +846,7 @@ function precedingEffects(file, src) {
  * third case, added after seeing it missed.
  *
  * ⚠️ The climb covers ALL enclosing blocks, not only the nearest:
- * `geojson-core.test.js`'s `vi.resetModules()` opens the `beforeEach` and
+ * `geojson-core.test.ts`'s `vi.resetModules()` opens the `beforeEach` and
  * the `require()`s it covers sit in a loop nested two levels below.
  *
  * ⚠️ **The indirect case, and why it counts as a reload.»
@@ -1530,7 +1530,7 @@ function proveSensitivity(spec, name, files, pkg) {
         // from `now`, hence never compared to the record: the campaign
         // exited **green** on a batch where a file had lost ALL its
         // `resetModules()`, and advanced the record over it. Measured on
-        // `ui/ui-main.test.js` deprived of its reload: "sensitivity
+        // `ui/ui-main.test.ts` deprived of its reload: "sensitivity
         // preserved", exit 0.
         //
         // A file explicitly targeted, known to the record as carrying the
@@ -1667,7 +1667,7 @@ function proveSensitivity(spec, name, files, pkg) {
 
 /**
  * The mock-campaign check — pattern proven by hand on
- * `config/config-loaders.test.js`: 6 tests out of 6 turn red with the
+ * `config/config-loaders.test.ts`: 6 tests out of 6 turn red with the
  * mocks neutralised, before conversion **as** after.
  *
  * @param {string} name @param {string[]} files @param {object} pkg @returns {boolean}

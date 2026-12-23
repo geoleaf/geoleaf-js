@@ -308,11 +308,11 @@ test("rejects an invalid bbox and a disallowed URL", async ({ page }) => {
 // CARRYING a bbox" variant — `loadBbox` stays covered by its dedicated tests,
 // which pass the bbox in memory. The carry-over's only coverage loss.
 //
-// NOTE (finding): the bundled-profile theme orchestration does not yet auto-trigger
-// plugin-typed layers at boot (it spans the profile/theme/visibility loaders, each
-// assuming a standard GeoJSON data URL). So this test invokes the registered dispatch
-// loader directly — the exact function the core calls once a plugin layer reaches
-// `_loadSingleLayer`. Auto-load wiring in the theme orchestration is a documented follow-up.
+// The layer is created through `GeoLeaf.Layers.create()`, the public seam that takes the very
+// path a profile-declared layer takes: the core asks the plugin's registered loader, the plugin
+// READS the file and hands its features back, and the core loads them as a layer of its own.
+// The layer is therefore in the layer store — which `151-flatgeobuf-layer-in-store.spec.ts`
+// demands of the layers a theme shows.
 
 test("core's registered dispatch renders a declarative `plugin: flatgeobuf` config (tourism)", async ({
     page,
@@ -346,7 +346,9 @@ test("core's registered dispatch renders a declarative `plugin: flatgeobuf` conf
         const loader = gl.plugins.getLayerLoader("flatgeobuf");
         if (typeof loader !== "function") return { error: "no registered flatgeobuf layer loader" };
         const beforeSources = Object.keys(map.getStyle().sources).length;
-        const id = await loader({ ...cfg, _profileId: "tourism" });
+        const created = await gl.Layers.create({ ...cfg });
+        if (!created) return { error: "Layers.create() returned no layer" };
+        const id = created.id;
         // The loader resolves as soon as it has SCHEDULED the source; the .fgb is streamed
         // over HTTP Range requests, so `addSource` lands a variable number of ticks later.
         // A fixed sleep here made this test flake at ~50% (measured: 2 green / 2 red over 4
@@ -357,15 +359,14 @@ test("core's registered dispatch renders a declarative `plugin: flatgeobuf` conf
             await new Promise((r) => setTimeout(r, 50));
         }
         const src = map.getSource("gl-src-" + id);
-        const ser = src && src.serialize ? src.serialize() : null;
-        const feats = ser && ser.data && ser.data.features ? ser.data.features.length : null;
         return {
             id,
+            inStore: gl.Layers.hasLayer(id),
             registered: true,
             hasPlugin: !!cfg.plugin,
             hasBbox: !!(cfg.data && cfg.data.bbox),
             hasSource: !!src,
-            featureCount: feats,
+            featureCount: gl.Layers.getFeatureCount(id),
             sourceDelta: Object.keys(map.getStyle().sources).length - beforeSources,
         };
     });
@@ -380,6 +381,7 @@ test("core's registered dispatch renders a declarative `plugin: flatgeobuf` conf
     // `true` would require changing a SHIPPED profile to satisfy a test.
     expect(res.hasBbox).toBe(false);
     expect(res.id).toBe("eco_regions_fgb");
+    expect(res.inStore).toBe(true);
     expect(res.hasSource).toBe(true);
     expect(res.sourceDelta).toBe(1);
     expect(res.featureCount).toBeGreaterThan(0);

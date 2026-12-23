@@ -15,10 +15,10 @@
  *    a pass; the day the defect is fixed it turns RED, and that is the signal to drop
  *    `.fails`. The failing assertion was read on the run that laid this file, and its
  *    message is quoted beside it. Same pattern as
- *    `app/lifecycle-create-destroy-recreate.test.js`.
+ *    `app/lifecycle-create-destroy-recreate.test.ts`.
  *
  * Runs against `fake-indexeddb` with the real engine — pull, local edit, drain and its
- * triggers — and a controlled `fetch`, like `push-engine.test.js`.
+ * triggers — and a controlled `fetch`, like `push-engine.test.ts`.
  */
 
 import { describe, test, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
@@ -185,7 +185,7 @@ beforeEach(async () => {
         },
     };
     vi.stubGlobal("GeoLeaf", { Config: { getActiveProfile: () => ({ layers: [layer] }) } });
-    // `close()` and not `_db = null` — see `push-engine.test.js`: the facade caches its
+    // `close()` and not `_db = null` — see `push-engine.test.ts`: the facade caches its
     // sub-modules against the connection that created them.
     IndexedDB.close();
     IndexedDB._dbName = DB_NAME;

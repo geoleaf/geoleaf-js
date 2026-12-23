@@ -175,12 +175,26 @@ function checkThemes(id, themes, known, errors) {
 }
 
 /**
+ * Checks that an address of French data says whether it covers the overseas departments: a model
+ * building a map of Réunion must not learn it from a blank map. An MCP server says it only once
+ * measured, so it is not held to it.
+ *
+ * @param {{ id: string, kind: string, extent: string | null, overseas?: boolean }} entry
+ * @param {string[]} errors - Receives one line when the entry is silent.
+ */
+function checkOverseas(entry, errors) {
+    if (entry.kind === "endpoint" && entry.extent === "france" && entry.overseas === undefined) {
+        errors.push(`${entry.id}: extent france without overseas (true or false, as measured)`);
+    }
+}
+
+/**
  * The basemap presets of the studio, as entries of the guide.
  *
  * @param {{ presets: Array<{ id: string, label: string, choice: { kind: string, url: string },
  *   attribution: string, licence: string }> }} providers
- * @param {Record<string, { themes: string[], extent: string, official: boolean, tried?: string }>}
- *   meta
+ * @param {Record<string, { themes: string[], extent: string, official: boolean, tried?: string,
+ *   keywords?: string[], overseas?: boolean }>} meta
  * @param {string[]} errors
  * @returns {object[]}
  */
@@ -208,6 +222,8 @@ function studioEntries(providers, meta, errors) {
                 extent: m.extent,
                 official: m.official,
                 ...(m.tried !== undefined ? { tried: m.tried } : {}),
+                ...(m.keywords !== undefined ? { keywords: m.keywords } : {}),
+                ...(m.overseas !== undefined ? { overseas: m.overseas } : {}),
                 level: levelOf(m),
                 listedBy: "geoleaf",
             },
@@ -317,6 +333,7 @@ function buildGuide(sources, providers, snapshot) {
     const curated = new Set();
     for (const e of own) {
         checkThemes(e.id, e.themes, known, errors);
+        checkOverseas(e, errors);
         if (ids.has(e.id)) errors.push(`${e.id}: identifier given twice`);
         ids.add(e.id);
         for (const url of [e.url, e.repo, e.endpoint]) if (url) curated.add(addressKey(url));
@@ -362,11 +379,13 @@ function levelCell(e) {
 }
 
 /**
- * @param {{ extent: string | null }} e
+ * @param {{ extent: string | null, overseas?: boolean }} e
  * @returns {string}
  */
 function extentCell(e) {
-    return e.extent ?? "not stated";
+    if (e.extent === null) return "not stated";
+    if (e.overseas === undefined) return e.extent;
+    return `${e.extent}, ${e.overseas ? "overseas included" : "no overseas"}`;
 }
 
 /**

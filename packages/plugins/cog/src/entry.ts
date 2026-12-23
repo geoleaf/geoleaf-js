@@ -20,6 +20,7 @@ export type {
     CogLoadOptions,
     CogRasterData,
 } from "./types.js";
+export { CogRefusedError, type CogRefusalCode } from "./cog-guards.js";
 import type { GeoLeafHost } from "@geoleaf/host-runtime";
 
 // ─── GeoLeaf global type augmentation ─────────────────────────────────────────

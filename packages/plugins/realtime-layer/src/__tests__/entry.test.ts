@@ -13,6 +13,8 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
 vi.mock("../realtime-runtime.js", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../realtime-runtime.js")>()),
     bootFromProfile: vi.fn(),
+    syncLayer: vi.fn(),
+    syncLoadedLayers: vi.fn(),
 }));
 
 type Register = (id: string, meta: Record<string, unknown>) => void;
@@ -45,6 +47,57 @@ describe("realtime-layer entry.ts", () => {
         // healthCheck reflects the facade's presence
         const meta = register.mock.calls[0][1] as { healthCheck: () => boolean };
         expect(meta.healthCheck()).toBe(true);
+    });
+
+    test("une couche chargée après le boot : la bascule de visibilité et la fin d'un changement de thème la démarrent", async () => {
+        const runtime = await import("../realtime-runtime.js");
+        vi.mocked(runtime.syncLayer).mockClear();
+        vi.mocked(runtime.syncLoadedLayers).mockClear();
+        const register = vi.fn();
+        g.GeoLeaf = {
+            plugins: { register: vi.fn() },
+            registry: { register, isInitialized: () => false },
+        } as never;
+        // ⚠️ The listeners of THIS evaluation, called directly: an entry module evaluated by
+        // another case keeps its own on `document`, and would answer a dispatched event too.
+        const listeners = new Map<string, (e: Event) => void>();
+        const add = vi
+            .spyOn(document, "addEventListener")
+            .mockImplementation((type: string, listener: unknown) => {
+                listeners.set(type, listener as (e: Event) => void);
+            });
+        await import("../entry.js");
+        add.mockRestore();
+        const fire = (type: string, detail: unknown = {}): void => {
+            const listener = listeners.get(type);
+            expect(listener, `no listener on ${type}`).toBeDefined();
+            listener?.(new CustomEvent(type, { detail }));
+        };
+        const toggle = (): void =>
+            fire("geoleaf:layer:toggle", { layerId: "seismes", visible: true, source: "theme" });
+
+        // Before the boot scan: the boot's own theme and toggles start nothing.
+        toggle();
+        fire("geoleaf:theme:applied");
+        expect(runtime.syncLayer).not.toHaveBeenCalled();
+        expect(runtime.syncLoadedLayers).not.toHaveBeenCalled();
+
+        fire("geoleaf:app:ready");
+        toggle();
+        expect(runtime.syncLayer).toHaveBeenCalledTimes(1);
+        expect(runtime.syncLayer).toHaveBeenCalledWith("seismes");
+        fire("geoleaf:theme:applied");
+        expect(runtime.syncLoadedLayers).toHaveBeenCalledTimes(1);
+
+        // Unmounted: a late event starts nothing.
+        const module = register.mock.calls
+            .map(([m]) => m as { id: string; destroy?: () => void })
+            .find((m) => m.id === "realtime-layer");
+        module?.destroy?.();
+        toggle();
+        fire("geoleaf:theme:applied");
+        expect(runtime.syncLayer).toHaveBeenCalledTimes(1);
+        expect(runtime.syncLoadedLayers).toHaveBeenCalledTimes(1);
     });
 
     test("auto-boot sur geoleaf:app:ready", async () => {

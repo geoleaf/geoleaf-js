@@ -15,7 +15,7 @@
  *
  * ## The trap this harness exists to avoid
  *
- * `boot-core.test.js` stubs `GeoLeaf.loadConfig` with
+ * `boot-core.test.ts` stubs `GeoLeaf.loadConfig` with
  * `setTimeout(() => opts.onLoaded(cfg))`. Reusing it here would make this test pass
  * IMMEDIATELY and prove nothing — no `fetch` is reachable from that harness at all. So this
  * file wires the REAL chain instead:

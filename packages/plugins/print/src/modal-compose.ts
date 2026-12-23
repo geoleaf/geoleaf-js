@@ -26,7 +26,7 @@ import {
     resolvePageDimensions,
 } from "./page-format.js";
 import type { ComposeOptions } from "./layout-composer.js";
-import { readBasemapCredit } from "./basemap-credit.js";
+import { readMapCredit } from "./basemap-credit.js";
 import type { EmpriseBbox, PageOrientation, PageZones } from "./types.js";
 
 // ---------------------------------------------------------------------------
@@ -107,7 +107,7 @@ export function buildComposeArgs(inputs: ComposeInputs): ComposeArgs | null {
         includeScale: false,
         includeNorthArrow: false,
         // A credited basemap reserves the footer by itself: the credit is printed there.
-        includeFooter: !!inputs.description.trim() || !!readBasemapCredit(),
+        includeFooter: !!inputs.description.trim() || !!readMapCredit(),
     };
 
     const zones = computeZones(inputs.format, inputs.orientation, zoneOpts);

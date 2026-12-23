@@ -30,6 +30,7 @@ export interface IDBDoubleRecord {
     refreshExpiresAt?: number;
     sessionId?: string;
     presentedAt?: number;
+    subject?: string;
 }
 
 /** The request shape the store reads: `result`, `error`, and the two callbacks. */

@@ -34,8 +34,8 @@
 
 import { Log } from "../log/index.js";
 import { getGeoLeaf } from "../general/geoleaf-global.js";
-import { validateUrl } from "../../kernel/security/index.js";
-import { parseInertSvg } from "../../kernel/security/trusted-parse.js";
+import { sanitizeSvgContent, validateUrl } from "../../kernel/security/index.js";
+import { readTextWithin } from "../../kernel/geojson/response-ceiling.js";
 
 /** Sprite / icon config (`modules.taxonomy.icons`) as read by the sprite loader. */
 type IconsConfig = { spriteUrl?: unknown } | null;
@@ -106,6 +106,9 @@ function _logIconsCfgIfChanged(fn: SpriteLoaderFn, iconsCfg: IconsConfig): void 
     fn._lastConfig = iconsCfg;
 }
 
+/** Most bytes a sprite may weigh. */
+const MAX_SPRITE_BYTES = 5 * 1024 * 1024;
+
 function _getSpriteUrl(iconsCfg: IconsConfig): string | null {
     if (!iconsCfg) return null;
     const spriteUrl = iconsCfg.spriteUrl;
@@ -114,25 +117,19 @@ function _getSpriteUrl(iconsCfg: IconsConfig): string | null {
     return spriteUrl;
 }
 
+/**
+ * What a sprite's text becomes before it is adopted by the page.
+ *
+ * 🛑 An inert parse is not a clean document. The sprite is written by the profile's author, and
+ * once its root is adopted by the page everything it holds is live: an element in the XHTML
+ * namespace (a refresh that sends the tab elsewhere, a named image that shadows a property of
+ * `document`, a stylesheet), a handler, foreign content. The SVG sanitizer keeps the elements
+ * and attributes a drawing is made of — `symbol`, `path`, `use`, presentation attributes — and
+ * drops the rest, inline styles included (a literal `style` would break a strict CSP).
+ */
 function _buildSvgElement(svgText: string): Element | null {
-    // Strip inline `style="…"` attributes from the sprite source before parsing.
-    // DOMParser applies (and CSP-checks) inline styles at parse time — even though
-    // the node is never rendered with them — so a sprite carrying e.g.
-    // style="display:none" would violate a strict CSP (style-src without
-    // 'unsafe-inline', B.5). Sprite symbols rely on presentation attributes
-    // (fill/stroke) and currentColor, so removing inline styles is visually inert
-    // and a sound defence-in-depth against an untrusted profile sprite. Hiding the
-    // sprite container is re-applied via the CSSOM in _appendSvgToBody.
-    const safeSvgText = svgText.replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, "");
-    const doc = parseInertSvg(safeSvgText);
-    const parserError = doc.querySelector("parsererror");
-    if (parserError) {
-        if (Log) Log.warn("[POI] SVG sprite parsing error :", parserError.textContent);
-        return null;
-    }
-    const svgEl = doc.documentElement;
-    if (!svgEl) return null;
-    if (svgEl.tagName.toLowerCase() !== "svg") return null;
+    const svgEl = sanitizeSvgContent(svgText);
+    if (!svgEl && Log) Log.warn("[POI] Profile SVG sprite refused: not a readable SVG document.");
     return svgEl;
 }
 
@@ -179,7 +176,8 @@ async function _fetchAndInjectSprite(spriteUrl: string, generation: number): Pro
             if (Log) Log.warn("[POI] Profile sprite load error: HTTP", response.status);
             return;
         }
-        const svgText = await response.text();
+        // A sprite is a few kilobytes of icons: a host that never stops sending is cut.
+        const svgText = await readTextWithin(response, safeUrl, MAX_SPRITE_BYTES);
         // Torn down while the sprite was on its way: it is no longer this page's to show.
         if (generation !== _generation) return;
         const svgEl = _buildSvgElement(svgText);

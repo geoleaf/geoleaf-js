@@ -142,11 +142,14 @@ describe("@geoleaf-plugins/isochrone — the address that applies", () => {
         expect(built[0]?.endpoint).toBe("https://runtime.example");
     });
 
-    it("hands the factory the query parameters given at runtime", () => {
+    it("hands the factory the query parameters given at runtime, with their address", () => {
         register("valhalla");
-        setOverrides({ query: { api_key: "k" } });
+        setOverrides({ endpoint: "https://runtime.example", query: { api_key: "k" } });
         createProvider();
-        expect(built[0]?.options.query).toEqual({ api_key: "k" });
+        expect(built[0]).toMatchObject({
+            endpoint: "https://runtime.example",
+            options: { query: { api_key: "k" } },
+        });
     });
 });
 

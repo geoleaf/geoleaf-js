@@ -16,7 +16,7 @@ import {
     stopPreparation,
     type PreparationDetail,
 } from "../offline-preparation.js";
-import { flat, installPage, removePage, stubFetch } from "./_helpers/tiles.js";
+import { flat, installPage, pngAnnouncing, removePage, stubFetch } from "./_helpers/tiles.js";
 
 type Json = Record<string, unknown>;
 
@@ -30,7 +30,7 @@ const dem = { dem: DEM, fallbackDem: false };
 const GROUND = flat(500, 64);
 const signal = new AbortController().signal;
 const reader = () => createTileReader({ readPixels: async () => GROUND });
-const online = (): string[] => stubFetch(() => new Response("tile"));
+const online = (): string[] => stubFetch(() => new Response(pngAnnouncing(64)));
 const offline = (): string[] =>
     stubFetch(() => {
         throw new TypeError("Failed to fetch");
@@ -219,7 +219,7 @@ describe("après une préparation hors ligne", () => {
         );
         return stubFetch((url) => {
             const id = /data\/(.+)\.geojson$/.exec(url)?.[1];
-            if (!id) return new Response("tile");
+            if (!id) return new Response(pngAnnouncing(64));
             return id in files
                 ? new Response(JSON.stringify(files[id]))
                 : new Response("", { status: 404 });

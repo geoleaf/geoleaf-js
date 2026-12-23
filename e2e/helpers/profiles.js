@@ -26,7 +26,7 @@ import fs from "node:fs";
  * deploy does not serve — the original failure under another name. The duplication of the
  * filter is the risk this comment exists to keep visible.
  *
- * @returns {string[]} Profile directory names, e.g. `["reunion-eclairage", "tourism"]`.
+ * @returns {string[]} Profile directory names, e.g. `["reunion", "tourism"]`.
  * @throws {Error} When no deliverable profile is found — an empty list would let every
  *   consumer loop declare zero tests and come out green having verified nothing.
  */
@@ -57,4 +57,30 @@ export function deliverableProfiles() {
  */
 export function layerConfigPath(profileId, layerId) {
     return `/profiles/${profileId}/layers/${layerId}/${layerId}_config.json`;
+}
+
+/**
+ * Serves a profile's bundle with another default theme, so a spec reaches the layers it draws.
+ *
+ * A demonstration profile opens on its story's first theme; the specs that used to boot a
+ * profile whose default theme already showed the layers they judge set that theme here. Call it
+ * before the page loads the profile.
+ *
+ * @param {import("@playwright/test").BrowserContext} context The test's browser context.
+ * @param {string} profileId Deliverable profile id.
+ * @param {string} themeId The theme the profile opens on.
+ * @param {string} [basemapKey] The basemap it opens on, when the spec needs another one.
+ * @returns {Promise<void>} Resolves once the route is installed.
+ */
+export async function routeDefaultTheme(context, profileId, themeId, basemapKey) {
+    await context.route(`**/profiles/${profileId}/profile-bundle.json**`, async (route) => {
+        const bundle = await (await route.fetch()).json();
+        bundle.themes.defaultTheme = themeId;
+        if (basemapKey) {
+            for (const [key, basemap] of Object.entries(bundle.basemaps.basemaps)) {
+                basemap.defaultBasemap = key === basemapKey;
+            }
+        }
+        await route.fulfill({ json: bundle });
+    });
 }

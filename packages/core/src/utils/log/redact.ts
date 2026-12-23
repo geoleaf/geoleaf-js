@@ -6,15 +6,17 @@
  */
 
 /**
- * @description Secret redaction for text that leaves the application: the log entries read
- * back for a diagnostic, and the diagnostic itself.
+ * @description Secret redaction for text that leaves the application: what the log prints, what
+ * it records, and the diagnostic built from that record.
  *
- * ## Why at read time
+ * ## Why at write time
  *
- * A diagnostic is handed to support by mail or chat, and log lines carry what the application
- * handled: a tile URL with its key, an `Authorization` header, a signed query, a payload with a
- * password field. Redacting when entries are READ keeps a log call cheap — it pays for
- * formatting only — and nothing that is read back is raw.
+ * Log lines carry what the application handled: a tile URL with its key, an `Authorization`
+ * header, a signed query, a payload with a password field. Redacting only when the record was
+ * READ kept the diagnostic clean and left the console raw — and the console is read too: by a
+ * remote debugger, by a kiosk's log collector, over a shared screen. A line is therefore
+ * redacted when it is written, for both sinks ({@link redactLogArgs} for the console,
+ * {@link redactSecrets} for the record).
  *
  * ## Why this module imports nothing
  *
@@ -35,7 +37,19 @@ const URL_CREDENTIALS = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi;
  * not one of them: it names the deployment that answered, and support needs it.
  */
 const SECRET_PARAMETER =
-    /(^|[?&#;\s])((?:[a-z0-9_-]*(?:token|secret|passw(?:or)?d|pwd|signature|credential|api[_-]?key|session[_-]?id)|key|code|sig|auth|jwt)=)[^&#\s"'<>]+/gim;
+    /(^|[?&#;\s])((?:[a-z0-9_-]*(?:token|secret|passw(?:or)?d|pwd|signature|credential|api[_-]?key|session[_-]?id|[_-]key)|key|code|sig|auth|jwt|appid)=)[^&#\s"'<>]+/gim;
+
+/**
+ * A key carried in the PATH of an absolute URL: the segment that follows one naming it
+ * (`/key/<value>/`, `/token/<value>`). Only the first such segment of a URL is redacted, and a
+ * relative path is left alone — a folder named `key` in a source tree holds files, not a
+ * credential.
+ */
+const SECRET_PATH_SEGMENT =
+    /(\b[a-z][a-z0-9+.-]*:\/\/[^\s?#"'<>]*?\/(?:api[_-]?key|access[_-]?token|key|token|secret|signature)\/)[^/?#\s"'<>]+/gi;
+
+/** A `Cookie` or `Set-Cookie` header line: everything after the colon, to the end of the line. */
+const COOKIE_HEADER = /\b((?:set-)?cookie\s*:\s*)[^\r\n"]+/gi;
 
 /** `Bearer <token>` — that scheme name is never prose. */
 const BEARER = /\b([Bb]earer)\s+[A-Za-z0-9._~+/=-]+/g;
@@ -68,11 +82,13 @@ function _looksEncoded(token: string): boolean {
  * Removes from a piece of text the secrets this module knows the shape of.
  *
  * Redacted: the userinfo of a URL (`https://user:password@host`); query, fragment or
- * space-separated parameters whose name says secret (`key`, `code`, `sig`, `auth`, `jwt`, and any
- * name ending in `token`, `secret`, `password`, `signature`, `credential`, `apikey` or
- * `sessionid`); `Bearer` credentials, and `Basic` ones that look encoded; JSON Web Tokens; JSON
- * members whose key names a secret (`password`, `apiKey`, `authorization`, `cookie`…); e-mail
- * addresses. The `t` cache token is kept.
+ * space-separated parameters whose name says secret (`key`, `code`, `sig`, `auth`, `jwt`,
+ * `appid`, and any name ending in `token`, `secret`, `password`, `signature`, `credential`,
+ * `apikey`, `sessionid`, `-key` or `_key` — `subscription-key`, `access_key`); the path segment
+ * of an absolute URL that follows one naming a key (`/key/<value>/`, `/token/<value>`); the value
+ * of a `Cookie` or `Set-Cookie` header; `Bearer` credentials, and `Basic` ones that look encoded;
+ * JSON Web Tokens; JSON members whose key names a secret (`password`, `apiKey`, `authorization`,
+ * `cookie`…); e-mail addresses. The `t` cache token is kept.
  *
  * @param text - Any text: a log message, a serialised diagnostic.
  * @returns The text, each secret replaced by a `[redacted…]` marker.
@@ -85,9 +101,50 @@ export function redactSecrets(text: string): string {
             _looksEncoded(token) ? `${scheme} ${REDACTED}` : match
         )
         .replace(URL_CREDENTIALS, `$1${REDACTED}@`)
+        .replace(SECRET_PATH_SEGMENT, `$1${REDACTED}`)
+        .replace(COOKIE_HEADER, `$1${REDACTED}`)
         .replace(SECRET_PARAMETER, `$1$2${REDACTED}`)
         .replace(JSON_MEMBER, (member: string, key: string, colon: string, value: string) =>
             value !== "" && SECRET_KEY.test(key) ? `"${key}"${colon}"${REDACTED}"` : member
         )
         .replace(EMAIL, "[redacted-email]");
+}
+
+/** An `Error` as text — name, message and stack — when either carries a secret; else `null`. */
+function _redactedError(error: Error): string | null {
+    const message = String(error.message);
+    const stack = typeof error.stack === "string" ? error.stack : "";
+    const cleanMessage = redactSecrets(message);
+    const cleanStack = redactSecrets(stack);
+    if (cleanMessage === message && cleanStack === stack) return null;
+    const header = `${error.name}: ${cleanMessage}`;
+    // Engines that repeat the message at the top of the stack get it once.
+    return cleanStack.startsWith(header) || cleanStack === ""
+        ? cleanStack || header
+        : `${header}\n${cleanStack}`;
+}
+
+/**
+ * The values of one log call, as the console may receive them.
+ *
+ * - A **string** is redacted ({@link redactSecrets}).
+ * - An **`Error`** whose message or stack carries a secret is replaced by its redacted text —
+ *   name, message, stack. One that carries none is handed over untouched, so the console keeps
+ *   its own rendering of it (expandable stack, source links).
+ * - **Any other value** is handed over untouched: turning an object into text would change what
+ *   the console shows and what a developer can inspect.
+ *
+ * ⚠️ That last point is a limit, and it is deliberate: an object logged with a secret in one of
+ * its members reaches the console as it is. The log's RECORD has no such limit — it formats
+ * every value into text first, and redacts that text.
+ *
+ * @param args - The values of a log call.
+ * @returns A fresh array, in the same order.
+ */
+export function redactLogArgs(args: readonly unknown[]): unknown[] {
+    return args.map((arg) => {
+        if (typeof arg === "string") return redactSecrets(arg);
+        if (arg instanceof Error) return _redactedError(arg) ?? arg;
+        return arg;
+    });
 }

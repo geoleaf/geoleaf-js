@@ -1,0 +1,149 @@
+{
+    "layers": [
+        {
+            "id": "communes",
+            "configFile": "layers/communes/communes_config.json",
+            "layerManagerId": "data-administration"
+        },
+        {
+            "id": "candelabres",
+            "configFile": "layers/candelabres/candelabres_config.json",
+            "layerManagerId": "data-eclairage"
+        },
+        {
+            "id": "armoires",
+            "configFile": "layers/armoires/armoires_config.json",
+            "layerManagerId": "data-eclairage"
+        },
+        {
+            "id": "reseau_cables",
+            "configFile": "layers/reseau_cables/reseau_cables_config.json",
+            "layerManagerId": "data-eclairage"
+        },
+        {
+            "id": "secteurs_eclairage",
+            "configFile": "layers/secteurs_eclairage/secteurs_eclairage_config.json",
+            "layerManagerId": "data-eclairage"
+        },
+        {
+            "id": "communes_reunion",
+            "configFile": "layers/communes_reunion/communes_reunion_config.json",
+            "layerManagerId": "data-administration"
+        },
+        {
+            "id": "parc_coeur",
+            "configFile": "layers/parc_coeur/parc_coeur_config.json",
+            "layerManagerId": "data-relief"
+        },
+        {
+            "id": "parc_adhesion",
+            "configFile": "layers/parc_adhesion/parc_adhesion_config.json",
+            "layerManagerId": "data-relief"
+        },
+        {
+            "id": "reserves",
+            "configFile": "layers/reserves/reserves_config.json",
+            "layerManagerId": "data-relief"
+        },
+        {
+            "id": "bien_unesco",
+            "configFile": "layers/bien_unesco/bien_unesco_config.json",
+            "layerManagerId": "data-relief"
+        },
+        {
+            "id": "energie_consommation",
+            "configFile": "layers/energie_consommation/energie_consommation_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
+            "id": "energie_installations",
+            "configFile": "layers/energie_installations/energie_installations_config.json",
+            "layerManagerId": "data-energie"
+        },
+        {
+            "id": "cyclones",
+            "configFile": "layers/cyclones/cyclones_config.json",
+            "layerManagerId": "data-risques"
+        },
+        {
+            "id": "risques_arretes",
+            "configFile": "layers/risques_arretes/risques_arretes_config.json",
+            "layerManagerId": "data-risques"
+        },
+        {
+            "id": "pluie_2025",
+            "configFile": "layers/pluie_2025/pluie_2025_config.json",
+            "layerManagerId": "data-risques"
+        },
+        {
+            "id": "societe_pauvrete",
+            "configFile": "layers/societe_pauvrete/societe_pauvrete_config.json",
+            "layerManagerId": "data-societe"
+        },
+        {
+            "id": "car_jaune_lignes",
+            "configFile": "layers/car_jaune_lignes/car_jaune_lignes_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "car_jaune_arrets",
+            "configFile": "layers/car_jaune_arrets/car_jaune_arrets_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "papang_ligne",
+            "configFile": "layers/papang_ligne/papang_ligne_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "papang_stations",
+            "configFile": "layers/papang_stations/papang_stations_config.json",
+            "layerManagerId": "data-mobilites"
+        },
+        {
+            "id": "randonnees",
+            "configFile": "layers/randonnees/randonnees_config.json",
+            "layerManagerId": "data-randonnee"
+        },
+        {
+            "id": "hebergements",
+            "configFile": "layers/hebergements/hebergements_config.json",
+            "layerManagerId": "data-randonnee"
+        },
+        {
+            "id": "routing-route",
+            "configFile": "layers/routing-route/routing-route_config.json",
+            "layerManagerId": "data-randonnee"
+        },
+        {
+            "id": "observations_papangue",
+            "configFile": "layers/observations_papangue/observations_papangue_config.json",
+            "layerManagerId": "data-relief"
+        },
+        {
+            "id": "relief_geotiff",
+            "configFile": "layers/relief_geotiff/relief_geotiff_config.json",
+            "layerManagerId": "data-relief"
+        },
+        {
+            "id": "pentes",
+            "configFile": "layers/pentes/pentes_config.json",
+            "layerManagerId": "data-randonnee"
+        },
+        {
+            "id": "hebergements_communes",
+            "configFile": "layers/hebergements_communes/hebergements_communes_config.json",
+            "layerManagerId": "data-randonnee"
+        },
+        {
+            "id": "seismes_ocean_indien",
+            "configFile": "layers/seismes_ocean_indien/seismes_ocean_indien_config.json",
+            "layerManagerId": "data-risques"
+        },
+        {
+            "id": "intercommunalites",
+            "configFile": "layers/intercommunalites/intercommunalites_config.json",
+            "layerManagerId": "data-societe"
+        }
+    ]
+}

@@ -221,14 +221,19 @@ function _buildLayerDefParams(
 }
 
 /**
- * Renders a layer whose config carries a `plugin` field by delegating to the
- * loader that plugin registered via `GeoLeaf.plugins.registerLayerLoader`.
- * The core stays plugin-agnostic — resolution is by id, not by name.
+ * Loads a layer whose config carries a `plugin` field, through the loader that plugin
+ * registered via `GeoLeaf.plugins.registerLayerLoader`. The core stays plugin-agnostic —
+ * resolution is by id, not by name.
+ *
+ * The load itself is `_loadSingleLayer`'s, the one path a theme and the layer manager take too:
+ * a plugin that hands back features gets a layer of the store, whoever asked for it.
  */
 async function _dispatchPluginLayer(
     d: Record<string, unknown>,
     index: number,
     profile: ProfileLike,
+    state: GeoJSONState,
+    baseOptions: Record<string, unknown>,
     Log: GeoJSONLoaderLog
 ): Promise<LoadedLayerResult | null> {
     const pluginId = d.plugin as string;
@@ -246,8 +251,14 @@ async function _dispatchPluginLayer(
         return null;
     }
     try {
-        const layerId = await loader({ ...d, _profileId: profile.id });
-        return { id: layerId, label: (d.label as string) || layerId };
+        const { normalizedDef, layerId, layerLabel } = _buildLayerDefParams(
+            d,
+            profile,
+            state,
+            null
+        );
+        const loadLayer = _deps?.getLoader()?._loadSingleLayer;
+        return (await loadLayer?.(layerId, layerLabel, normalizedDef, baseOptions)) ?? null;
     } catch (err) {
         Log.error("[GeoLeaf.GeoJSON] Plugin layer load failed :", {
             plugin: pluginId,
@@ -282,7 +293,7 @@ async function _processLayerDef(
     // Plugin-backed layer: dispatch to the loader the plugin registered (e.g. flatgeobuf).
     // Generic — the core never references a plugin by name; the lookup is by `plugin` id.
     if (typeof d.plugin === "string" && d.plugin) {
-        return _dispatchPluginLayer(d, index, profile, Log);
+        return _dispatchPluginLayer(d, index, profile, state, baseOptions, Log);
     }
     const layerUrl = _resolveLayerUrl(d, profile, self);
     // A caller-supplied payload stands IN FOR the URL: `_loadSingleLayer` already

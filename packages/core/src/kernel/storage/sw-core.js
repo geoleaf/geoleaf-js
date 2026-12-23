@@ -129,7 +129,7 @@ const CACHE_RUNTIME = `${CACHE_VERSION}-runtime`;
  * (measured, and SPREAD by a factor of 10) is written in the spec, not here.
  *
  * ⚠️ MIRROR literal of the `modules.offline.cache.maxTileCacheEntries` default
- * (`capabilities/offline/offline-capability.ts`). `config-schema-coverage.test.js`
+ * (`capabilities/offline/offline-capability.ts`). `config-schema-coverage.test.ts`
  * checks both say the same number — the worker cannot import the schema.
  */
 const TILE_CACHE_MAX_ENTRIES = 2000;
@@ -142,6 +142,14 @@ const TILE_CACHE_MAX_ENTRIES = 2000;
  * say the same thing.
  */
 const TILE_BUDGET_KEY = "offline.tileCacheMaxEntries";
+
+/**
+ * Cap of the RUNTIME cache, in entries. It holds what no other cache claimed — data fetched
+ * for display from an origin no profile declared — and was the only cache with no bound: on
+ * a device that stays in the field it grew with every distinct address ever answered. Small
+ * on purpose: it is a fallback for the last things seen, not a store.
+ */
+const RUNTIME_CACHE_MAX_ENTRIES = 200;
 
 /** FIFO trim low-water mark: trigger AT the cap, come back down to this fraction. */
 const TILE_CACHE_TRIM_RATIO = 0.8;
@@ -656,6 +664,31 @@ function carriesCredentials(request) {
 }
 
 /**
+ * Does the browser attach this origin's cookies to the request, with nothing saying so?
+ *
+ * A request to our OWN origin made with the default `credentials: "same-origin"` carries the
+ * origin's cookies: its answer may be one user's, and neither a header nor `include` marks it —
+ * {@link carriesCredentials} cannot see it. The same mode towards ANOTHER origin sends none,
+ * so a public third-party feed stays cacheable.
+ *
+ * ⚠️ Asked of the RUNTIME cache only. The shell, the profile resources and the static files
+ * are same-origin too, and are requested the same way: they are what we deploy, routed to
+ * their own caches before this one is reached.
+ *
+ * @param {Request|string} request
+ * @returns {boolean}
+ */
+function ridesAmbientCredentials(request) {
+    if (!request || typeof request === "string") return false;
+    if (request.credentials !== "same-origin") return false;
+    try {
+        return new URL(request.url).origin === self.location.origin;
+    } catch (_e) {
+        return false;
+    }
+}
+
+/**
  * Does the response forbid SHARED caching?
  *
  * @param {Response} response
@@ -815,6 +848,22 @@ async function _trimTileCache(cache, trigger, target) {
     // without having been done is exactly what is being fixed elsewhere.
     const evicted = outcomes.filter(Boolean).length;
     return { evicted, totalBefore, totalAfter: totalBefore - evicted };
+}
+
+/**
+ * Bounds the runtime cache after a write: past {@link RUNTIME_CACHE_MAX_ENTRIES}, the oldest
+ * entries leave, down to the same low-water fraction as the tiles. Silent — everything it
+ * holds is fetched again from the network first, so nothing the user prepared is lost.
+ *
+ * @param {Cache} cache The runtime cache.
+ * @returns {Promise<void>}
+ */
+async function _boundRuntimeCache(cache) {
+    await _trimTileCache(
+        cache,
+        RUNTIME_CACHE_MAX_ENTRIES,
+        Math.floor(RUNTIME_CACHE_MAX_ENTRIES * TILE_CACHE_TRIM_RATIO)
+    );
 }
 
 /**
@@ -1036,11 +1085,45 @@ async function cacheFirstStrategy(request, cacheName) {
         return cachedResponse;
     }
 
-    const networkResponse = await fetchBounded(request);
+    let networkResponse;
+    try {
+        networkResponse = await fetchBounded(request);
+    } catch (error) {
+        // Network down and no copy under this exact address: a profile file asked with the
+        // boot's `?t=` token may still be held under its bare address.
+        const untokened = await matchProfileFileWithoutToken(cache, request);
+        if (untokened) return untokened;
+        throw error;
+    }
     if (isCacheableResponse(networkResponse, request)) {
         void cachePut(cache, request, networkResponse.clone());
     }
     return networkResponse;
+}
+
+/**
+ * The copy of a profile file held under its address WITHOUT the `t` parameter.
+ *
+ * The boot appends `?t=<token>` to every profile configuration file, while the profile
+ * download keeps each file under its bare address. `cache.match` compares the query, so a
+ * device that downloaded its profile and lost the network before booting once more under the
+ * worker held every file and could read none: the offline start was refused.
+ *
+ * ⚠️ Called on a NETWORK FAILURE only. Online, a token the cache does not hold must reach the
+ * network — that is what the token is for. And only `t` is dropped, never the whole query:
+ * `ignoreSearch` would answer one data request with another one's rows.
+ *
+ * @param {Cache} cache The profile's cache.
+ * @param {Request} request The request that found no exact match and no network.
+ * @returns {Promise<Response|undefined>} The bare copy, or `undefined` when the request is not
+ *   a same-origin profile file carrying `t`, or when nothing is held.
+ */
+async function matchProfileFileWithoutToken(cache, request) {
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin || !isProfileResource(url)) return undefined;
+    if (!url.searchParams.has("t")) return undefined;
+    url.searchParams.delete("t");
+    return cache.match(url.href);
 }
 
 /**
@@ -1049,11 +1132,16 @@ async function cacheFirstStrategy(request, cacheName) {
  */
 async function networkFirstStrategy(request, cacheName) {
     const cache = await caches.open(cacheName);
+    const runtime = cacheName === CACHE_RUNTIME;
 
     try {
         const networkResponse = await fetchBounded(request);
-        if (isCacheableResponse(networkResponse, request)) {
-            void cachePut(cache, request, networkResponse.clone());
+        if (
+            isCacheableResponse(networkResponse, request) &&
+            !(runtime && ridesAmbientCredentials(request))
+        ) {
+            const stored = cachePut(cache, request, networkResponse.clone());
+            if (runtime) void stored.then((kept) => (kept ? _boundRuntimeCache(cache) : null));
         }
         return networkResponse;
     } catch (error) {

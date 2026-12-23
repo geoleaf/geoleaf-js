@@ -118,6 +118,17 @@ You can also drive the table programmatically:
 
 `format`: `"geojson" \| "csv" \| "kml" \| "gpx" \| "excel"`. `options`: `{ csvSeparator?: "," \| ";", csvIncludeGeometry?: boolean }`.
 
+**What an export writes (1.2.10).** Cells and coordinates come from a data source, and the file is
+opened elsewhere:
+
+- **CSV** — a cell or a column name that starts with `=`, `+`, `-`, `@`, a tab or a carriage return
+  is written behind an apostrophe, so a spreadsheet does not run it as a formula. A number keeps
+  its sign (`-5`, `+3.2`, `-0,75`); a phone number such as `+33 6 12…` is not a number and is
+  prefixed.
+- **KML and GPX** — a position whose longitude or latitude is not a number is left out, a point
+  without one writes no geometry (KML) or no waypoint (GPX), and an altitude that is not a number
+  is dropped.
+
 ---
 
 ## Events

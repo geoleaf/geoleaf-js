@@ -12,7 +12,7 @@
 // `packages/core/__tests__/basemaps/vector-basemap-boot-keeps-layers.test.ts`.
 //
 // ⚠️ NO PROFILE OF THE REPOSITORY BOOTS ON A VECTOR BASEMAP — measured: `tourism` and
-// `reunion-eclairage` default to raster. The spec makes one: it rewrites `reunion-eclairage`'s
+// `reunion` default to raster. The spec makes one: it rewrites `reunion`'s
 // bundle (light, local data) so that a vector entry is the default, and serves that entry's style
 // itself. The fixture carries no tiles, no glyphs and no sprite, so that nothing third-party
 // decides the verdict.
@@ -23,11 +23,11 @@
 // certain.
 //
 // 🛑 AND THE LABELS OF THOSE LAYERS. A label layer is not the adapter's: `label-renderer.ts` adds it
-// to the engine directly, on its layer's source, so the arriving style erased it — the profile's own
-// `candelabres` labels, built before the style landed — and nothing rebuilt it, the capability's
-// bookkeeping still reading "shown". Seen red on the bundle before the fix. The fixture carries one
-// `symbol` layer so that a REBUILT label can be told from a carried one: a rebuild reads the incoming
-// style's first `text-font`; a carried layer keeps the font it was built with.
+// to the engine directly, on its layer's source, so an arriving style erased the labels built before
+// it landed and nothing rebuilt them, the capability's bookkeeping still reading "shown". Labels
+// now WAIT for the basemap whose style gives them their font, and are built when it lands. The
+// fixture carries one `symbol` layer so that the font can be told: a label built on arrival reads
+// the incoming style's first `text-font`; one built earlier would carry another.
 
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
@@ -35,7 +35,7 @@ import { bootMap, selectProfile } from "./helpers/boot.js";
 
 test.use({ baseURL: baseURL("core"), serviceWorkers: "block" });
 
-const PROFILE = "reunion-eclairage";
+const PROFILE = "reunion";
 const BASEMAP_KEY = "e2e-vector";
 const STYLE_PATH = "/__e2e__/vector-basemap-style.json";
 const STYLE_NAME = "e2e-vector-fixture";
@@ -43,6 +43,8 @@ const CREDIT = "© E2E vector fixture";
 const LATE_LAYER = "e2e-late";
 /** The label layer of `candelabres`, labelled at boot by the profile's default theme. */
 const LABEL_LAYER = "gl-candelabres-label-text";
+/** The source of `candelabres`, present as soon as the layer is on the map. */
+const LABEL_SOURCE = "gl-src-candelabres";
 /** The only `text-font` of the fixture — no profile style and no GeoLeaf layer names it. */
 const FIXTURE_FONT = ["E2E Fixture Sans"];
 const WAIT_MS = 30_000;
@@ -116,6 +118,7 @@ async function bootOnHeldVectorBasemap(page, context) {
     let patched = false;
     await context.route(`**/profiles/${PROFILE}/profile-bundle.json**`, async (route) => {
         const bundle = await (await route.fetch()).json();
+        bundle.themes.defaultTheme = "eclairage"; // the lighting theme shows the layers judged here
         const basemaps = bundle?.basemaps?.basemaps;
         if (!basemaps || typeof basemaps !== "object") {
             throw new Error("le bundle ne porte plus `basemaps.basemaps` : la spec ne mord plus");
@@ -265,7 +268,7 @@ test("un fond vectoriel par défaut garde les couches créées pendant le télé
     expect(credit, "le crédit déclaré du fond vectoriel n'est pas posé").toBe(CREDIT);
 });
 
-test("un fond vectoriel par défaut garde les étiquettes posées avant l'arrivée de son style, dans la police de ce style", async ({
+test("un fond vectoriel par défaut reçoit les étiquettes à l'arrivée de son style, dans la police de ce style", async ({
     page,
     context,
 }) => {
@@ -278,32 +281,31 @@ test("un fond vectoriel par défaut garde les étiquettes posées avant l'arriv�
             return native.getLayer(id) ? (native.getLayoutProperty(id, "text-font") ?? []) : null;
         }, LABEL_LAYER);
 
-    // 1. PRECONDITION — the labels exist BEFORE the style lands. Without it, labels built after the
-    // arrival would read the fixture's font and pass this test having crossed no swap at all.
+    // 1. PRECONDITION — the labelled layer is on the map, and its labels WAIT. A label reads its
+    // font from the basemap's style, so the renderer creates none over a style that holds no
+    // basemap yet: no label is drawn in a font the arriving style would not serve. Without this
+    // check a label built early and merely carried would pass the last assertion by luck.
     await page.waitForFunction(
         (id) =>
             !!(
                 /** @type {any} */ (window).GeoLeaf?.Core?.getMap?.()
                     ?.getNativeMap?.()
-                    ?.getLayer?.(id)
+                    ?.getSource?.(id)
             ),
-        LABEL_LAYER,
+        LABEL_SOURCE,
         { timeout: WAIT_MS }
     );
-    const built = await labelFont();
-    expect(built, "les étiquettes ont été construites dans la police de la fixture").not.toEqual(
-        FIXTURE_FONT
-    );
+    expect(await labelFont(), "une étiquette a été posée avant l'arrivée du fond").toBeNull();
 
     // 2. The style arrives.
     release();
     await waitStyleArrived(page);
 
-    // 3. The labels are there, REBUILT against the incoming style.
+    // 3. The labels are there, built against the incoming style.
     await expect
         .poll(labelFont, {
             timeout: 15_000,
-            message: `${LABEL_LAYER} a été effacée par l'arrivée du style, ou portée sans être reconstruite`,
+            message: `${LABEL_LAYER} n'a pas été posée à l'arrivée du style, ou pas dans sa police`,
         })
         .toEqual(FIXTURE_FONT);
 });

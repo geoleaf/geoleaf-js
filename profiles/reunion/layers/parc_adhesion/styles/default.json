@@ -1,0 +1,12 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#a5d6a7",
+        "color": "#4caf50",
+        "fillOpacity": 0.2,
+        "weight": 1
+    },
+    "legend": {
+        "label": "Aire d'adhésion du parc national"
+    }
+}

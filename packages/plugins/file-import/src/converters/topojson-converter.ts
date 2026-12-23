@@ -5,6 +5,10 @@
  * Uses topojson-client to convert topology objects,
  * merges all objects into a single FeatureCollection.
  *
+ * A topology shares its arcs: a small file may cite one arc thousands of times and expand to
+ * hundreds of millions of vertices. The vertices are counted before the library is called, and a
+ * topology past `MAX_TOPOJSON_VERTICES` is refused.
+ *
  * © 2026 Mattieu Pottier — MIT License
  * https://geoleaf.dev
  */
@@ -14,12 +18,65 @@ import type { Feature, Geometry } from "geojson";
 import type { IFileConverter, ConvertResult } from "./i-converter.js";
 import { emptyFC } from "./i-converter.js";
 
+/** Most vertices a topology may expand to. */
+export const MAX_TOPOJSON_VERTICES = 2_000_000;
+
+/**
+ * Counts the vertices the objects of a topology expand to, without building any geometry.
+ * Stops as soon as `ceiling` is passed.
+ *
+ * @param topology - The parsed topology.
+ * @param ceiling - Count past which the walk gives up.
+ * @returns The count, or a number above `ceiling` when it was passed.
+ */
+function countTopologyVertices(topology: Topology, ceiling: number): number {
+    const arcs: unknown[] = Array.isArray(topology.arcs) ? topology.arcs : [];
+    const arcLength = (index: number): number => {
+        const arc = arcs[index < 0 ? ~index : index];
+        return Array.isArray(arc) ? arc.length : 0;
+    };
+    let total = 0;
+    // An explicit stack: a file may nest collections deeper than the call stack allows.
+    const pending: unknown[] = Object.values(topology.objects ?? {});
+    while (pending.length > 0 && total <= ceiling) {
+        const item = pending.pop();
+        if (typeof item === "number") {
+            if (Number.isInteger(item)) total += arcLength(item);
+        } else if (Array.isArray(item)) {
+            for (const entry of item) pending.push(entry);
+        } else if (item !== null && typeof item === "object") {
+            const {
+                type,
+                arcs: cited,
+                geometries,
+            } = item as {
+                type?: unknown;
+                arcs?: unknown;
+                geometries?: unknown;
+            };
+            if (Array.isArray(geometries)) pending.push(geometries);
+            if (Array.isArray(cited)) pending.push(cited);
+            else if (type === "Point") total += 1;
+            else if (type === "MultiPoint")
+                total += arrayLength((item as { coordinates?: unknown }).coordinates);
+        }
+    }
+    return total;
+}
+
+function arrayLength(value: unknown): number {
+    return Array.isArray(value) ? value.length : 0;
+}
+
 // ─── Main converter ───────────────────────────────────────────────────────────
 
 /**
  * TopoJSON → GeoJSON converter.
  * Iterates all objects in the topology and merges them into a single
  * GeoJSON FeatureCollection using topojson-client.feature().
+ *
+ * Never throws. A topology that would expand to more than `MAX_TOPOJSON_VERTICES` vertices gives
+ * an empty collection and a warning.
  */
 export const topojsonConverter: IFileConverter = {
     formatName: "TopoJSON",
@@ -48,6 +105,15 @@ export const topojsonConverter: IFileConverter = {
                 return {
                     data: emptyFC(),
                     warnings: ["TopoJSON has no objects to convert"],
+                };
+            }
+
+            if (countTopologyVertices(topology, MAX_TOPOJSON_VERTICES) > MAX_TOPOJSON_VERTICES) {
+                return {
+                    data: emptyFC(),
+                    warnings: [
+                        `TopoJSON refused: too many vertices once its arcs are expanded (more than ${MAX_TOPOJSON_VERTICES})`,
+                    ],
                 };
             }
 

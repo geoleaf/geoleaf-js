@@ -8,12 +8,15 @@
 /**
  * Map-access capability — what the list reads from the profile, through the globals.
  *
- * A layer's label comes from `GeoLeaf.GeoJSON.getLayerConfig`; an entity's title from the
- * fields the layer already declares for display (see `titleOf`).
+ * A layer's label comes from `GeoLeaf.GeoJSON.getLayerConfig`, then — for a layer no profile
+ * declares — from the label it was added to the map with; an entity's title from the fields
+ * the layer already declares for display (see `titleOf`); whether a layer is listed at all, from
+ * the two same sources (see `isListedLayer`).
  * Read at call time: a capability imports no other capability, and both may be absent.
  */
 
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { getMapAdapter } from "./map-ref.js";
 
 /** A layer's config as read here — only what the list uses. */
 interface LayerConfigLike {
@@ -32,10 +35,39 @@ function _layerConfig(layerId: string): LayerConfigLike | null {
     return cfg && typeof cfg === "object" ? (cfg as LayerConfigLike) : null;
 }
 
-/** A layer's display label, else its id. */
+/**
+ * A layer's display label: the one its profile declares, else the one it was added to the map
+ * with (`addGeoJSONLayer`'s `label` option — a layer drawn by code has no profile entry), else
+ * its id.
+ */
 export function layerLabel(layerId: string): string {
     const label = _layerConfig(layerId)?.label;
-    return typeof label === "string" && label.trim() ? label : layerId;
+    if (typeof label === "string" && label.trim()) return label;
+    return getMapAdapter()?.getLayerLabel?.(layerId) ?? layerId;
+}
+
+/**
+ * Whether a layer drawn on the map belongs in the list of the map's entities.
+ *
+ * A layer of the map is one GeoLeaf holds a definition for (a profile's, or one created through
+ * `GeoLeaf.Layers`), or one that code drew under a label (a computed zone). What is drawn
+ * straight on the map with neither is a drawing aid of another layer — the markers at the ends
+ * of a route — and its features are not entities: listed, they made a group titled by a raw
+ * identifier, full of entries without a name.
+ *
+ * Everything is listed when that cannot be told: no GeoJSON module to ask, or a map adapter
+ * that predates `getLayerLabel`.
+ *
+ * @param layerId - The id of a layer the map draws.
+ * @returns `false` only for a layer known to have neither a definition nor a label.
+ */
+export function isListedLayer(layerId: string): boolean {
+    const geojson = getGeoLeaf()?.GeoJSON as { getLayerConfig?: unknown } | undefined;
+    if (typeof geojson?.getLayerConfig !== "function") return true;
+    if (_layerConfig(layerId)) return true;
+    const adapter = getMapAdapter();
+    if (typeof adapter?.getLayerLabel !== "function") return true;
+    return adapter.getLayerLabel(layerId) !== null;
 }
 
 /** Reads a dotted path in an object, the whole path first (a key may carry a dot). */

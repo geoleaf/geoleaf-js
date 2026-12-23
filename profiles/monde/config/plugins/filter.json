@@ -1,0 +1,45 @@
+{
+    "enabled": true,
+    "title": "Filtrer le patrimoine mondial",
+    "fields": [
+        {
+            "id": "nom",
+            "kind": "text",
+            "label": "Bien ou État",
+            "placeholder": "Nom d'un bien ou d'un pays…",
+            "searchFields": ["properties.nom", "properties.etats"],
+            "layers": ["unesco"]
+        },
+        {
+            "id": "categorie",
+            "kind": "tag",
+            "label": "Catégorie",
+            "field": "properties.categorie",
+            "options": ["Culturel", "Naturel", "Mixte"],
+            "layers": ["unesco"]
+        },
+        {
+            "id": "en_peril",
+            "kind": "tag",
+            "label": "En péril",
+            "field": "properties.en_peril",
+            "options": ["oui", "non"],
+            "layers": ["unesco"]
+        },
+        {
+            "id": "inscription",
+            "kind": "range",
+            "label": "Année d'inscription",
+            "field": "properties.inscription",
+            "min": 1978,
+            "max": 2026,
+            "step": 1,
+            "bounds": "both",
+            "layers": ["unesco"]
+        }
+    ],
+    "actions": {
+        "applyLabel": "Appliquer",
+        "resetLabel": "Réinitialiser"
+    }
+}

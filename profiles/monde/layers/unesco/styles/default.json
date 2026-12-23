@@ -1,0 +1,62 @@
+{
+    "id": "default",
+    "style": {
+        "shape": "circle",
+        "radius": 3.4,
+        "fillOpacity": 0.9,
+        "color": "#ffffff",
+        "opacity": 1,
+        "weight": 0.6,
+        "fillColor": "#9ca3af"
+    },
+    "styleRules": [
+        {
+            "when": {
+                "field": "categorie",
+                "operator": "==",
+                "value": "Culturel"
+            },
+            "label": "Culturel",
+            "style": {
+                "fillColor": "#b45309"
+            },
+            "legend": {
+                "label": "Culturel",
+                "order": 1
+            }
+        },
+        {
+            "when": {
+                "field": "categorie",
+                "operator": "==",
+                "value": "Naturel"
+            },
+            "label": "Naturel",
+            "style": {
+                "fillColor": "#15803d"
+            },
+            "legend": {
+                "label": "Naturel",
+                "order": 2
+            }
+        },
+        {
+            "when": {
+                "field": "categorie",
+                "operator": "==",
+                "value": "Mixte"
+            },
+            "label": "Mixte",
+            "style": {
+                "fillColor": "#7c3aed"
+            },
+            "legend": {
+                "label": "Mixte",
+                "order": 3
+            }
+        }
+    ],
+    "legend": {
+        "label": "Catégorie du bien"
+    }
+}

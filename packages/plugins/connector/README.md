@@ -330,9 +330,16 @@ is never given.
 
 ```javascript
 const session = await GeoLeaf.Connector.getSession();
-// { state: "valid" | "expired" | "absent", expiresAt: number | null } — null before configure()
-// and in getToken mode, where the host alone knows
+// { state: "valid" | "expired" | "absent", expiresAt: number | null, subject: string | null }
+// — null before configure() and in getToken mode, where the host alone knows
 ```
+
+`subject` (1.8.0) says **who** holds the session without naming them: a SHA-256 digest of the
+identifier typed at sign-in and of the API's address — the same for the same person on the same
+API, never the identifier itself. It is `null` for a session opened before 1.8.0, and where the
+browser has no `crypto.subtle`. The core (3.32.0) stamps each offline capture with it and does
+not send, under one person's session, the captures of a `write.auth: "bearer"` layer made under
+another's.
 
 `absent` is the one state in which no token can reach this page without a sign-in — here, or in
 another tab unless `sharedSession` is `"notify"`. `expired` may still renew: the server decides.
@@ -341,6 +348,13 @@ another tab unless `sharedSession` is `"notify"`. `expired` may still renew: the
 
 Ends the session: the stored token is erased, from memory and from the browser's database, and
 `geoleaf:connector:signed-out` is fired. A renewal waiting to be retried is disarmed first.
+Since 1.8.0 the other tabs of the application are told: each drops the token it holds in memory
+and fires `signed-out` too, and a renewal one of them had in flight does not write the session
+back. A tab the browser has frozen keeps its copy until the token expires, and can no longer
+renew it.
+
+`logout()` erases the token and nothing else. To hand a device over, the host calls the core's
+`GeoLeaf.Storage.forgetDevice()` (3.32.0), which also runs this plugin's part — a `logout()`.
 
 ```javascript
 await GeoLeaf.Connector.logout();
@@ -386,7 +400,7 @@ own route.
 | `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                               | Automatic renewal succeeded — under `"pair"`, in another tab too                | No         |
 | `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                                 | The session ended — under `"pair"`, in another tab too                          | No         |
 | `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | A sign-in from the login window was refused, or could not conclude              | No         |
-| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` ended the session — under `"pair"`, in another tab too               | No         |
+| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` ended the session, in this tab or in another one                     | No         |
 | `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Another tab opened a session this one does not take (`sharedSession: "notify"`) | No         |
 | `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Credential button clicked                                                       | No         |
 | `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | "Create an account" clicked                                                     | **Yes**    |

@@ -1129,6 +1129,14 @@ Log.warn("message");
 Log.error("message", error);
 ```
 
+A line is redacted **when it is written**, for the console as for the record
+(`Log.getEntries()`): the user part of an address, a parameter or a path segment whose name says
+secret, a `Cookie` or `Set-Cookie` value, `Bearer` and `Basic` credentials, JSON Web Tokens, JSON
+members named like a secret, and e-mail addresses become `[redacted]`. It is a net, not a proof —
+and it has one stated limit: an **object** passed to the log reaches the console as it is, so a
+secret held in one of its members shows there. The record formats every value into text first,
+and redacts that text.
+
 ---
 
 ## Errors — typed error classes
@@ -1576,26 +1584,27 @@ A script or plugin loaded before `boot()` can already call them. _(This restored
 internal v2.x refactor had silently removed: the surface available at import went back from 64 to
 **88** keys in v3.)_
 
-| Property                                 | Description                                                                                                                                                      |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GeoLeaf.boot()` · `GeoLeaf.mount()`     | Start the application — `mount()` returns the handle that unmounts it: see [The application lifecycle](#the-application-lifecycle--geoleafmount-and-geoleafboot) |
-| `GeoLeaf.Core`                           | Map lifecycle                                                                                                                                                    |
-| `GeoLeaf.Layers`                         | Feature data — see [Layers](#layers--feature-data)                                                                                                               |
-| `GeoLeaf.UI`                             | UI controls                                                                                                                                                      |
-| `GeoLeaf.LayerManager`                   | Layer management                                                                                                                                                 |
-| `GeoLeaf.Baselayers`                     | Base tile layers                                                                                                                                                 |
-| `GeoLeaf.Helpers` · `GeoLeaf.Validators` | Helpers, input validators                                                                                                                                        |
-| `GeoLeaf.Events`                         | DOM event bus (`on()` returns its unsubscribe)                                                                                                                   |
-| `GeoLeaf.Storage`                        | Offline storage and the write queue — inert until `modules.offline` loads the engine: see [Offline write cycle](OFFLINE_WRITE_CYCLE.md)                          |
-| `GeoLeaf.I18n`                           | `registerDict` / `getLabel` / `t`                                                                                                                                |
-| `GeoLeaf.Utils` · `GeoLeaf.CONSTANTS`    | Utilities, constants                                                                                                                                             |
-| `GeoLeaf.Log` · `GeoLeaf.Errors`         | Logging, typed error classes                                                                                                                                     |
-| `GeoLeaf.Security`                       | XSS protection                                                                                                                                                   |
-| `GeoLeaf.Config`                         | Config access                                                                                                                                                    |
-| `GeoLeaf.Introspection`                  | Capability schemas, and their activation verdict                                                                                                                 |
-| `GeoLeaf.plugins`                        | Plugin registry                                                                                                                                                  |
-| `GeoLeaf.notify()`                       | Notification primitive (buffered)                                                                                                                                |
-| `GeoLeaf._version`                       | Version string                                                                                                                                                   |
+| Property                                 | Description                                                                                                                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GeoLeaf.boot()` · `GeoLeaf.mount()`     | Start the application — `mount()` returns the handle that unmounts it: see [The application lifecycle](#the-application-lifecycle--geoleafmount-and-geoleafboot)             |
+| `GeoLeaf.Core`                           | Map lifecycle                                                                                                                                                                |
+| `GeoLeaf.Layers`                         | Feature data — see [Layers](#layers--feature-data)                                                                                                                           |
+| `GeoLeaf.UI`                             | UI controls                                                                                                                                                                  |
+| `GeoLeaf.LayerManager`                   | Layer management                                                                                                                                                             |
+| `GeoLeaf.Baselayers`                     | Base tile layers                                                                                                                                                             |
+| `GeoLeaf.Helpers` · `GeoLeaf.Validators` | Helpers, input validators                                                                                                                                                    |
+| `GeoLeaf.Events`                         | DOM event bus (`on()` returns its unsubscribe)                                                                                                                               |
+| `GeoLeaf.Storage`                        | Offline storage and the write queue — inert until `modules.offline` loads the engine: see [Offline write cycle](OFFLINE_WRITE_CYCLE.md)                                      |
+| `GeoLeaf.Sync`                           | Seams of the offline write path: replay handler, steps before a drain, session reader, and the origins the page writes to — see [Sync](#sync--where-captures-may-be-written) |
+| `GeoLeaf.I18n`                           | `registerDict` / `getLabel` / `t`                                                                                                                                            |
+| `GeoLeaf.Utils` · `GeoLeaf.CONSTANTS`    | Utilities, constants                                                                                                                                                         |
+| `GeoLeaf.Log` · `GeoLeaf.Errors`         | Logging, typed error classes                                                                                                                                                 |
+| `GeoLeaf.Security`                       | XSS protection                                                                                                                                                               |
+| `GeoLeaf.Config`                         | Config access                                                                                                                                                                |
+| `GeoLeaf.Introspection`                  | Capability schemas, and their activation verdict                                                                                                                             |
+| `GeoLeaf.plugins`                        | Plugin registry                                                                                                                                                              |
+| `GeoLeaf.notify()`                       | Notification primitive (buffered)                                                                                                                                            |
+| `GeoLeaf._version`                       | Version string                                                                                                                                                               |
 
 **2. Capability facades — mounted at boot, gated by configuration**
 
@@ -1630,11 +1639,41 @@ Most are opt-out (active unless set to `false`); check the individual section.
 
 ---
 
+## Sync — where captures may be written
+
+`GeoLeaf.Sync` holds the seams of the offline write path. One of them is the host's alone:
+
+| Member                 | Signature                                      | Description                                                                   |
+| ---------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Sync.setWriteOrigins` | `(origins: readonly string[] \| null) => void` | Lists the origins this page may send its captures to; `null` removes the list |
+
+A layer's write address (`write.endpoint`) comes from the profile, and a profile is data — it may
+be a third party's. The host knows which servers its page writes to, and says it in code; a profile
+cannot set or widen the list.
+
+- **No list** (the default): every origin a profile names is written to, and the first write that
+  leaves the page's own origin is said once in the log, per origin.
+- **A list, even empty**: a layer whose write address is on an origin outside it is not writable —
+  its captures are kept on the device and set aside, never sent. The page's own origin is always
+  accepted.
+- The list is replaced as a whole. Each entry is reduced to its origin; an entry that is not an
+  absolute `http(s)` address is dropped with a warning.
+
+```js
+GeoLeaf.Sync.setWriteOrigins(["https://api.example.org"]);
+```
+
+Whatever the list, a `write.endpoint` that carries a query (`?`) or a fragment (`#`) is refused:
+see [Offline write cycle](OFFLINE_WRITE_CYCLE.md).
+
+---
+
 ## Storage — what erases what
 
-`GeoLeaf.Storage` is inert until `modules.offline` loads the engine. Its write queue is the
+`GeoLeaf.Storage` is inert until `modules.offline` loads the engine — `forgetDevice()`, below,
+is the one member that works without it. Its write queue is the
 [offline write cycle](OFFLINE_WRITE_CYCLE.md); what a device keeps, and how a session ends, is §8
-of [SECURITY](SECURITY.md). Three of its methods **erase** something, and none erases it all:
+of [SECURITY](SECURITY.md). Three of its methods **erase** one thing each:
 
 | Method                                             | Erases                                                                                                                                                                                             | Leaves alone                                                   | Resolves with                                             |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
@@ -1644,6 +1683,50 @@ of [SECURITY](SECURITY.md). Three of its methods **erase** something, and none e
 
 An edit otherwise leaves the device only when the server accepts it. Nothing is evicted to make
 room.
+
+### Forgetting the device — `Storage.forgetDevice()`
+
+For a device handed to someone else. Unlike the three methods above, it works **without the
+offline engine**, and it erases across everything GeoLeaf keeps (since 3.32.0):
+
+| Member                       | Signature                                                                | Description                                                           |
+| ---------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `Storage.forgetDevice`       | `(options?: { discardUnsent?: boolean }) => Promise<ForgetDeviceReport>` | Erases what GeoLeaf keeps on this device; refuses while captures wait |
+| `Storage.registerForgetStep` | `(id: string, step: (() => unknown) \| null) => void`                    | A plugin's own part of the erasure; `null` removes the step           |
+
+- **Erased**, in this order: what each plugin registered a step for; every store of the offline
+  database (entities, write queue, conflicts, local images, metadata, preferences); the service
+  worker's caches of tiles, profile resources and run-time responses; the core's own
+  `localStorage` and `sessionStorage` keys (theme, profile, palette, language, dismissed install
+  prompts); the log's record.
+- **Kept**: the cache of the application shell and the worker's registration, so the page still
+  opens off-network; whatever the host page stored itself; the data of a plugin that registered no
+  step.
+- 🛑 **It refuses while captures wait.** A queued capture no server has exists nowhere else: by
+  default nothing is erased and the report says `forgotten: false`, with their count in `unsent`
+  (`null` when the queue cannot be read). `{ discardUnsent: true }` erases them too.
+- The report is `{ forgotten, unsent, erased, failed }`: `erased` names the parts done
+  (`plugin:<id>`, `database`, `caches`, `preferences`, `log`), `failed` the parts that threw, each
+  with its `reason`. A part that fails does not stop the others, and the call never throws.
+- The database is emptied, not deleted: the page keeps working. Views already drawn still show
+  what they loaded — reload before handing the device over.
+
+```js
+const report = await GeoLeaf.Storage.forgetDevice();
+if (!report.forgotten) {
+    console.warn(`${report.unsent ?? "unknown"} capture(s) not sent yet — nothing erased`);
+}
+```
+
+Plugins that register a step: `connector` (ends the session it holds), `position-share` (stops
+the emitter, erases its identifier) and `measure` (erases the saved measures). A plugin of your own
+registers its step at its evaluation:
+
+```js
+GeoLeaf.Storage.registerForgetStep("my-plugin", () => {
+    localStorage.removeItem("my-plugin.draft");
+});
+```
 
 ## TypeScript types
 

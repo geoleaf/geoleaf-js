@@ -24,7 +24,7 @@ import { dispatchGeoLeafEvent } from "../../kernel/events/index.js";
 import { GeoJSONCore } from "../../kernel/geojson/index.js";
 import { readActiveFilter } from "./panel/state.js";
 import { expandActiveFilter, resolveFieldOptions } from "./taxonomy-options.js";
-import { featurePasses, distinctFieldValues } from "./engine/index.js";
+import { featurePasses, fieldAppliesToLayer, distinctFieldValues } from "./engine/index.js";
 import { writePanelMatchStatus } from "./panel/write.js";
 import type { ActiveField, FeatureLike } from "./engine/types.js";
 import type { OptionsByField } from "./panel/render.js";
@@ -41,6 +41,24 @@ interface GeoJSONFilterLike {
     ): (FilterMatchStats & { shownTotal?: number; shownVisible?: number }) | undefined;
     /** Live features of the loaded GeoJSON layers (optionally scoped) — for `"auto"` options. */
     getFeatures?(options?: { layerIds?: string[] }): FeatureLike[];
+    /** A loaded layer's entry — read for whether the layer is shown. */
+    getLayerById?(layerId: string): ShownLayerLike | null | undefined;
+}
+
+/** The part of a layer entry that says whether the layer is shown. */
+interface ShownLayerLike {
+    visible?: boolean;
+    _visibility?: { logicalState?: boolean };
+}
+
+/**
+ * Whether a layer is shown — its logical state (user or theme), not the zoom window: the rule
+ * the kernel's shown counts follow. An unknown layer counts as shown.
+ */
+function _isLayerShown(gj: GeoJSONFilterLike, layerId: string): boolean {
+    const entry = gj.getLayerById?.(layerId);
+    const logical = entry?._visibility?.logicalState;
+    return typeof logical === "boolean" ? logical : entry?.visible !== false;
 }
 
 /**
@@ -111,8 +129,10 @@ export function applyFilterFromPanel(
  * Geometry-agnostic; the per-layer `layers` scope is honoured via `featurePasses`.
  *
  * Returns what the kernel counted — features judged (`total`) and kept (`visible`) over every
- * SHOWN layer holding features in memory (a hidden layer is filtered, not counted) — or `null`
- * when the kernel seam is absent or returns no counts.
+ * SHOWN layer holding features in memory (a hidden layer is filtered, not counted) that at least
+ * one active field applies to — or `null` when the kernel seam is absent or returns no counts.
+ * A layer every active field leaves out through its `layers` scope is passed over all the same,
+ * so a narrower filter releases it, but it is not counted: the filter does not judge it.
  *
  * One pass, not one per geometry: the three passes this replaced (`polygon`, `line`, `point`)
  * reached only the layers whose kind folded into one of them, so a layer created empty and filled
@@ -122,15 +142,32 @@ export function applyFilterFromPanel(
 export function applyActiveFilterToSources(active: ActiveField[]): FilterMatchStats | null {
     const gj = GeoJSONCore as unknown as GeoJSONFilterLike;
     if (!gj || typeof gj.filterFeatures !== "function") return null;
-    const predicate = (feature: FeatureLike, layerId: string): boolean =>
-        featurePasses(active, feature, layerId);
+    // Features of the layers no active field applies to, per layer: the kernel counts them on
+    // both sides (they all pass), and « 231 of 1 501 » for one feature left on the map counted
+    // the 230 features of a layer the filter's fields exclude.
+    const unjudged = new Map<string, number>();
+    const applies = new Map<string, boolean>();
+    const predicate = (feature: FeatureLike, layerId: string): boolean => {
+        let judged = applies.get(layerId);
+        if (judged === undefined) {
+            judged = active.some((af) => fieldAppliesToLayer(af.descriptor, layerId));
+            applies.set(layerId, judged);
+        }
+        if (!judged && active.length > 0) unjudged.set(layerId, (unjudged.get(layerId) ?? 0) + 1);
+        return featurePasses(active, feature, layerId);
+    };
     const stats = gj.filterFeatures(predicate);
     if (!stats) return null;
     // The panel says what the MAP shows: a layer hidden by the user or the theme is filtered all
     // the same, but its features are not counted — « 188 of 278 » on a France theme counted the
     // 177 countries of a hidden world layer. A seam without shown counts keeps the totals.
+    const shownOnly = stats.shownTotal !== undefined;
+    let left = 0;
+    for (const [layerId, count] of unjudged) {
+        if (!shownOnly || _isLayerShown(gj, layerId)) left += count;
+    }
     return {
-        total: stats.shownTotal ?? stats.total,
-        visible: stats.shownVisible ?? stats.visible,
+        total: Math.max((stats.shownTotal ?? stats.total) - left, 0),
+        visible: Math.max((stats.shownVisible ?? stats.visible) - left, 0),
     };
 }

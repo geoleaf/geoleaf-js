@@ -7,7 +7,8 @@
         "packages/core/src/kernel/geojson/loader/style-proportional.ts",
         "packages/core/src/kernel/shared/proportional-slot.ts",
         "packages/core/src/kernel/shared/cluster-style-slot.ts",
-        "packages/core/src/utils/geo/interior-point.ts"
+        "packages/core/src/utils/geo/interior-point.ts",
+        "packages/core/src/utils/general/proportional-radius.ts"
     ],
     "verdicts": {
         "packages/core/src/adapters/maplibre/maplibre-proportional.ts": {
@@ -93,6 +94,20 @@
             "confidence": "haute",
             "description": "Point intérieur d'une géométrie : pôle d'inaccessibilité d'un polygone, la position d'un point",
             "rationale": "Le centre de la boîte (`geometry-bounds.ts`) tombe hors d'un polygone concave. Utilitaire géométrique pur, voisin de `geometry-bounds.ts` ; chargé par import dynamique seulement."
+        },
+        "packages/core/src/utils/general/proportional-radius.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Rayon du plus grand cercle proportionnel à un niveau de zoom (`radiusByZoom`), interpolé entre paliers",
+            "rationale": "La carte et la légende doivent dessiner le même rayon : une seule règle, lue par l'adaptateur (qui n'importe pas les capacités) et par la légende (capacité). Rangé dans `utils/general/`, que les deux importent déjà."
         }
     }
 }

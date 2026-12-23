@@ -1,6 +1,6 @@
 "use strict";
 /**
- * lazy-plugin-assets.cjs — the files of every plugin the application loads ON DEMAND.
+ * lazy-plugin-assets.cjs — every script the application loads ON DEMAND: plugins, and the modules the core defers.
  *
  * ## Why this module exists
  *
@@ -25,9 +25,12 @@
  * 1. The entries: every `import("./dist/<plugin>.plugin.js?v=…")` of the DEPLOYED `init.js`,
  *    comments out — query string kept, since the worker matches without `ignoreSearch` and the
  *    browser will ask for exactly that key.
- * 2. The plugins the page loads at boot, read off the boot pre-cache: one that fetches its panel at
- *    the first click (`elevation-profile`) has chunks nothing else names. The entry itself stays
- *    out, being pre-cached already.
+ * 2. The scripts the page loads at boot, read off the boot pre-cache — the core's entry and
+ *    chunks, and the plugins loaded at boot. Each defers modules nothing else names: the core
+ *    its class breaks, its proportional symbols, its join and offline engines; a plugin
+ *    (`elevation-profile`) the panel it fetches at the first click. Without them a theme never
+ *    opened online drew flat once the network was gone, the profile downloaded. The boot
+ *    scripts themselves stay out, being pre-cached already.
  * 3. Their closure: every `"./<file>.js"` each file imports, statically or not — a plugin's
  *    drawing engine or exporter is itself an `import()`, and it is the part a user needs offline.
  *    Chunk imports carry no query string; they are kept bare, as the browser asks for them.
@@ -92,7 +95,8 @@ function extractRelativeImports(code) {
 }
 
 /**
- * Every file of every plugin the deploy loads on demand, whole or in part, minus what the boot pre-cache holds.
+ * Every script the deploy loads on demand — plugins, whole or in part, and the modules the core
+ * defers — minus what the boot pre-cache holds.
  *
  * @param {{ outDir: string, bootAssets: string[] }} args `outDir` — the deploy directory, after
  *   `init.js` is copied; `bootAssets` — the boot pre-cache, left out of this list (a plugin the
@@ -110,7 +114,7 @@ function deriveLazyPluginAssets({ outDir, bootAssets }) {
     const seen = new Set();
     const queue = [
         ...extractLazyPluginEntries(fs.readFileSync(initFile, "utf8")),
-        ...bootAssets.filter((u) => /^dist\/[^/]+\.plugin\.js(?:\?|$)/.test(u)),
+        ...bootAssets.filter((u) => /^dist\/.+\.js(?:\?|$)/.test(u)),
     ];
     const missing = [];
     while (queue.length > 0) {

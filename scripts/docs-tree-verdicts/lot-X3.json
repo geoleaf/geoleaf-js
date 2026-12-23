@@ -323,7 +323,7 @@
             "severity": null,
             "description": "Validation au boot des couches `fill-extrusion` : échec rapide sur configuration invalide, avertissements sur les valeurs suspectes",
             "confidence": "haute",
-            "rationale": "Renommé au STRUCT S4. 64 LOC, 1 export, 1 importeur (`maplibre-vector-tiles.ts:40`). Deux mesures concordantes justifiaient le geste : il était le SEUL des 20 fichiers du dossier sans préfixe `maplibre-`, et le nom antéposait le rôle générique au domaine. Le pin de ligne du commentaire de test (`maplibre-vector-tiles.test.js:313`, « style-validator-extrusion.ts:39,45 ») a été RE-MESURÉ avant réécriture : les lignes 39 et 45 portent bien les deux `if` de validation. Aucune gate ne lit ce commentaire — seule sa justesse le protégeait."
+            "rationale": "Renommé au STRUCT S4. 64 LOC, 1 export, 1 importeur (`maplibre-vector-tiles.ts:40`). Deux mesures concordantes justifiaient le geste : il était le SEUL des 20 fichiers du dossier sans préfixe `maplibre-`, et le nom antéposait le rôle générique au domaine. Le pin de ligne du commentaire de test (`maplibre-vector-tiles.test.ts:313`, « style-validator-extrusion.ts:39,45 ») a été RE-MESURÉ avant réécriture : les lignes 39 et 45 portent bien les deux `if` de validation. Aucune gate ne lit ce commentaire — seule sa justesse le protégeait."
         },
         "packages/core/src/adapters/maplibre/maplibre-source-diff.ts": {
             "kind": "file",

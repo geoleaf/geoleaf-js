@@ -22,7 +22,7 @@ import {
 import { FetchRefused, type FetchReply, type Fetcher, addressOf } from "../net/guarded-fetch.js";
 import { MAX_PATH, boundedText, safeUrl, sniffFormat } from "../net/sniff.js";
 import type { ToolJson } from "../tool.js";
-import { corsOf, totalSize } from "./inspect-source.js";
+import { PROBE_ORIGIN, corsAlong, totalSize } from "./inspect-source.js";
 
 /** Addresses probed in one diagnosis; the others are listed, not fetched. */
 export const MAX_PROBED_SOURCES = 20;
@@ -190,10 +190,10 @@ export async function probeSource(
     try {
         const reply = await fetch({
             url: ref.url,
-            headers: { Range: `bytes=0-${PROBE_BYTES - 1}`, Origin: pageOrigin ?? "null" },
+            headers: { Range: `bytes=0-${PROBE_BYTES - 1}`, Origin: pageOrigin ?? PROBE_ORIGIN },
             maxBytes: PROBE_BYTES,
         });
-        const cors = corsOf(reply.headers, pageOrigin);
+        const cors = corsAlong(reply, pageOrigin);
         const blocked =
             typeof cors === "object" &&
             cors !== null &&

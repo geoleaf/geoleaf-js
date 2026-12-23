@@ -77,6 +77,8 @@ Un profil est l'unité de configuration métier de GeoLeaf. Le gestionnaire de c
 | PS-15 | Démontage complet                      | `ProfileSwitcherModule.destroy()` / `_reset()`                    | Écouteur du seam détaché **et** tous les nœuds `.gl-profile-switcher` retirés du document                                                                                                                                                                                                                                                            | `lifecycle.ts` → `_reset`                                             |
 | PS-16 | Déclaration introspectable             | —                                                                 | `getAllCapabilities()` la liste, `getCapabilitySchema("profile-switcher")` rend son schéma sans `loader`                                                                                                                                                                                                                                             | `profile-switcher-capability.ts`                                      |
 | PS-17 | Bouton « Appliquer »                   | —                                                                 | `<button type="button">` libellé par `ui.profile_switcher.apply` ; `aria-disabled="true"` (jamais `disabled`, il reste dans l'ordre de tabulation) tant que la sélection est le profil actif, et alors sans effet ; suit la resynchronisation tardive (PS-07)                                                                                        | `profile-select.ts` → `createProfileSelect`, `syncProfileSelect`      |
+| PS-18 | Profil masqué                          | `"listed": false` dans le `profile.json`                          | Le profil est déployé et démarre (choix mémorisé, option `profile` du boot) mais n'entre pas dans `data.availableProfiles` ; un profil actif masqué est refusé par la garde de récolte (PH-05) et dit en `log.err` au build                                                                                                                          | `scripts/build-deploy.cjs` (récolte, §6)                              |
+| PS-19 | Ordre de la liste                      | `listOrder` (entier ≥ 1) dans le `profile.json`                   | Les profils qui le déclarent d'abord, croissants ; les autres ensuite, par identifiant (l'ordre d'avant la clé) ; égalité départagée par l'identifiant                                                                                                                                                                                               | `scripts/build-deploy.cjs` → `orderSwitcherProfiles`                  |
 
 Les tests qui couvrent ces lignes : `packages/core/__tests__/capabilities/profile-switcher/` —
 dont un test qui vérifie que **le kernel émet réellement le seam**, un qui vérifie que
@@ -118,6 +120,10 @@ et pour chaque profil restant lit son `profile.json` — `profiles/<profil>/prof
 | `displayLabel` | `displayLabel` du `profile.json`, sinon `label`, sinon l'`id`                                                 |
 | `icon`         | `icon` du `profile.json` — omis s'il est absent ; récolté pour l'hôte, le sélecteur ne le dessine pas (PS-05) |
 
+Deux clés du `profile.json` règlent la liste sans être récoltées : `listed: false` garde le profil
+hors de la liste (PS-18) — un banc de test, un profil en cours d'écriture —, et `listOrder` le place
+(PS-19). Le profil masqué reste copié et servi : seul le sélecteur l'ignore.
+
 Un `profile.json` illisible **n'est jamais ignoré en silence** : la récolte émet un avertissement
 nommant le profil exclu, parce qu'un profil absent de la liste est un profil que l'utilisateur ne
 peut plus atteindre, et que rien d'autre dans le pipeline ne le signalerait.
@@ -140,8 +146,11 @@ Une garde unitaire — donc sur le chemin PAR DÉFAUT, « Unit tests » et « Co
 affirme que **la récolte est sans perte** :
 `packages/core/__tests__/capabilities/profile-switcher/profile-harvest.guard.test.ts`. Elle rougit
 si un `profile.json` devient illisible (**PH-02**), si la récolte tombe à zéro (**PH-01**), ou si
-une entrée récoltée ne survit pas au filtre runtime de `getAvailableProfiles` (**PH-03**), et son
-témoin inverse (**PH-04**) éprouve les deux mécanismes sur un arbre synthétique.
+une entrée récoltée ne survit pas au filtre runtime de `getAvailableProfiles` (**PH-03**), si le
+profil actif de `profiles/geoleaf.config.json` n'est pas listé (**PH-05**), ou si la liste ne suit
+plus `listOrder` puis l'identifiant (**PH-06**) ; son témoin inverse (**PH-04**) éprouve les
+mécanismes sur un arbre synthétique. Un profil `listed: false` n'est pas une perte : PH-02 le compte
+à part.
 
 ⚠️ **Ce qu'elle ne fait PAS, et qu'il ne faut pas lui prêter** : elle **n'exige pas deux profils**.
 Livrer un second profil est une décision produit ; une garde en `≥ 2` imposerait cet arbitrage au

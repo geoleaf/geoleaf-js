@@ -19,13 +19,14 @@
 5. [Re-validation des fichiers importés côté serveur](#5-re-validation-des-fichiers-importés-côté-serveur)
 6. [Échappement du rendu POI côté serveur](#6-échappement-du-rendu-poi-côté-serveur)
 7. [Intégrité des profils non fiables](#7-intégrité-des-profils-non-fiables)
-8. [Checklist de déploiement](#8-checklist-de-déploiement)
+8. [Appareil partagé](#8-appareil-partagé)
+9. [Checklist de déploiement](#9-checklist-de-déploiement)
 
 ---
 
 ## 1. Modèle de menace
 
-GeoLeaf est configuré par des **profils JSON** (couches, styles, taxonomie POI, thèmes). Le modèle de menace de référence considère qu'un profil — et les données POI qu'il référence — peut être **partiellement non fiable** (édité par un tiers, importé, servi par une API externe). Le cœur valide donc les sorties sensibles au point d'injection (sink) : `href`/`src` validés par `validateUrl`, texte POI échappé, URL de sprite validée avant `fetch`, clés `__proto__`/`constructor`/`prototype` filtrées à la fusion de config.
+GeoLeaf est configuré par des **profils JSON** (couches, styles, taxonomie POI, thèmes). Le modèle de menace de référence considère qu'un profil — et les données POI qu'il référence — peut être **partiellement non fiable** (édité par un tiers, importé, servi par une API externe). Le cœur valide donc les sorties sensibles au point d'injection (sink) : `href`/`src` validés par `validateUrl`, texte POI échappé, URL de sprite validée avant `fetch` et sprite nettoyé avant d'entrer dans la page, clés `__proto__`/`constructor`/`prototype` écartées du bag `modules`, et — depuis le core 3.32.0 — seules les clés racine d'un profil recopiées dans la configuration (§7).
 
 Cette défense protège le **rendu navigateur**. Elle ne remplace pas les contrôles que vous devez poser sur **votre serveur** : en-têtes HTTP, validation des uploads, échappement si vous pré-rendez du HTML côté serveur, intégrité des profils que vous stockez.
 
@@ -45,7 +46,7 @@ Content-Security-Policy:
   script-src 'self';
   style-src 'self';
   img-src 'self' data: blob: https:;
-  connect-src 'self' https:;
+  connect-src 'self' https: wss:;
   font-src 'self' data:;
   worker-src 'self' blob:;
   child-src blob:;
@@ -65,7 +66,7 @@ Points d'attention :
 
 ### Mode strict optionnel — resserrer `connect-src` / `img-src`
 
-La politique de référence garde `connect-src 'self' https:` et `img-src 'self' data: blob: https:` **large en `https:` à dessein** : GeoLeaf est piloté par profils, et les origines de tuiles, de données et de photos POI sont déclarées **à l'exécution** — ce sont les VÔTRES, inconnues au build de la bibliothèque. Comme `script-src` reste `'self'` (aucun `'unsafe-inline'`/`'unsafe-eval'`, gaté par `APP-09`), une injection de script est impossible : un `connect-src` large n'est donc **pas** un amplificateur d'XSS, et le resserrer est une **défense en profondeur** (contre l'exfiltration), pas une correction.
+La politique de référence garde `connect-src 'self' https: wss:` et `img-src 'self' data: blob: https:` **large en `https:` à dessein** (`wss:` sert les couches temps réel et le transport `websocket` ; retirez-le si vous n'en utilisez aucun) : GeoLeaf est piloté par profils, et les origines de tuiles, de données et de photos POI sont déclarées **à l'exécution** — ce sont les VÔTRES, inconnues au build de la bibliothèque. Comme `script-src` reste `'self'` (aucun `'unsafe-inline'`/`'unsafe-eval'`, gaté par `APP-09`), une injection de script est impossible : un `connect-src` large n'est donc **pas** un amplificateur d'XSS, et le resserrer est une **défense en profondeur** (contre l'exfiltration), pas une correction.
 
 Si vous voulez néanmoins restreindre à vos seules origines :
 
@@ -165,13 +166,66 @@ En particulier, pour tout `href`/`src` provenant d'une propriété POI : n'autor
 
 Si vous stockez ou éditez des profils via un back-office, traitez-les comme des **entrées non fiables** :
 
-- Validez les profils contre le schéma (le dépôt fournit `validate-profiles` et `check-config-coverage`).
-- Confinez toute opération fichier dérivée d'un chemin issu d'un profil : vérifiez que le chemin résolu reste sous le répertoire cible (prévention du path traversal). Le script de build `scripts/build-deploy.cjs` applique déjà ce confinement avant toute suppression de fichier.
+- Validez les profils contre le schéma (`npm run validate:profiles`, `npm run verify:config-coverage`).
+- Confinez toute opération fichier dérivée d'un chemin issu d'un profil : vérifiez que le chemin résolu reste sous le répertoire cible (prévention du path traversal). Au build, `scripts/build-deploy.cjs` confine les suppressions au dossier du profil, et le compilateur de bundle (`scripts/lib/bundle-profiles.cjs`) refuse de **lire** un chemin — ou un lien — qui en sort : ce qu'il lit est écrit dans un fichier servi.
 - N'exposez jamais un endpoint qui écrit un fichier à un emplacement dérivé sans normalisation d'une valeur contrôlée par le profil.
+
+### Ce qu'un profil tiers peut décider, et ce qui reste à votre code
+
+Depuis le core 3.32.0, la bibliothèque borne elle-même l'autorité d'un profil. Ce que vous devez en savoir :
+
+- **Clés racine.** Un profil ne pose dans la configuration que les clés d'un profil. L'adresse d'où se chargent les profils (`data`), `debug`, `logging` et `profiles` appartiennent à votre configuration de démarrage : écrites dans un profil, elles sont ignorées et la console les nomme.
+- **Fichiers.** Un chemin de `Files`, de `Files.modules` ou `bundleFile` qui sort du dossier du profil (`..`, chemin absolu, adresse, `%2e%2e`) n'est pas demandé. Les chemins de **donnée** (`data.url`, styles, sprite) ne sont pas bornés : un profil tiers peut faire charger une donnée depuis l'hôte de son choix — c'est votre `connect-src` qui le limite (§2, mode strict).
+- **Sprite.** Le sprite SVG d'un profil n'entre dans la page que nettoyé : éléments et attributs de dessin gardés, le reste retiré.
+- **Adresse d'écriture.** Le `write.endpoint` d'une couche vient du profil. Une adresse portant une requête ou un fragment est refusée. Si votre page écrit, **déclarez dans votre code les origines où elle écrit** :
+
+    ```js
+    GeoLeaf.Sync.setWriteOrigins(["https://api.example.org"]);
+    ```
+
+    Sans cette liste, toute origine qu'un profil nomme est acceptée — la console le dit à la première écriture hors de l'origine de la page. Avec elle, une couche dont l'adresse est ailleurs n'est pas inscriptible. L'origine de la page est toujours admise.
+
+- **Clé de moteur.** Une clé de routage ou d'isochrone ne s'écrit jamais dans un profil. Donnez-la par `configure({ endpoint, query })`, **avec son adresse** : une `query` seule est refusée, elle partirait vers l'adresse que nomme le profil.
+- **Partage de position.** Avec `mode: "auto"`, le badge « partage en cours » s'affiche quoi que dise le profil ; seul votre code peut l'éteindre (`GeoLeaf.PositionShare.configure({ showBadge: false })`), et vous devez alors montrer l'état vous-même. L'adresse du transport `http` doit être en `https://`.
 
 ---
 
-## 8. Checklist de déploiement
+## 8. Appareil partagé
+
+Une tablette de terrain passe de main en main. Ce que GeoLeaf garde sur l'appareil n'est pas chiffré ([SECURITY §8](../../packages/core/docs/SECURITY.md)) : ce qui suit dit ce qui reste d'un utilisateur pour le suivant, et ce que votre code doit faire.
+
+**Ce que le produit fait seul (core 3.32.0, connector 1.8.0)**
+
+- **La déconnexion atteint tous les onglets.** `GeoLeaf.Connector.logout()` efface le jeton et prévient les autres onglets de l'application, qui abandonnent leur copie ; un renouvellement en cours ailleurs ne réécrit pas la session fermée. ⚠️ Un onglet gelé par le navigateur garde son jeton en mémoire jusqu'à son échéance, sans pouvoir le renouveler : gardez des jetons d'accès courts.
+- **Une saisie part sous la session qui l'a faite.** Une saisie hors ligne d'une couche `write.auth: "bearer"` est estampillée de qui tient la session. Si quelqu'un d'autre se connecte avant qu'elle soit envoyée, elle **attend** : elle ne part pas sous son jeton, et votre serveur ne l'enregistre pas à son nom. ⚠️ Cela vaut quand le détenteur peut être nommé — le connector le fait en mode `auth.endpoint`, par une empreinte de l'identifiant saisi, jamais l'identifiant. En mode `getToken`, votre lecteur de session (`GeoLeaf.Sync.registerSessionReader`) doit rendre un `subject`, sans quoi rien n'est retenu. Une couche qui ne déclare pas `"bearer"` n'est pas concernée.
+- **Ce que l'utilisateur tape ne reste pas en cache.** Les recherches d'adresse, les itinéraires et les isochrones partent en `no-store` : le service worker ne les garde pas.
+- **Le service worker ne garde pas une réponse portée par les cookies.** Son cache d'exécution refuse une réponse à une requête qui porte un en-tête `Authorization` ou `credentials: "include"`, une réponse marquée `private` ou `no-store`, et une réponse de l'origine de la page demandée avec les cookies de cette origine. Il tient 200 entrées au plus. Marquez tout de même `private` les réponses d'un serveur qui authentifie par cookie : c'est la seule règle qui vaille aussi pour les caches que vous ne contrôlez pas.
+- **Le journal est rédigé à l'écriture**, console comprise. ⚠️ Un objet passé au journal arrive tel quel dans la console : ne journalisez pas un objet qui porte un secret.
+
+**Ce que votre code doit faire : rendre l'appareil**
+
+`logout()` ferme la session et n'efface rien d'autre : les données préparées, les saisies et les photos restent. Pour rendre un appareil, appelez :
+
+```js
+const report = await GeoLeaf.Storage.forgetDevice();
+if (!report.forgotten) {
+    // Des saisies n'ont jamais été envoyées : `report.unsent` les compte (`null` : file illisible).
+    // Les envoyer d'abord, ou les abandonner en connaissance de cause :
+    // await GeoLeaf.Storage.forgetDevice({ discardUnsent: true });
+}
+```
+
+- 🛑 **Il refuse tant que des saisies attendent.** Une saisie qu'aucun serveur n'a reçue n'existe nulle part ailleurs. `discardUnsent: true` est une décision à faire confirmer à l'utilisateur, pas un défaut.
+- **Ce qu'il efface** : la base hors ligne (entités, file, conflits, photos locales, données préparées), les caches de tuiles, de profil et d'exécution, les choix d'affichage, l'enregistrement du journal, et la part de chaque greffon inscrit — le connector ferme sa session, `position-share` arrête le partage et efface son identifiant, `measure` efface les mesures sauvegardées.
+- **Ce qu'il n'efface pas** : la coquille de l'application et l'enregistrement du service worker (la page s'ouvre encore hors réseau) ; ce que votre page a stocké elle-même ; les données d'un greffon qui n'a pas inscrit d'étape — aujourd'hui les tuiles d'altitude gardées par `elevation-profile`. Un greffon à vous inscrit la sienne par `GeoLeaf.Storage.registerForgetStep(id, step)`.
+- **Le compte rendu** nomme ce qui a été fait (`erased`) et ce qui a échoué (`failed`) : une part en échec n'arrête pas les autres, et l'appel ne lève jamais. Lisez `failed` avant d'annoncer que l'appareil est propre.
+- **Rechargez la page ensuite** : les vues déjà dessinées montrent encore ce qu'elles avaient chargé.
+
+⚠️ **Ce que cela ne remplace pas.** Un appareil perdu ne se déconnecte pas lui-même : sa session se ferme sur votre serveur. Et un appareil non chiffré se lit sans passer par l'application.
+
+---
+
+## 9. Checklist de déploiement
 
 - [ ] CSP servie en **en-tête HTTP**, `style-src` sans `unsafe-inline`, `script-src 'self'` **sans hash** — le document ne porte aucun script inline, ses `<script>` sont tous externes.
 - [ ] `X-Frame-Options: DENY` + `frame-ancestors 'self'` + `X-Content-Type-Options: nosniff` en en-tête HTTP — **vérifiés sur la réponse** (`curl -sI`), pas dans la conf : c'est la conf qui ment quand un bloc redéclare `add_header`.
@@ -179,6 +233,8 @@ Si vous stockez ou éditez des profils via un back-office, traitez-les comme des
 - [ ] Uploads re-validés côté serveur (taille, type réel, parsing strict, anti zip-bomb).
 - [ ] Échappement explicite de tout rendu POI côté serveur.
 - [ ] Profils validés contre le schéma ; opérations fichier confinées au répertoire cible.
+- [ ] Si la page écrit : origines d'écriture déclarées par `GeoLeaf.Sync.setWriteOrigins`, et `connect-src` resserré si vous chargez des profils que vous n'avez pas écrits.
+- [ ] Si l'appareil change de main : `GeoLeaf.Storage.forgetDevice()` appelé par votre geste de fin de service, son refus (`forgotten: false`) et son `failed` lus ; en mode `getToken`, un `subject` rendu par votre lecteur de session.
 - [ ] `npm audit` exécuté sur l'arbre livré ; vulnérabilités résiduelles documentées (le runtime livré ne dépend pas du tooling de dev — vitepress/nyc/esbuild).
 - [ ] `og:image` **préfixé de l'origine de déploiement** — la spécification Open Graph exige une URL absolue, et une URL relative n'est résolue par aucun robot d'aperçu (Slack, WhatsApp, LinkedIn). C'est un défaut d'aperçu, pas de sécurité, mais il se règle au même moment que le reste de l'en-tête.
 

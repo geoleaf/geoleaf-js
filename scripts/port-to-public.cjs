@@ -51,6 +51,7 @@ const { spawnSync } = require("node:child_process");
 
 const registry = require("./lib/packages.cjs");
 const partition = require("./lib/public-partition.cjs");
+const { assertNoSymlink, assertNoSecretInOutgoingCommit } = require("./lib/port-safety.cjs");
 
 const ROOT = registry.ROOT;
 const PUBLIC_REMOTE = "https://github.com/geoleaf/geoleaf-js.git";
@@ -171,7 +172,9 @@ function syncClone(cloneDir, publicFiles) {
         removed.push(file);
     }
 
-    // ② Copy the batch. `copyFileSync` treats binaries and texts the same way.
+    // ② Copy the batch. `copyFileSync` treats binaries and texts the same way — and
+    //    FOLLOWS a symbolic link, which is why a link in the batch is refused first.
+    assertNoSymlink(ROOT, publicFiles);
     let copied = 0;
     for (const file of publicFiles) {
         const src = path.join(ROOT, file);
@@ -295,6 +298,9 @@ function main() {
             console.log(`  --no-push : le clone reste local dans ${cloneDir}`);
             return;
         }
+        // The public CI scans for secrets AFTER the push, when a secret is already
+        // published. The same scanner judges the outgoing commit here, before it leaves.
+        assertNoSecretInOutgoingCommit(path.join(ROOT, "scripts", "gitleaks-local.cjs"), cloneDir);
         run("git", ["push", "origin", "main"], { cwd: cloneDir });
         console.log(`✓ Poussé sur ${PUBLIC_SLUG}.`);
     } finally {

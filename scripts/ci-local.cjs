@@ -8,6 +8,8 @@
  *   node scripts/ci-local.cjs            # all gates except E2E (fast-ish)
  *   node scripts/ci-local.cjs --e2e      # also build deploy variants + Playwright
  *   node scripts/ci-local.cjs --bail     # stop at the first failing gate
+ *   node scripts/ci-local.cjs --all      # play the late gates even when an early one is red
+ *   node scripts/ci-local.cjs --cible    # early gates, then lint and tests of what the branch touches
  *   node scripts/ci-local.cjs --report   # print the cost/bite ledger, run nothing
  *
  * ⚠️ A green here no longer covers the workshop gates: they moved to
@@ -15,8 +17,9 @@
  * for this script first whenever the push carries a public file. A green run also
  * records whether the tracked tree was clean: only such a run can serve as its base.
  *
- * Exit code: 0 if every (required) gate passed, 1 otherwise. Each gate runs even
- * after a previous failure (unless --bail) so you get the full picture in one go.
+ * Exit code: 0 if every (required) gate passed, 1 otherwise. The gates run in two
+ * phases (see `late: true` below): every early gate runs even after a failure, so one
+ * run names them all, then a red stops the run before the late ones (unless --all).
  *
  * ## The property this script must hold: `ci:local ⊇ ci.yml`
  *
@@ -68,6 +71,14 @@ const NPM_SHELL = process.platform === "win32";
 const args = process.argv.slice(2);
 const WITH_E2E = args.includes("--e2e");
 const BAIL = args.includes("--bail");
+const ALL = args.includes("--all");
+// The check before a merge: the late gates are replaced by the lint of the changed files and the
+// tests of the changed packages. Never the base of a push (see `clean` in `main`).
+const CIBLE = args.includes("--cible");
+if (CIBLE && (WITH_E2E || ALL)) {
+    console.error("ci-local.cjs : --cible ne se combine ni avec --e2e ni avec --all.");
+    process.exit(2);
+}
 // Reads the ledger and returns. It runs NO gate, so it never needs the refusals
 // below — and it must stay usable on a workstation where a gate would refuse.
 const REPORT = args.includes("--report");
@@ -87,7 +98,8 @@ const TYPECHECK_PKGS = (() => {
         .all()
         .filter((p) =>
             Boolean(
-                JSON.parse(fsMod.readFileSync(`${p.dir}/package.json`, "utf8")).scripts?.typecheck
+                JSON.parse(fsMod.readFileSync(path.join(ROOT, p.dir, "package.json"), "utf8"))
+                    .scripts?.typecheck
             )
         ).length;
 })();
@@ -146,7 +158,20 @@ const TYPECHECK_PKGS = (() => {
  * step carrying both would still be run by the publication gate. The exclusion is a fact
  * about the corpus, not an invariant to defend.
  *
- * @type {{name: string, run: string[], release?: boolean, workshop?: boolean}[]}
+ * ## `late: true` — the gates that wait for the others to be green
+ *
+ * Coverage, lint, the deploy builds, the scaffold and the registry gates make most of the
+ * cost of a run; most reds come from gates of a few seconds. Measured on the ledger on
+ * 22/12/2026, over a month: 85 % of the red runs had an early gate red, and would have
+ * stopped after 1.6 min instead of 9.6 (medians). The workstation queue pays the rest.
+ *
+ * A gate carries the flag for one of two reasons: it is SLOW, or it READS WHAT A LATE GATE
+ * PRODUCES (the JSON reports of the coverage run, `deploy/`, the `dist/` that the deploy
+ * build rebuilds). The declared order is kept inside each phase, so a late gate still runs
+ * right after the one it depends on. A new gate reading `deploy/` or the test reports
+ * carries the flag too. A green run always played both phases.
+ *
+ * @type {{name: string, run: string[], release?: boolean, workshop?: boolean, late?: boolean}[]}
  */
 const STEPS = [
     { name: "Build (turbo)", release: true, run: ["npx", "turbo", "run", "build"] },
@@ -247,7 +272,7 @@ const STEPS = [
         release: true,
         run: ["node", "scripts/check-license-headers.cjs"],
     },
-    { name: "Lint (0 errors, 0 warnings enforced)", run: ["npm", "run", "lint"] },
+    { name: "Lint (0 errors, 0 warnings enforced)", late: true, run: ["npm", "run", "lint"] },
     // The `typecheck` task existed in turbo.json and the packages
     // implemented it, but NOTHING invoked it. Its first run surfaced 45
     // errors, 39 of them introduced the day before with nothing seeing
@@ -285,8 +310,17 @@ const STEPS = [
         run: ["node", "scripts/check-tree-qualification.cjs"],
     },
     { name: "Security audit — prod deps (M7)", run: ["node", "scripts/audit-ci.cjs"] },
+    // What it catches that nothing else does: a job that holds the right to publish
+    // (`id-token: write`) or to push (`contents: write`) while it installs dependencies or
+    // builds, and a pushing job that would run on a fork. `verify-ci-parity.cjs` reads the
+    // same files for COVERAGE, never for what a job may do with its token.
+    {
+        name: "Droits des jobs de workflow (WORKFLOW-PERMISSIONS)",
+        run: ["node", "scripts/verify-workflow-permissions.cjs"],
+    },
     {
         name: "Signatures registre npm (SIGN)",
+        late: true,
         run: ["node", "scripts/verify-registry-signatures.cjs"],
     },
     {
@@ -367,13 +401,18 @@ const STEPS = [
     // worker cap.
     {
         name: "Coverage gate (turbo test:coverage)",
+        late: true,
         run: ["npm", "run", "test:coverage:all"],
     },
     // Reads the JSON report each package's coverage task wrote, and turns red
     // on a package that left none or ran no test — two cases the coverage
     // run's exit code lets through. Was `ci.yml`-only while its report came
     // from the `projects` run, which no local step reproduced.
-    { name: "Check zero test failures", run: ["node", "scripts/check-test-failures.cjs"] },
+    {
+        name: "Check zero test failures",
+        late: true,
+        run: ["node", "scripts/check-test-failures.cjs"],
+    },
     { name: "Smoke test", run: ["node", "scripts/smoke-test.cjs"] },
     // Replaces `benchmark.cjs --ci`, whose 3 assertions were inert
     // (baseline from 27/02, Leaflet era; the other 2 named an artefact
@@ -413,10 +452,12 @@ const STEPS = [
     // gate every other day.
     {
         name: "Build deploy variants (sujet du budget applicatif)",
+        late: true,
         run: ["npm", "run", "build:deploy:all"],
     },
     {
         name: "App payload (première page par variante, budget dur)",
+        late: true,
         run: ["npm", "run", "size:app"],
     },
     // ── No secret in what SHIPS ──────────────────────────────────────────────
@@ -436,6 +477,7 @@ const STEPS = [
     // turns red rather than letting through.
     {
         name: "Aucun secret dans les livrables (DEPLOY-SECRETS)",
+        late: true,
         run: ["node", "scripts/verify-deploy-no-secrets.cjs"],
     },
     // The deliverable carries its server recipe (SC-01/02/03).
@@ -452,6 +494,7 @@ const STEPS = [
     // production on 09/08/2026.
     {
         name: "Le livrable emporte son contrat serveur (DEPLOY-SERVER-CONTRACT)",
+        late: true,
         run: ["node", "scripts/verify-deploy-server-contract.cjs"],
     },
     // The WORKSTATION variant is the build `deploy-full` is (DLF-00…06).
@@ -474,6 +517,7 @@ const STEPS = [
     // mutations played on copies — one of which found the gate itself too lenient.
     {
         name: "La variante de poste est le build du livrable (DEPLOY-LOCAL-FRESH)",
+        late: true,
         run: ["node", "scripts/verify-deploy-local-fresh.cjs"],
     },
     // DEPLOY determinism — placed HERE, and the position is the wiring's
@@ -493,6 +537,7 @@ const STEPS = [
     // unknown age to a fresh build, and turn red while speaking of determinism.
     {
         name: "Déterminisme du déployé (BUILD-DET — deux builds, mêmes octets)",
+        late: true,
         run: ["npm", "run", "check:determinism:deploy:ci"],
     },
     // Two dead-code gates, now DISJOINT — complementary, no overlap. knip
@@ -682,6 +727,7 @@ const STEPS = [
     // a noisy gate learns to be ignored, which is worse than an absent one.
     {
         name: "Intégrité de dist/ (DIST-INTEGRITY — 0 chunk en double, 0 orphelin)",
+        late: true,
         release: true,
         run: ["npm", "run", "check:dist-integrity"],
     },
@@ -704,6 +750,7 @@ const STEPS = [
     // non-regression.
     {
         name: "Pureté ESM de dist/ (ESM-PURITY — 0 spécificateur nu hors allowlist)",
+        late: true,
         release: true,
         run: ["npm", "run", "check:esm-purity"],
     },
@@ -1063,6 +1110,7 @@ const STEPS = [
     // and a dead link is less urgent than an example that does not compile.
     {
         name: "Docs site build (VitePress — liens morts)",
+        late: true,
         run: ["npm", "run", "docs:build", "-w", "@geoleaf/core"],
     },
     // Every `X[k] = …` with a non-literal `k` either calls the canonical
@@ -1173,6 +1221,7 @@ const STEPS = [
     // verify-no-leaflet turns the probe red, and restoring it back greens it.
     {
         name: "Gate visibility probe (nested package)",
+        late: true,
         run: ["node", "scripts/probe-gate-visibility.cjs"],
     },
     // The 7 `globals.*.ts` escaped the facade-purity gate, and rightly so:
@@ -1221,6 +1270,7 @@ const STEPS = [
     // compiles it. Decreasing baseline (271 pairs frozen at laying), ~12 s.
     {
         name: "Suites TypeScript type-checkées (TTC, cliquet)",
+        late: true,
         run: ["node", "scripts/check-test-typecheck.cjs"],
     },
     // SLOT — a slot declared twice (init.js + entry.ts) must be declared identically.
@@ -1364,7 +1414,11 @@ const STEPS = [
     // OUTPUT, the only channel through which a token file can be held to
     // the same bar as the code it begets. ⚠️ It requires the core's
     // `dist/types/`, hence its place AFTER the build.
-    { name: "Plugin scaffold (SCAFFOLD)", run: ["node", "scripts/verify-plugin-scaffold.cjs"] },
+    {
+        name: "Plugin scaffold (SCAFFOLD)",
+        late: true,
+        run: ["node", "scripts/verify-plugin-scaffold.cjs"],
+    },
     // A `waitForFunction` whose timeout goes in 2nd position LOSES it: it
     // becomes an argument of the page function, and the wait falls back on
     // `actionTimeout`. Measured: 41 sites, 28 of which asked 15 to 30 s and
@@ -1410,7 +1464,11 @@ const STEPS = [
         name: "Template layer configs (TPL-CFG — aucune config fantôme)",
         run: ["npm", "run", "check:template-layer-configs"],
     },
-    { name: "Profile contract (validate:profiles)", run: ["npm", "run", "validate:profiles"] },
+    {
+        name: "Profile contract (validate:profiles)",
+        late: true,
+        run: ["npm", "run", "validate:profiles"],
+    },
     { name: "Version consistency", release: true, run: ["npm", "run", "versions:check"] },
     // `versions:check` never contacts the registry — all its invariants are
     // intra-repo. The doctrine names only the LOUD direction (a version bumped
@@ -1428,6 +1486,7 @@ const STEPS = [
     // `dist/` the publication ships.
     {
         name: "Stubs de type CSS — le dist/ que la publication livre (avant PUB)",
+        late: true,
         run: ["node", "scripts/emit-css-type-stubs.cjs"],
     },
     // TPL — what a bundle CARRIES of third-party code, and the license texts that must go with it
@@ -1437,11 +1496,13 @@ const STEPS = [
     // and before PUB, which judges the tarball this file enters.
     {
         name: "Licences tierces des bundles (TPL — embarqué ⇒ attribué, livré)",
+        late: true,
         release: true,
         run: ["node", "scripts/gen-third-party-licenses.cjs", "--check"],
     },
     {
         name: "Parité dépôt ↔ registre npm (PUB)",
+        late: true,
         release: true,
         run: ["node", "scripts/verify-published-parity.cjs"],
     },
@@ -1536,7 +1597,57 @@ const E2E_STEPS = [
 const PRODUCT_STEPS = STEPS.filter((step) => step.workshop !== true);
 const WORKSHOP_STEPS = STEPS.filter((step) => step.workshop === true);
 
-const ALL_STEPS = WITH_E2E ? [...PRODUCT_STEPS, ...E2E_STEPS] : PRODUCT_STEPS;
+/** The two phases of a run: a stable partition, so the declared order holds inside each. */
+const EARLY_STEPS = PRODUCT_STEPS.filter((step) => step.late !== true);
+const LATE_STEPS = [
+    ...PRODUCT_STEPS.filter((step) => step.late === true),
+    ...(WITH_E2E ? E2E_STEPS : []),
+];
+
+/**
+ * The files this branch changes: commits since `main`, uncommitted edits and untracked files.
+ *
+ * Throws when git cannot answer: an empty list would read as "nothing to check" and end green.
+ *
+ * @returns {{base: string, files: string[]}} Merge base, and the existing changed files.
+ */
+function changedSinceMain() {
+    const git = (/** @type {string[]} */ ...cmd) => {
+        const r = spawnSync("git", cmd, { cwd: ROOT, encoding: "utf8" });
+        if (r.status !== 0) throw new Error(`git ${cmd.join(" ")} : ${r.stderr.trim()}`);
+        return r.stdout.trim();
+    };
+    const base = git("merge-base", "HEAD", "main");
+    const listed = [
+        git("diff", "--name-only", "--diff-filter=d", base),
+        git("ls-files", "--others", "--exclude-standard"),
+    ];
+    return { base, files: listed.join("\n").split("\n").filter(Boolean) };
+}
+
+/**
+ * The late phase of a `--cible` run: what the changed files call for, and nothing else.
+ *
+ * @returns {{name: string, run: string[]}[]} Zero to two steps.
+ */
+function targetedSteps() {
+    const { base, files } = changedSinceMain();
+    const linted = files.filter((f) => /\.(?:[cm]?js|[cm]?ts|tsx|jsx)$/.test(f));
+    const steps = [];
+    if (linted.length > 0)
+        steps.push({
+            name: `Lint des ${linted.length} fichier(s) modifié(s)`,
+            run: ["npx", "eslint", "--max-warnings", "0", "--no-warn-ignored", ...linted],
+        });
+    if (files.some((f) => f.startsWith("packages/")))
+        steps.push({
+            name: "Tests des paquets modifiés",
+            run: ["npx", "turbo", "run", "test", "--concurrency=2", `--filter=[${base}]`],
+        });
+    return steps;
+}
+
+const ALL_STEPS = [...EARLY_STEPS, ...(CIBLE ? targetedSteps() : LATE_STEPS)];
 
 /**
  * The commit the run judged, or `null` outside a worktree.
@@ -1713,6 +1824,7 @@ function main() {
     const cleanAtStart = trackedTreeClean();
     const results = [];
     for (let i = 0; i < ALL_STEPS.length; i++) {
+        if (i === EARLY_STEPS.length && !ALL && results.some((x) => !x.ok)) break;
         const r = runStep(ALL_STEPS[i], i);
         results.push(r);
         if (!r.ok && BAIL) break;
@@ -1730,8 +1842,9 @@ function main() {
     const ledger = require("./lib/gate-ledger.cjs").record({
         startedAt: new Date().toISOString(),
         sha: gitSha(),
-        clean: cleanAtStart && trackedTreeClean(),
-        flags: [WITH_E2E ? "--e2e" : null, BAIL ? "--bail" : null].filter(Boolean),
+        // A targeted run skipped gates: it must never serve as the base of a push.
+        clean: !CIBLE && cleanAtStart && trackedTreeClean(),
+        flags: [WITH_E2E && "--e2e", BAIL && "--bail", CIBLE && "--cible"].filter(Boolean),
         results,
     });
     if (!ledger.ok) {
@@ -1748,7 +1861,10 @@ function main() {
 
     const failed = results.filter((r) => !r.ok);
     const skipped = ALL_STEPS.length - results.length;
-    if (skipped > 0) console.log(`  \x1b[33m… ${skipped} gate(s) non exécuté(s) (--bail)\x1b[0m`);
+    if (skipped > 0)
+        console.log(
+            `  \x1b[33m… ${skipped} gate(s) non exécuté(s) : corriger les rouges ci-dessus, rejouer chacun par sa commande, puis relancer (--all les joue quand même)\x1b[0m`
+        );
 
     // ── What the CI will run that did NOT run here ───────────────────────────
     //
@@ -1790,7 +1906,9 @@ function main() {
     }
 
     console.log(
-        `\n\x1b[32m✓ Toutes les gates passent (${results.length}/${results.length}).\x1b[0m`
+        CIBLE
+            ? `\n\x1b[32m✓ Passage ciblé vert (${results.length} contrôles).\x1b[0m Ce n'est PAS un ci:local complet.`
+            : `\n\x1b[32m✓ Toutes les gates passent (${results.length}/${results.length}).\x1b[0m`
     );
     process.exit(0);
 }
@@ -1819,7 +1937,7 @@ function main() {
 // visible without costing the summary — it printed the motive in place of
 // the statement, exactly what it is there for. Exporting first closes the
 // cycle on complete tables.
-module.exports = { STEPS, PRODUCT_STEPS, WORKSHOP_STEPS, E2E_STEPS };
+module.exports = { STEPS, PRODUCT_STEPS, WORKSHOP_STEPS, E2E_STEPS, EARLY_STEPS, LATE_STEPS };
 
 if (require.main === module) {
     main();

@@ -1,0 +1,32 @@
+{
+    "//": [
+        "Les tests E2E écrits en TypeScript, en mode STRICT et sans dette tolérée.",
+        "",
+        "Une spec ou un helper E2E neuf s'écrit en `.ts` (gate JS-TEST-DEBT). Les fichiers `.js`",
+        "restants gardent `tsconfig.tooling.json`, non strict et sous cliquet : ils sont écrits sans",
+        "annotations. Les deux programmes sont séparés pour que la tolérance des anciens ne",
+        "s'étende jamais aux neufs.",
+        "",
+        "`allowJs` sans `checkJs` : une spec `.ts` importe des helpers encore en `.js`, dont on veut",
+        "les types tirés du JSDoc, pas les erreurs — l'autre programme les compte déjà. Un helper",
+        "marqué `@ts-check` est jugé quand même : la gate écarte ses erreurs.",
+        "",
+        "N'émet rien. Lu par `scripts/check-tooling-typecheck.cjs`, qui exige zéro erreur."
+    ],
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "allowJs": true,
+        "checkJs": false,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "types": ["node"]
+    },
+    "include": ["e2e/**/*.ts"],
+    "exclude": ["**/node_modules/**", "**/dist/**"]
+}

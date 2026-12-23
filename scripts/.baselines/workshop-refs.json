@@ -13,7 +13,7 @@
         "docs/reference/GEOLEAF-JS_GUIDE_CONFIGURATIONS_COMPLET.md": 1,
         "docs/reference/MONOREPO_STRUCTURE.md": 2,
         "docs/reference/MONOREPO_WORKFLOW.md": 5,
-        "packages/core/__tests__/guards/doc-profile-examples.guard.test.js": 1,
+        "packages/core/__tests__/guards/doc-profile-examples.guard.test.ts": 1,
         "packages/core/__tests__/guards/journal-numbering.guard.test.ts": 1,
         "packages/core/__tests__/guards/public-partition.guard.test.ts": 6,
         "packages/core/__tests__/guards/registry-crossrefs.guard.test.ts": 2,

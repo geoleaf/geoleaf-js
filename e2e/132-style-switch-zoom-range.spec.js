@@ -13,6 +13,14 @@
  * map is never moved: whatever lowers the minzoom is the style change, not the latitude watcher.
  * The expected drop is `log2(60 000 000 / defaut.minScale)` zoom levels — same latitude, so the
  * conversion's latitude term cancels out.
+ *
+ * 🛑 The switch waits for `geoleaf:theme:applied`, not for the layer's native sub-layers. The
+ * default theme shows this layer with its `defaut` style, and applies that style only after the
+ * layer is registered and drawn: in between, the sub-layers exist with their range, and a switch
+ * made there is overwritten when the theme lands. Measured under load, on 60 runs: 29 switches
+ * before the theme had applied, all 29 reverted to `defaut`; the spec saw it whenever its reads
+ * fell after the theme's write (minScale read at 4 000 000, or the minzoom left unchanged).
+ * `geoleaf:app:ready` is not the wait either: a 5 s safety timer can fire it before the theme.
  */
 import { test, expect } from "./helpers/test.js";
 import { baseURL } from "./helpers/base-url.js";
@@ -48,6 +56,24 @@ async function widenPopulationStyle(context) {
 }
 
 /**
+ * Arms a witness of the boot's `geoleaf:theme:applied` on `page`. Call it BEFORE the navigation:
+ * the event fires once, and a listener attached after it has fired waits forever.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function armThemeAppliedWitness(page) {
+    await page.addInitScript(() => {
+        document.addEventListener(
+            "geoleaf:theme:applied",
+            () => {
+                /** @type {any} */ (window).__geoleafThemeApplied = true;
+            },
+            { once: true }
+        );
+    });
+}
+
+/**
  * The layer's native sub-layers that carry a minzoom, and the map centre's latitude.
  *
  * @param {import("@playwright/test").Page} page
@@ -67,7 +93,14 @@ test("un changement de style repousse la plage de zoom native de la couche, sans
     context,
 }) => {
     const witness = await widenPopulationStyle(context);
+    await armThemeAppliedWitness(page);
     await bootMapUntilLoaded(page);
+    // The default theme has written its own style to the layer: nothing overwrites the switch.
+    await page.waitForFunction(
+        () => /** @type {any} */ (window).__geoleafThemeApplied === true,
+        null,
+        { timeout: 30_000 }
+    );
     await page.waitForFunction(
         (layer) => {
             const native = /** @type {any} */ (window).GeoLeaf?.Core?.getMap?.()?.getNativeMap?.();

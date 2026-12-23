@@ -1,0 +1,37 @@
+{
+    "id": "default",
+    "style": {
+        "fillColor": "#c2185b",
+        "fillOpacity": 0.8,
+        "color": "#ffffff",
+        "weight": 0.5,
+        "radius": 2
+    },
+    "proportional": {
+        "field": "voyageurs_2025",
+        "maxRadius": 30,
+        "maxValue": 263160032,
+        "minRadius": 1.5,
+        "radiusByZoom": [
+            {
+                "zoom": 5,
+                "maxRadius": 32
+            },
+            {
+                "zoom": 8,
+                "maxRadius": 40
+            },
+            {
+                "zoom": 11,
+                "maxRadius": 60
+            }
+        ],
+        "fillColor": "#c2185b",
+        "fillOpacity": 0.6,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 0.8
+    },
+    "legend": {
+        "label": "Voyageurs en gare en 2025"
+    }
+}

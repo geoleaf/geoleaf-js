@@ -4,14 +4,20 @@ title: navigation — le guidage temps réel, et les trois adaptateurs qui le re
 plugin_id: navigation
 package: "@geoleaf-plugins/navigation"
 statut: gelé — se met à jour en même temps que le code qu'il décrit
-verifie_contre: 750284e57
-date: 20 décembre 2026
+verifie_contre: 895497ace
+date: 23 décembre 2026
 ---
 
 # navigation — le guidage temps réel, et les trois adaptateurs qui le rendent portable
 
 **Type :** plugin publié · **Paquet :** `@geoleaf-plugins/navigation` ·
 **Code :** `packages/plugins/navigation/` · **Vérifié contre :** voir `verifie_contre` en tête — une seconde empreinte vivait ici, que rien ne gardait ; cf. `__tests__/guards/spec-single-stamp.guard.test.ts`.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (licences tierces régénérées).** `895497ace` : le fichier des licences tierces du paquet est régénéré après les montées de dépendances ; aucune source modifiée, rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 23/12/2026 couvre (contre-recette des profils de démonstration).** `fc9fa171e` : navigation 1.2.1 : le zoom de suivi est borné au `maxZoom` du fond actif. Relu et inchangé : le reste.
+
+> ⚠️ **Ce que l'estampille du 22/12/2026 couvre (dépendances à jour).** `ae21ccafa` : montée de version de dépendances, aucune source du paquet modifiée ; rien de ce que la fiche décrit ne change. Relu et inchangé : le reste.
 
 > ⚠️ **Ce que l'estampille du 20/12/2026 couvre (recette finale, navigation 1.2.0).** `f7cc3010f` : la position attendue se dit, l'avis d'un circuit parle du terrain. `89103ff66` et `750284e57` : avis et commandes se tiennent au-dessus de l'échelle, une ligne ou deux. Relu et inchangé : le reste.
 
@@ -77,7 +83,7 @@ date: 20 décembre 2026
 ## Manifeste d'enregistrement
 
 Ce que `src/entry.ts` déclare réellement. **Table gatée** par
-`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.js`.
+`packages/core/__tests__/guards/doc-plugin-manifest.guard.test.ts`.
 
 | Champ        | Valeur                            |
 | ------------ | --------------------------------- |
@@ -327,21 +333,21 @@ barre d'outils.
 
 Le plugin lit **`modules.navigation`**, et cette branche est la seule (INV-CONFIG).
 
-| Clé                       | Type      | Défaut | Rôle                                                                      |
-| ------------------------- | --------- | ------ | ------------------------------------------------------------------------- |
-| `enabled`                 | `boolean` | `true` | `false` : « Démarrer le guidage » n'est pas offert, `startSession` refuse |
-| `arrivalRadiusMetres`     | `number`  | `30`   | sous cette distance, une étape compte comme atteinte                      |
-| `offRouteThresholdMetres` | `number`  | `40`   | au-delà, un relevé compte comme hors tracé                                |
-| `confirmExit`             | `number`  | `3`    | relevés consécutifs avant de confirmer une sortie                         |
-| `confirmReturn`           | `number`  | `2`    | relevés consécutifs avant de confirmer un retour                          |
-| `retryAfterFixes`         | `number`  | `2`    | attente avant la première nouvelle tentative de recalcul                  |
-| `maxRetryFixes`           | `number`  | `8`    | plafond de l'attente, qui double à chaque échec                           |
-| `voiceEnabled`            | `boolean` | `true` | état de **départ** des annonces — reste commutable en session             |
-| `voiceAnnounceAtMetres`   | `number`  | `200`  | distance à laquelle une manœuvre est annoncée une première fois           |
-| `keepScreenAwake`         | `boolean` | `true` | maintient l'écran allumé pendant le guidage                               |
-| `followZoom`              | `number`  | `17.5` | zoom tenu pendant le suivi — réappliqué à **chaque** relevé               |
-| `followPitch`             | `number`  | `60`   | inclinaison tenue pendant le suivi, en degrés                             |
-| `cameraMaxTransitionMs`   | `number`  | `1000` | plafond d'une transition de caméra, en millisecondes                      |
+| Clé                       | Type      | Défaut | Rôle                                                                                                                        |
+| ------------------------- | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                 | `boolean` | `true` | `false` : « Démarrer le guidage » n'est pas offert, `startSession` refuse                                                   |
+| `arrivalRadiusMetres`     | `number`  | `30`   | sous cette distance, une étape compte comme atteinte                                                                        |
+| `offRouteThresholdMetres` | `number`  | `40`   | au-delà, un relevé compte comme hors tracé                                                                                  |
+| `confirmExit`             | `number`  | `3`    | relevés consécutifs avant de confirmer une sortie                                                                           |
+| `confirmReturn`           | `number`  | `2`    | relevés consécutifs avant de confirmer un retour                                                                            |
+| `retryAfterFixes`         | `number`  | `2`    | attente avant la première nouvelle tentative de recalcul                                                                    |
+| `maxRetryFixes`           | `number`  | `8`    | plafond de l'attente, qui double à chaque échec                                                                             |
+| `voiceEnabled`            | `boolean` | `true` | état de **départ** des annonces — reste commutable en session                                                               |
+| `voiceAnnounceAtMetres`   | `number`  | `200`  | distance à laquelle une manœuvre est annoncée une première fois                                                             |
+| `keepScreenAwake`         | `boolean` | `true` | maintient l'écran allumé pendant le guidage                                                                                 |
+| `followZoom`              | `number`  | `17.5` | zoom tenu pendant le suivi — réappliqué à **chaque** relevé ; un **plafond**, borné au `maxZoom` du fond actif (ci-dessous) |
+| `followPitch`             | `number`  | `60`   | inclinaison tenue pendant le suivi, en degrés                                                                               |
+| `cameraMaxTransitionMs`   | `number`  | `1000` | plafond d'une transition de caméra, en millisecondes                                                                        |
 
 🛑 **C'est le SEUL endroit où un seuil de guidage reçoit une valeur.** `snap.ts`, `off-route.ts`,
 `state-machine.ts` et `runtime.ts` prennent tous les leurs en paramètres et n'en défaussent aucun :
@@ -371,6 +377,15 @@ large que ce qu'elle lit._
 que le moteur accepte (`maxPitch` de l'adaptateur), pas une préférence. Une valeur au-delà n'est
 pas une inclinaison plus forte, c'est un nombre que le rendu refuse. Un pitch de **0 reste
 honoré** : à plat est une inclinaison.
+
+⚠️ **`followZoom` est un plafond, pas une promesse (1.2.1).** Sur un fond qui déclare un `maxZoom`
+plus bas, la caméra tient ce niveau : au-delà, le moteur étire la dernière tuile servie — suivi à
+17,5 sur des tuiles qui s'arrêtent à 16, l'écran était un aplat flou. Le niveau est lu à **chaque**
+relevé (le fond peut changer en cours de trajet) par l'accès public
+`GeoLeaf.Baselayers.getActiveLayer()` : `maxZoom` de la définition du fond, ou l'ancien
+`options.maxZoom` d'un préréglage de fournisseur (`ui/camera.ts`). Sans hôte, sans fond actif, ou sur
+un fond qui n'en déclare aucun — un style vectoriel, net à tout zoom —, `followZoom` s'applique tel
+quel.
 
 ⚠️ **`maxRetryFixes` sous `retryAfterFixes` n'est PAS hors bornes** : chaque valeur est
 individuellement valide, seule leur **relation** est fausse — laissée telle quelle, l'attente

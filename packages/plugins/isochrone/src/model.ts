@@ -121,7 +121,11 @@ export type IsochroneProviderFactory = (
 export interface RuntimeOverrides {
     /** Base URL of the engine. Takes precedence over the profile's. */
     readonly endpoint?: string;
-    /** Query parameters added to every request. `json` is reserved for the question. */
+    /**
+     * Query parameters added to every request to `endpoint`. `json` is reserved for the question.
+     * Not empty, it requires `endpoint`: a key is sent to the address given with it, and to no
+     * other.
+     */
     readonly query?: Readonly<Record<string, string>>;
 }
 

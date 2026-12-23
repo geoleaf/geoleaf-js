@@ -269,7 +269,7 @@ test.describe("27 — le hors-ligne sert depuis IndexedDB (3.2)", () => {
     //
     // It is worth what it documents: WHY a pinned version cannot work. What
     // GUARDS the worker's behaviour are the first test above (bytes served
-    // offline) and `__tests__/storage/sw-core.test.js`'s source guard (no
+    // offline) and `__tests__/storage/sw-core.test.ts`'s source guard (no
     // two-argument `indexedDB.open(`).
     test("le MÉCANISME de 3.1, documenté depuis le navigateur (pas une garde — voir ci-dessus)", async ({
         page,

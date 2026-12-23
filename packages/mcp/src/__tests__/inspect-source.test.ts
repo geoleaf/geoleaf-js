@@ -3,11 +3,25 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { FetchRefused } from "../net/guarded-fetch.js";
-import { corsOf, inspectSource, totalSize } from "../tools/inspect-source.js";
+import { corsAlong, inspectSource, totalSize } from "../tools/inspect-source.js";
 import { MAX_TEXT } from "../net/sniff.js";
 import { fakeFetcher, pmtilesHeader } from "./helpers.js";
 
 const URL_ = "https://data.test/file";
+
+/** {@link corsAlong} of an answer without redirection: what its headers say. */
+function corsOf(headers: Record<string, string>, pageOrigin?: string) {
+    return corsAlong(
+        {
+            status: 200,
+            headers,
+            body: new Uint8Array(),
+            truncated: false,
+            finalUrl: "https://x.test/",
+        },
+        pageOrigin
+    );
+}
 
 describe("inspect_source", () => {
     it("names the internal layer of a PMTiles archive — the name the trial guessed wrong", async () => {
@@ -45,7 +59,7 @@ describe("inspect_source", () => {
                 },
             },
         });
-        expect(fetch.calls[0]?.headers?.["Origin"]).toBe("null");
+        expect(fetch.calls[0]?.headers?.["Origin"]).toBe("https://probe.geoleaf.invalid");
     });
 
     it("summarises a small GeoJSON, read whole", async () => {

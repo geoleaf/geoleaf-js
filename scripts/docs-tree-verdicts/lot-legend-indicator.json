@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "legend-indicator",
+    "scope": ["packages/core/src/capabilities/legend/legend-indicator.ts"],
+    "verdicts": {
+        "packages/core/src/capabilities/legend/legend-indicator.ts": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "confidence": "haute",
+            "description": "Libellé de l'indicateur d'une légende : celui du style, sinon celui que la couche déclare pour le champ",
+            "rationale": "Le titre d'une section à classes et celui des cercles proportionnels nomment le même indicateur, par la même règle de repli : un module lu par le générateur et par la section proportionnelle, plutôt que la règle écrite deux fois. Sous la capacité de légende, sa seule lectrice."
+        }
+    }
+}

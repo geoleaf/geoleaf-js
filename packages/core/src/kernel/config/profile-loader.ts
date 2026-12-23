@@ -15,6 +15,7 @@ import { seedStyleDocuments } from "../../utils/loaders/style-cache.js";
 import { isUnsafeKey } from "../../utils/general/object-path-guard.js";
 import { layerDataPath } from "../../utils/general/layer-data-path.js";
 import { recordProfileFailure } from "./profile-load-report.js";
+import { confineProfileFiles, isConfinedProfilePath } from "./profile-authority.js";
 import {
     validateFiles as _validateFiles,
     validateBasemaps as _validateBasemaps,
@@ -48,7 +49,9 @@ function _resolveBundledLayerConfigs(
                 layerManagerId: layerRef.layerManagerId ?? null,
             };
         }
-        const layerDirectory = layerRef.configFile
+        // A `configFile` that leaves the profile names no directory of this profile: the layer
+        // keeps its own, so its data is resolved under the profile and nowhere else.
+        const layerDirectory = isConfinedProfilePath(layerRef.configFile)
             ? layerRef.configFile.replace(/\/[^/]+$/, "")
             : `layers/${layerRef.id}`;
         return {
@@ -91,7 +94,7 @@ const ProfileLoader = {
      * travels through `Files.modules.taxonomy` like any other plugin block. The manifest has no
      * dedicated taxonomy path entry any more, and never had an icons one; icons live under the
      * taxonomy module's own `icons.spriteUrl`. The retired manifest key is a banned token in
-     * `extracted-features.guard.test.js` — deliberately not spelled out here.
+     * `extracted-features.guard.test.ts` — deliberately not spelled out here.
      *
      * @param profile - The base profile object (Files manifest, or inline themes/layers properties).
      * @param baseUrl - Base URL for resolving relative file paths.
@@ -114,6 +117,9 @@ const ProfileLoader = {
     ): Promise<Record<string, unknown>> {
         if (!ConfigLoader) throw new Error("GeoLeaf._ConfigLoader not available");
         Log.info(`[ProfileLoader] ${profileId}`);
+        // Every path the profile declares is bounded to its own directory before anything is
+        // requested: the two load paths below read `Files` and `bundleFile` from this copy.
+        profile = confineProfileFiles(profile);
         // B.1 — If a pre-built bundle is declared, use it instead of the request cascade
         const bundleFile = (profile as ProfileWithFiles & { bundleFile?: string }).bundleFile;
         if (bundleFile && skipBundle) {
@@ -317,6 +323,8 @@ const ProfileLoader = {
     /**
      * Fetches individual layer configuration files for each layer reference.
      * Supports inline configs generated from template expansion (no HTTP fetch).
+     * A `configFile` that leaves the profile's directory — climbing, absolute, on another host —
+     * is not fetched: it is reported in the profile load report and its layer has no config.
      * @param layersSource - Array of layer references with optional `configFile` or `inlineConfig`.
      * @param baseUrl - Base URL for resolving layer config file paths.
      * @param timestamp - Opaque cache token appended to fetch URLs. Not necessarily a date.
@@ -342,6 +350,24 @@ const ProfileLoader = {
                 };
             }
             if (!layerRef.configFile) {
+                return {
+                    id: layerRef.id,
+                    config: null,
+                    layerDirectory: null,
+                    layerManagerId: layerRef.layerManagerId ?? null,
+                };
+            }
+            // 🛑 A `configFile` stays under the profile's directory, like `Files.*` and
+            // `bundleFile`. Joined as written, a path climbing two levels was fetched from outside
+            // the profile. Refused the way a file the server does not have is reported: nothing
+            // is requested, the layer goes without its configuration.
+            if (!isConfinedProfilePath(layerRef.configFile)) {
+                recordProfileFailure({
+                    resource: layerRef.configFile,
+                    url: "",
+                    required: true,
+                    error: new Error("Path outside the profile's directory"),
+                });
                 return {
                     id: layerRef.id,
                     config: null,

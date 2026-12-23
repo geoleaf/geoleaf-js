@@ -6,13 +6,13 @@
  * ## Why this list lives here, and not in one of the two guards reading it
  *
  * The fact it states — "this plugin sets no facade" — belongs to neither.
- * `guards/plugin-namespace-declared.guard.test.js` draws from it a
+ * `guards/plugin-namespace-declared.guard.test.ts` draws from it a
  * **declaration exemption** in `GeoLeafGlobal`;
- * `guards/doc-plugin-manifest.guard.test.js` draws what the **spec sheet**
+ * `guards/doc-plugin-manifest.guard.test.ts` draws what the **spec sheet**
  * must write in its `namespace` line. Two copies would drift — and the day
  * one settled an entry, the other would keep exempting. The motive already
  * written for `KNOWN_DEFAULT_DRIFT`, which
- * `doc-capability-config.guard.test.js` **reads at its source** instead of
+ * `doc-capability-config.guard.test.ts` **reads at its source** instead of
  * copying it.
  *
  * ⚠️ **This file is not a test suite.** `packages/core/vitest.config.ts`
@@ -39,13 +39,13 @@
  *    no longer informs.
  *
  * Same pattern as `NO_CONFIG_ACCESSOR`
- * (`__tests__/capabilities/scaffold-taxonomy.test.js`) and
- * `NO_CAPABILITY_CONFIG` (`__tests__/guards/doc-capability-config.guard.test.js`).
+ * (`__tests__/capabilities/scaffold-taxonomy.test.ts`) and
+ * `NO_CAPABILITY_CONFIG` (`__tests__/guards/doc-capability-config.guard.test.ts`).
  *
  * An optional third field, `mountsOn`, names a member the plugin ADDS to a core façade (never
  * a namespace of its own). It is the one case where an exempt plugin carries a
  * `src/public-api.ts`: that file must declare `PUBLIC_API_MOUNT` equal to `mountsOn`, whose
- * first segment must be a core façade key — `doc-plugin-manifest.guard.test.js` verifies both.
+ * first segment must be a core façade key — `doc-plugin-manifest.guard.test.ts` verifies both.
  */
 "use strict";
 

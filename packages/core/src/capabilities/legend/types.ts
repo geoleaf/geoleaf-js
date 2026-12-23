@@ -73,9 +73,15 @@ export interface StyleData {
     styleRules?: StyleRule[];
     /**
      * Title of the legend section — set by the legend itself for a graduated style, to name its
-     * method (« Quantiles, 5 classes »); never read from a style file.
+     * indicator and its method (« Share of walkers (%) — Quantiles, 5 classes »); never read
+     * from a style file.
      */
     legendSectionTitle?: string;
+    /**
+     * Name of the indicator the proportional circles draw — set by the legend itself, from the
+     * style's or the field's label; never read from a style file.
+     */
+    legendProportionalLabel?: string;
     [key: string]: unknown;
 }
 

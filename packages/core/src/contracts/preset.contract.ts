@@ -108,7 +108,7 @@ export interface CapabilityInstaller {
      * `pwa` and `offline` are absent too, but for the other reason: they are app-global and
      * express their lifecycle through {@link CapabilityInstaller.sharedLifecycle} below.
      *
-     * The rule is pinned by `__tests__/capabilities/scaffold-taxonomy.test.js`, which derives
+     * The rule is pinned by `__tests__/capabilities/scaffold-taxonomy.test.ts`, which derives
      * each family from the installers rather than from a list — so this comment cannot drift
      * again without a red test.
      */
@@ -166,7 +166,7 @@ export interface CapabilityInstaller {
      * module's `destroy()`; this is the equivalent for the ones `SharedModule` drives.
      *
      * Runs in **reverse manifest order** (mirror of `sharedLifecycle`) — a real mechanism,
-     * asserted by `__tests__/config/s15-modules-storage-init.test.js`. ⚠ The *reason* this line
+     * asserted by `__tests__/config/s15-modules-storage-init.test.ts`. ⚠ The *reason* this line
      * gave for it was not: it read « …, so a capability is torn down before the one it depends
      * on: `offline` (#8) then `pwa` (#7) » until 08/08/2026. No `sharedTeardown` of the shipped
      * manifest reads another's state, and SLO-06 measured the teardown effects invariant under

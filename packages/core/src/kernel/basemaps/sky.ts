@@ -23,9 +23,12 @@
  * Over a terrain, the engine cuts the ground at its far clipping plane, which can fall short of
  * the horizon it draws the sky from — looking over low and wide ground, such as the sea, at a
  * strong tilt. Between the two it draws nothing, and the page shows through its transparent
- * canvas: a band of page color under the sky. While a declared sky stands, the upper half of the
- * map container is painted with the sky's horizon color, the color of both edges of that band;
- * the lower half is left alone, so that a tile still loading there keeps the page's color.
+ * canvas: a band of page color under the sky. While a declared sky stands AND the view is tilted
+ * enough for that band to be on screen, the upper half of the map container is painted with the
+ * sky's horizon color, the color of both edges of that band; the lower half is left alone, so
+ * that a tile still loading there keeps the page's color. A flatter view is not painted at all:
+ * no horizon is on screen there, and the fill would show wherever the engine draws nothing — a
+ * tile still loading or missing, the surroundings of a globe.
  * https://geoleaf.dev
  */
 
@@ -76,6 +79,22 @@ let _filled: HTMLElement | null = null;
 const horizonFill = (color: string): string =>
     `linear-gradient(to bottom, ${color} 0%, ${color} 40%, transparent 50%)`;
 
+/**
+ * The tilt, in degrees, from which the horizon fill is painted. The undrawn band shows from a
+ * tilt of about 60°; the margin below it covers a wider field of view.
+ */
+const HORIZON_FILL_MIN_PITCH = 45;
+
+/** Whether the view is tilted enough for the band under the sky to be on screen. */
+function _tilted(map: NativeMap): boolean {
+    try {
+        return map.getPitch() >= HORIZON_FILL_MIN_PITCH;
+    } catch {
+        // A map torn down: nothing to fill.
+        return false;
+    }
+}
+
 /** The engine's `sky` block for a declared sky, its seven properties written. */
 function _toEngineSky(config: SkyConfig): EngineSky {
     return Object.fromEntries(
@@ -113,7 +132,8 @@ function _clearFill(): void {
 }
 
 /**
- * Paints the horizon fill while a declared sky stands, takes it off otherwise. The color is
+ * Paints the horizon fill while a declared sky stands over a tilted view, takes it off
+ * otherwise. The color is
  * written only in the `#rrggbb` form the schemas require: nothing else of a profile reaches the
  * CSS value.
  */
@@ -122,7 +142,7 @@ function _syncFill(binding: SkyBinding): void {
     const color = wanted.kind === "set" ? wanted.sky["horizon-color"] : undefined;
     const container = _container(binding.map);
     if (_filled && _filled !== container) _clearFill();
-    if (!container || !isHexColor(color)) {
+    if (!container || !isHexColor(color) || !_tilted(binding.map)) {
         _clearFill();
         return;
     }
@@ -165,8 +185,14 @@ function _onStyleLoad(): void {
     _write(binding);
 }
 
+/** The view tilts: the fill comes or goes with the horizon. */
+function _onPitch(): void {
+    if (_binding) _syncFill(_binding);
+}
+
 function _forget(): void {
     _binding?.map.off("style.load", _onStyleLoad);
+    _binding?.map.off("pitch", _onPitch);
     _binding = null;
     _clearFill();
 }
@@ -184,7 +210,8 @@ export function setMapSky(sky: SkyConfig | undefined): void {
 /**
  * Brings the sky in line with the basemap that just became active, or whose style was just
  * rebuilt: its own sky, the map's, or the one of its style (see the module header). The horizon
- * fill of the map container follows: painted under a declared sky, taken off otherwise.
+ * fill of the map container follows: painted under a declared sky while the view is tilted by
+ * 45° or more, taken off otherwise.
  *
  * Writes nothing when no sky is declared — and, until one is, does not even listen to the map —,
  * unless this module changed the sky of the style now loaded — a switch between two basemaps
@@ -205,6 +232,7 @@ export function syncSkyToBasemap(
         if (wanted.kind === "style") return;
         _binding = { map, wanted, touched: false, styleSky: undefined };
         map.on("style.load", _onStyleLoad);
+        map.on("pitch", _onPitch);
     }
     _binding.wanted = wanted;
     _write(_binding);
@@ -213,7 +241,8 @@ export function syncSkyToBasemap(
 /**
  * Forgets the sky of a map that goes away, and the map's declared sky. Runs when an application
  * is unmounted, with the basemap registry (`resetBasemapRegistry`). Writes NOTHING on the map:
- * the `style.load` listener is detached, and the horizon fill taken off its container.
+ * the `style.load` and `pitch` listeners are detached, and the horizon fill taken off its
+ * container.
  */
 export function resetSky(): void {
     _forget();

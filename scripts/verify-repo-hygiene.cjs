@@ -32,6 +32,7 @@
 const { execSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { INTERNAL_ROOT: INTERNAL_DOCS_ROOT, rel: relDocsPath } = require("./lib/docs-paths.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -271,6 +272,13 @@ const SCRIPTS_ALLOWLIST = new Set([
     // cannot write four new ones under the same regime. Writes nothing into
     // the repo.
     "probe-typedoc-surface.mjs",
+    // Measures how strictly the shipped code is typed, level by level and package by
+    // package: explicit and de-facto `any`, unchecked assertions classified by family,
+    // guards the checker calls useless, stricter options left off, shipped JavaScript.
+    // DELIBERATELY outside ci:local: it judges nothing and exits 0 on any count. Versioned
+    // because the strict-typing audit carries its figures. Writes nothing into the repo
+    // unless PROBE_OUT says where.
+    "probe-type-strictness.mjs",
     // Publishes ONE named workspace, skipping what the registry already
     // carries (15/08/2026).
     // ⚠️ Exists because `publish.yml`'s `@geoleaf/core` and
@@ -279,6 +287,10 @@ const SCRIPTS_ALLOWLIST = new Set([
     // BEFORE reaching the 12 plugins. DELIBERATELY outside ci:local — it
     // talks to the registry and publishes, which no gate must do.
     "publish-one.cjs",
+    // The release workflow builds in one job and publishes in another: this packs the
+    // tarballs the publishing job receives, so that job installs and builds nothing.
+    "pack-publishable.cjs",
+    "publish-target.cjs", // scripts/lib/ — what `npm publish` is pointed at: the workspace, or a packed tarball
     "publish-plugins.cjs",
     // The gate sequence standing between this repo and an IMMUTABLE tarball. It runs
     // the `release: true` subset of `ci-local.cjs`'s STEPS — DERIVED, so it holds no
@@ -298,6 +310,10 @@ const SCRIPTS_ALLOWLIST = new Set([
     // existed no place to compare the two repos, nor to find the exclusion
     // list again.
     "port-to-public.cjs",
+    "port-safety.cjs", // scripts/lib/ — the port's refusals that judge the batch: a tracked link, a secret in a public path
+    // WORKFLOW-PERMISSIONS — a job holding the right to publish or to push runs no install
+    // and no build.
+    "verify-workflow-permissions.cjs",
     // scripts/lib/ — the workshop/public boundary, and the only home of its
     // patterns. They lived outside the repo (`~/.claude/geoleaf-nuit/`),
     // hence on a single workstation: a port that did not find them
@@ -1481,9 +1497,18 @@ const gitVisibleFiles = getGitVisibleFiles();
 
 const strayCjsHits = [];
 
+// Audit replay kits live under the INTERNAL docs root, in `travail/audits/`: each one is the
+// means of proof of a written audit, replayed by hand, never published nor shipped (the public
+// split drops the whole internal root). This check guards modules straying into packages and
+// shipped trees; those kits are neither, and listing them file by file would write workshop
+// paths into this public script. Derived from `docs-paths.cjs`, never hardcoded: a moved root
+// must move this exclusion with it. ⚠️ A module placed there is no longer checked here.
+const AUDIT_KITS_PREFIX = `${relDocsPath(INTERNAL_DOCS_ROOT)}/travail/audits/`;
+
 for (const f of gitVisibleFiles) {
     if (!f.endsWith(".cjs") && !f.endsWith(".mjs")) continue;
     if (f.startsWith("scripts/")) continue; // governed by check 1's basename register
+    if (f.startsWith(AUDIT_KITS_PREFIX)) continue;
     if (OUTSIDE_SCRIPTS_ALLOWLIST.has(f)) continue;
     if (PACKAGE_CONFIG_BASENAMES.has(path.basename(f))) continue;
     strayCjsHits.push({ file: f, label: "unlisted module outside scripts/" });

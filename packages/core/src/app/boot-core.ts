@@ -202,7 +202,7 @@ function _resolveSelectedProfile(
  *
  * 🛑 Rank 3 keeps the standalone demo working byte for byte. What changes is its STATUS,
  * not its behaviour: `_app.getProfilesBasePath` stops being the mechanism and becomes the
- * default. It is still called, still returns the same string, and `app-namespace.test.js`
+ * default. It is still called, still returns the same string, and `app-namespace.test.ts`
  * stays green without a single edit — that is the acceptance criterion for this rank.
  *
  * Why rank 1 matters: an application embedding this map already holds its configuration.

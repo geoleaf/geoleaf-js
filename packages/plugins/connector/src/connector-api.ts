@@ -48,14 +48,13 @@
 import { validateConfig, ConfigError, isPairContract, pairOptionsOf } from "./config.js";
 import type { ConnectorConfig } from "./config.js";
 import { TokenStore } from "./token-store.js";
-import type { RefreshFn, RefreshOutcome, SessionState } from "./token-store.js";
+import type { RefreshFn, SessionState } from "./token-store.js";
 import {
     install as installFetchInterceptor,
     uninstall as uninstallFetchInterceptor,
     getWorkerHeaders,
 } from "./fetch-interceptor.js";
 import { installMapLibreBridge } from "./maplibre-bridge.js";
-import { AuthClient } from "./auth-client.js";
 import { closeLoginModal, MODAL_CLOSED, showLoginModal } from "./login-ui.js";
 import { armSessionResume, concernsSession, disarmSessionResume } from "./session-resume.js";
 import { readSession, registerSessionReader } from "./session-reader.js";
@@ -65,8 +64,10 @@ import { installCredentialButton, uninstallCredentialButton } from "./credential
 import { armSessionWarning, disarmSessionWarning } from "./session-warning.js";
 import { PairSessions } from "./pair-session.js";
 import { concludeStanding, startStanding } from "./session-aside.js";
-import { refusalDetail } from "./session-end.js";
 import { announceSignedIn, confirmSignIn, signInWith } from "./sign-in.js";
+import { armSignOutChannel, disarmSignOutChannel } from "./sign-out-channel.js";
+import { signOut, signedOutElsewhere } from "./session-sign-out.js";
+import { tokenRenewal } from "./token-renewal.js";
 import type { SignInResult } from "./sign-in.js";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -207,37 +208,7 @@ function _contractRenewal(config: ConnectorConfig): RefreshFn | null {
     if (!config.auth?.endpoint) return null;
     const pair = pairOptionsOf(config);
     if (pair) return PairSessions.renewal(pair);
-    return async (baseUrl: string): Promise<RefreshOutcome> => {
-        // 🛑 THE RAW RECORD, NOT `getTokenSync`. The whole point of a refresh is to
-        // trade an EXPIRED token for a fresh one — and `getTokenSync` evicts an expired
-        // entry and returns `null`, so the delegate gave up before reaching the network
-        // in exactly the case it exists for. `load()` returns the record as stored,
-        // expiry included: the server is the one that arbitrates, and that is what a
-        // refresh endpoint is FOR.
-        const stored = await TokenStore.load(baseUrl);
-        const presented = stored?.token;
-        if (!presented || !config.auth?.endpoint) return { verdict: "absent" };
-        const { endpoint, readRefusal } = config.auth;
-        const result = await AuthClient.refresh(endpoint, presented, readRefusal);
-        if (result.verdict === "refused") {
-            const detail = refusalDetail(result.status, result.code);
-            return { verdict: "refused", presented, cause: "refused", ...detail };
-        }
-        if (result.verdict === "unavailable") return { verdict: "unavailable" };
-
-        // ⚠️ Stored only if the session is still the one this renewal presented: a sign-out
-        // (or a sign-in) completed during the flight wins, and nothing is announced.
-        const expiresAt = Date.now() + result.expiresIn * 1000;
-        if (!(await TokenStore.saveIfCurrent(baseUrl, presented, result.token, expiresAt))) {
-            return { verdict: "superseded" };
-        }
-        if (typeof document !== "undefined") {
-            document.dispatchEvent(
-                new CustomEvent("geoleaf:connector:token-refreshed", { detail: { baseUrl } })
-            );
-        }
-        return { verdict: "renewed", token: result.token };
-    };
+    return tokenRenewal(config);
 }
 
 /** The page's configuration when it holds the session of `baseUrl`, with its renewal. */
@@ -364,6 +335,13 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     // for another tab's renewal under the lock.
     if (isPairContract(config)) PairSessions.armChannel(config.baseUrl);
     else PairSessions.disarmChannel();
+    // A `"token"` session this plugin holds hears the sign-outs of the other tabs. Not under
+    // `getToken`: the host holds the token, and this plugin has nothing of it to forget.
+    if (config.auth?.endpoint && !config.getToken && !isPairContract(config)) {
+        armSignOutChannel(config.baseUrl, () => signedOutElsewhere(config.baseUrl));
+    } else {
+        disarmSignOutChannel();
+    }
 
     // The captures a dead session set aside come back when the operator does — the core
     // cannot see that moment, this plugin can (`session-resume.ts`). ⚠️ ARMED BEFORE THE
@@ -372,6 +350,7 @@ export async function configure(config: ConnectorConfig): Promise<void> {
     armSessionResume(config.baseUrl);
     // The pre-departure check learns the session from this plugin when it holds it.
     registerSessionReader(() => _currentConfig);
+    _registerForgetStep();
 
     // Warm up RAM cache from IDB (required before the MapLibre bridge and the worker hook,
     // which read it synchronously) — and learn what the session is.
@@ -570,8 +549,13 @@ export async function confirmSecondFactor(challenge: string, code: string): Prom
  *
  * Never the token itself: a host that needs one to call its API goes through `fetch`.
  *
- * @returns The state and, when it is known, the expiry; `null` before `configure()` and in
- *   `getToken` mode, where the host alone knows.
+ * `subject` says WHOSE session it is: a digest of the identifier typed at sign-in, the same for
+ * the same identifier on the same API — to compare, never to display, and never the identifier.
+ * `null` when it is not known: no session, one stored before connector 1.8.0, or a page without
+ * `crypto.subtle`.
+ *
+ * @returns The state, the expiry when it is known, and the subject when it is known; `null`
+ *   before `configure()` and in `getToken` mode, where the host alone knows.
  */
 export async function getSession(): Promise<ConnectorSession | null> {
     return readSession(_currentConfig);
@@ -586,6 +570,12 @@ export async function getSession(): Promise<ConnectorSession | null> {
  * leaves the device signed out. A database that refuses the erasure keeps the token a reload
  * would resume: that is said in the console, and under `"pair"` the revocation still goes — with
  * the tab's own copy of the refresh token when the database cannot even be read.
+ *
+ * Under the default contract the other tabs are told too: each forgets the token it held in
+ * memory and emits `geoleaf:connector:signed-out` in its turn. A tab that cannot hear it — frozen,
+ * or in a browser without `BroadcastChannel` — keeps presenting the token it holds until that
+ * token expires, but can no longer renew it: a renewed token is stored only if the device's
+ * database still holds the one it replaces.
  *
  * 🛑 **THERE WAS NO WAY TO END A SESSION.** The public surface carried `configure` and
  * `openLoginModal` only; `TokenStore.clear` had a single caller — the 401 path — and the
@@ -617,39 +607,23 @@ export async function getSession(): Promise<ConnectorSession | null> {
  */
 export async function logout(): Promise<void> {
     const config = _currentConfig;
-    if (!config || config.getToken) return;
-    // Before the erasure: a relaunch firing in between would renew the session being ended.
-    disarmRenewalRetry();
-    const emitSignedOut = (): void => {
-        if (typeof document === "undefined") return;
-        document.dispatchEvent(
-            new CustomEvent("geoleaf:connector:signed-out", { detail: { baseUrl: config.baseUrl } })
-        );
-    };
-    if (isPairContract(config)) {
-        await _erased(PairSessions.end(config.baseUrl, config.auth?.revokeEndpoint, emitSignedOut));
-        return;
-    }
-    if (!(await TokenStore.clear(config.baseUrl))) {
-        console.warn(
-            "[GeoLeaf Connector] Sign-out could not erase the token from this device's database: " +
-                "a reload would resume the session until the token expires."
-        );
-    }
-    emitSignedOut();
+    if (config && !config.getToken) await signOut(config);
 }
 
 /**
- * Waits for a `"pair"` sign-out — erasure, then revocation — and swallows what the
- * revocation concluded: the sign-out never throws, and the erasure has happened by then.
+ * Registers this plugin's part of "forget this device": the host's
+ * `GeoLeaf.Storage.forgetDevice()` ends the session it holds — erased here and in the other
+ * tabs, revoked under `"pair"`. The façade is read through a narrow shape; a core that
+ * predates the member registers nothing.
  */
-async function _erased(revocation: Promise<boolean>): Promise<void> {
-    try {
-        await revocation;
-    } catch {
-        // `PairSessions.end` erases before it revokes, and neither throws: a database that
-        // refuses the erasure is said in the console there, not thrown.
-    }
+function _registerForgetStep(): void {
+    (
+        globalThis as {
+            GeoLeaf?: {
+                Storage?: { registerForgetStep?: (id: string, step: () => unknown) => void };
+            };
+        }
+    ).GeoLeaf?.Storage?.registerForgetStep?.("connector", () => logout());
 }
 
 /**

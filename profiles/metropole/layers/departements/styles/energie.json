@@ -1,0 +1,43 @@
+{
+    "id": "energie",
+    "style": {
+        "fillColor": "#eeeeee",
+        "fillOpacity": 0.75,
+        "color": "#ffffff",
+        "opacity": 0.9,
+        "weight": 0.6
+    },
+    "classes": {
+        "field": "conso_kwh_hab",
+        "method": "quantile",
+        "count": 5,
+        "colors": ["#fff5d6", "#fdd88a", "#f7a947", "#e0702a", "#a8431c"]
+    },
+    "proportional": {
+        "field": "points_de_charge",
+        "maxRadius": 30,
+        "maxValue": 4008,
+        "minRadius": 2,
+        "radiusByZoom": [
+            {
+                "zoom": 5,
+                "maxRadius": 16
+            },
+            {
+                "zoom": 7,
+                "maxRadius": 30
+            },
+            {
+                "zoom": 9,
+                "maxRadius": 48
+            }
+        ],
+        "fillColor": "#2e7dd1",
+        "fillOpacity": 0.75,
+        "strokeColor": "#ffffff",
+        "strokeWidth": 1
+    },
+    "legend": {
+        "label": "Électricité consommée par habitant en 2024 (kWh) · points de recharge publics"
+    }
+}

@@ -127,6 +127,8 @@ const lang_fr: Record<string, string> = {
     "editor.error.permissionDenied": "Permission refusée.",
     "editor.error.conflict": "Conflit de version détecté.",
     "editor.error.minVertices": "Nombre minimum de sommets atteint.",
+    "editor.error.noFeatureId":
+        "Cette entité n'a pas d'identifiant : elle ne peut être ni modifiée ni supprimée.",
 
     // Aria / accessibility
     "editor.aria.closeMenu": "Fermer le menu d'édition",

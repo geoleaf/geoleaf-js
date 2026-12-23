@@ -220,6 +220,14 @@ export default [
             // directory, so without this line `npm run lint` judges ~40,000 minified
             // findings. The cell TOOLING beside it stays linted.
             "docs/recette/cellules/",
+            // Gestures the acceptance agents of the demo profiles wrote for one session: a
+            // git-ignored directory (its own `.gitignore` says so), read again by the
+            // counter-acceptance, deleted with the acceptance once it is validated. Flat
+            // config does not skip a gitignored directory: with them on disk `npm run lint`
+            // reports their findings on a checkout no clone can reproduce. One named
+            // directory, not `docs/recette/**/scripts/`: the committed gestures of every
+            // other acceptance stay linted.
+            "docs/recette/profils-demo/scripts/",
             // Moved out of `packages/`. ⚠️ MANDATORY, non-obvious edit: this
             // directory carries 129 `.js` files (hashed VitePress chunks) that no
             // other `ignores` covers — `**/dist/` does not match the `docs-dist`
@@ -621,13 +629,10 @@ export default [
     // such as `(e: unknown) => void`. `@typescript-eslint/no-unused-vars` (block 3,
     // error) still flags genuinely dead test imports and variables.
     {
-        // `"e2e/**/*.ts"` removed: `e2e/` carries 46 `.js` and 0 `.ts`.
-        // ⚠️ `**/*.spec.ts` stays ABSENT from this glob while blocks 6/6bis/
-        // 6quater/6quinquies exclude it explicitly — a real but inert asymmetry
-        // (0 `.spec.ts` in the repo). Left in place on purpose: fixing it without
-        // a witness file would lay an unverifiable glob, exactly the defect this
-        // cleanup settles.
-        files: ["**/__tests__/**/*.ts", "**/*.test.ts"],
+        // `**/*.spec.ts` and `e2e/**/*.ts` were kept out while no such file existed: a glob
+        // nothing matches cannot be verified. New E2E specs and helpers are written in
+        // TypeScript, so both now have a witness.
+        files: ["**/__tests__/**/*.ts", "**/*.test.ts", "**/*.spec.ts", "e2e/**/*.ts"],
         rules: {
             "no-eval": "off",
             "no-script-url": "off",
@@ -647,6 +652,14 @@ export default [
             // ratchet would mean ~291 rewrites and would reverse a decision already taken.
             "@typescript-eslint/no-explicit-any": "off",
         },
+    },
+
+    // ── 4ter. E2E in TypeScript — `any` stays an error ─────────────────────────
+    // Block 4bis turns `no-explicit-any` off for unit tests, whose suites already carry
+    // some. The E2E ones start from zero: the exemption is taken back here.
+    {
+        files: ["e2e/**/*.ts"],
+        rules: { "@typescript-eslint/no-explicit-any": "error" },
     },
 
     // ── 5. (removed) ───────────────────────────────────────────────────────────
@@ -938,7 +951,7 @@ export default [
     // `resolveCategoryKey` also have callers internal to their own module. A
     // re-fork would leave them green.
     //
-    // The real guard-rail is the `__tests__/capabilities/kernel-reuse.test.js`
+    // The real guard-rail is the `__tests__/capabilities/kernel-reuse.test.ts`
     // test set, which computes each expected value WITH the kernel primitive: it
     // catches any numeric drift, however it is written. This block covers only
     // the crude case — the constant's literal copy-paste — but it flags it AT

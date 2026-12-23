@@ -313,9 +313,15 @@ if (resultat.status === "second-factor") {
 
 ### `GeoLeaf.Connector.getSession()`
 
-La session que le plugin tient, lue telle qu'elle est stockée : `{ state, expiresAt }`, où `state`
-vaut `valid`, `expired` ou `absent`. Rien n'est renouvelé, rien n'est envoyé, et le jeton n'est jamais
-rendu. `null` avant `configure()` et en mode `getToken`, où seul l'hôte sait.
+La session que le plugin tient, lue telle qu'elle est stockée : `{ state, expiresAt, subject }`, où
+`state` vaut `valid`, `expired` ou `absent`. Rien n'est renouvelé, rien n'est envoyé, et le jeton
+n'est jamais rendu. `null` avant `configure()` et en mode `getToken`, où seul l'hôte sait.
+
+`subject` (1.8.0) dit **qui** tient la session sans le nommer : l'empreinte SHA-256 de l'identifiant
+saisi à la connexion et de l'adresse de l'API, jamais l'identifiant. `null` pour une session ouverte
+avant 1.8.0, ou sans `crypto.subtle`. Le cœur (3.32.0) en estampille chaque saisie hors ligne, et
+n'envoie pas sous la session de l'un les saisies d'une couche `write.auth: "bearer"` faites sous
+celle d'un autre.
 
 ```js
 const session = await GeoLeaf.Connector.getSession();
@@ -326,7 +332,14 @@ if (session?.state === "absent") chargerLeDefiAntiRobot();
 
 Termine la session : le jeton stocké est effacé, en mémoire et dans la base du navigateur, et
 `geoleaf:connector:signed-out` est émis. Une relance de renouvellement en attente est désarmée
-d'abord.
+d'abord. Depuis 1.8.0, les autres onglets de l'application sont prévenus : chacun abandonne le jeton
+qu'il a en mémoire et émet `signed-out` à son tour, et un renouvellement qu'il avait en cours ne
+réécrit pas la session. Un onglet gelé par le navigateur garde sa copie jusqu'à l'échéance du jeton,
+sans pouvoir le renouveler.
+
+`logout()` efface le jeton et rien d'autre. Pour rendre un appareil, l'hôte appelle
+`GeoLeaf.Storage.forgetDevice()` du cœur (3.32.0), qui joue aussi la part de ce plugin — un
+`logout()`.
 
 ```js
 await GeoLeaf.Connector.logout();
@@ -408,7 +421,7 @@ et le jeton est attaché comme avant.
 | `geoleaf:connector:token-refreshed`           | `{ baseUrl }`                                                               | Renouvellement réussi, dans un autre onglet aussi sous `"pair"`                            |
 | `geoleaf:connector:auth-error`                | `{ baseUrl, error, cause, status?, code? }`                                 | Session terminée (voir « Pourquoi une session finit »)                                     |
 | `geoleaf:connector:login-failed`              | `{ baseUrl, error, status?, problem?, code?, serverMessage?, retryAfter? }` | Une connexion depuis la fenêtre a été refusée, ou n'a pas pu aboutir                       |
-| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` a terminé la session                                                            |
+| `geoleaf:connector:signed-out`                | `{ baseUrl }`                                                               | `logout()` a terminé la session, dans cet onglet ou dans un autre                          |
 | `geoleaf:connector:session-available`         | `{ baseUrl }`                                                               | Un autre onglet a ouvert une session que celui-ci ne prend pas (`sharedSession: "notify"`) |
 | `geoleaf:connector:credential-button-clicked` | `{ baseUrl, authenticated }`                                                | Clic sur le bouton d'identification                                                        |
 | `geoleaf:connector:signup-requested`          | `{ url }`                                                                   | Clic sur « Créer un compte » — annulable                                                   |

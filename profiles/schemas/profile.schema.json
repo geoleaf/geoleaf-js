@@ -27,7 +27,17 @@
         },
         "icon": {
             "type": "string",
-            "description": "Emoji shown before the label in the profile switcher. Optional — absent renders the label alone."
+            "description": "Emoji of the profile, harvested into `data.availableProfiles` and returned by `GeoLeaf.ProfileSwitcher.list()`. The selector does not draw it: an option holds text only, and a screen reader spelled the emoji out. Optional."
+        },
+        "listed": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the profile appears in the profile switcher (capability `profile-switcher`). `false` keeps it deployed and bootable — by `localStorage['gl-profile']` or the `profile` boot option — but out of the list: a test bench, a profile being written. Read at deploy time, when `data.availableProfiles` is harvested. The active profile (`data.activeProfile`) must stay listed."
+        },
+        "listOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Position of the profile in the profile switcher, ascending. Optional — profiles without it come after those that have it, by id. Read at deploy time, when `data.availableProfiles` is harvested."
         },
         "description": {
             "type": "string",
@@ -52,26 +62,32 @@
             "properties": {
                 "themesFile": {
                     "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
                     "description": "Path to the themes file (layout v2: config/core/themes.json)."
                 },
                 "layersFile": {
                     "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
                     "description": "Path to the layers registry (layout v2: config/core/layers.json)."
                 },
                 "basemapsFile": {
                     "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
                     "description": "Path to the basemaps file (layout v2: config/core/basemaps.json)."
                 },
                 "uiFile": {
                     "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
                     "description": "Path to the UI config file (layout v2: config/core/ui.json)."
                 },
                 "featuresFile": {
                     "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
                     "description": "Path to the core features file (mapOptions…) — spread at the merged profile root (layout v2: config/core/features.json)."
                 },
                 "mappingFile": {
                     "type": "string",
+                    "pattern": "^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)(?!.*\\\\)(?!(?:.*/)?(?:\\.|%2[eE]){2}(?:/|$)).+$",
                     "description": "Path to the POI data normalization mapping (multi-source named blocks — layout v2: config/core/mapping.json). Consumed by ConfigNormalizer for layers declaring data.mapping."
                 },
                 "modules": {

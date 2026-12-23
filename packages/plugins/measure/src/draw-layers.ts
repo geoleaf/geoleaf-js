@@ -98,6 +98,42 @@ function _addSource(map: MeasureMap, id: string): void {
     map.addSource(id, { type: "geojson", data: _emptyFC() });
 }
 
+/**
+ * The font stack the labels ask for: the first one a symbol layer of the map's current style
+ * names as a plain array. The engine fetches glyphs per font name from the style's glyph server,
+ * and that server serves the fonts its own layers use — not necessarily the engine's default
+ * stack, which a label layer without `text-font` asks for (a 404 per glyph range, in vain).
+ * A style without any text says nothing of its server: `Noto Sans Regular`, widely served.
+ */
+function _labelFontStack(map: MeasureMap): string[] {
+    try {
+        for (const layer of map.getStyle?.()?.layers ?? []) {
+            if (layer.type !== "symbol") continue;
+            const fonts = layer.layout?.["text-font"];
+            // A plain array only: an expression would have to be evaluated to be read.
+            if (
+                Array.isArray(fonts) &&
+                fonts.length > 0 &&
+                fonts.every((f) => typeof f === "string")
+            ) {
+                return fonts as string[];
+            }
+        }
+    } catch {
+        // A style that cannot be read yet: fall through to the default.
+    }
+    return ["Noto Sans Regular"];
+}
+
+/**
+ * Re-reads the label font after a basemap change: the incoming style may come with another
+ * glyph server, and the label layer is carried across the switch with the font it had.
+ */
+function _onBasemapChange(): void {
+    if (!_map?.getLayer?.(LYR_LABELS)) return;
+    _map.setLayoutProperty?.(LYR_LABELS, "text-font", _labelFontStack(_map));
+}
+
 /** Adds a layer only if it does not already exist. */
 function _addLayer(map: MeasureMap, spec: Record<string, unknown>): void {
     if (map.getLayer?.(spec["id"] as string)) return;
@@ -112,7 +148,8 @@ function _addLayer(map: MeasureMap, spec: Record<string, unknown>): void {
  * Creates all measure sources and layers on the map, and declares them to the GeoLeaf adapter
  * driving it, so that a basemap switch replacing the map's style carries them — and every
  * finished measure in them. Undeclared, they sat outside the adapter's registry and the switch
- * erased them.
+ * erased them. The labels are drawn with a font read from the map's current style, re-read at
+ * every basemap change.
  * Idempotent: safe to call multiple times.
  */
 export function initLayers(map: MeasureMap): void {
@@ -166,6 +203,7 @@ export function initLayers(map: MeasureMap): void {
         source: SRC_LABELS,
         layout: {
             "text-field": ["get", "text"],
+            "text-font": _labelFontStack(map),
             "text-size": 12,
             "text-offset": [
                 "case",
@@ -189,6 +227,9 @@ export function initLayers(map: MeasureMap): void {
     });
 
     declareOwnedStyleIds(map, STYLE_OWNER, { layerIds: LAYERS, sourceIds: SOURCES });
+
+    // The event name stays a literal. Adding the same listener twice is a no-op.
+    document.addEventListener("geoleaf:basemap:change", _onBasemapChange);
 }
 
 /** Updates finished line features in the lines source. */
@@ -257,6 +298,7 @@ export function clearAll(): void {
  * layers and sources go with that map; the next `initLayers()` creates them on the next one.
  */
 export function releaseLayers(): void {
+    document.removeEventListener("geoleaf:basemap:change", _onBasemapChange);
     _map = null;
 }
 

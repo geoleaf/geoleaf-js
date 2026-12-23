@@ -229,7 +229,7 @@
             "severity": null,
             "description": "Trois helpers d'initialisation : résolution de l'élément DOM conteneur, expansion de bornes pour `maxBounds`, et application non validée du thème au boot",
             "confidence": "haute",
-            "rationale": "Renommé au STRUCT S4. 81 LOC, 3 exports tous fonctions libres (`resolveMapContainer`, `padBounds`, `applyThemeSafe`), aucune fabrique ni objet `MapFactory` — motif N7 re-vérifié contre le code. RÉSERVE CONSERVÉE, elle reste vraie après le geste : la cible `map-container.ts` ne couvre qu’un export sur trois, et `map-init.ts` décrirait mieux l’ensemble ; T5 étant normatif, la cible n’a pas été rediscutée. C’est le fichier le plus mocké du sprint — 6 des 13 `vi.mock` à chemin littéral le visent, et un `vi.mock` mort échoue au RUN, pas au typecheck. Un libellé de `describe()` le nommait aussi (`map-module.test.js`), invisible à toute gate."
+            "rationale": "Renommé au STRUCT S4. 81 LOC, 3 exports tous fonctions libres (`resolveMapContainer`, `padBounds`, `applyThemeSafe`), aucune fabrique ni objet `MapFactory` — motif N7 re-vérifié contre le code. RÉSERVE CONSERVÉE, elle reste vraie après le geste : la cible `map-container.ts` ne couvre qu’un export sur trois, et `map-init.ts` décrirait mieux l’ensemble ; T5 étant normatif, la cible n’a pas été rediscutée. C’est le fichier le plus mocké du sprint — 6 des 13 `vi.mock` à chemin littéral le visent, et un `vi.mock` mort échoue au RUN, pas au typecheck. Un libellé de `describe()` le nommait aussi (`map-module.test.ts`), invisible à toute gate."
         },
         "packages/core/src/kernel/map/theme.ts": {
             "kind": "file",

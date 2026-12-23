@@ -549,7 +549,21 @@ test.describe("③ l'interface — la moitié qu'aucun oracle de ce fichier ne r
         // `zoom` was optional on the camera options and the only caller passed none, so guidance
         // followed the driver at whatever zoom they happened to be on — world view included. The
         // camera eased and turned, which is exactly what made it look like it worked.
+        //
+        // The zoom held is the configured 17.5, lowered to the last level the active basemap
+        // declares tiles for: past it the engine stretches that level into a blur.
         await bootMapUntilLoaded(page);
+        // The basemap is activated after the map exists: read too early, there is none to read.
+        await page.waitForFunction(
+            () => /** @type {any} */ (window).GeoLeaf.Baselayers.getActiveKey() !== null
+        );
+        const zoom = await page.evaluate(() => {
+            const active = /** @type {any} */ (window).GeoLeaf.Baselayers.getActiveLayer();
+            const declared = active?.maxZoom ?? active?.options?.maxZoom;
+            return typeof declared === "number" ? Math.min(17.5, declared) : 17.5;
+        });
+        // Read, not assumed — but a basemap declaring next to nothing would empty the test.
+        expect(zoom).toBeGreaterThanOrEqual(16);
         await driveWithSteps(page, 3);
         await expect
             .poll(
@@ -563,7 +577,7 @@ test.describe("③ l'interface — la moitié qu'aucun oracle de ce fichier ne r
                     }),
                 { timeout: 10_000 }
             )
-            .toEqual({ zoom: 17.5, pitch: 60 });
+            .toEqual({ zoom, pitch: 60 });
     });
 
     test("la flèche du conducteur est posée pendant la session, et retirée avec elle", async ({

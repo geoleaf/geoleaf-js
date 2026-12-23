@@ -138,6 +138,19 @@ casing: `Point`, `LineString`, `Polygon`. A lowercase value matches nothing.
 | `properties`       | The properties sent, as a whitelist: a property not listed is never sent. **Absent, every property of the entity is sent**                                                     |
 | `auth`             | `none`: the endpoint takes no credential, and the connector attaches none. `bearer`: it requires a session, and a capture waits for one. See [Authentication](#authentication) |
 
+**`endpoint` is an `http(s)` address with neither a query nor a fragment** (core 3.32.0) —
+absolute, or relative to the document. The queue appends the filter of the row it changes or
+deletes; after a `#` that filter never left the browser, and the request reached the whole
+collection. An endpoint carrying `?` or `#` is therefore refused, not repaired: the layer has no
+write target, nothing is sent, its captures are kept and set aside as `layerNoLongerWritable`, and
+the log names the layer and the reason — never the address.
+
+The host may also list, in its code, the origins the page writes to:
+`GeoLeaf.Sync.setWriteOrigins(["https://api.example.org"])`. With a list, a layer whose endpoint is
+on another origin is not writable (the page's own origin is always accepted); without one, every
+origin is written to and the first write leaving the page's origin is said once in the log. A
+profile cannot set this list.
+
 ### Editable fields — `attributes.fields[].edit`
 
 A field carrying `edit` is offered in the capture form; `display` is its reading projection, and a
@@ -365,13 +378,13 @@ refresh token's; a host that holds its own token can register its own.
 
 Dispatched on `document`, and typed in `GeoLeafEventMap`:
 
-| Event                               | When                                                                  | Payload                                                                                |
-| ----------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `geoleaf:offline:outbox-queued`     | an edit entered the queue, was absorbed by an entry, or cancelled one | `layerId`, `localId`, `kind`, `queued`, `annulled`                                     |
-| `geoleaf:offline:outbox-drained`    | a pass ended — every pass, the empty one included                     | `attempted`, `pushed`, `failed`, `deferred`, `conflicts`, `haltedBy`, `heldForSession` |
-| `geoleaf:offline:quarantine-exited` | entries set aside left — requeued, or discarded on confirmation       | `exit`, `entries` (`layerId`, `localId` of each)                                       |
-| `geoleaf:offline:write-conflict`    | a conflict was settled — once per conflict                            | the fields of a `listConflicts()` record                                               |
-| `geoleaf:offline:pull-progress`     | one page of a pull landed                                             | `layerId`, `current`, `total`, `totalIsKnown`, `percentage`                            |
+| Event                               | When                                                                  | Payload                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `geoleaf:offline:outbox-queued`     | an edit entered the queue, was absorbed by an entry, or cancelled one | `layerId`, `localId`, `kind`, `queued`, `annulled`                                                     |
+| `geoleaf:offline:outbox-drained`    | a pass ended — every pass, the empty one included                     | `attempted`, `pushed`, `failed`, `deferred`, `conflicts`, `haltedBy`, `heldForSession`, `heldForOwner` |
+| `geoleaf:offline:quarantine-exited` | entries set aside left — requeued, or discarded on confirmation       | `exit`, `entries` (`layerId`, `localId` of each)                                                       |
+| `geoleaf:offline:write-conflict`    | a conflict was settled — once per conflict                            | the fields of a `listConflicts()` record                                                               |
+| `geoleaf:offline:pull-progress`     | one page of a pull landed                                             | `layerId`, `current`, `total`, `totalIsKnown`, `percentage`                                            |
 
 `outbox-drained` carries the numbers of the pass, not what is left: read `getSyncStatus()` for
 that. Nothing is dispatched when an entry is set aside — the pass that set it aside says so in its
@@ -384,6 +397,8 @@ GeoLeaf?.Events?.on("geoleaf:offline:outbox-drained", (event) => {
         console.warn("The session is over: sign in again to send the queue.");
     } else if (event.detail.heldForSession > 0) {
         console.warn("A layer requires a session and none is open: its captures wait.");
+    } else if (event.detail.heldForOwner > 0) {
+        console.warn("Captures made under another session wait for that session.");
     }
 });
 ```
@@ -432,3 +447,26 @@ its `baseUrl`. Two values say more, since 3.15.0:
 
 A held capture is not an `authRequired` halt: the first says nothing was sent and the pass went
 on, the second that a server answered 401, the capture was set aside and the pass stopped.
+
+### A capture leaves under the session that made it
+
+On a device several people use, the queue outlives a sign-out. Since 3.32.0 the session reader
+may name **who** holds the session — `subject`, an opaque identifier, compared and never shown:
+
+- a capture is stamped with the subject named when the edit is made (`owner`, on its queue
+  entry);
+- a capture of a `write.auth: "bearer"` layer whose `owner` is not the subject named now is not
+  sent: it stays in the queue, untouched, the pass counts it in `heldForOwner` and goes on. It
+  leaves on the first pass run under the session that made it. The later captures of the same
+  entity wait behind it, whoever made them, so an entity's writes stay in order;
+- an entry that absorbs a later edit of the same entity keeps the owner of its first capture.
+
+Nothing is held when nobody can be named: no session reader, a reader that names no subject, a
+capture queued before 3.32.0, or a layer that does not declare `write.auth: "bearer"`. The
+connector (1.8.0) names a subject in `auth.endpoint` mode — a SHA-256 digest of the identifier
+typed at sign-in and of the API's address, never the identifier itself. A host that registers its
+own reader names one by returning `subject` beside `state` and `expiresAt`.
+
+⚠️ The sync strip does not say that captures wait for another session: read `heldForOwner` in
+`geoleaf:offline:outbox-drained`. To hand the device over for good, see
+`GeoLeaf.Storage.forgetDevice()` in the [API reference](API_REFERENCE.md).

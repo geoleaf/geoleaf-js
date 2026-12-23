@@ -1,0 +1,75 @@
+{
+    "id": "bornes",
+    "label": "Stations de recharge",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Stations",
+                "file": "default.json"
+            }
+        ]
+    },
+    "plugin": "flatgeobuf",
+    "data": {
+        "url": "layers/bornes/data/irve-stations.fgb",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "data.gouv.fr — fichier consolidé des bornes de recharge (IRVE)"
+    },
+    "attributes": {
+        "titleField": "properties.station",
+        "fields": [
+            {
+                "field": "properties.station",
+                "label": "station",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.points_de_charge",
+                "label": "Points de charge",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.puissance_max_kw",
+                "label": "Puissance la plus forte (kW)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.departement",
+                "label": "Département",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "zIndex": 70
+}

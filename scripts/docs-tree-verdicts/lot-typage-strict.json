@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 2,
+    "lot": "typage-strict",
+    "scope": ["scripts/probe-type-strictness.mjs"],
+    "verdicts": {
+        "scripts/probe-type-strictness.mjs": {
+            "kind": "file",
+            "name": "ok",
+            "nameTarget": null,
+            "location": "ok",
+            "locationTarget": null,
+            "existence": "justifie",
+            "existenceTarget": null,
+            "rule": "N/A",
+            "severity": null,
+            "description": "Sonde du typage strict du code livré, niveau par niveau et paquet par paquet — elle mesure, elle ne garde rien",
+            "confidence": "haute",
+            "rationale": "Vérificateur de l'audit du typage strict : any écrits et de fait, assertions non vérifiées classées par famille, gardes que le compilateur juge inutiles, options strictes non activées, JavaScript livré. Déclarée dans SCRIPTS_ALLOWLIST le jour de sa création. DÉLIBÉRÉMENT hors ci:local : elle sort 0 sur tout compte. Versionnée parce que l'audit porte ses chiffres, et qu'un chiffre sans commande qui le réimprime se fossilise. N'écrit rien dans le dépôt hors du relevé git-ignoré, ou sous PROBE_OUT."
+        }
+    }
+}

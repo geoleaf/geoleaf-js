@@ -35,7 +35,7 @@ describe("le tic après une passe arrêtée faute de session", () => {
         for (const fn of [...timers]) fn();
         await settle();
     };
-    const report = (heldForSession: number) => ({
+    const report = (heldForSession: number, heldForOwner = 0) => ({
         attempted: 0,
         pushed: 0,
         failed: 0,
@@ -43,6 +43,7 @@ describe("le tic après une passe arrêtée faute de session", () => {
         conflicts: 0,
         haltedBy: null,
         heldForSession,
+        heldForOwner,
     });
 
     beforeEach(() => {
@@ -79,6 +80,18 @@ describe("le tic après une passe arrêtée faute de session", () => {
 
     test("🛑 la saisie retenue est encore due : le tic relit la file et relance une passe", async () => {
         pass.report = report(1);
+        arm();
+        await settle();
+        expect(pass.calls).toBe(1);
+
+        await fireTick();
+
+        expect(dueCalls).toBe(1);
+        expect(pass.calls).toBe(2);
+    });
+
+    test("🛑 a capture held for the session that made it is still due: the tick comes back for it", async () => {
+        pass.report = report(0, 1);
         arm();
         await settle();
         expect(pass.calls).toBe(1);

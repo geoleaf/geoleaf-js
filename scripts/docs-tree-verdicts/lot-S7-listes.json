@@ -19,7 +19,7 @@
             "severity": null,
             "description": "Les listes de choix des menus déroulants déclarées par URL (`fetchOptions`), gardées sur l'appareil : cache d'abord, rafraîchies derrière la réponse en ligne",
             "confidence": "haute",
-            "rationale": "Répertoire de moteur à part entière (déclaré dans `frontier.guard.test.js`, qui a rougi avant la déclaration) : il lit et écrit IndexedDB et va chercher, donc il vit dans le chunk différé. Range dans `preferences` et non `layers`, que le budget de cache évince les plus anciens d'abord — tenu par `option-lists.test.ts`, vu rougir sur une écriture détournée vers `cacheLayer`"
+            "rationale": "Répertoire de moteur à part entière (déclaré dans `frontier.guard.test.ts`, qui a rougi avant la déclaration) : il lit et écrit IndexedDB et va chercher, donc il vit dans le chunk différé. Range dans `preferences` et non `layers`, que le budget de cache évince les plus anciens d'abord — tenu par `option-lists.test.ts`, vu rougir sur une écriture détournée vers `cacheLayer`"
         },
         "packages/plugins/editor/src/persistence/option-lists.ts": {
             "kind": "file",
@@ -47,7 +47,7 @@
             "severity": null,
             "description": "Les listes de choix des menus déroulants gardées hors réseau — un répertoire du moteur, chargé en différé",
             "confidence": "haute",
-            "rationale": "Répertoire de moteur déclaré dans `ENGINE_DIRS` de `frontier.guard.test.js`, qui a rougi sur `options/option-lists.ts → ../db/indexeddb.js` avant la déclaration : il ne doit jamais entrer dans la clôture statique du boot. Séparé de `cache/` : la préparation (cache) n'est qu'un de ses deux écrivains, l'autre étant toute résolution en ligne par `Storage.resolveOptions`"
+            "rationale": "Répertoire de moteur déclaré dans `ENGINE_DIRS` de `frontier.guard.test.ts`, qui a rougi sur `options/option-lists.ts → ../db/indexeddb.js` avant la déclaration : il ne doit jamais entrer dans la clôture statique du boot. Séparé de `cache/` : la préparation (cache) n'est qu'un de ses deux écrivains, l'autre étant toute résolution en ligne par `Storage.resolveOptions`"
         }
     }
 }

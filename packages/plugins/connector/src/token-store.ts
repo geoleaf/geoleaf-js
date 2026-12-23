@@ -22,67 +22,18 @@ import {
 } from "./token-db.js";
 import type { PairRecord } from "./token-db.js";
 import type { SessionEnd } from "./session-end.js";
+import { UNAVAILABLE, asOutcome, subjectMember } from "./token-shapes.js";
+import type {
+    MemoryEntry,
+    RefreshFn,
+    RefreshOutcome,
+    SessionOptions,
+    SessionState,
+    StoredToken,
+} from "./token-shapes.js";
 
-// ─── Types ──────────────────────────────────────────────────────────────────
-
-/** A token held in memory: `renewAt` is when a read renews it in the background. */
-interface MemoryEntry {
-    token: string;
-    expiresAt: number;
-    renewAt?: number;
-}
-
-/**
- * What a renewal attempt concluded, in the store's terms.
- *
- * - `renewed` — the new token, already stored.
- * - `refused` — the renewal cannot succeed. `presented` is the token the server refused, so that
- *   ending the session never erases a DIFFERENT token stored meanwhile. `cause`, `status` and
- *   `code` say why, when it is known.
- * - `unavailable` — the attempt did not conclude; the session is kept.
- * - `absent` — nothing is stored: there is no session to renew, nor to end.
- * - `superseded` — the store changed while the attempt was in flight (a sign-in, a sign-out):
- *   what it learned is about a token that is no longer there, and is dropped.
- */
-export type RefreshOutcome =
-    | { readonly verdict: "renewed"; readonly token: string }
-    | ({ readonly verdict: "refused"; readonly presented: string } & Partial<
-          Pick<SessionEnd, "cause" | "status" | "code">
-      >)
-    | { readonly verdict: "unavailable" | "absent" | "superseded" };
-
-/**
- * The session as a caller about to present it sees it: a token, or why there is none.
- *
- * `unavailable` is the case that must not be read as an absence — a stored session whose
- * renewal could not be reached right now. `refused` carries the refusal itself: ending the session
- * takes the token it concerns, and reading the store again could end a sign-in made meanwhile.
- */
-export type SessionState =
-    | { readonly token: string }
-    | ({ readonly token: null } & Extract<RefreshOutcome, { verdict: "refused" }>)
-    | { readonly token: null; readonly verdict: "absent" | "unavailable" };
-
-/**
- * A renewal: trades the session stored for `baseUrl` for a new one, and says what came of it.
- *
- * The PAGE's renewal is installed by `configure()` alone (`_setRefreshFn`) — the singleton's 401
- * path and its relaunch use it. An instance of `createConnector()` passes its own to the reads
- * it makes (the `renew` option of `resolveSession`), and never touches the page's. On the API the
- * page serves, what it passes IS the page's: one session, one server to renew it.
- */
-export type RefreshFn = (baseUrl: string) => Promise<RefreshOutcome>;
-
-/** How a read of the session renews it. */
-interface SessionOptions {
-    /**
-     * The renewal to use instead of the page's: what an instance of `createConnector()` passes.
-     * `null` means none — never the page's. Left out, the page's is used.
-     */
-    readonly renew?: RefreshFn | null;
-}
-
-const UNAVAILABLE: RefreshOutcome = { verdict: "unavailable" };
+// What the store speaks in is declared beside it; its importers keep reading it from here.
+export type { RefreshFn, RefreshOutcome, SessionState } from "./token-shapes.js";
 
 // ─── RAM cache ────────────────────────────────────────────────────────────────
 
@@ -151,21 +102,47 @@ function _startAfresh(baseUrl: string): void {
     _heldUntil.delete(baseUrl);
 }
 
-/** Persists a token to IDB and feeds the RAM cache. expiresAt = timestamp ms. */
-async function save(baseUrl: string, token: string, expiresAt: number): Promise<void> {
-    _cache.set(baseUrl, { token, expiresAt });
+/**
+ * Persists the token of a sign-in to IDB and feeds the RAM cache — the WHOLE record: whatever
+ * was stored for `baseUrl` is replaced, its subject included.
+ *
+ * @param baseUrl - The API the token authenticates against.
+ * @param token - The token.
+ * @param expiresAt - Its expiry, timestamp ms.
+ * @param subject - Who signed in, as a digest (`session-subject.ts`); left out when not known.
+ */
+async function save(
+    baseUrl: string,
+    token: string,
+    expiresAt: number,
+    subject?: string
+): Promise<void> {
+    const entry = { token, expiresAt, ...subjectMember(subject) };
+    _cache.set(baseUrl, entry);
     _startAfresh(baseUrl);
-    await idbPut({ baseUrl, token, expiresAt });
+    await idbPut({ baseUrl, ...entry });
 }
 
-/** Reads from RAM cache first, then IDB. Feeds RAM cache on IDB hit. */
-async function load(baseUrl: string): Promise<{ token: string; expiresAt: number } | null> {
+/**
+ * Reads from RAM cache first, then IDB. Feeds RAM cache on IDB hit.
+ *
+ * @returns The token as stored — expired or not — with its subject when one is known; `null`
+ *   when no `"token"` session is stored.
+ */
+async function load(
+    baseUrl: string
+): Promise<{ token: string; expiresAt: number; subject?: string } | null> {
     const cached = _cache.get(baseUrl);
     if (cached) return cached;
     const record = await idbGet(baseUrl);
     if (record?.token !== undefined && record.expiresAt !== undefined) {
-        _cache.set(baseUrl, { token: record.token, expiresAt: record.expiresAt });
-        return { token: record.token, expiresAt: record.expiresAt };
+        const entry = {
+            token: record.token,
+            expiresAt: record.expiresAt,
+            ...subjectMember(record.subject),
+        };
+        _cache.set(baseUrl, entry);
+        return entry;
     }
     return null;
 }
@@ -263,7 +240,7 @@ async function endPairRecord(baseUrl: string, refreshToken: string): Promise<boo
  * renewal can still use, while the reverse would leave a spent refresh token stored.
  *
  * @param baseUrl - The API the session authenticates against.
- * @param pair - The refresh token, its expiry, its session.
+ * @param pair - The refresh token, its expiry, its session, and its subject when one is known.
  * @param access - The access token, its expiry and its renewal point (ms).
  * @param presented - The token this pair renews: stored only if it is still the one in the
  *   database. Left out by a sign-in, which replaces whatever is there.
@@ -292,7 +269,7 @@ async function savePair(
     if (presented !== undefined && isAside(baseUrl)) return false;
     _pairRefresh.set(baseUrl, pair.refreshToken);
     _startAfresh(baseUrl);
-    _cache.set(baseUrl, { ...access });
+    _cache.set(baseUrl, { ...access, ...subjectMember(pair.subject) });
     return true;
 }
 
@@ -302,7 +279,8 @@ async function savePair(
  * the next comparison reads the database.
  *
  * ⚠️ It ends an outage, never a hold ({@link _heldUntil}): the caller forgets the session first
- * when the pair is another one's.
+ * when the pair is another one's. The subject this tab knew stays: the pair shared is the same
+ * session's, or memory was forgotten first.
  */
 function holdInMemory(
     baseUrl: string,
@@ -310,7 +288,7 @@ function holdInMemory(
 ): void {
     _pairRefresh.delete(baseUrl);
     _endOutage(baseUrl);
-    _cache.set(baseUrl, { ...access });
+    _cache.set(baseUrl, { ...access, ...subjectMember(_cache.get(baseUrl)?.subject) });
 }
 
 /** Forgets a session from memory only — another tab erased it from the database, or replaced it. */
@@ -321,11 +299,23 @@ function forgetMemory(baseUrl: string): void {
 }
 
 /**
- * Stores a renewed token — only if the store still holds the token the renewal presented.
+ * Stores a renewed token — only if the DATABASE still holds the token the renewal presented.
  *
  * 🛑 **A verdict applies to the token it concerns, and to no other.** A renewal in flight while
  * the user signs out would otherwise store its result and resurrect the session they ended —
  * and emit `token-refreshed`, which resumes the queue after a sign-out.
+ *
+ * 🛑 **Judged against the database, never against this tab's memory.** The sign-out may be
+ * ANOTHER TAB's: this tab's memory then still holds the token presented, the comparison matched,
+ * and the renewed token went back into the database the other tab had just emptied. The database
+ * is what the tabs share, so it decides — read and written in one transaction. When it holds
+ * something else, this tab's memory follows it: the token another tab renewed, or nothing.
+ *
+ * The rest of the record is kept as it was — the subject of the session does not change when
+ * its token does.
+ *
+ * ⚠️ A database that cannot be read says nothing of the other tabs: this tab's own memory is then
+ * all there is to judge against, and the token lives there.
  *
  * @param baseUrl - The API the token authenticates against.
  * @param presented - The token the renewal presented.
@@ -339,9 +329,37 @@ async function saveIfCurrent(
     token: string,
     expiresAt: number
 ): Promise<boolean> {
-    if ((await _storedToken(baseUrl)) !== presented) return false;
-    await save(baseUrl, token, expiresAt);
+    let verdict: { stored: true; subject?: string } | { stored: false; held: StoredToken | null };
+    try {
+        verdict = await idbTransact(baseUrl, (record, store) => {
+            if (record?.token !== presented) return { stored: false, held: record ?? null };
+            store.put({ ...record, token, expiresAt });
+            return { stored: true, ...subjectMember(record.subject) };
+        });
+    } catch {
+        if ((await _storedToken(baseUrl)) !== presented) return false;
+        verdict = { stored: true, ...subjectMember(_cache.get(baseUrl)?.subject) };
+    }
+    if (!verdict.stored) {
+        _followDatabase(baseUrl, verdict.held);
+        return false;
+    }
+    _cache.set(baseUrl, { token, expiresAt, ...subjectMember(verdict.subject) });
+    _startAfresh(baseUrl);
     return true;
+}
+
+/** Aligns this tab's memory on what the database holds instead of the token it presented. */
+function _followDatabase(baseUrl: string, held: StoredToken | null): void {
+    if (held?.token !== undefined && held.expiresAt !== undefined) {
+        _cache.set(baseUrl, {
+            token: held.token,
+            expiresAt: held.expiresAt,
+            ...subjectMember(held.subject),
+        });
+    } else {
+        _cache.delete(baseUrl);
+    }
 }
 
 /**
@@ -393,19 +411,6 @@ function getTokenSync(baseUrl: string): string | null {
 }
 
 // ─── Refresh internals ────────────────────────────────────────────────────────
-
-const _VERDICTS = new Set(["renewed", "refused", "unavailable", "absent", "superseded"]);
-
-/**
- * The delegate's answer, or `unavailable` when it is not one — a delegate written against the
- * former `string | null` contract must not be read as a renewal, nor as a refusal.
- */
-function _asOutcome(value: unknown): RefreshOutcome {
-    const verdict = (value as { verdict?: unknown } | null)?.verdict;
-    return typeof verdict === "string" && _VERDICTS.has(verdict)
-        ? (value as RefreshOutcome)
-        : UNAVAILABLE;
-}
 
 /**
  * Holds the renewals of `baseUrl` for one exchange window: the server refused the token it had
@@ -470,7 +475,7 @@ async function _doRefresh(baseUrl: string, renew: RefreshFn | null): Promise<Ref
         return stored ? { verdict: "refused", presented: stored } : { verdict: "absent" };
     }
     try {
-        return _asOutcome(await renew(baseUrl));
+        return asOutcome(await renew(baseUrl));
     } catch (err) {
         // An exception proves nothing about the session — it is not an explicit refusal.
         console.warn("[GeoLeaf Connector] Renewal failed unexpectedly:", err);
@@ -564,7 +569,11 @@ async function resolveSession(
         record.expiresAt !== undefined &&
         record.expiresAt > now + 30_000
     ) {
-        _cache.set(baseUrl, { token: record.token, expiresAt: record.expiresAt });
+        _cache.set(baseUrl, {
+            token: record.token,
+            expiresAt: record.expiresAt,
+            ...subjectMember(record.subject),
+        });
         if (record.expiresAt - now < 300_000) void _refreshToken(baseUrl, false, renew);
         return { token: record.token };
     }

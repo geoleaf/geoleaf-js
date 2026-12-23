@@ -626,7 +626,7 @@ function _buildPaintFromRules(
         if (isUnsafeKey(key)) continue;
         const defaultVal = basePaint[key];
         const varies = ruleEntries.some(
-            (e) => e.paint[key] !== undefined && e.paint[key] !== defaultVal
+            (e) => e.paint[key] !== undefined && !_samePaintValue(e.paint[key], defaultVal)
         );
         if (!varies || LAYER_CONSTANT_PAINT_KEYS.has(key)) {
             if (varies) ignored.push(key);
@@ -636,6 +636,17 @@ function _buildPaintFromRules(
         result[key] = _buildCaseExpr(key, ruleEntries, defaultVal);
     }
     return result;
+}
+
+/**
+ * Two paint values are the same when they are equal, or are arrays of the same content: an
+ * expression rebuilt for each rule (`["coalesce", ["get", "hauteur"], 0]`) is a new array each
+ * time, and compared by reference it made the key "vary" — wrapped in a `literal` by the case,
+ * the height of an extruded layer with rules became an array, not a number.
+ */
+function _samePaintValue(a: unknown, b: unknown): boolean {
+    if (a === b) return true;
+    return Array.isArray(a) && Array.isArray(b) && JSON.stringify(a) === JSON.stringify(b);
 }
 
 /** Builds a `["case", cond, val, ..., default]` expression for one paint key. */
@@ -850,11 +861,34 @@ function _proportionalValue(field: string): unknown[] {
     return ["to-number", ["get", field], 0];
 }
 
+/** The radius of one circle when the largest is `maxRadius` pixels wide. */
+function _radiusFor(p: ResolvedProportional, maxRadius: number): unknown[] {
+    const value = ["max", 0, _proportionalValue(p.field)];
+    return ["max", p.minRadius ?? 0, ["*", maxRadius, ["sqrt", ["/", value, p.maxValue]]]];
+}
+
+/**
+ * The `circle-radius` expression: one radius at every zoom, or — with `radiusByZoom` — one per
+ * step, interpolated linearly on the zoom and held beyond the first and the last step. The zoom
+ * must head the expression for MapLibre to read it, so each step carries its own data part.
+ */
+function _proportionalRadius(p: ResolvedProportional): unknown[] {
+    const steps = p.radiusByZoom;
+    if (!steps || steps.length === 0) return _radiusFor(p, p.maxRadius);
+    return [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        ...steps.flatMap((s) => [s.zoom, _radiusFor(p, s.maxRadius)]),
+    ];
+}
+
 /**
  * Paint of a layer of proportional circles: the AREA of each circle is proportional to the
  * feature's value, so the radius is `maxRadius × √(value / maxValue)`, never under `minRadius`.
  * A value above `maxValue` draws a circle larger than `maxRadius`: it is not clamped, since a
- * clamped circle would tell a smaller value than the data holds.
+ * clamped circle would tell a smaller value than the data holds. With `radiusByZoom`, the
+ * largest radius follows the zoom (interpolated between its steps) instead of `maxRadius`.
  *
  * @param p - The resolved `proportional` block.
  * @returns The MapLibre `circle` paint.
@@ -863,13 +897,8 @@ function _proportionalValue(field: string): unknown[] {
  * // → ["max", 0, ["*", 30, ["sqrt", ["/", ["max", 0, ["to-number", ["get", "pop"], 0]], 1000000]]]]
  */
 export function proportionalCirclePaint(p: ResolvedProportional): CirclePaint {
-    const value = ["max", 0, _proportionalValue(p.field)];
     return {
-        "circle-radius": [
-            "max",
-            p.minRadius ?? 0,
-            ["*", p.maxRadius, ["sqrt", ["/", value, p.maxValue]]],
-        ],
+        "circle-radius": _proportionalRadius(p),
         "circle-color": p.fillColor ?? PROPORTIONAL_DEFAULT_FILL,
         "circle-opacity": p.fillOpacity ?? 0.6,
         "circle-stroke-color": p.strokeColor ?? "#ffffff",

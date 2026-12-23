@@ -90,6 +90,8 @@ const langStorageFr = {
     "storage.layers.tilesCached": "Tuiles en cache",
     "storage.layers.tilesNotCached": "Tuiles non téléchargées",
     "storage.layers.tileCacheDisabled": "Cache de tuiles désactivé",
+    "storage.layers.notAvailableOffline": "Non disponible hors ligne",
+    "storage.layers.onlineOnly": "En ligne seulement",
     "storage.layers.noCacheConfig": "Pas de configuration de cache",
     "storage.layers.raster": "Raster",
     "storage.geometry.point": "Point",

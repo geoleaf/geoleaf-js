@@ -55,8 +55,8 @@ export default defineConfig({
         exclude: [
             "**/node_modules/**",
             "**/dist/**",
-            // bundle.test.js reads a pre-built dist/geoleaf-offline-ui.plugin.js — use vitest.bundle.config.ts
-            "**/__tests__/bundle.test.js",
+            // bundle.test.ts reads a pre-built dist/geoleaf-offline-ui.plugin.js — use vitest.bundle.config.ts
+            "**/__tests__/bundle.test.ts",
         ],
 
         setupFiles: [resolve(__dirname, "__tests__/setup.js")],
@@ -118,7 +118,7 @@ export default defineConfig({
             //   | branches   |     8    |         12,75          |   23,75   |      21       |
             //   | functions  |    16    |         22,07          |   36,79   |      34       |
             //
-            // The gain comes from one file — `src/__tests__/cache-control-view.test.js`,
+            // The gain comes from one file — `src/__tests__/cache-control-view.test.ts`,
             // a port of the core's `ui/cache-button.test.js` (725 l., 30 tests, ZERO
             // production line covered: it redefined in the test the very function it
             // verified). Replayed against the real code: `cache-control-dom` 0 →
@@ -168,7 +168,7 @@ export default defineConfig({
             // gone red): the only exit was to **cover one more function**, never to
             // touch the threshold.
             //
-            // Done: `cache-control-factory.test.js` now exercises the factory's
+            // Done: `cache-control-factory.test.ts` now exercises the factory's
             // seven handler delegations (`_handleDownload`… `_toggleCollapsed`),
             // each of which istanbul counted as an uncovered function.
             // `cache/cache-control.ts` goes from **52.38 to 80.95%** functions, and
@@ -193,7 +193,7 @@ export default defineConfig({
             // The specifier the sources really import was only routed to its mock
             // by `__tests__/setup.js`, never by Vite. The mock resolves
             // `confirmDialog` to `true` by default and overrides per test; loading
-            // the real package would open a real modal. ⚠️ `s1-fixes.test.js`
+            // the real package would open a real modal. ⚠️ `s1-fixes.test.ts`
             // already imports `export-logic.js` in ESM and passes: that proves the
             // real package LOADS, not that this path behaves the same — it
             // exercises no `confirmDialog` call.

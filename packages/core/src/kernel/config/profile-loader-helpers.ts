@@ -190,6 +190,22 @@ export function validateBasemaps(
     }
 }
 
+/** Narrows one corner of `map.bounds` to a pair of numbers, or returns `null`. */
+function readCorner(corner: unknown): [number, number] | null {
+    if (!Array.isArray(corner) || corner.length !== 2) return null;
+    const first: unknown = corner[0];
+    const second: unknown = corner[1];
+    return typeof first === "number" && typeof second === "number" ? [first, second] : null;
+}
+
+/** Narrows `map.bounds` to its two corners, or returns `null` when the shape is anything else. */
+function readBoundsCorners(bounds: unknown): [[number, number], [number, number]] | null {
+    if (!Array.isArray(bounds) || bounds.length !== 2) return null;
+    const southWest = readCorner(bounds[0]);
+    const northEast = readCorner(bounds[1]);
+    return southWest && northEast ? [southWest, northEast] : null;
+}
+
 /**
  * Warns when `map.center` looks like it was written `[lng, lat]`.
  *
@@ -200,6 +216,13 @@ export function validateBasemaps(
  *
  * A range check alone would not catch it (-53 is a valid latitude), so the tell is a center
  * sitting OUTSIDE its own bounds while fitting once swapped.
+ *
+ * Never throws: `map.bounds` is read from a file a person may have written by hand, so a shape
+ * other than `[[lat, lng], [lat, lng]]` is reported through `warn` and the comparison is skipped.
+ * The build validates shipped profiles against the schema; this check is all a hand-edited one gets.
+ *
+ * @param map - The `map` block of a profile, as parsed.
+ * @param warn - Receives each finding, one sentence per call.
  */
 export function validateMapCenter(map: Record<string, unknown>, warn: (msg: string) => void): void {
     const center = map.center;
@@ -216,8 +239,16 @@ export function validateMapCenter(map: Record<string, unknown>, warn: (msg: stri
     }
 
     const bounds = map.bounds;
-    if (!Array.isArray(bounds) || bounds.length !== 2) return;
-    const [[latMin, lngMin], [latMax, lngMax]] = bounds as [[number, number], [number, number]];
+    if (bounds === undefined || bounds === null) return;
+    const corners = readBoundsCorners(bounds);
+    if (!corners) {
+        warn(
+            "map.bounds: expected [[latMin, lngMin], [latMax, lngMax]], two corners of two " +
+                "numbers each — the bounds cannot be compared to map.center"
+        );
+        return;
+    }
+    const [[latMin, lngMin], [latMax, lngMax]] = corners;
     const inside = lat >= latMin && lat <= latMax && lng >= lngMin && lng <= lngMax;
     const insideSwapped = lng >= latMin && lng <= latMax && lat >= lngMin && lat <= lngMax;
     if (!inside && insideSwapped) {

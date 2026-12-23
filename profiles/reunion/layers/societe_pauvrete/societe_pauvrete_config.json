@@ -1,0 +1,126 @@
+{
+    "id": "societe_pauvrete",
+    "label": "Taux de pauvreté (2023)",
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "default",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "file": "communes-energie.geojson",
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — Admin Express, via geo.api.gouv.fr · Insee — Filosofi 2023"
+    },
+    "join": {
+        "table": {
+            "url": "profiles/reunion/layers/societe_pauvrete/data/filosofi-2023.csv",
+            "format": "csv"
+        },
+        "on": {
+            "feature": "code",
+            "table": "code"
+        },
+        "fields": {
+            "pauvrete_pct": {
+                "column": "pauvrete_pct",
+                "type": "number",
+                "kind": "rate"
+            },
+            "revenu_median": {
+                "column": "revenu_median",
+                "type": "number",
+                "kind": "rate"
+            }
+        }
+    },
+    "attributes": {
+        "titleField": "properties.nom",
+        "fields": [
+            {
+                "field": "properties.nom",
+                "label": "Nom",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.pauvrete_pct",
+                "label": "Taux de pauvreté au seuil de 60 % (%)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.revenu_median",
+                "label": "Niveau de vie médian (€ par an)",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "labels": {
+        "enabled": true,
+        "visibleByDefault": true,
+        "field": "nom",
+        "font": {
+            "sizePt": 8
+        },
+        "color": "#1a1a1a",
+        "buffer": {
+            "enabled": true,
+            "color": "#ffffff",
+            "sizePx": 2
+        }
+    },
+    "table": {
+        "enabled": true,
+        "columns": [
+            {
+                "field": "properties.nom",
+                "label": "Commune",
+                "sortable": true,
+                "width": "40%"
+            },
+            {
+                "field": "properties.pauvrete_pct",
+                "label": "Taux de pauvreté (%)",
+                "sortable": true,
+                "width": "30%",
+                "type": "number"
+            },
+            {
+                "field": "properties.revenu_median",
+                "label": "Niveau de vie médian (€)",
+                "sortable": true,
+                "width": "30%",
+                "type": "number"
+            }
+        ],
+        "defaultSort": {
+            "field": "properties.pauvrete_pct",
+            "order": "desc"
+        }
+    }
+}

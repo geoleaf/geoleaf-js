@@ -78,6 +78,23 @@ GeoLeaf map, at its `zIndex`, under its `label`. `data.url` must be absolute (ht
 }
 ```
 
+A single-band image (a relief, a temperature) takes its colours from `colorMap`, the same key and
+the same 256-entry table as the `addLayer` option: the lowest value of the image takes entry 0,
+the highest entry 255. Absent, the image is drawn in greyscale.
+
+```json
+{
+    "id": "relief",
+    "plugin": "cog",
+    "colorMap": [[74, 124, 89, 255], "… 256 entries [r, g, b, a] in all …", [255, 255, 255, 255]],
+    "data": { "url": "https://example.com/relief.tif" }
+}
+```
+
+Each entry is four integers from 0 to 255. A table of another shape fails the profile's
+validation, and the plugin refuses the layer at load with a `TypeError` that names it. The other
+`addLayer` options (`opacity`, `overview`, `bands`, `nodata`) are not read from a profile.
+
 ### `getInfo(url, options?)`
 
 Reads COG metadata without downloading any pixels (TIFF headers only).
@@ -167,14 +184,20 @@ interface CogLayerHandle {
 - **HTTP/HTTPS only** — `file://` and relative URLs are rejected with a `TypeError`.
 - **CORS required** — the COG host must send `Access-Control-Allow-Origin`; the browser blocks
   cross-origin reads otherwise.
-- **Projection** — the plugin extracts the bounds and EPSG code but does **not** reproject
-  pixels. Serve COGs in EPSG:4326 or EPSG:3857 for correct placement on a Web Mercator map.
+- **Projection** — the plugin does **not** reproject pixels. Serve COGs in EPSG:4326 or
+  EPSG:3857: the bounds of a Web Mercator file are converted to WGS 84 degrees, and a file in
+  any other projected system is refused with an error that names it (`getInfo()` still
+  describes it, with bounds in the units of the file).
 - **Static image, not dynamic tiling** — the layer is a single PNG injected into MapLibre; it is
   not re-rendered on zoom. For XYZ dynamic tiling use a server (Titiler, GeoServer).
 - **Overviews recommended** — internal TIFF overviews (COG/GDAL) keep loads small. A non-tiled
   GeoTIFF still works but reads the full image.
 - **Memory guard** — `maxBytes` (50 MB default) caps a single raster fetch; raise it for large
   overviews or use a higher overview index.
+- **Hostile files** — a file is refused with a `CogRefusedError` (its `code` says why) when its
+  images cite each other in a loop, when a block declares more bytes than its pixels need, or
+  when a Deflate, LZW or PackBits block inflates past its own size. JPEG, WebP, zstd and LERC
+  blocks are decoded by `geotiff` as they are: their output is not bounded by this plugin.
 
 ---
 

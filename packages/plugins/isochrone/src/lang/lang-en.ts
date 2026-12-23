@@ -47,6 +47,7 @@ const langTemplateEn = {
     "isochrone.list.empty": "No zone displayed",
     "isochrone.list.clear": "Remove all",
     "isochrone.list.row": "{minutes} min · {mode}",
+    "isochrone.list.zone": "{minutes} min zone",
     "isochrone.list.color": "Colour — {row}",
     "isochrone.list.opacity": "Opacity — {row}",
     "isochrone.list.hide": "Hide — {row}",

@@ -21,6 +21,7 @@ import { Log } from "../../utils/log/index.js";
 import { _UIComponents } from "../../kernel/ui/index.js";
 import { domCreate } from "../../utils/general/dom-helpers.js";
 import { getGeoLeaf } from "../../utils/general/geoleaf-global.js";
+import { rememberLegendEntry } from "./legend-open-entries.js";
 
 /**
  * A titled group of entries inside one layer's legend accordion.
@@ -154,7 +155,8 @@ function renderAccordion(container: HTMLElement, accordionData: LegendAccordionD
         label: accordionData.label,
         collapsed: accordionData.collapsed !== false,
         ...(accordionData.visible !== undefined && { visible: accordionData.visible }),
-        onToggle: (_layerId: string, _expanded: boolean) => {
+        onToggle: (_layerId: string, expanded: boolean) => {
+            rememberLegendEntry(accordionData.layerId, expanded);
             const gl = getGeoLeaf();
             if (gl?.Legend && typeof gl.Legend.toggleAccordion === "function") {
                 gl.Legend.toggleAccordion(accordionData.layerId);

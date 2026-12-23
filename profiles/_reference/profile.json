@@ -5,7 +5,7 @@
     "description": "Profil-fixture exhaustif des paramètres de configuration — source unique des tests Phase C et du futur tableau HTML de référence (S16).",
     "version": "1.0.0",
     "map": {
-        "_comment": "B1 map.* — exhaustive: bounds AND center+zoom coexist (loader prefers bounds); padding uses the object form here, the array form is exercised via inline mutation in s10-root-map.test.js. `center` and `bounds` are BOTH [lat, lng] (map/index.ts:59 _centerFromArray) — center sits inside bounds, as the reference profile must show.",
+        "_comment": "B1 map.* — exhaustive: bounds AND center+zoom coexist (loader prefers bounds); padding uses the object form here, the array form is exercised via inline mutation in s10-root-map.test.ts. `center` and `bounds` are BOTH [lat, lng] (map/index.ts:59 _centerFromArray) — center sits inside bounds, as the reference profile must show.",
         "bounds": [
             [43, 1],
             [44, 2]

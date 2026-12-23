@@ -81,7 +81,7 @@ interface StandInRegistry {
 /**
  * A minimal installer, whose module RECORDS its `init()` call.
  *
- * `boot-core.test.js` carries the same fixture in shorter form; here the
+ * `boot-core.test.ts` carries the same fixture in shorter form; here the
  * module must be observable into its lifecycle, because the question asked
  * is not only "was it registered" but "did it run, and on which config".
  *
@@ -107,7 +107,7 @@ function makeInstaller(id: string, gate?: ICapabilityConfigGate): InstrumentedIn
 /**
  * A stand-in ModuleRegistry that really INITIALISES its modules.
  *
- * `boot-core.test.js`'s stand-in stubs `init()`; it could not tell
+ * `boot-core.test.ts`'s stand-in stubs `init()`; it could not tell
  * "registered module" from "module that ran". Here the two must be
  * separable: the wrapper ALWAYS registers, and `init()` decides.
  */

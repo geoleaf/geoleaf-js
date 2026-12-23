@@ -21,6 +21,7 @@
 import { toSourceId, toSubLayerId, type MaplibreLayerRegistry } from "./maplibre-layer-registry.js";
 import { setPaintAt } from "./maplibre-primitives.js";
 import type { MaplibreMap, MaplibreSourceSpec } from "./maplibre-adapter-types.ts";
+import { sanitizeAttribution } from "../../kernel/security/map-credit.js";
 import type { RasterLayerSpec } from "../../contracts/raster-layer.contract.js";
 
 /** Removes what a previous load of the same layer left in the style. */
@@ -29,19 +30,41 @@ function _removeStale(map: MaplibreMap, subId: string, sourceId: string): void {
     if (map.getSource(sourceId)) map.removeSource(sourceId);
 }
 
-/** The MapLibre source of a resolved raster spec. */
+/** The declared credit, cleaned like every other before it reaches a source (`sanitizeAttribution`). */
+function _creditOf(spec: RasterLayerSpec): string {
+    return sanitizeAttribution(spec.attribution ?? "");
+}
+
+/**
+ * The MapLibre source of a resolved raster spec.
+ *
+ * 🛑 An `image` source carries NO credit here: the style specification has no `attribution` for
+ * that type, and the engine refuses the whole source over the unknown key — the layer then draws
+ * nothing. Its credit goes on the live source, after the add (`buildRasterLayer`).
+ */
 function _sourceOf(spec: RasterLayerSpec): MaplibreSourceSpec {
-    const credit = spec.attribution ? { attribution: spec.attribution } : {};
     if (spec.source === "image") {
-        return { type: "image", url: spec.url, coordinates: spec.coordinates, ...credit };
+        return { type: "image", url: spec.url, coordinates: spec.coordinates };
     }
+    const credit = _creditOf(spec);
     return {
         type: "raster",
         tiles: spec.tiles,
         tileSize: spec.tileSize,
         ...(spec.scheme === "tms" && { scheme: "tms" }),
-        ...credit,
+        ...(credit && { attribution: credit }),
     } as MaplibreSourceSpec;
+}
+
+/**
+ * Gives an image source its credit: on the live source's `attribution`, a member of the engine's
+ * public `Source` interface that the credit control reads.
+ */
+function _creditImageSource(map: MaplibreMap, sourceId: string, spec: RasterLayerSpec): void {
+    if (spec.source !== "image") return;
+    const credit = _creditOf(spec);
+    const source = map.getSource(sourceId) as { attribution?: string } | undefined;
+    if (credit && source) source.attribution = credit;
 }
 
 /**
@@ -66,6 +89,7 @@ export function buildRasterLayer(
     const subId = toSubLayerId(layerId, "raster");
     _removeStale(map, subId, sourceId);
     map.addSource(sourceId, _sourceOf(spec));
+    _creditImageSource(map, sourceId, spec);
 
     ensureSentinel();
     const anchor = registry.getInsertBeforeId(spec.zIndex, undefined, map.getLayersOrder?.());

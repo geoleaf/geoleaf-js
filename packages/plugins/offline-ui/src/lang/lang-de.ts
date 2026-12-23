@@ -91,6 +91,8 @@ const langStorageDe: StorageLangDict = {
     "storage.layers.tilesCached": "Kacheln im Cache",
     "storage.layers.tilesNotCached": "Kacheln nicht heruntergeladen",
     "storage.layers.tileCacheDisabled": "Kachel-Cache deaktiviert",
+    "storage.layers.notAvailableOffline": "Offline nicht verfügbar",
+    "storage.layers.onlineOnly": "Nur online",
     "storage.layers.noCacheConfig": "Keine Cache-Konfiguration",
     "storage.layers.raster": "Raster",
     "storage.geometry.point": "Punkt",

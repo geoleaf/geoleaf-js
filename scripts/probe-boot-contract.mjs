@@ -8,8 +8,8 @@
  *
  * It is NOT the daily gate: it needs a build + an external server, so it VALIDATES, it does not
  * GUARD. The cheap tiers guard:
- *   - `packages/core/__tests__/bundle-boot-contract.test.js` — artefact tier (~1 s, no server)
- *   - `packages/core/__tests__/api/api-controller-getter.test.js` — the real getter (~4 ms)
+ *   - `packages/core/__tests__/bundle-boot-contract.test.ts` — artefact tier (~1 s, no server)
+ *   - `packages/core/__tests__/api/api-controller-getter.test.ts` — the real getter (~4 ms)
  *
  * WHY A STANDALONE SCRIPT AND NOT `playwright test`: `playwright.config.js` starts four
  * http-servers on 8766-8770 by default, and starting a server is forbidden here. The dev nginx
@@ -36,7 +36,7 @@ import { walkNamespace, IMPORT_SURFACE_MIN } from "./lib/namespace-surface.mjs";
 
 /**
  * Pre-boot facade surface — must stay in sync with the artefact tier's IMPORT_SURFACE
- * (`packages/core/__tests__/bundle-boot-contract.test.js`). Asserted as a SUPERSET here:
+ * (`packages/core/__tests__/bundle-boot-contract.test.ts`). Asserted as a SUPERSET here:
  * `deploy-core/init.js` legitimately mounts plugin namespaces on top before boot.
  */
 // IMPORT_SURFACE_MIN and the walk live in `scripts/lib/namespace-surface.mjs`

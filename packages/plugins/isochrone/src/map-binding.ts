@@ -12,6 +12,7 @@
 import type { FrameableMap } from "./frame-zones.js";
 import { getGeoLeaf } from "@geoleaf/host-runtime";
 import type { IsochroneGeometry, IsochroneLayer } from "./model.js";
+import { rowLabel, zoneLabel } from "./ui/messages.js";
 
 /**
  * The part of the core's map adapter this package calls.
@@ -86,7 +87,8 @@ function styleOf(layer: IsochroneLayer): Record<string, unknown> {
 }
 
 /**
- * Draws a zone at its rank.
+ * Draws a zone at its rank. Its one feature carries the duration (`minutes`) and a readable
+ * `name`; the layer itself is added with a readable `label`.
  *
  * @param map The adapter.
  * @param layer The zone.
@@ -99,11 +101,22 @@ export function drawZone(
     geometry: IsochroneGeometry,
     zIndex: number
 ): void {
+    // `name` is what a list of the map's entities titles the zone with: the label of its row in
+    // the window, in the language active when it is drawn.
+    const properties = { minutes: layer.minutes, name: rowLabel(layer.minutes, layer.mode) };
     const data = {
         type: "FeatureCollection",
-        features: [{ type: "Feature", properties: { minutes: layer.minutes }, geometry }],
+        features: [{ type: "Feature", properties, geometry }],
     };
-    map.addGeoJSONLayer(layer.id, data, { ...styleOf(layer), zIndex, visible: layer.visible });
+    // `label` names the LAYER there, where its identifier would otherwise show. A core that
+    // predates the option ignores it.
+    const label = zoneLabel(layer.minutes);
+    map.addGeoJSONLayer(layer.id, data, {
+        ...styleOf(layer),
+        zIndex,
+        visible: layer.visible,
+        label,
+    });
 }
 
 /**

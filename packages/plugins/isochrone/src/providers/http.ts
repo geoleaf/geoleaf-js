@@ -73,7 +73,13 @@ export async function fetchIsochroneJson(
     };
 
     try {
-        const res = await fetch(url, { method: "GET", signal: controller.signal });
+        // `no-store`: the address carries the point the user chose, and the core's service
+        // worker keeps the answers it lets through unless the request says so.
+        const res = await fetch(url, {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal,
+        });
         let body: unknown;
         let readable = true;
         try {

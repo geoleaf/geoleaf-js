@@ -1,0 +1,104 @@
+{
+    "id": "bati_vt",
+    "label": "Bâtiments (BD TOPO, tuiles vectorielles)",
+    "geometry": "polygon",
+    "interactiveShape": true,
+    "styles": {
+        "directory": "styles",
+        "default": "default.json",
+        "available": [
+            {
+                "id": "default",
+                "label": "Bâtiments",
+                "file": "default.json"
+            }
+        ]
+    },
+    "data": {
+        "licence": "Licence Ouverte 2.0",
+        "attribution": "IGN — BD TOPO® (tuiles vectorielles de la Géoplateforme)",
+        "vectorTiles": {
+            "_comment": "Lue en direct : la couche `batiment` des tuiles BD TOPO n'existe qu'à partir du zoom 15.",
+            "enabled": true,
+            "tilesUrl": "https://data.geopf.fr/tms/1.0.0/BDTOPO/{z}/{x}/{y}.pbf",
+            "layerName": "batiment",
+            "minZoom": 15,
+            "maxNativeZoom": 18,
+            "maxZoom": 22,
+            "interactive": true,
+            "scheme": "xyz"
+        }
+    },
+    "attributes": {
+        "titleField": "properties.usage_1",
+        "fields": [
+            {
+                "field": "properties.usage_1",
+                "label": "Usage",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["tooltip", "popup", "sidepanel"],
+                    "presentation": {
+                        "emphasis": "title"
+                    }
+                }
+            },
+            {
+                "field": "properties.nature",
+                "label": "Nature",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.hauteur",
+                "label": "Hauteur",
+                "primitive": "number",
+                "widget": "metric",
+                "options": {
+                    "suffix": " m"
+                },
+                "display": {
+                    "surfaces": ["popup", "sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.nombre_d_etages",
+                "label": "Nombre d'étages",
+                "primitive": "number",
+                "widget": "number",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            },
+            {
+                "field": "properties.materiaux_des_murs",
+                "label": "Matériaux des murs",
+                "primitive": "string",
+                "widget": "text",
+                "display": {
+                    "surfaces": ["sidepanel"],
+                    "presentation": {
+                        "label": true
+                    }
+                }
+            }
+        ]
+    },
+    "table": {
+        "enabled": false
+    },
+    "zIndex": 45
+}

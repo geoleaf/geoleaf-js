@@ -53,6 +53,17 @@ export function rowLabel(minutes: number, mode: TravelMode): string {
 }
 
 /**
+ * The name of a zone as a layer of the map — what a list of the map's layers titles it with, in
+ * place of its technical identifier.
+ *
+ * @param minutes The duration the zone answers.
+ * @returns « 10 min zone ».
+ */
+export function zoneLabel(minutes: number): string {
+    return label("isochrone.list.zone", { minutes });
+}
+
+/**
  * The message a refused computation earns.
  *
  * @param result What `compute()` answered.

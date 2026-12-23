@@ -23,6 +23,7 @@
 import gtfsRealtimeBindings from "gtfs-realtime-bindings";
 import type { transit_realtime as TransitRealtime } from "gtfs-realtime-bindings";
 import type { IDecoder, DecodedUpdate } from "./i-decoder.js";
+import { log } from "../log.js";
 
 const { transit_realtime } = gtfsRealtimeBindings;
 
@@ -97,7 +98,7 @@ export class GtfsRtDecoder implements IDecoder {
         try {
             entities = transit_realtime.FeedMessage.decode(bytes).entity ?? [];
         } catch (err) {
-            console.warn("[realtime-layer][gtfs-rt] Failed to decode feed:", err);
+            log.warn("[realtime-layer][gtfs-rt] Failed to decode feed:", err);
             return [];
         }
 
